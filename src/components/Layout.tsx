@@ -20,6 +20,8 @@ import {
   UserCheck,
   Percent,
   Coins,
+  Wallet,
+  FileText,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -82,6 +84,11 @@ const navItems = [
     icon: UserCheck,
   },
   {
+    name: 'Vales & Adiantamentos',
+    path: '/vales',
+    icon: Wallet,
+  },
+  {
     name: 'Comissões',
     path: '/comissoes',
     icon: Percent,
@@ -90,6 +97,11 @@ const navItems = [
     name: 'PLR',
     path: '/plr',
     icon: Coins,
+  },
+  {
+    name: 'Recibos',
+    path: '/recibos',
+    icon: FileText,
   },
   {
     name: 'Relatórios',

@@ -154,6 +154,57 @@ export interface PLRDistribuicao extends RecordModel {
   }
 }
 
+// -------------------------------------------------------------
+// Vales e Adiantamentos
+// -------------------------------------------------------------
+export type TipoValeAdiantamento = 'Vale' | 'Adiantamento'
+export type StatusValeAdiantamento = 'Pendente' | 'Descontado'
+
+export const TIPOS_VALE_ADIANTAMENTO: TipoValeAdiantamento[] = ['Vale', 'Adiantamento']
+export const STATUS_VALE_ADIANTAMENTO: StatusValeAdiantamento[] = ['Pendente', 'Descontado']
+
+export interface ValeAdiantamento extends RecordModel {
+  colaborador: string
+  tipo: TipoValeAdiantamento
+  valor: number
+  data: string
+  observacao?: string
+  status: StatusValeAdiantamento
+  expand?: {
+    colaborador?: Colaborador
+  }
+}
+
+// -------------------------------------------------------------
+// Sistema de Recibos
+// -------------------------------------------------------------
+export type TipoRecibo = 'Vinculado' | 'Avulso'
+export type OrigemRecibo = 'Contas a Receber' | 'Comissão' | 'PLR' | 'Contas a Pagar' | 'Avulso'
+export type NaturezaRecibo = 'Entrada' | 'Saída'
+
+export const ORIGENS_RECIBO: OrigemRecibo[] = [
+  'Contas a Receber',
+  'Comissão',
+  'PLR',
+  'Contas a Pagar',
+  'Avulso',
+]
+
+export interface Recibo extends RecordModel {
+  numero: number
+  tipo: TipoRecibo
+  origem: OrigemRecibo
+  natureza: NaturezaRecibo
+  referencia_id?: string
+  nome_pessoa: string
+  documento?: string
+  valor: number
+  data: string
+  descricao: string
+  forma_pagamento?: string
+  observacao?: string
+}
+
 export interface ContaReceber extends RecordModel {
   descricao: string
   setor: Setor

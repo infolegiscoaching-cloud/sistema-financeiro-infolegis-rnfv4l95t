@@ -59,6 +59,8 @@ import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
+import { recibosService } from '@/services/recibos'
+import { ReciboModal } from '@/components/ReciboModal'
 import type {
   ContaReceber,
   Cliente,
@@ -67,6 +69,7 @@ import type {
   StatusRecebimento,
   TipoPagamentoReceber,
   CursoEspecifico,
+  Recibo,
 } from '@/types/financeiro'
 import {
   SETORES,
@@ -105,6 +108,11 @@ export default function ContasReceber() {
   const [contaModalId, setContaModalId] = useState<string>('nenhuma')
   const [tipoPagamentoModal, setTipoPagamentoModal] = useState<TipoPagamentoReceber>('pix')
   const [salvandoRecebimento, setSalvandoRecebimento] = useState(false)
+  const [gerarReciboAoReceber, setGerarReciboAoReceber] = useState(true)
+
+  // Visualização de Recibo
+  const [reciboModalAberto, setReciboModalAberto] = useState(false)
+  const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
 
   // Formulário de Cadastro / Edição
   const [descricao, setDescricao] = useState('')
@@ -312,6 +320,41 @@ export default function ContasReceber() {
     setModalMarcarRecebidoAberto(true)
   }
 
+  // Visualizar ou abrir recibo de uma receita
+  const handleVerReciboReceita = async (item: ContaReceber) => {
+    try {
+      let rec = await recibosService.buscarPorReferencia(item.id)
+      if (!rec) {
+        // Se ainda não existia, gera sob demanda
+        const clienteNome = item.expand?.cliente?.nome || 'Cliente / Aluno'
+        const docCliente = item.expand?.cliente?.cpf_cnpj || ''
+        const forma = item.tipo_pagamento ? item.tipo_pagamento.toUpperCase() : 'PIX'
+        rec = await recibosService.criar({
+          tipo: 'Vinculado',
+          origem: 'Contas a Receber',
+          natureza: 'Entrada',
+          referencia_id: item.id,
+          nome_pessoa: clienteNome,
+          documento: docCliente,
+          valor: item.valor,
+          data: item.data_recebimento || item.data_vencimento || new Date().toISOString(),
+          descricao: `Recebimento referente a: ${item.descricao}${item.curso ? ` (${item.curso})` : ''}`,
+          forma_pagamento: forma,
+          observacao: 'Recibo gerado automaticamente a partir de Contas a Receber.',
+        })
+      }
+      setReciboSelecionado(rec)
+      setReciboModalAberto(true)
+    } catch (err) {
+      console.error('Erro ao abrir recibo:', err)
+      toast({
+        title: 'Erro ao abrir recibo',
+        description: 'Não foi possível localizar ou gerar o recibo desta conta.',
+        variant: 'destructive',
+      })
+    }
+  }
+
   // Confirmar "Marcar como Recebido"
   const handleConfirmarRecebimento = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -320,21 +363,57 @@ export default function ContasReceber() {
     setSalvandoRecebimento(true)
     try {
       const dataFinal = dataRecebimentoModal || new Date().toISOString().slice(0, 10)
+      const dataRecebimentoIso = `${dataFinal} 12:00:00.000Z`
+
       await contasReceberService.atualizar(itemParaReceber.id, {
         status: 'recebido',
-        data_recebimento: `${dataFinal} 12:00:00.000Z`,
+        data_recebimento: dataRecebimentoIso,
         tipo_pagamento: tipoPagamentoModal,
         conta: contaModalId !== 'nenhuma' ? contaModalId : null,
       })
 
+      // Gerar recibo se solicitado e ainda não existir
+      let reciboGerado: Recibo | null = null
+      if (gerarReciboAoReceber) {
+        try {
+          const existente = await recibosService.buscarPorReferencia(itemParaReceber.id)
+          if (!existente) {
+            const clienteNome = itemParaReceber.expand?.cliente?.nome || 'Cliente / Aluno'
+            const docCliente = itemParaReceber.expand?.cliente?.cpf_cnpj || ''
+            reciboGerado = await recibosService.criar({
+              tipo: 'Vinculado',
+              origem: 'Contas a Receber',
+              natureza: 'Entrada',
+              referencia_id: itemParaReceber.id,
+              nome_pessoa: clienteNome,
+              documento: docCliente,
+              valor: itemParaReceber.valor,
+              data: dataRecebimentoIso,
+              descricao: `Recebimento referente a: ${itemParaReceber.descricao}${itemParaReceber.curso ? ` (${itemParaReceber.curso})` : ''}`,
+              forma_pagamento: tipoPagamentoModal.toUpperCase(),
+              observacao: 'Recibo gerado automaticamente na liquidação de Contas a Receber.',
+            })
+          } else {
+            reciboGerado = existente
+          }
+        } catch (recErr) {
+          console.warn('Erro ao auto-gerar recibo:', recErr)
+        }
+      }
+
       toast({
         title: 'Recebimento confirmado!',
-        description: `Receita "${itemParaReceber.descricao}" marcada como recebida com sucesso.`,
+        description: `Receita "${itemParaReceber.descricao}" marcada como recebida com sucesso.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} gerado.` : ''}`,
       })
 
       setModalMarcarRecebidoAberto(false)
       setItemParaReceber(null)
       await carregarDados()
+
+      if (reciboGerado) {
+        setReciboSelecionado(reciboGerado)
+        setReciboModalAberto(true)
+      }
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -888,15 +967,26 @@ export default function ContasReceber() {
                               Receber
                             </Button>
                           ) : (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleReabrirReceita(r)}
-                              className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
-                              title="Reabrir receita (tornar pendente)"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" />
-                            </Button>
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleVerReciboReceita(r)}
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
+                                title="Ver e Imprimir Recibo desta receita"
+                              >
+                                Ver Recibo
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleReabrirReceita(r)}
+                                className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
+                                title="Reabrir receita (tornar pendente)"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
                           )}
 
                           <Button
@@ -1297,6 +1387,19 @@ export default function ContasReceber() {
                   required
                 />
               </div>
+
+              {/* Checkbox / Opção Gerar Recibo Oficial */}
+              <label className="flex items-center gap-2 pt-1 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={gerarReciboAoReceber}
+                  onChange={(e) => setGerarReciboAoReceber(e.target.checked)}
+                  className="rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                />
+                <span className="font-semibold text-[#0F4C81]">
+                  Gerar recibo oficial imediatamente e abrir visualização para impressão
+                </span>
+              </label>
             </div>
 
             <DialogFooter className="gap-2">
@@ -1360,6 +1463,13 @@ export default function ContasReceber() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
+      <ReciboModal
+        recibo={reciboSelecionado}
+        open={reciboModalAberto}
+        onOpenChange={setReciboModalAberto}
+      />
     </div>
   )
 }

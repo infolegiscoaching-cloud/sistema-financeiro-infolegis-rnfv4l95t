@@ -54,7 +54,16 @@ import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { contasPagarService } from '@/services/financeiro'
 import { fornecedoresService } from '@/services/fornecedores'
-import type { ContaPagar, Fornecedor, Setor, StatusConta, TipoSaida } from '@/types/financeiro'
+import { recibosService } from '@/services/recibos'
+import { ReciboModal } from '@/components/ReciboModal'
+import type {
+  ContaPagar,
+  Fornecedor,
+  Setor,
+  StatusConta,
+  TipoSaida,
+  Recibo,
+} from '@/types/financeiro'
 import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 
@@ -83,6 +92,11 @@ export default function ContasPagar() {
   const [tipoSaidaModal, setTipoSaidaModal] = useState<TipoSaida>('pagamento')
   const [dataPagamentoModal, setDataPagamentoModal] = useState<string>('')
   const [salvandoPagamento, setSalvandoPagamento] = useState(false)
+  const [gerarReciboAoPagar, setGerarReciboAoPagar] = useState(false)
+
+  // Recibo Modal
+  const [reciboModalAberto, setReciboModalAberto] = useState(false)
+  const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
 
   // Formulário Principal
   const [descricao, setDescricao] = useState('')
@@ -258,6 +272,39 @@ export default function ContasPagar() {
     setModalMarcarPagoAberto(true)
   }
 
+  // Abrir ou visualizar recibo de pagamento
+  const handleVerReciboConta = async (conta: ContaPagar) => {
+    try {
+      let rec = await recibosService.buscarPorReferencia(conta.id)
+      if (!rec) {
+        const fornecedorNome = conta.expand?.fornecedor?.nome || 'Fornecedor'
+        const fornecedorDoc = conta.expand?.fornecedor?.cpf_cnpj || ''
+        rec = await recibosService.criar({
+          tipo: 'Vinculado',
+          origem: 'Contas a Pagar',
+          natureza: 'Saída',
+          referencia_id: conta.id,
+          nome_pessoa: fornecedorNome,
+          documento: fornecedorDoc,
+          valor: conta.valor,
+          data: conta.data_pagamento || conta.data_vencimento || new Date().toISOString(),
+          descricao: `Pagamento referente a: ${conta.descricao}`,
+          forma_pagamento: 'Transferência / PIX',
+          observacao: `Recibo de quitação emitido (tipo: ${conta.tipo_saida || 'pagamento'}).`,
+        })
+      }
+      setReciboSelecionado(rec)
+      setReciboModalAberto(true)
+    } catch (err) {
+      console.error('Erro ao abrir recibo de pagamento:', err)
+      toast({
+        title: 'Erro ao abrir recibo',
+        description: 'Não foi possível carregar o recibo deste pagamento.',
+        variant: 'destructive',
+      })
+    }
+  }
+
   // Confirmar Marcar como Pago
   const handleConfirmarMarcarPago = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -274,11 +321,41 @@ export default function ContasPagar() {
 
     setSalvandoPagamento(true)
     try {
+      const dataPagamentoIso = `${dataPagamentoModal} 12:00:00.000Z`
       await contasPagarService.atualizar(contaParaMarcarPago.id, {
         status: 'pago',
         tipo_saida: tipoSaidaModal,
-        data_pagamento: `${dataPagamentoModal} 12:00:00.000Z`,
+        data_pagamento: dataPagamentoIso,
       })
+
+      // Gerar recibo de pagamento se solicitado
+      let reciboGerado: Recibo | null = null
+      if (gerarReciboAoPagar) {
+        try {
+          const existente = await recibosService.buscarPorReferencia(contaParaMarcarPago.id)
+          if (!existente) {
+            const fornecedorNome = contaParaMarcarPago.expand?.fornecedor?.nome || 'Fornecedor'
+            const fornecedorDoc = contaParaMarcarPago.expand?.fornecedor?.cpf_cnpj || ''
+            reciboGerado = await recibosService.criar({
+              tipo: 'Vinculado',
+              origem: 'Contas a Pagar',
+              natureza: 'Saída',
+              referencia_id: contaParaMarcarPago.id,
+              nome_pessoa: fornecedorNome,
+              documento: fornecedorDoc,
+              valor: contaParaMarcarPago.valor,
+              data: dataPagamentoIso,
+              descricao: `Pagamento referente a: ${contaParaMarcarPago.descricao}`,
+              forma_pagamento: 'Transferência / PIX',
+              observacao: `Quitação de obrigação financeira (tipo: ${tipoSaidaModal}).`,
+            })
+          } else {
+            reciboGerado = existente
+          }
+        } catch (recErr) {
+          console.warn('Erro ao gerar recibo de pagamento:', recErr)
+        }
+      }
 
       toast({
         title: 'Conta liquidada com sucesso!',
@@ -288,12 +365,17 @@ export default function ContasPagar() {
             : tipoSaidaModal === 'adiantamento'
               ? 'Adiantamento'
               : 'Vale'
-        } em ${formatarData(dataPagamentoModal)}.`,
+        } em ${formatarData(dataPagamentoModal)}.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} emitido.` : ''}`,
       })
 
       setModalMarcarPagoAberto(false)
       setContaParaMarcarPago(null)
       await carregarDados()
+
+      if (reciboGerado) {
+        setReciboSelecionado(reciboGerado)
+        setReciboModalAberto(true)
+      }
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -740,15 +822,26 @@ export default function ContasPagar() {
                               Pagar
                             </Button>
                           ) : (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleReabrirConta(conta)}
-                              className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
-                              title="Reabrir conta (marcar como pendente)"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" />
-                            </Button>
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleVerReciboConta(conta)}
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
+                                title="Ver e Imprimir Recibo de Pagamento"
+                              >
+                                Ver Recibo
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleReabrirConta(conta)}
+                                className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
+                                title="Reabrir conta (marcar como pendente)"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
                           )}
 
                           <Button
@@ -1068,6 +1161,19 @@ export default function ContasPagar() {
                   />
                 </div>
               </div>
+
+              {/* Opção Gerar Recibo de Pagamento */}
+              <label className="flex items-center gap-2 pt-1 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={gerarReciboAoPagar}
+                  onChange={(e) => setGerarReciboAoPagar(e.target.checked)}
+                  className="rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                />
+                <span className="font-semibold text-[#0F4C81]">
+                  Gerar recibo oficial de quitação para o fornecedor
+                </span>
+              </label>
             </div>
 
             <DialogFooter className="gap-2">
@@ -1131,6 +1237,13 @@ export default function ContasPagar() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
+      <ReciboModal
+        recibo={reciboSelecionado}
+        open={reciboModalAberto}
+        onOpenChange={setReciboModalAberto}
+      />
     </div>
   )
 }

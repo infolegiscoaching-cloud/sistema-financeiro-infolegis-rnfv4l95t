@@ -52,6 +52,8 @@ import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { comissoesService } from '@/services/comissoes'
 import { colaboradoresService } from '@/services/colaboradores'
+import { recibosService } from '@/services/recibos'
+import { ReciboModal } from '@/components/ReciboModal'
 import {
   TIPOS_COMISSAO,
   formatarMoeda,
@@ -59,6 +61,7 @@ import {
   type Comissao,
   type Colaborador,
   type TipoComissao,
+  type Recibo,
 } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 
@@ -85,6 +88,10 @@ export default function Comissoes() {
   const [itemEmEdicao, setItemEmEdicao] = useState<Comissao | null>(null)
   const [itemParaExcluir, setItemParaExcluir] = useState<Comissao | null>(null)
   const [salvando, setSalvando] = useState(false)
+
+  // Recibo Modal
+  const [reciboModalAberto, setReciboModalAberto] = useState(false)
+  const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
 
   // Formulário de Registro / Edição
   const [formColaborador, setFormColaborador] = useState('')
@@ -177,6 +184,39 @@ export default function Comissoes() {
     setFormData(hoje)
     setFormObservacao('')
     setModalAberto(true)
+  }
+
+  // Gerar ou abrir recibo da comissão
+  const handleVerReciboComissao = async (item: Comissao) => {
+    try {
+      let rec = await recibosService.buscarPorReferencia(item.id)
+      if (!rec) {
+        const colab = item.expand?.colaborador || colaboradoresMap.get(item.colaborador)
+        const colabNome = colab ? colab.nome : 'Colaborador'
+        rec = await recibosService.criar({
+          tipo: 'Vinculado',
+          origem: 'Comissão',
+          natureza: 'Saída',
+          referencia_id: item.id,
+          nome_pessoa: colabNome,
+          documento: '',
+          valor: item.valor_comissao,
+          data: item.data || new Date().toISOString(),
+          descricao: `Pagamento de comissão referente a ${item.tipo}${item.observacao ? ` - ${item.observacao}` : ''}`,
+          forma_pagamento: 'PIX / Folha',
+          observacao: 'Recibo oficial de quitação de comissão de vendas/serviços.',
+        })
+      }
+      setReciboSelecionado(rec)
+      setReciboModalAberto(true)
+    } catch (err) {
+      console.error('Erro ao abrir recibo de comissão:', err)
+      toast({
+        title: 'Erro ao abrir recibo',
+        description: 'Não foi possível gerar ou visualizar o recibo da comissão.',
+        variant: 'destructive',
+      })
+    }
   }
 
   // Abrir modal para editar
@@ -823,6 +863,15 @@ export default function Comissoes() {
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleVerReciboComissao(item)}
+                            className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
+                            title="Ver e Imprimir Recibo desta comissão"
+                          >
+                            Recibo
+                          </Button>
+                          <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(item)}
@@ -1046,6 +1095,13 @@ export default function Comissoes() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
+      <ReciboModal
+        recibo={reciboSelecionado}
+        open={reciboModalAberto}
+        onOpenChange={setReciboModalAberto}
+      />
     </div>
   )
 }

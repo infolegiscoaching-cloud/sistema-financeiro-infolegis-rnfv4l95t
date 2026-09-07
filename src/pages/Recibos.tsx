@@ -1,0 +1,877 @@
+import { useEffect, useState, useMemo, useCallback } from 'react'
+import {
+  FileText,
+  Plus,
+  Pencil,
+  Trash2,
+  Search,
+  Filter,
+  Printer,
+  Loader2,
+  AlertCircle,
+  Eye,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Sparkles,
+} from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useToast } from '@/hooks/use-toast'
+import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { recibosService } from '@/services/recibos'
+import { ReciboModal } from '@/components/ReciboModal'
+import type { Recibo, TipoRecibo, OrigemRecibo, NaturezaRecibo } from '@/types/financeiro'
+import { ORIGENS_RECIBO, formatarMoeda, formatarData } from '@/types/financeiro'
+import { useRealtime } from '@/hooks/use-realtime'
+
+export default function Recibos() {
+  const { toast } = useToast()
+  const { selectedMonth, currentOption } = useMonthFilter()
+
+  const [recibos, setRecibos] = useState<Recibo[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Filtros
+  const [busca, setBusca] = useState('')
+  const [filtroTipo, setFiltroTipo] = useState<string>('todos')
+  const [filtroOrigem, setFiltroOrigem] = useState<string>('todos')
+  const [filtroNatureza, setFiltroNatureza] = useState<string>('todos')
+  const [apenasMesSelecionado, setApenasMesSelecionado] = useState(false)
+
+  // Modais
+  const [modalVisualizacaoAberto, setModalVisualizacaoAberto] = useState(false)
+  const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
+
+  const [modalFormAberto, setModalFormAberto] = useState(false)
+  const [reciboEmEdicao, setReciboEmEdicao] = useState<Recibo | null>(null)
+  const [reciboParaExcluir, setReciboParaExcluir] = useState<Recibo | null>(null)
+  const [salvando, setSalvando] = useState(false)
+
+  // Formulário de Recibo Avulso / Edição
+  const [formNomePessoa, setFormNomePessoa] = useState('')
+  const [formDocumento, setFormDocumento] = useState('')
+  const [formNatureza, setFormNatureza] = useState<NaturezaRecibo>('Entrada')
+  const [formValor, setFormValor] = useState('')
+  const [formData, setFormData] = useState('')
+  const [formDescricao, setFormDescricao] = useState('')
+  const [formFormaPagamento, setFormFormaPagamento] = useState('PIX')
+  const [formObservacao, setFormObservacao] = useState('')
+
+  // Carregar dados
+  const carregarDados = useCallback(async () => {
+    try {
+      const records = await recibosService.listar()
+      setRecibos(records)
+    } catch (err) {
+      console.error('Erro ao listar recibos:', err)
+      toast({
+        title: 'Erro ao carregar',
+        description: 'Não foi possível carregar os recibos cadastrados.',
+        variant: 'destructive',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }, [toast])
+
+  useEffect(() => {
+    carregarDados()
+  }, [carregarDados])
+
+  // Realtime
+  useRealtime<Recibo>('recibos', () => {
+    carregarDados()
+  })
+
+  // Abrir visualização imprimível
+  const handleVerRecibo = (recibo: Recibo) => {
+    setReciboSelecionado(recibo)
+    setModalVisualizacaoAberto(true)
+  }
+
+  // Abrir modal Novo Recibo Avulso
+  const handleNovoAvulso = () => {
+    setReciboEmEdicao(null)
+    setFormNomePessoa('')
+    setFormDocumento('')
+    setFormNatureza('Entrada')
+    setFormValor('')
+    const hoje = new Date().toISOString().split('T')[0]
+    setFormData(hoje)
+    setFormDescricao('')
+    setFormFormaPagamento('PIX')
+    setFormObservacao('')
+    setModalFormAberto(true)
+  }
+
+  // Abrir modal Editar (apenas para avulsos ou ajustes permitidos)
+  const handleEditar = (recibo: Recibo) => {
+    setReciboEmEdicao(recibo)
+    setFormNomePessoa(recibo.nome_pessoa)
+    setFormDocumento(recibo.documento || '')
+    setFormNatureza(recibo.natureza || 'Entrada')
+    setFormValor(recibo.valor ? String(recibo.valor) : '')
+    setFormData(recibo.data ? recibo.data.split('T')[0] : '')
+    setFormDescricao(recibo.descricao)
+    setFormFormaPagamento(recibo.forma_pagamento || 'PIX')
+    setFormObservacao(recibo.observacao || '')
+    setModalFormAberto(true)
+  }
+
+  // Salvar Recibo
+  const handleSalvar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!formNomePessoa.trim() || !formDescricao.trim() || !formData) {
+      toast({
+        title: 'Campos incompletos',
+        description: 'Preencha o nome da pessoa/empresa, descrição e data.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const valorNum = parseFloat(formValor.replace(',', '.'))
+    if (isNaN(valorNum) || valorNum <= 0) {
+      toast({
+        title: 'Valor inválido',
+        description: 'Informe um valor numérico positivo.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setSalvando(true)
+    try {
+      const payload = {
+        tipo: (reciboEmEdicao?.tipo || 'Avulso') as TipoRecibo,
+        origem: (reciboEmEdicao?.origem || 'Avulso') as OrigemRecibo,
+        natureza: formNatureza,
+        nome_pessoa: formNomePessoa.trim(),
+        documento: formDocumento.trim() || undefined,
+        valor: valorNum,
+        data: `${formData} 12:00:00.000Z`,
+        descricao: formDescricao.trim(),
+        forma_pagamento: formFormaPagamento || undefined,
+        observacao: formObservacao.trim() || undefined,
+      }
+
+      if (reciboEmEdicao) {
+        await recibosService.atualizar(reciboEmEdicao.id, payload)
+        toast({
+          title: 'Recibo atualizado!',
+          description: `Recibo Nº ${reciboEmEdicao.numero} alterado com sucesso.`,
+        })
+      } else {
+        const criado = await recibosService.criar(payload)
+        toast({
+          title: 'Recibo emitido!',
+          description: `Recibo Nº ${criado.numero} emitido com sucesso.`,
+        })
+        // Abre imediatamente para visualização e impressão
+        setReciboSelecionado(criado)
+        setModalVisualizacaoAberto(true)
+      }
+
+      setModalFormAberto(false)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao salvar recibo',
+        description: error?.message || 'Falha ao gravar recibo.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  // Confirmar exclusão
+  const handleConfirmarExclusao = async () => {
+    if (!reciboParaExcluir) return
+    try {
+      await recibosService.excluir(reciboParaExcluir.id)
+      toast({
+        title: 'Recibo excluído!',
+        description: `Recibo Nº ${reciboParaExcluir.numero} removido com sucesso.`,
+      })
+      setReciboParaExcluir(null)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao excluir',
+        description: error?.message || 'Falha ao excluir recibo.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Filtragem
+  const recibosFiltrados = useMemo(() => {
+    return recibos.filter((r) => {
+      // Período
+      if (apenasMesSelecionado && r.data && !r.data.startsWith(selectedMonth)) {
+        return false
+      }
+      // Tipo (Vinculado / Avulso)
+      if (filtroTipo !== 'todos' && r.tipo !== filtroTipo) {
+        return false
+      }
+      // Origem
+      if (filtroOrigem !== 'todos' && r.origem !== filtroOrigem) {
+        return false
+      }
+      // Natureza (Entrada / Saída)
+      if (filtroNatureza !== 'todos' && r.natureza !== filtroNatureza) {
+        return false
+      }
+      // Busca
+      if (busca.trim()) {
+        const termo = busca.toLowerCase()
+        const matchNum = String(r.numero).includes(termo)
+        const matchNome = (r.nome_pessoa || '').toLowerCase().includes(termo)
+        const matchDoc = (r.documento || '').toLowerCase().includes(termo)
+        const matchDesc = (r.descricao || '').toLowerCase().includes(termo)
+        const matchOrigem = (r.origem || '').toLowerCase().includes(termo)
+        const matchForma = (r.forma_pagamento || '').toLowerCase().includes(termo)
+        const matchValor = String(r.valor || '').includes(termo)
+        if (
+          !matchNum &&
+          !matchNome &&
+          !matchDoc &&
+          !matchDesc &&
+          !matchOrigem &&
+          !matchForma &&
+          !matchValor
+        ) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [
+    recibos,
+    apenasMesSelecionado,
+    selectedMonth,
+    filtroTipo,
+    filtroOrigem,
+    filtroNatureza,
+    busca,
+  ])
+
+  // Métricas
+  const totalGeral = useMemo(() => {
+    return recibosFiltrados.reduce((acc, r) => acc + (r.valor || 0), 0)
+  }, [recibosFiltrados])
+
+  const totalEntradas = useMemo(() => {
+    return recibosFiltrados
+      .filter((r) => r.natureza === 'Entrada')
+      .reduce((acc, r) => acc + (r.valor || 0), 0)
+  }, [recibosFiltrados])
+
+  const totalSaidas = useMemo(() => {
+    return recibosFiltrados
+      .filter((r) => r.natureza === 'Saída')
+      .reduce((acc, r) => acc + (r.valor || 0), 0)
+  }, [recibosFiltrados])
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+        <p className="text-sm text-slate-500">Carregando sistema de recibos...</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in pb-12">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0]">
+        <div>
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+              <FileText className="h-5 w-5" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-800">Recibos Oficiais</h2>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Gestão unificada de recibos vinculados a contas, comissões, PLR e emissão livre de
+            recibos avulsos com impressão formal
+          </p>
+        </div>
+        <Button
+          onClick={handleNovoAvulso}
+          className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Emitir Recibo Avulso
+        </Button>
+      </div>
+
+      {/* Cards de Resumo */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4 space-y-1">
+            <span className="text-[11px] font-semibold text-slate-400 uppercase">
+              Total de Recibos Emitidos
+            </span>
+            <p className="text-xl font-bold text-slate-900">{recibosFiltrados.length}</p>
+            <p className="text-[11px] text-slate-500">
+              {formatarMoeda(totalGeral)} em volume total
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4 space-y-1">
+            <span className="text-[11px] font-semibold text-emerald-600 uppercase flex items-center gap-1">
+              <ArrowDownLeft className="h-3.5 w-3.5" />
+              Recibos de Entrada (Recebidos)
+            </span>
+            <p className="text-xl font-bold text-emerald-600">{formatarMoeda(totalEntradas)}</p>
+            <p className="text-[11px] text-slate-500">
+              {recibosFiltrados.filter((r) => r.natureza === 'Entrada').length} recibo(s)
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4 space-y-1">
+            <span className="text-[11px] font-semibold text-rose-600 uppercase flex items-center gap-1">
+              <ArrowUpRight className="h-3.5 w-3.5" />
+              Recibos de Saída (Pagos)
+            </span>
+            <p className="text-xl font-bold text-rose-600">{formatarMoeda(totalSaidas)}</p>
+            <p className="text-[11px] text-slate-500">
+              {recibosFiltrados.filter((r) => r.natureza === 'Saída').length} recibo(s)
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4 space-y-1">
+            <span className="text-[11px] font-semibold text-[#0F4C81] uppercase">
+              Recibos por Modalidade
+            </span>
+            <div className="flex items-center gap-2 mt-1">
+              <Badge
+                variant="outline"
+                className="text-[10px] bg-blue-50 text-blue-700 border-blue-200"
+              >
+                Vinculados: {recibosFiltrados.filter((r) => r.tipo === 'Vinculado').length}
+              </Badge>
+              <Badge
+                variant="outline"
+                className="text-[10px] bg-slate-50 text-slate-700 border-slate-200"
+              >
+                Avulsos: {recibosFiltrados.filter((r) => r.tipo === 'Avulso').length}
+              </Badge>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-1">
+              Último nº emitido:{' '}
+              {recibos.length > 0 ? `#${Math.max(...recibos.map((r) => r.numero || 0))}` : '-'}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Barra de Filtros e Busca */}
+      <Card className="border-[#E5E9F0] bg-white shadow-xs">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Buscar por número, pessoa/empresa, documento, descrição ou origem..."
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
+              />
+            </div>
+
+            <Button
+              variant={apenasMesSelecionado ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setApenasMesSelecionado(!apenasMesSelecionado)}
+              className={
+                apenasMesSelecionado
+                  ? 'h-9 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]'
+                  : 'h-9 text-xs border-[#E5E9F0] text-slate-600 hover:bg-slate-100'
+              }
+            >
+              <Filter className="h-3.5 w-3.5 mr-1" />
+              {apenasMesSelecionado ? `Apenas ${currentOption.label}` : 'Ver Todos os Meses'}
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+            {/* Filtro Natureza */}
+            <Select value={filtroNatureza} onValueChange={setFiltroNatureza}>
+              <SelectTrigger className="w-[140px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectValue placeholder="Natureza" />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="todos" className="text-xs">
+                  Todas Naturezas
+                </SelectItem>
+                <SelectItem value="Entrada" className="text-xs">
+                  Entrada (Recebimento)
+                </SelectItem>
+                <SelectItem value="Saída" className="text-xs">
+                  Saída (Pagamento)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Filtro Tipo */}
+            <Select value={filtroTipo} onValueChange={setFiltroTipo}>
+              <SelectTrigger className="w-[140px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectValue placeholder="Tipo" />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="todos" className="text-xs">
+                  Todos os Tipos
+                </SelectItem>
+                <SelectItem value="Vinculado" className="text-xs">
+                  Vinculado ao Sistema
+                </SelectItem>
+                <SelectItem value="Avulso" className="text-xs">
+                  Recibo Avulso
+                </SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Filtro Origem */}
+            <Select value={filtroOrigem} onValueChange={setFiltroOrigem}>
+              <SelectTrigger className="w-[180px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectValue placeholder="Origem" />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="todos" className="text-xs">
+                  Todas as Origens
+                </SelectItem>
+                {ORIGENS_RECIBO.map((o) => (
+                  <SelectItem key={o} value={o} className="text-xs">
+                    {o}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* TABELA DE RECIBOS */}
+      <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
+              <tr>
+                <th className="py-3 px-4 text-center">Nº</th>
+                <th className="py-3 px-4 text-left">Data</th>
+                <th className="py-3 px-4 text-left">Pessoa / Empresa</th>
+                <th className="py-3 px-4 text-left">Descrição do Objeto</th>
+                <th className="py-3 px-4 text-center">Natureza / Origem</th>
+                <th className="py-3 px-4 text-right">Valor (R$)</th>
+                <th className="py-3 px-4 text-center">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {recibosFiltrados.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                    Nenhum recibo encontrado com os filtros selecionados.
+                  </td>
+                </tr>
+              ) : (
+                recibosFiltrados.map((item) => {
+                  const isEntrada = item.natureza === 'Entrada'
+                  const isAvulso = item.tipo === 'Avulso'
+
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Número */}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
+                          #{String(item.numero).padStart(4, '0')}
+                        </span>
+                      </td>
+
+                      {/* Data */}
+                      <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                        {formatarData(item.data)}
+                      </td>
+
+                      {/* Pessoa / Empresa */}
+                      <td className="py-3 px-4 font-semibold text-slate-800">
+                        <div className="flex flex-col">
+                          <span>{item.nome_pessoa}</span>
+                          {item.documento && (
+                            <span className="text-[10px] text-slate-400 font-normal">
+                              Doc: {item.documento}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Descrição */}
+                      <td className="py-3 px-4 text-slate-600 max-w-sm truncate">
+                        <span title={item.descricao}>{item.descricao}</span>
+                        {item.forma_pagamento && (
+                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                            Forma: {item.forma_pagamento}
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Natureza e Origem */}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <div className="flex flex-col gap-1 items-center">
+                          <Badge
+                            className={`text-[10px] font-semibold border-0 ${
+                              isEntrada
+                                ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
+                                : 'bg-rose-100 text-rose-800 hover:bg-rose-100'
+                            }`}
+                          >
+                            {isEntrada ? 'Entrada' : 'Saída'}
+                          </Badge>
+                          <span className="text-[10px] text-slate-400">
+                            {item.origem} ({item.tipo})
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Valor */}
+                      <td
+                        className={`py-3 px-4 text-right font-bold whitespace-nowrap text-sm ${
+                          isEntrada ? 'text-emerald-600' : 'text-slate-900'
+                        }`}
+                      >
+                        {formatarMoeda(item.valor)}
+                      </td>
+
+                      {/* Ações */}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleVerRecibo(item)}
+                            className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/10 font-medium"
+                            title="Ver e Imprimir Recibo"
+                          >
+                            <Eye className="h-3.5 w-3.5 mr-1" />
+                            Ver Recibo
+                          </Button>
+
+                          {isAvulso && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEditar(item)}
+                              className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                              title="Editar recibo avulso"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setReciboParaExcluir(item)}
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            title="Excluir recibo"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* MODAL DE VISUALIZAÇÃO E IMPRESSÃO DE RECIBO */}
+      <ReciboModal
+        recibo={reciboSelecionado}
+        open={modalVisualizacaoAberto}
+        onOpenChange={setModalVisualizacaoAberto}
+      />
+
+      {/* MODAL: EMISSÃO DE RECIBO AVULSO / EDIÇÃO */}
+      <Dialog open={modalFormAberto} onOpenChange={setModalFormAberto}>
+        <DialogContent className="sm:max-w-lg bg-white border-[#E5E9F0]">
+          <form onSubmit={handleSalvar}>
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-slate-800">
+                {reciboEmEdicao
+                  ? `Editar Recibo Nº ${reciboEmEdicao.numero}`
+                  : 'Emitir Recibo Avulso'}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                Preencha as informações do recebedor/pagador e a descrição dos serviços ou bens.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4 text-xs">
+              {/* Natureza (Entrada ou Saída) */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">Natureza do Recibo *</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormNatureza('Entrada')}
+                    className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                      formNatureza === 'Entrada'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-xs'
+                        : 'bg-slate-50 text-slate-600 border-[#E5E9F0] hover:bg-slate-100'
+                    }`}
+                  >
+                    <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
+                    Entrada (Recebemos de...)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormNatureza('Saída')}
+                    className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                      formNatureza === 'Saída'
+                        ? 'bg-rose-50 text-rose-800 border-rose-300 shadow-xs'
+                        : 'bg-slate-50 text-slate-600 border-[#E5E9F0] hover:bg-slate-100'
+                    }`}
+                  >
+                    <ArrowUpRight className="h-4 w-4 text-rose-600" />
+                    Saída (Pagamos a...)
+                  </button>
+                </div>
+              </div>
+
+              {/* Nome da Pessoa / Empresa */}
+              <div className="space-y-1.5">
+                <Label htmlFor="nome_pessoa" className="text-xs font-semibold text-slate-700">
+                  Nome da Pessoa ou Empresa *
+                </Label>
+                <Input
+                  id="nome_pessoa"
+                  placeholder="Ex.: João da Silva, Delta Consultoria Ltda..."
+                  value={formNomePessoa}
+                  onChange={(e) => setFormNomePessoa(e.target.value)}
+                  className="bg-slate-50 border-[#E5E9F0]"
+                  required
+                />
+              </div>
+
+              {/* CPF / CNPJ e Forma de Pagamento */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="documento" className="text-xs font-semibold text-slate-700">
+                    CPF ou CNPJ <span className="text-slate-400 font-normal">(Opcional)</span>
+                  </Label>
+                  <Input
+                    id="documento"
+                    placeholder="000.000.000-00"
+                    value={formDocumento}
+                    onChange={(e) => setFormDocumento(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="forma_pagamento" className="text-xs font-semibold text-slate-700">
+                    Forma de Pagamento
+                  </Label>
+                  <Select value={formFormaPagamento} onValueChange={setFormFormaPagamento}>
+                    <SelectTrigger id="forma_pagamento" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione a forma" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="PIX" className="text-xs">
+                        PIX
+                      </SelectItem>
+                      <SelectItem value="Transferência Bancária" className="text-xs">
+                        Transferência Bancária
+                      </SelectItem>
+                      <SelectItem value="Dinheiro em Espécie" className="text-xs">
+                        Dinheiro em Espécie
+                      </SelectItem>
+                      <SelectItem value="Cartão de Crédito" className="text-xs">
+                        Cartão de Crédito
+                      </SelectItem>
+                      <SelectItem value="Cartão de Débito" className="text-xs">
+                        Cartão de Débito
+                      </SelectItem>
+                      <SelectItem value="Boleto Bancário" className="text-xs">
+                        Boleto Bancário
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Valor e Data */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
+                    Valor (R$) *
+                  </Label>
+                  <Input
+                    id="valor"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0,00"
+                    value={formValor}
+                    onChange={(e) => setFormValor(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0]"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="data" className="text-xs font-semibold text-slate-700">
+                    Data do Recibo *
+                  </Label>
+                  <Input
+                    id="data"
+                    type="date"
+                    value={formData}
+                    onChange={(e) => setFormData(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0]"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Descrição */}
+              <div className="space-y-1.5">
+                <Label htmlFor="descricao" className="text-xs font-semibold text-slate-700">
+                  Referente a (Descrição detalhada) *
+                </Label>
+                <Textarea
+                  id="descricao"
+                  placeholder="Ex.: Serviços de consultoria tributária prestados no mês de setembro/2026..."
+                  value={formDescricao}
+                  onChange={(e) => setFormDescricao(e.target.value)}
+                  className="bg-slate-50 border-[#E5E9F0] resize-none"
+                  rows={3}
+                  required
+                />
+              </div>
+
+              {/* Observação */}
+              <div className="space-y-1.5">
+                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-700">
+                  Observação adicional{' '}
+                  <span className="text-slate-400 font-normal">(Opcional)</span>
+                </Label>
+                <Input
+                  id="observacao"
+                  placeholder="Ex.: Quitação integral dada na data presente"
+                  value={formObservacao}
+                  onChange={(e) => setFormObservacao(e.target.value)}
+                  className="bg-slate-50 border-[#E5E9F0]"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalFormAberto(false)}
+                className="text-xs border-[#E5E9F0]"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={salvando}
+                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+              >
+                {salvando ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    Gerando Recibo...
+                  </>
+                ) : reciboEmEdicao ? (
+                  'Salvar Alterações'
+                ) : (
+                  'Emitir e Visualizar Recibo'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmação de Exclusão */}
+      <AlertDialog
+        open={!!reciboParaExcluir}
+        onOpenChange={(open) => !open && setReciboParaExcluir(null)}
+      >
+        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+          <AlertDialogHeader>
+            <div className="flex items-center gap-2 text-rose-600">
+              <AlertCircle className="h-5 w-5" />
+              <AlertDialogTitle className="text-base font-bold text-slate-800">
+                Confirmar Exclusão de Recibo
+              </AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="text-xs text-slate-500">
+              Deseja realmente excluir o recibo Nº{' '}
+              <strong className="text-slate-700">{reciboParaExcluir?.numero}</strong> (
+              {reciboParaExcluir?.nome_pessoa} - {formatarMoeda(reciboParaExcluir?.valor || 0)})?
+              Esta ação removerá o recibo de forma definitiva.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="text-xs border-[#E5E9F0]">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmarExclusao}
+              className="text-xs bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Excluir Recibo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}

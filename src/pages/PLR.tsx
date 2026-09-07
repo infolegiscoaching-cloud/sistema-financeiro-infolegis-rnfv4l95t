@@ -54,15 +54,18 @@ import { useToast } from '@/hooks/use-toast'
 import { plrPeriodosService, plrDistribuicoesService } from '@/services/plr'
 import { colaboradoresService } from '@/services/colaboradores'
 import { contasPagarService, contasReceberService } from '@/services/financeiro'
+import { recibosService } from '@/services/recibos'
+import { ReciboModal } from '@/components/ReciboModal'
 import {
   formatarMoeda,
   formatarData,
   type PLRPeriodo,
   type PLRDistribuicao,
   type Colaborador,
-  type ContaPagar,
-  type ContaReceber,
   type StatusPLRDistribuicao,
+  type ContaReceber,
+  type ContaPagar,
+  type Recibo,
 } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 
@@ -99,6 +102,10 @@ export default function PLR() {
     null,
   )
   const [salvandoDistribuicao, setSalvandoDistribuicao] = useState(false)
+
+  // Recibo Modal
+  const [reciboModalAberto, setReciboModalAberto] = useState(false)
+  const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
   const [formDistColaborador, setFormDistColaborador] = useState('')
   const [formDistPercentual, setFormDistPercentual] = useState('')
   const [formDistValor, setFormDistValor] = useState('')
@@ -585,6 +592,40 @@ export default function PLR() {
     }
   }
 
+  // Gerar ou abrir recibo da distribuição de PLR
+  const handleVerReciboPLR = async (item: PLRDistribuicao) => {
+    try {
+      let rec = await recibosService.buscarPorReferencia(item.id)
+      if (!rec) {
+        const colab = item.expand?.colaborador || colaboradoresMap.get(item.colaborador)
+        const colabNome = colab ? colab.nome : 'Colaborador'
+        const periodoNome = periodoAtivo?.nome || 'Exercício'
+        rec = await recibosService.criar({
+          tipo: 'Vinculado',
+          origem: 'PLR',
+          natureza: 'Saída',
+          referencia_id: item.id,
+          nome_pessoa: colabNome,
+          documento: '',
+          valor: item.valor,
+          data: new Date().toISOString(),
+          descricao: `Participação nos Lucros e Resultados (PLR) - ${periodoNome}${item.percentual ? ` (Quota: ${item.percentual}%)` : ''}`,
+          forma_pagamento: 'Transferência Bancária / Folha',
+          observacao: item.observacao || 'Recibo de quitação de distribuição de lucros PLR.',
+        })
+      }
+      setReciboSelecionado(rec)
+      setReciboModalAberto(true)
+    } catch (err) {
+      console.error('Erro ao abrir recibo de PLR:', err)
+      toast({
+        title: 'Erro ao abrir recibo',
+        description: 'Não foi possível gerar ou visualizar o recibo de PLR.',
+        variant: 'destructive',
+      })
+    }
+  }
+
   // Alternar status Pendente / Pago
   const handleAlternarStatus = async (item: PLRDistribuicao) => {
     try {
@@ -593,6 +634,36 @@ export default function PLR() {
         title: `Status alterado para ${novo.status}`,
         description: `Distribuição de ${novo.expand?.colaborador?.nome || 'colaborador'} marcada como ${novo.status.toLowerCase()}.`,
       })
+
+      // Se passou para Pago, gerar o recibo automaticamente se não existir
+      if (novo.status === 'Pago') {
+        try {
+          const recExistente = await recibosService.buscarPorReferencia(item.id)
+          if (!recExistente) {
+            const colab = item.expand?.colaborador || colaboradoresMap.get(item.colaborador)
+            const colabNome = colab ? colab.nome : 'Colaborador'
+            const periodoNome = periodoAtivo?.nome || 'Exercício'
+            const novoRecibo = await recibosService.criar({
+              tipo: 'Vinculado',
+              origem: 'PLR',
+              natureza: 'Saída',
+              referencia_id: item.id,
+              nome_pessoa: colabNome,
+              documento: '',
+              valor: item.valor,
+              data: new Date().toISOString(),
+              descricao: `Participação nos Lucros e Resultados (PLR) - ${periodoNome}${item.percentual ? ` (Quota: ${item.percentual}%)` : ''}`,
+              forma_pagamento: 'Transferência Bancária / Folha',
+              observacao: item.observacao || 'Recibo de distribuição de lucros PLR.',
+            })
+            setReciboSelecionado(novoRecibo)
+            setReciboModalAberto(true)
+          }
+        } catch (recErr) {
+          console.warn('Erro ao gerar recibo de PLR:', recErr)
+        }
+      }
+
       if (periodoAtivoId) await carregarDistribuicoes(periodoAtivoId)
     } catch (err: unknown) {
       const error = err as { message?: string }
@@ -1138,6 +1209,15 @@ export default function PLR() {
                       {/* Ações */}
                       <td className="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
                         <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleVerReciboPLR(d)}
+                          className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
+                          title="Ver e Imprimir Recibo desta distribuição de PLR"
+                        >
+                          Recibo
+                        </Button>
+                        <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEditarDistribuicao(d)}
@@ -1538,6 +1618,13 @@ export default function PLR() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
+      <ReciboModal
+        recibo={reciboSelecionado}
+        open={reciboModalAberto}
+        onOpenChange={setReciboModalAberto}
+      />
     </div>
   )
 }

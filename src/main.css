@@ -281,3 +281,22 @@
     animation: spotlight 2s ease forwards;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #area-recibo-impressao,
+  #area-recibo-impressao * {
+    visibility: visible;
+  }
+  #area-recibo-impressao {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+    background: white;
+  }
+}
