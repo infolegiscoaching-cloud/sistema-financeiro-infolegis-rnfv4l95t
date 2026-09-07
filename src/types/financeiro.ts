@@ -12,12 +12,28 @@ export interface ContaPagar extends RecordModel {
   status: StatusConta
 }
 
+export type TipoCliente = 'pf' | 'pj'
+
+export interface Cliente extends RecordModel {
+  nome: string
+  tipo: TipoCliente
+  cpf_cnpj?: string
+  telefone?: string
+  email?: string
+  endereco?: string
+  observacao?: string
+}
+
 export interface ContaReceber extends RecordModel {
   descricao: string
   setor: Setor
   origem: string
   valor: number
   data_vencimento: string
+  cliente?: string
+  expand?: {
+    cliente?: Cliente
+  }
 }
 
 export interface SetorInfo {

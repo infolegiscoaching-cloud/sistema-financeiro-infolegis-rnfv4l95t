@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ArrowDownCircle,
   ArrowUpCircle,
+  Users,
   PieChart,
   LogOut,
   Menu,
@@ -50,6 +51,11 @@ const navItems = [
     name: 'Contas a Receber',
     path: '/contas-receber',
     icon: ArrowUpCircle,
+  },
+  {
+    name: 'Clientes e Empresas',
+    path: '/clientes',
+    icon: Users,
   },
   {
     name: 'Relatórios',
