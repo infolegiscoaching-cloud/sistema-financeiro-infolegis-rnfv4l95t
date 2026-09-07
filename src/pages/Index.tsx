@@ -134,7 +134,10 @@ export default function Index() {
       const setorKey = item.setor
       if (setoresData[setorKey]) {
         setoresData[setorKey].total += Number(item.valor || 0)
-        const sub = item.origem || 'Outros'
+        // Usar item.curso quando for setor cursos_treinamentos, ou fallback para origem
+        const sub =
+          setorKey === 'cursos_treinamentos' && item.curso ? item.curso : item.origem || 'Outros'
+
         if (setoresData[setorKey].subdivisoes[sub] !== undefined) {
           setoresData[setorKey].subdivisoes[sub] += Number(item.valor || 0)
         } else {
@@ -702,8 +705,10 @@ export default function Index() {
                             >
                               {SETORES[conta.setor]?.nome || conta.setor}
                             </span>
-                            <span className="text-[10px] text-slate-400 mt-0.5">
-                              {conta.origem}
+                            <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                              {conta.setor === 'cursos_treinamentos' && conta.curso
+                                ? `🎓 ${conta.curso}`
+                                : conta.origem}
                             </span>
                           </div>
                         </td>

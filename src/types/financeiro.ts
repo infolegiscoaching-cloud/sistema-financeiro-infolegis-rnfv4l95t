@@ -2,6 +2,8 @@ export type Setor = 'contabil' | 'marketing' | 'cursos_treinamentos' | 'certific
 
 export type StatusConta = 'pendente' | 'pago'
 
+export type StatusRecebimento = 'pendente' | 'recebido'
+
 export type TipoSaida = 'pagamento' | 'adiantamento' | 'vale'
 
 import type { RecordModel } from 'pocketbase'
@@ -44,6 +46,42 @@ export interface Cliente extends RecordModel {
   observacao?: string
 }
 
+export type TipoContaBancaria = 'banco' | 'caixa'
+
+export interface ContaBancaria extends RecordModel {
+  nome: string
+  instituicao: string
+  tipo?: TipoContaBancaria
+  observacao?: string
+}
+
+export type TipoPagamentoReceber = 'pix' | 'cartao' | 'dinheiro' | 'boleto' | 'transferencia'
+
+export type CursoEspecifico =
+  | 'Curso de Inglês'
+  | 'Curso de Informática'
+  | 'Empreendedorismo e Negócios'
+  | 'Assistente Administrativo'
+  | 'Treinamentos'
+  | 'Palestras'
+
+export const CURSOS_OPCOES: CursoEspecifico[] = [
+  'Curso de Inglês',
+  'Curso de Informática',
+  'Empreendedorismo e Negócios',
+  'Assistente Administrativo',
+  'Treinamentos',
+  'Palestras',
+]
+
+export const TIPOS_PAGAMENTO: { id: TipoPagamentoReceber; nome: string }[] = [
+  { id: 'pix', nome: 'PIX' },
+  { id: 'cartao', nome: 'Cartão' },
+  { id: 'dinheiro', nome: 'Dinheiro' },
+  { id: 'boleto', nome: 'Boleto' },
+  { id: 'transferencia', nome: 'Transferência' },
+]
+
 export interface ContaReceber extends RecordModel {
   descricao: string
   setor: Setor
@@ -51,8 +89,14 @@ export interface ContaReceber extends RecordModel {
   valor: number
   data_vencimento: string
   cliente?: string
+  curso?: CursoEspecifico | string
+  tipo_pagamento?: TipoPagamentoReceber
+  conta?: string
+  status?: StatusRecebimento
+  data_recebimento?: string
   expand?: {
     cliente?: Cliente
+    conta?: ContaBancaria
   }
 }
 

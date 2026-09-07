@@ -10,6 +10,7 @@ import Layout from '@/components/Layout'
 import Index from '@/pages/Index'
 import ContasPagar from '@/pages/ContasPagar'
 import ContasReceber from '@/pages/ContasReceber'
+import Contas from '@/pages/Contas'
 import Clientes from '@/pages/Clientes'
 import Fornecedores from '@/pages/Fornecedores'
 import Relatorios from '@/pages/Relatorios'
@@ -35,6 +36,7 @@ const App = () => (
                 <Route path="/" element={<Index />} />
                 <Route path="/contas-pagar" element={<ContasPagar />} />
                 <Route path="/contas-receber" element={<ContasReceber />} />
+                <Route path="/contas" element={<Contas />} />
                 <Route path="/clientes" element={<Clientes />} />
                 <Route path="/fornecedores" element={<Fornecedores />} />
                 <Route path="/relatorios" element={<Relatorios />} />

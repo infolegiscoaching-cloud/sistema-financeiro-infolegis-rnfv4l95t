@@ -14,11 +14,20 @@ import {
   ShieldCheck,
   Calculator,
   Coins,
+  CheckCircle2,
+  Clock,
+  RotateCcw,
+  Check,
+  CreditCard,
+  Landmark,
+  Wallet,
+  ArrowRight,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
 import {
   Dialog,
   DialogContent,
@@ -49,8 +58,23 @@ import { Link } from 'react-router-dom'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
-import type { ContaReceber, Cliente, Setor } from '@/types/financeiro'
-import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
+import { contasService } from '@/services/contas'
+import type {
+  ContaReceber,
+  Cliente,
+  ContaBancaria,
+  Setor,
+  StatusRecebimento,
+  TipoPagamentoReceber,
+  CursoEspecifico,
+} from '@/types/financeiro'
+import {
+  SETORES,
+  CURSOS_OPCOES,
+  TIPOS_PAGAMENTO,
+  formatarMoeda,
+  formatarData,
+} from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 
 export default function ContasReceber() {
@@ -59,39 +83,57 @@ export default function ContasReceber() {
 
   const [receitas, setReceitas] = useState<ContaReceber[]>([])
   const [clientes, setClientes] = useState<Cliente[]>([])
+  const [contas, setContas] = useState<ContaBancaria[]>([])
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
   const [filtroSetor, setFiltroSetor] = useState<string>('todos')
   const [filtroCliente, setFiltroCliente] = useState<string>('todos')
+  const [filtroStatus, setFiltroStatus] = useState<string>('todos')
+  const [filtroConta, setFiltroConta] = useState<string>('todos')
   const [apenasMesSelecionado, setApenasMesSelecionado] = useState(true)
 
-  // Modais
+  // Modais de CRUD
   const [modalAberto, setModalAberto] = useState(false)
   const [itemEmEdicao, setItemEmEdicao] = useState<ContaReceber | null>(null)
   const [itemParaExcluir, setItemParaExcluir] = useState<ContaReceber | null>(null)
   const [salvando, setSalvando] = useState(false)
 
-  // Formulário
+  // Modal rápido de Marcar como Recebido (espelho do Contas a Pagar)
+  const [modalMarcarRecebidoAberto, setModalMarcarRecebidoAberto] = useState(false)
+  const [itemParaReceber, setItemParaReceber] = useState<ContaReceber | null>(null)
+  const [dataRecebimentoModal, setDataRecebimentoModal] = useState('')
+  const [contaModalId, setContaModalId] = useState<string>('nenhuma')
+  const [tipoPagamentoModal, setTipoPagamentoModal] = useState<TipoPagamentoReceber>('pix')
+  const [salvandoRecebimento, setSalvandoRecebimento] = useState(false)
+
+  // Formulário de Cadastro / Edição
   const [descricao, setDescricao] = useState('')
   const [setor, setSetor] = useState<Setor>('contabil')
+  const [curso, setCurso] = useState<CursoEspecifico>('Curso de Inglês')
   const [clienteId, setClienteId] = useState<string>('nenhum')
   const [origem, setOrigem] = useState('')
   const [valor, setValor] = useState<string>('')
   const [dataVencimento, setDataVencimento] = useState<string>('')
+  const [tipoPagamento, setTipoPagamento] = useState<TipoPagamentoReceber>('pix')
+  const [contaId, setContaId] = useState<string>('nenhuma')
+  const [status, setStatus] = useState<StatusRecebimento>('pendente')
+  const [dataRecebimento, setDataRecebimento] = useState<string>('')
 
   const carregarDados = useCallback(async () => {
     try {
-      const [recordsReceber, recordsClientes] = await Promise.all([
+      const [recordsReceber, recordsClientes, recordsContas] = await Promise.all([
         contasReceberService.listar(),
         clientesService.listar(),
+        contasService.listar(),
       ])
       setReceitas(recordsReceber)
       setClientes(recordsClientes)
+      setContas(recordsContas)
     } catch (err) {
       console.error('Erro ao listar dados:', err)
       toast({
         title: 'Erro ao carregar',
-        description: 'Não foi possível carregar as contas a receber ou clientes.',
+        description: 'Não foi possível carregar as contas a receber, clientes ou contas bancárias.',
         variant: 'destructive',
       })
     } finally {
@@ -109,16 +151,28 @@ export default function ContasReceber() {
   useRealtime<Cliente>('clientes', () => {
     carregarDados()
   })
+  useRealtime<ContaBancaria>('contas', () => {
+    carregarDados()
+  })
 
-  // Ao alterar o setor no modal, seleciona a primeira subdivisão correspondente
+  // Ao alterar o setor no modal, sincroniza subdivisão e curso quando aplicável
   const handleSetorChange = (novoSetor: Setor) => {
     setSetor(novoSetor)
     const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
-    if (subdivisoes.length > 0) {
+    if (novoSetor === 'cursos_treinamentos') {
+      setCurso('Curso de Inglês')
+      setOrigem('Curso de Inglês')
+    } else if (subdivisoes.length > 0) {
       setOrigem(subdivisoes[0])
     } else {
       setOrigem('')
     }
+  }
+
+  // Ao alterar o curso específico no modal de cursos
+  const handleCursoChange = (novoCurso: CursoEspecifico) => {
+    setCurso(novoCurso)
+    setOrigem(novoCurso)
   }
 
   // Abrir modal para novo registro
@@ -126,12 +180,18 @@ export default function ContasReceber() {
     setItemEmEdicao(null)
     setDescricao('')
     setSetor('contabil')
+    setCurso('Curso de Inglês')
     setClienteId('nenhum')
     setOrigem(SETORES.contabil.subdivisoes[0])
     setValor('')
     const today = new Date().toISOString().slice(0, 10)
     const defaultData = today.startsWith(selectedMonth) ? today : `${selectedMonth}-10`
     setDataVencimento(defaultData)
+    setTipoPagamento('pix')
+    // Padrão: primeira conta bancária ou 'nenhuma'
+    setContaId(contas.length > 0 ? contas[0].id : 'nenhuma')
+    setStatus('pendente')
+    setDataRecebimento('')
     setModalAberto(true)
   }
 
@@ -140,21 +200,29 @@ export default function ContasReceber() {
     setItemEmEdicao(item)
     setDescricao(item.descricao)
     setSetor(item.setor)
+    const itemCurso = (item.curso as CursoEspecifico) || 'Curso de Inglês'
+    setCurso(itemCurso)
     setClienteId(item.cliente || 'nenhum')
-    setOrigem(item.origem)
+    setOrigem(item.origem || '')
     setValor(String(item.valor))
-    const d = item.data_vencimento ? item.data_vencimento.slice(0, 10) : ''
-    setDataVencimento(d)
+    const dv = item.data_vencimento ? item.data_vencimento.slice(0, 10) : ''
+    setDataVencimento(dv)
+    setTipoPagamento(item.tipo_pagamento || 'pix')
+    setContaId(item.conta || 'nenhuma')
+    const st = item.status || 'pendente'
+    setStatus(st)
+    const dr = item.data_recebimento ? item.data_recebimento.slice(0, 10) : ''
+    setDataRecebimento(dr)
     setModalAberto(true)
   }
 
-  // Salvar registro
+  // Salvar registro (Criar ou Atualizar)
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!descricao || !origem || !valor || !dataVencimento) {
+    if (!descricao.trim() || !valor || !dataVencimento) {
       toast({
         title: 'Campos incompletos',
-        description: 'Por favor, preencha descrição, setor, origem, valor e data.',
+        description: 'Por favor, preencha descrição, valor e data de vencimento.',
         variant: 'destructive',
       })
       return
@@ -164,27 +232,48 @@ export default function ContasReceber() {
     if (isNaN(valorNum) || valorNum <= 0) {
       toast({
         title: 'Valor inválido',
-        description: 'Informe um valor numérico maior que zero.',
+        description: 'Informe um valor numérico positivo maior que zero.',
         variant: 'destructive',
       })
       return
     }
 
+    const origemCalculada =
+      setor === 'cursos_treinamentos' ? curso : origem || SETORES[setor]?.subdivisoes[0] || ''
+
     setSalvando(true)
     try {
       const payload = {
-        descricao,
+        descricao: descricao.trim(),
         setor,
-        origem,
+        origem: origemCalculada,
         valor: valorNum,
         data_vencimento: `${dataVencimento} 12:00:00.000Z`,
         cliente: clienteId !== 'nenhum' ? clienteId : undefined,
+        curso: setor === 'cursos_treinamentos' ? curso : undefined,
+        tipo_pagamento: tipoPagamento,
+        conta: contaId !== 'nenhuma' ? contaId : undefined,
+        status,
+        data_recebimento:
+          status === 'recebido'
+            ? dataRecebimento
+              ? `${dataRecebimento} 12:00:00.000Z`
+              : `${dataVencimento} 12:00:00.000Z`
+            : undefined,
       }
 
       if (itemEmEdicao) {
         await contasReceberService.atualizar(itemEmEdicao.id, {
           ...payload,
           cliente: clienteId !== 'nenhum' ? clienteId : null,
+          conta: contaId !== 'nenhuma' ? contaId : null,
+          curso: setor === 'cursos_treinamentos' ? curso : null,
+          data_recebimento:
+            status === 'recebido'
+              ? dataRecebimento
+                ? `${dataRecebimento} 12:00:00.000Z`
+                : `${dataVencimento} 12:00:00.000Z`
+              : null,
         })
         toast({
           title: 'Receita atualizada!',
@@ -194,7 +283,7 @@ export default function ContasReceber() {
         await contasReceberService.criar(payload)
         toast({
           title: 'Receita cadastrada!',
-          description: 'Nova receita registrada com sucesso.',
+          description: 'Nova receita registrada com sucesso no sistema.',
         })
       }
 
@@ -212,6 +301,74 @@ export default function ContasReceber() {
     }
   }
 
+  // Abrir modal rápido "Marcar como Recebido"
+  const handleAbrirMarcarComoRecebido = (item: ContaReceber) => {
+    setItemParaReceber(item)
+    const today = new Date().toISOString().slice(0, 10)
+    const venc = item.data_vencimento ? item.data_vencimento.slice(0, 10) : today
+    setDataRecebimentoModal(venc)
+    setContaModalId(item.conta || (contas.length > 0 ? contas[0].id : 'nenhuma'))
+    setTipoPagamentoModal(item.tipo_pagamento || 'pix')
+    setModalMarcarRecebidoAberto(true)
+  }
+
+  // Confirmar "Marcar como Recebido"
+  const handleConfirmarRecebimento = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!itemParaReceber) return
+
+    setSalvandoRecebimento(true)
+    try {
+      const dataFinal = dataRecebimentoModal || new Date().toISOString().slice(0, 10)
+      await contasReceberService.atualizar(itemParaReceber.id, {
+        status: 'recebido',
+        data_recebimento: `${dataFinal} 12:00:00.000Z`,
+        tipo_pagamento: tipoPagamentoModal,
+        conta: contaModalId !== 'nenhuma' ? contaModalId : null,
+      })
+
+      toast({
+        title: 'Recebimento confirmado!',
+        description: `Receita "${itemParaReceber.descricao}" marcada como recebida com sucesso.`,
+      })
+
+      setModalMarcarRecebidoAberto(false)
+      setItemParaReceber(null)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao registrar recebimento',
+        description: error?.message || 'Falha ao confirmar o recebimento da receita.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoRecebimento(false)
+    }
+  }
+
+  // Ação rápida "Reabrir Receita" (volta para status: pendente)
+  const handleReabrirReceita = async (item: ContaReceber) => {
+    try {
+      await contasReceberService.atualizar(item.id, {
+        status: 'pendente',
+        data_recebimento: null,
+      })
+      toast({
+        title: 'Receita reaberta',
+        description: `Status da receita "${item.descricao}" alterado para pendente.`,
+      })
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao reabrir receita',
+        description: error?.message || 'Falha ao reabrir conta a receber.',
+        variant: 'destructive',
+      })
+    }
+  }
+
   // Confirmar exclusão
   const handleConfirmarExclusao = async () => {
     if (!itemParaExcluir) return
@@ -219,7 +376,7 @@ export default function ContasReceber() {
       await contasReceberService.excluir(itemParaExcluir.id)
       toast({
         title: 'Receita excluída!',
-        description: 'O registro foi removido com sucesso.',
+        description: 'O lançamento de receita foi removido com sucesso.',
       })
       setItemParaExcluir(null)
       await carregarDados()
@@ -246,26 +403,70 @@ export default function ContasReceber() {
       if (filtroSetor !== 'todos' && r.setor !== filtroSetor) {
         return false
       }
+      if (filtroStatus !== 'todos') {
+        const itemStatus = r.status || 'pendente'
+        if (itemStatus !== filtroStatus) return false
+      }
+      if (filtroConta !== 'todos') {
+        if (filtroConta === 'sem_conta' && r.conta) return false
+        if (filtroConta !== 'sem_conta' && r.conta !== filtroConta) return false
+      }
       if (filtroCliente !== 'todos') {
         if (filtroCliente === 'sem_cliente' && r.cliente) return false
         if (filtroCliente !== 'sem_cliente' && r.cliente !== filtroCliente) return false
       }
       if (busca.trim()) {
         const termo = busca.toLowerCase()
-        const clienteNome = r.expand?.cliente?.nome?.toLowerCase() || ''
-        const matchDesc = r.descricao.toLowerCase().includes(termo)
-        const matchOrigem = r.origem.toLowerCase().includes(termo)
-        const matchSetor = SETORES[r.setor]?.nome.toLowerCase().includes(termo)
+        const clienteNome = (r.expand?.cliente?.nome || '').toLowerCase()
+        const contaNome = (r.expand?.conta?.nome || '').toLowerCase()
+        const contaInst = (r.expand?.conta?.instituicao || '').toLowerCase()
+        const matchDesc = (r.descricao || '').toLowerCase().includes(termo)
+        const matchOrigem = (r.origem || '').toLowerCase().includes(termo)
+        const matchCurso = (r.curso || '').toLowerCase().includes(termo)
+        const matchSetor = (SETORES[r.setor]?.nome || '').toLowerCase().includes(termo)
         const matchCliente = clienteNome.includes(termo)
-        if (!matchDesc && !matchOrigem && !matchSetor && !matchCliente) return false
+        const matchConta = contaNome.includes(termo) || contaInst.includes(termo)
+        const matchTipoPag = (r.tipo_pagamento || '').toLowerCase().includes(termo)
+        if (
+          !matchDesc &&
+          !matchOrigem &&
+          !matchCurso &&
+          !matchSetor &&
+          !matchCliente &&
+          !matchConta &&
+          !matchTipoPag
+        ) {
+          return false
+        }
       }
       return true
     })
-  }, [receitas, apenasMesSelecionado, selectedMonth, filtroSetor, filtroCliente, busca])
+  }, [
+    receitas,
+    apenasMesSelecionado,
+    selectedMonth,
+    filtroSetor,
+    filtroStatus,
+    filtroConta,
+    filtroCliente,
+    busca,
+  ])
 
   // Totalizadores
   const totalReceitas = useMemo(() => {
     return receitasFiltradas.reduce((acc, r) => acc + Number(r.valor || 0), 0)
+  }, [receitasFiltradas])
+
+  const totalRecebido = useMemo(() => {
+    return receitasFiltradas
+      .filter((r) => r.status === 'recebido')
+      .reduce((acc, r) => acc + Number(r.valor || 0), 0)
+  }, [receitasFiltradas])
+
+  const totalPendente = useMemo(() => {
+    return receitasFiltradas
+      .filter((r) => (r.status || 'pendente') === 'pendente')
+      .reduce((acc, r) => acc + Number(r.valor || 0), 0)
   }, [receitasFiltradas])
 
   const getSetorIcon = (s: Setor) => {
@@ -281,6 +482,29 @@ export default function ContasReceber() {
       default:
         return <Building2 className="h-3.5 w-3.5 mr-1" />
     }
+  }
+
+  const renderBadgeTipoPagamento = (tipo?: TipoPagamentoReceber) => {
+    if (!tipo) return null
+    const labelMap: Record<TipoPagamentoReceber, { label: string; color: string }> = {
+      pix: { label: 'PIX', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      cartao: { label: 'Cartão', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+      dinheiro: { label: 'Dinheiro', color: 'bg-teal-50 text-teal-700 border-teal-200' },
+      boleto: { label: 'Boleto', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+      transferencia: { label: 'Transf.', color: 'bg-purple-50 text-purple-700 border-purple-200' },
+    }
+    const info = labelMap[tipo] || {
+      label: tipo,
+      color: 'bg-slate-50 text-slate-700 border-slate-200',
+    }
+    return (
+      <Badge
+        variant="outline"
+        className={`text-[9px] font-semibold px-1.5 py-0 border ${info.color}`}
+      >
+        {info.label}
+      </Badge>
+    )
   }
 
   if (loading) {
@@ -304,52 +528,90 @@ export default function ContasReceber() {
             <h2 className="text-xl font-bold text-slate-800">Contas a Receber</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Gestão de receitas por setor e origens de cursos, consultorias e certificado digital
+            Gestão de receitas por setor, cursos específicos, tipo de pagamento e conta de destino
           </p>
         </div>
-        <Button
-          onClick={handleNovo}
-          className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Nova Receita
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link to="/contas">
+            <Button
+              variant="outline"
+              className="text-xs sm:text-sm h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50 shadow-xs"
+            >
+              <Landmark className="h-4 w-4 mr-1.5 text-[#0F4C81]" />
+              Gerenciar Contas
+            </Button>
+          </Link>
+          <Button
+            onClick={handleNovo}
+            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Nova Receita
+          </Button>
+        </div>
       </div>
 
-      {/* Mini Cards de Indicadores */}
+      {/* Mini Cards de Indicadores (4 Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
           <CardContent className="p-4">
             <span className="text-[11px] font-semibold text-slate-400 uppercase">
-              Total a Receber
+              Total Faturado
             </span>
-            <p className="text-xl font-bold text-emerald-600 mt-1">
-              {formatarMoeda(totalReceitas)}
-            </p>
+            <p className="text-xl font-bold text-[#0F4C81] mt-1">{formatarMoeda(totalReceitas)}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              {receitasFiltradas.length} entradas listadas
+              {receitasFiltradas.length} entradas no período
             </p>
           </CardContent>
         </Card>
 
-        {Object.values(SETORES).map((s) => {
-          const totalSetor = receitasFiltradas
-            .filter((r) => r.setor === s.id)
-            .reduce((sum, r) => sum + Number(r.valor || 0), 0)
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-emerald-600 uppercase">
+                Recebido / Quitado
+              </span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+            <p className="text-xl font-bold text-emerald-600 mt-1">
+              {formatarMoeda(totalRecebido)}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {receitasFiltradas.filter((r) => r.status === 'recebido').length} lançamentos quitados
+            </p>
+          </CardContent>
+        </Card>
 
-          return (
-            <Card key={s.id} className="border-[#E5E9F0] bg-white shadow-xs">
-              <CardContent className="p-4">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase">{s.nome}</span>
-                <p className="text-lg font-bold text-slate-800 mt-1">{formatarMoeda(totalSetor)}</p>
-                <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
-                  <Coins className="h-3 w-3" />
-                  Receita do setor
-                </div>
-              </CardContent>
-            </Card>
-          )
-        })}
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-amber-600 uppercase">
+                Pendente a Receber
+              </span>
+              <Clock className="h-4 w-4 text-amber-600" />
+            </div>
+            <p className="text-xl font-bold text-amber-600 mt-1">{formatarMoeda(totalPendente)}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {receitasFiltradas.filter((r) => (r.status || 'pendente') === 'pendente').length} em
+              aberto
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[#00A3A1] uppercase">
+                Contas Cadastradas
+              </span>
+              <Wallet className="h-4 w-4 text-[#00A3A1]" />
+            </div>
+            <p className="text-xl font-bold text-[#00A3A1] mt-1">{contas.length}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Destinos bancários e caixas da empresa
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Barra de Filtros */}
@@ -360,7 +622,7 @@ export default function ContasReceber() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Buscar por descrição, cliente, setor ou origem..."
+                placeholder="Buscar por descrição, cliente, curso, setor, tipo pagamento ou conta..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
@@ -369,8 +631,27 @@ export default function ContasReceber() {
 
             {/* Filtros em linha */}
             <div className="flex flex-wrap items-center gap-2">
+              {/* Filtro Status */}
+              <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+                <SelectTrigger className="w-[130px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Situação" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="todos" className="text-xs">
+                    Todos Status
+                  </SelectItem>
+                  <SelectItem value="pendente" className="text-xs">
+                    Pendente
+                  </SelectItem>
+                  <SelectItem value="recebido" className="text-xs">
+                    Recebido
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
+              {/* Filtro Setor */}
               <Select value={filtroSetor} onValueChange={setFiltroSetor}>
-                <SelectTrigger className="w-[150px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[145px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
                   <SelectValue placeholder="Setor" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
@@ -385,8 +666,29 @@ export default function ContasReceber() {
                 </SelectContent>
               </Select>
 
+              {/* Filtro Conta */}
+              <Select value={filtroConta} onValueChange={setFiltroConta}>
+                <SelectTrigger className="w-[150px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Conta / Caixa" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="todos" className="text-xs">
+                    Todas as Contas
+                  </SelectItem>
+                  <SelectItem value="sem_conta" className="text-xs">
+                    Sem conta vinculada
+                  </SelectItem>
+                  {contas.map((c) => (
+                    <SelectItem key={c.id} value={c.id} className="text-xs">
+                      {c.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Filtro Cliente */}
               <Select value={filtroCliente} onValueChange={setFiltroCliente}>
-                <SelectTrigger className="w-[180px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[160px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
                   <SelectValue placeholder="Cliente" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
@@ -394,7 +696,7 @@ export default function ContasReceber() {
                     Todos os Clientes
                   </SelectItem>
                   <SelectItem value="sem_cliente" className="text-xs">
-                    Sem cliente vinculado
+                    Sem cliente
                   </SelectItem>
                   {clientes.map((c) => (
                     <SelectItem key={c.id} value={c.id} className="text-xs">
@@ -428,11 +730,12 @@ export default function ContasReceber() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Vencimento / Data</th>
+                <th className="py-3 px-4 text-left">Data</th>
                 <th className="py-3 px-4 text-left">Descrição da Receita</th>
                 <th className="py-3 px-4 text-left">Cliente / Empresa</th>
-                <th className="py-3 px-4 text-left">Setor</th>
-                <th className="py-3 px-4 text-left">Origem / Subdivisão</th>
+                <th className="py-3 px-4 text-left">Setor / Origem</th>
+                <th className="py-3 px-4 text-left">Forma / Conta</th>
+                <th className="py-3 px-4 text-center">Situação</th>
                 <th className="py-3 px-4 text-right">Valor (R$)</th>
                 <th className="py-3 px-4 text-center">Ações</th>
               </tr>
@@ -440,20 +743,42 @@ export default function ContasReceber() {
             <tbody className="divide-y divide-slate-100">
               {receitasFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    Nenhuma conta a receber encontrada para os filtros atuais.
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                    Nenhuma conta a receber encontrada para os filtros selecionados.
                   </td>
                 </tr>
               ) : (
                 receitasFiltradas.map((r) => {
                   const setorInfo = SETORES[r.setor]
                   const clienteVinculado = r.expand?.cliente
+                  const contaVinculada = r.expand?.conta
+                  const isRecebido = r.status === 'recebido'
+                  const isCursos = r.setor === 'cursos_treinamentos'
+
                   return (
                     <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Data de Vencimento / Recebimento */}
                       <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
-                        {formatarData(r.data_vencimento)}
+                        <div>{formatarData(r.data_vencimento)}</div>
+                        {isRecebido && r.data_recebimento && (
+                          <div className="text-[10px] text-emerald-600 font-medium mt-0.5">
+                            Recebido: {formatarData(r.data_recebimento)}
+                          </div>
+                        )}
                       </td>
-                      <td className="py-3 px-4 text-slate-900 font-medium">{r.descricao}</td>
+
+                      {/* Descrição */}
+                      <td className="py-3 px-4 text-slate-900 font-medium">
+                        <span>{r.descricao}</span>
+                        {isCursos && (r.curso || r.origem) && (
+                          <div className="flex items-center gap-1 mt-0.5">
+                            <span className="text-[10px] font-semibold text-[#EA580C] bg-[#EA580C]/10 px-1.5 py-0.2 rounded">
+                              🎓 {r.curso || r.origem}
+                            </span>
+                          </div>
+                        )}
+                      </td>
+
                       {/* Cliente */}
                       <td className="py-3 px-4">
                         {clienteVinculado ? (
@@ -469,42 +794,111 @@ export default function ContasReceber() {
                               {clienteVinculado.tipo === 'pj' ? 'PJ' : 'PF'}
                             </span>
                             <span
-                              className="font-semibold text-slate-800 text-[11px] truncate max-w-[170px]"
+                              className="font-semibold text-slate-800 text-[11px] truncate max-w-[150px]"
                               title={clienteVinculado.nome}
                             >
                               {clienteVinculado.nome}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-slate-400 italic text-[11px]">
-                            Geral / Não atribuído
-                          </span>
+                          <span className="text-slate-400 italic text-[11px]">Não atribuído</span>
                         )}
                       </td>
+
+                      {/* Setor e Origem */}
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
-                          style={{
-                            backgroundColor: `${setorInfo?.cor}15`,
-                            color: setorInfo?.cor || '#0F4C81',
-                          }}
-                        >
-                          {getSetorIcon(r.setor)}
-                          {setorInfo?.nome || r.setor}
-                        </span>
+                        <div className="flex flex-col gap-1 items-start">
+                          <span
+                            className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
+                            style={{
+                              backgroundColor: `${setorInfo?.cor}15`,
+                              color: setorInfo?.cor || '#0F4C81',
+                            }}
+                          >
+                            {getSetorIcon(r.setor)}
+                            {setorInfo?.nome || r.setor}
+                          </span>
+                          {!isCursos && (
+                            <span className="text-[10px] text-slate-500 font-medium bg-slate-100 px-1.5 py-0.2 rounded">
+                              {r.origem || 'Geral'}
+                            </span>
+                          )}
+                        </div>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
-                          {r.setor === 'certificado_digital'
-                            ? 'Certificado Digital'
-                            : `${setorInfo?.nome} — ${r.origem}`}
-                        </span>
+
+                      {/* Tipo Pagamento & Conta de Entrada */}
+                      <td className="py-3 px-4">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1">
+                            {renderBadgeTipoPagamento(r.tipo_pagamento)}
+                          </div>
+                          {contaVinculada ? (
+                            <div
+                              className="flex items-center gap-1 text-[11px] text-slate-700 font-medium truncate max-w-[150px]"
+                              title={`${contaVinculada.nome} (${contaVinculada.instituicao})`}
+                            >
+                              {contaVinculada.tipo === 'caixa' ? (
+                                <Coins className="h-3 w-3 text-[#00A3A1] shrink-0" />
+                              ) : (
+                                <Landmark className="h-3 w-3 text-[#0F4C81] shrink-0" />
+                              )}
+                              <span className="truncate">{contaVinculada.nome}</span>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic">
+                              Conta não def.
+                            </span>
+                          )}
+                        </div>
                       </td>
+
+                      {/* Situação (Badge) */}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        {isRecebido ? (
+                          <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Recebido
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1">
+                            <Clock className="h-3 w-3" />
+                            Pendente
+                          </Badge>
+                        )}
+                      </td>
+
+                      {/* Valor */}
                       <td className="py-3 px-4 text-right font-bold text-emerald-600 whitespace-nowrap text-sm">
                         {formatarMoeda(r.valor)}
                       </td>
+
+                      {/* Ações */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
+                          {/* Ação Rápida: Recebido ou Reabrir */}
+                          {!isRecebido ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleAbrirMarcarComoRecebido(r)}
+                              className="h-7 px-2 text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 font-semibold"
+                              title="Marcar como Recebido"
+                            >
+                              <Check className="h-3.5 w-3.5 mr-1" />
+                              Receber
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleReabrirReceita(r)}
+                              className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
+                              title="Reabrir receita (tornar pendente)"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+
                           <Button
                             variant="ghost"
                             size="icon"
@@ -534,27 +928,29 @@ export default function ContasReceber() {
         </div>
       </Card>
 
-      {/* MODAL CRIAR / EDITAR */}
+      {/* MODAL COMPLETO: CRIAR / EDITAR */}
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+        <DialogContent className="sm:max-w-xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto">
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
-                {itemEmEdicao ? 'Editar Conta a Receber' : 'Cadastrar Nova Conta a Receber'}
+                {itemEmEdicao ? 'Editar Conta a Receber' : 'Cadastrar Nova Receita'}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Preencha os dados da receita indicando o setor e a origem específica do recurso.
+                Informe a descrição, cliente, setor, forma de pagamento e conta de destino dos
+                fundos.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-xs">
+              {/* Descrição */}
               <div className="space-y-1.5">
                 <Label htmlFor="descricao" className="text-xs font-semibold text-slate-700">
-                  Descrição da receita *
+                  Descrição do serviço ou produto *
                 </Label>
                 <Input
                   id="descricao"
-                  placeholder="Ex.: Honorários Cliente ALFA, Turma 12 Inglês..."
+                  placeholder="Ex.: Mensalidade Curso de Inglês, Consultoria Contábil..."
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   className="bg-slate-50 border-[#E5E9F0]"
@@ -562,7 +958,7 @@ export default function ContasReceber() {
                 />
               </div>
 
-              {/* Cliente Selecionado */}
+              {/* Cliente ou Empresa vinculada */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="cliente" className="text-xs font-semibold text-slate-700">
@@ -578,10 +974,10 @@ export default function ContasReceber() {
                 </div>
                 <Select value={clienteId} onValueChange={setClienteId}>
                   <SelectTrigger id="cliente" className="bg-slate-50 border-[#E5E9F0]">
-                    <SelectValue placeholder="Selecione o cliente (ou deixe sem)" />
+                    <SelectValue placeholder="Selecione o cliente" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white max-h-60">
-                    <SelectItem value="nenhum" className="text-xs text-slate-500">
+                  <SelectContent className="bg-white max-h-56">
+                    <SelectItem value="nenhum" className="text-xs text-slate-400">
                       Nenhum cliente (venda avulsa / geral)
                     </SelectItem>
                     {clientes.map((c) => (
@@ -593,7 +989,8 @@ export default function ContasReceber() {
                 </Select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Setor de Origem */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
                     Setor de Origem *
@@ -612,26 +1009,58 @@ export default function ContasReceber() {
                   </Select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="origem" className="text-xs font-semibold text-slate-700">
-                    Origem / Subdivisão *
-                  </Label>
-                  <Select value={origem} onValueChange={setOrigem}>
-                    <SelectTrigger id="origem" className="bg-slate-50 border-[#E5E9F0]">
-                      <SelectValue placeholder="Selecione a origem" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      {(SETORES[setor]?.subdivisoes || []).map((sub) => (
-                        <SelectItem key={sub} value={sub} className="text-xs">
-                          {sub}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {/* Subdivisão (quando não for cursos) OU aviso */}
+                {setor !== 'cursos_treinamentos' ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="origem" className="text-xs font-semibold text-slate-700">
+                      Subdivisão do Setor *
+                    </Label>
+                    <Select value={origem} onValueChange={setOrigem}>
+                      <SelectTrigger id="origem" className="bg-slate-50 border-[#E5E9F0]">
+                        <SelectValue placeholder="Selecione a subdivisão" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white">
+                        {(SETORES[setor]?.subdivisoes || []).map((sub) => (
+                          <SelectItem key={sub} value={sub} className="text-xs">
+                            {sub}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="cursoSelect"
+                      className="text-xs font-semibold text-[#EA580C] flex items-center gap-1"
+                    >
+                      <GraduationCap className="h-3.5 w-3.5" />
+                      Curso Específico *
+                    </Label>
+                    <Select
+                      value={curso}
+                      onValueChange={(val: CursoEspecifico) => handleCursoChange(val)}
+                    >
+                      <SelectTrigger
+                        id="cursoSelect"
+                        className="bg-orange-50/50 border-orange-200 text-orange-950 font-medium"
+                      >
+                        <SelectValue placeholder="Selecione o curso" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white">
+                        {CURSOS_OPCOES.map((c) => (
+                          <SelectItem key={c} value={c} className="text-xs font-medium">
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Valor e Data de Vencimento */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
                     Valor (R$) *
@@ -662,6 +1091,100 @@ export default function ContasReceber() {
                   />
                 </div>
               </div>
+
+              {/* Tipo de Pagamento e Conta Bancária / Caixa */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="tipoPagamento" className="text-xs font-semibold text-slate-700">
+                    Tipo de Pagamento *
+                  </Label>
+                  <Select
+                    value={tipoPagamento}
+                    onValueChange={(val: TipoPagamentoReceber) => setTipoPagamento(val)}
+                  >
+                    <SelectTrigger id="tipoPagamento" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione o tipo" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      {TIPOS_PAGAMENTO.map((tp) => (
+                        <SelectItem key={tp.id} value={tp.id} className="text-xs">
+                          {tp.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="conta" className="text-xs font-semibold text-slate-700">
+                      Conta em que entrou o valor *
+                    </Label>
+                    <Link
+                      to="/contas"
+                      target="_blank"
+                      className="text-[11px] text-[#0F4C81] hover:underline font-medium"
+                    >
+                      + Cadastrar conta
+                    </Link>
+                  </div>
+                  <Select value={contaId} onValueChange={setContaId}>
+                    <SelectTrigger id="conta" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione a conta/caixa" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white max-h-56">
+                      <SelectItem value="nenhuma" className="text-xs text-slate-400">
+                        Nenhuma conta (a definir)
+                      </SelectItem>
+                      {contas.map((c) => (
+                        <SelectItem key={c.id} value={c.id} className="text-xs">
+                          {c.nome} &bull; {c.tipo === 'caixa' ? 'Caixa da Empresa' : c.instituicao}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Situação da Receita */}
+              <div className="space-y-1.5">
+                <Label htmlFor="status" className="text-xs font-semibold text-slate-700">
+                  Situação do Lançamento
+                </Label>
+                <Select value={status} onValueChange={(val: StatusRecebimento) => setStatus(val)}>
+                  <SelectTrigger id="status" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="pendente" className="text-xs">
+                      Pendente (A receber)
+                    </SelectItem>
+                    <SelectItem value="recebido" className="text-xs">
+                      Recebido (Valor já compensado/em conta)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Informações de quitação quando Status = Recebido */}
+              {status === 'recebido' && (
+                <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-lg space-y-2 mt-2 animate-fade-in">
+                  <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    Data do Recebimento Efetivo
+                  </p>
+                  <Input
+                    id="dataRecebimento"
+                    type="date"
+                    value={dataRecebimento || dataVencimento}
+                    onChange={(e) => setDataRecebimento(e.target.value)}
+                    className="bg-white border-[#E5E9F0]"
+                  />
+                  <p className="text-[11px] text-emerald-700/80">
+                    Data em que o valor entrou na conta bancária ou no caixa da empresa.
+                  </p>
+                </div>
+              )}
             </div>
 
             <DialogFooter className="gap-2">
@@ -685,6 +1208,118 @@ export default function ContasReceber() {
                   </>
                 ) : (
                   'Salvar Receita'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL RÁPIDO: CONFIRMAR RECEBIMENTO (ESPELHO DO CONTAS A PAGAR) */}
+      <Dialog open={modalMarcarRecebidoAberto} onOpenChange={setModalMarcarRecebidoAberto}>
+        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+          <form onSubmit={handleConfirmarRecebimento}>
+            <DialogHeader>
+              <div className="flex items-center gap-2 text-emerald-600">
+                <CheckCircle2 className="h-5 w-5" />
+                <DialogTitle className="text-base font-bold text-slate-800">
+                  Confirmar Recebimento da Receita
+                </DialogTitle>
+              </div>
+              <DialogDescription className="text-xs text-slate-500">
+                Confirme a data de recebimento, forma de pagamento e a conta de destino para{' '}
+                <strong className="text-slate-700">"{itemParaReceber?.descricao}"</strong> (
+                <span className="text-emerald-600 font-semibold">
+                  {formatarMoeda(itemParaReceber?.valor || 0)}
+                </span>
+                ).
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4 text-xs">
+              {/* Tipo de Pagamento */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">Tipo de Pagamento *</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {TIPOS_PAGAMENTO.map((tp) => (
+                    <button
+                      key={tp.id}
+                      type="button"
+                      onClick={() => setTipoPagamentoModal(tp.id)}
+                      className={`py-2 px-2 rounded-lg border text-xs font-medium text-center transition-colors ${
+                        tipoPagamentoModal === tp.id
+                          ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                      }`}
+                    >
+                      {tp.nome}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Conta Bancária / Caixa */}
+              <div className="space-y-1.5">
+                <Label htmlFor="contaModal" className="text-xs font-semibold text-slate-700">
+                  Conta em que entrou o valor *
+                </Label>
+                <Select value={contaModalId} onValueChange={setContaModalId}>
+                  <SelectTrigger id="contaModal" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectValue placeholder="Selecione a conta" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="nenhuma" className="text-xs text-slate-400">
+                      Nenhuma conta
+                    </SelectItem>
+                    {contas.map((c) => (
+                      <SelectItem key={c.id} value={c.id} className="text-xs">
+                        {c.nome} ({c.tipo === 'caixa' ? 'Caixa' : c.instituicao})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Data em que foi recebido */}
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="dataRecebimentoModal"
+                  className="text-xs font-semibold text-slate-700"
+                >
+                  Data de Recebimento *
+                </Label>
+                <Input
+                  id="dataRecebimentoModal"
+                  type="date"
+                  value={dataRecebimentoModal}
+                  onChange={(e) => setDataRecebimentoModal(e.target.value)}
+                  className="bg-slate-50 border-[#E5E9F0]"
+                  required
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalMarcarRecebidoAberto(false)}
+                className="text-xs border-[#E5E9F0]"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={salvandoRecebimento}
+                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+              >
+                {salvandoRecebimento ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    Registrando...
+                  </>
+                ) : (
+                  'Confirmar Recebimento'
                 )}
               </Button>
             </DialogFooter>

@@ -52,7 +52,7 @@ export const contasReceberService = {
   async listar(): Promise<ContaReceber[]> {
     const records = await pb.collection('contas_receber').getFullList<ContaReceber>({
       sort: 'data_vencimento',
-      expand: 'cliente',
+      expand: 'cliente,conta',
     })
     return records
   },
@@ -64,9 +64,14 @@ export const contasReceberService = {
     valor: number
     data_vencimento: string
     cliente?: string
+    curso?: string
+    tipo_pagamento?: string
+    conta?: string
+    status?: string
+    data_recebimento?: string
   }): Promise<ContaReceber> {
     return await pb.collection('contas_receber').create<ContaReceber>(data, {
-      expand: 'cliente',
+      expand: 'cliente,conta',
     })
   },
 
@@ -79,10 +84,15 @@ export const contasReceberService = {
       valor: number
       data_vencimento: string
       cliente: string | null
+      curso: string | null
+      tipo_pagamento: string | null
+      conta: string | null
+      status: string
+      data_recebimento: string | null
     }>,
   ): Promise<ContaReceber> {
     return await pb.collection('contas_receber').update<ContaReceber>(id, data, {
-      expand: 'cliente',
+      expand: 'cliente,conta',
     })
   },
 
