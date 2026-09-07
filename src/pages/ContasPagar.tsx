@@ -15,8 +15,12 @@ import {
   GraduationCap,
   ShieldCheck,
   Calculator,
+  Truck,
+  RotateCcw,
+  Check,
+  Calendar,
 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -49,7 +53,8 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { contasPagarService } from '@/services/financeiro'
-import type { ContaPagar, Setor, StatusConta } from '@/types/financeiro'
+import { fornecedoresService } from '@/services/fornecedores'
+import type { ContaPagar, Fornecedor, Setor, StatusConta, TipoSaida } from '@/types/financeiro'
 import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 
@@ -58,10 +63,12 @@ export default function ContasPagar() {
   const { toast } = useToast()
 
   const [contas, setContas] = useState<ContaPagar[]>([])
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
   const [filtroSetor, setFiltroSetor] = useState<string>('todos')
+  const [filtroFornecedor, setFiltroFornecedor] = useState<string>('todos')
   const [apenasMesSelecionado, setApenasMesSelecionado] = useState(true)
 
   // Estados dos Modais
@@ -70,22 +77,36 @@ export default function ContasPagar() {
   const [itemParaExcluir, setItemParaExcluir] = useState<ContaPagar | null>(null)
   const [salvando, setSalvando] = useState(false)
 
-  // Formulário
+  // Modal rápido de Marcar como Pago
+  const [modalMarcarPagoAberto, setModalMarcarPagoAberto] = useState(false)
+  const [contaParaMarcarPago, setContaParaMarcarPago] = useState<ContaPagar | null>(null)
+  const [tipoSaidaModal, setTipoSaidaModal] = useState<TipoSaida>('pagamento')
+  const [dataPagamentoModal, setDataPagamentoModal] = useState<string>('')
+  const [salvandoPagamento, setSalvandoPagamento] = useState(false)
+
+  // Formulário Principal
   const [descricao, setDescricao] = useState('')
   const [setor, setSetor] = useState<Setor>('contabil')
+  const [fornecedorId, setFornecedorId] = useState<string>('nenhum')
   const [valor, setValor] = useState<string>('')
   const [dataVencimento, setDataVencimento] = useState<string>('')
   const [status, setStatus] = useState<StatusConta>('pendente')
+  const [tipoSaida, setTipoSaida] = useState<TipoSaida>('pagamento')
+  const [dataPagamento, setDataPagamento] = useState<string>('')
 
-  const carregarContas = useCallback(async () => {
+  const carregarDados = useCallback(async () => {
     try {
-      const records = await contasPagarService.listar()
-      setContas(records)
+      const [recordsContas, recordsFornecedores] = await Promise.all([
+        contasPagarService.listar(),
+        fornecedoresService.listar(),
+      ])
+      setContas(recordsContas)
+      setFornecedores(recordsFornecedores)
     } catch (err) {
-      console.error('Erro ao listar contas a pagar:', err)
+      console.error('Erro ao listar contas a pagar ou fornecedores:', err)
       toast({
         title: 'Erro ao carregar',
-        description: 'Não foi possível carregar as contas a pagar.',
+        description: 'Não foi possível carregar as contas a pagar ou fornecedores.',
         variant: 'destructive',
       })
     } finally {
@@ -94,11 +115,15 @@ export default function ContasPagar() {
   }, [toast])
 
   useEffect(() => {
-    carregarContas()
-  }, [carregarContas])
+    carregarDados()
+  }, [carregarDados])
 
   useRealtime<ContaPagar>('contas_pagar', () => {
-    carregarContas()
+    carregarDados()
+  })
+
+  useRealtime<Fornecedor>('fornecedores', () => {
+    carregarDados()
   })
 
   // Abrir modal para novo item
@@ -106,12 +131,15 @@ export default function ContasPagar() {
     setItemEmEdicao(null)
     setDescricao('')
     setSetor('contabil')
+    setFornecedorId('nenhum')
     setValor('')
     // Data default no mês selecionado
     const today = new Date().toISOString().slice(0, 10)
     const defaultData = today.startsWith(selectedMonth) ? today : `${selectedMonth}-10`
     setDataVencimento(defaultData)
     setStatus('pendente')
+    setTipoSaida('pagamento')
+    setDataPagamento(today)
     setModalAberto(true)
   }
 
@@ -120,17 +148,24 @@ export default function ContasPagar() {
     setItemEmEdicao(conta)
     setDescricao(conta.descricao)
     setSetor(conta.setor)
+    setFornecedorId(conta.fornecedor || 'nenhum')
     setValor(String(conta.valor))
     const d = conta.data_vencimento ? conta.data_vencimento.slice(0, 10) : ''
     setDataVencimento(d)
-    setStatus(conta.status || 'pendente')
+    const currentStatus = conta.status || 'pendente'
+    setStatus(currentStatus)
+    setTipoSaida(conta.tipo_saida || 'pagamento')
+    const dp = conta.data_pagamento
+      ? conta.data_pagamento.slice(0, 10)
+      : new Date().toISOString().slice(0, 10)
+    setDataPagamento(dp)
     setModalAberto(true)
   }
 
   // Salvar formulário (criar ou atualizar)
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!descricao || !valor || !dataVencimento) {
+    if (!descricao.trim() || !valor || !dataVencimento) {
       toast({
         title: 'Campos incompletos',
         description: 'Preencha descrição, valor e data de vencimento.',
@@ -149,14 +184,36 @@ export default function ContasPagar() {
       return
     }
 
+    if (status === 'pago' && !dataPagamento) {
+      toast({
+        title: 'Data de pagamento obrigatória',
+        description: 'Ao marcar a conta como paga, informe a data em que foi pago.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     setSalvando(true)
     try {
-      const payload = {
-        descricao,
+      const payload: {
+        descricao: string
+        setor: string
+        valor: number
+        data_vencimento: string
+        status: string
+        fornecedor: string | null
+        tipo_saida: string | null
+        data_pagamento: string | null
+      } = {
+        descricao: descricao.trim(),
         setor,
         valor: valorNum,
         data_vencimento: `${dataVencimento} 12:00:00.000Z`,
         status,
+        fornecedor: fornecedorId !== 'nenhum' ? fornecedorId : null,
+        tipo_saida: status === 'pago' ? tipoSaida : null,
+        data_pagamento:
+          status === 'pago' && dataPagamento ? `${dataPagamento} 12:00:00.000Z` : null,
       }
 
       if (itemEmEdicao) {
@@ -174,7 +231,7 @@ export default function ContasPagar() {
       }
 
       setModalAberto(false)
-      await carregarContas()
+      await carregarDados()
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -184,6 +241,91 @@ export default function ContasPagar() {
       })
     } finally {
       setSalvando(false)
+    }
+  }
+
+  // Ação Rápida: Abrir modal Marcar como Pago
+  const handleAbrirMarcarComoPago = (conta: ContaPagar) => {
+    setContaParaMarcarPago(conta)
+    setTipoSaidaModal(conta.tipo_saida || 'pagamento')
+    const today = new Date().toISOString().slice(0, 10)
+    const dataInicial = conta.data_pagamento
+      ? conta.data_pagamento.slice(0, 10)
+      : conta.data_vencimento
+        ? conta.data_vencimento.slice(0, 10)
+        : today
+    setDataPagamentoModal(dataInicial)
+    setModalMarcarPagoAberto(true)
+  }
+
+  // Confirmar Marcar como Pago
+  const handleConfirmarMarcarPago = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!contaParaMarcarPago) return
+
+    if (!dataPagamentoModal) {
+      toast({
+        title: 'Data obrigatória',
+        description: 'Informe a data em que o pagamento foi realizado.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setSalvandoPagamento(true)
+    try {
+      await contasPagarService.atualizar(contaParaMarcarPago.id, {
+        status: 'pago',
+        tipo_saida: tipoSaidaModal,
+        data_pagamento: `${dataPagamentoModal} 12:00:00.000Z`,
+      })
+
+      toast({
+        title: 'Conta liquidada com sucesso!',
+        description: `Registrado como ${
+          tipoSaidaModal === 'pagamento'
+            ? 'Pagamento'
+            : tipoSaidaModal === 'adiantamento'
+              ? 'Adiantamento'
+              : 'Vale'
+        } em ${formatarData(dataPagamentoModal)}.`,
+      })
+
+      setModalMarcarPagoAberto(false)
+      setContaParaMarcarPago(null)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao liquidar conta',
+        description: error?.message || 'Não foi possível marcar a conta como paga.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoPagamento(false)
+    }
+  }
+
+  // Ação Rápida: Reabrir conta (voltar para pendente)
+  const handleReabrirConta = async (conta: ContaPagar) => {
+    try {
+      await contasPagarService.atualizar(conta.id, {
+        status: 'pendente',
+        tipo_saida: null,
+        data_pagamento: null,
+      })
+      toast({
+        title: 'Conta reaberta!',
+        description: 'A obrigação financeira voltou para a situação pendente.',
+      })
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao reabrir conta',
+        description: error?.message || 'Falha ao reabrir conta.',
+        variant: 'destructive',
+      })
     }
   }
 
@@ -197,7 +339,7 @@ export default function ContasPagar() {
         description: 'A conta foi removida do sistema.',
       })
       setItemParaExcluir(null)
-      await carregarContas()
+      await carregarDados()
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -227,16 +369,35 @@ export default function ContasPagar() {
       if (filtroSetor !== 'todos' && c.setor !== filtroSetor) {
         return false
       }
+      // Filtro fornecedor
+      if (filtroFornecedor !== 'todos') {
+        if (filtroFornecedor === 'sem_fornecedor') {
+          if (c.fornecedor) return false
+        } else if (c.fornecedor !== filtroFornecedor) {
+          return false
+        }
+      }
       // Filtro busca textual
       if (busca.trim()) {
         const termo = busca.toLowerCase()
         const matchDesc = c.descricao.toLowerCase().includes(termo)
         const matchSetor = SETORES[c.setor]?.nome.toLowerCase().includes(termo)
-        if (!matchDesc && !matchSetor) return false
+        const fornecedorNome = c.expand?.fornecedor?.nome || ''
+        const matchForn = fornecedorNome.toLowerCase().includes(termo)
+        const matchTipoSaida = (c.tipo_saida || '').toLowerCase().includes(termo)
+        if (!matchDesc && !matchSetor && !matchForn && !matchTipoSaida) return false
       }
       return true
     })
-  }, [contas, apenasMesSelecionado, selectedMonth, filtroStatus, filtroSetor, busca])
+  }, [
+    contas,
+    apenasMesSelecionado,
+    selectedMonth,
+    filtroStatus,
+    filtroSetor,
+    filtroFornecedor,
+    busca,
+  ])
 
   // Total do recorte filtrado
   const totalFiltrado = useMemo(() => {
@@ -270,6 +431,41 @@ export default function ContasPagar() {
     }
   }
 
+  const renderBadgeTipoSaida = (tipo?: TipoSaida) => {
+    if (!tipo) return null
+    if (tipo === 'pagamento') {
+      return (
+        <Badge
+          variant="outline"
+          className="text-[10px] bg-slate-100 text-slate-700 border-slate-200"
+        >
+          Pagamento
+        </Badge>
+      )
+    }
+    if (tipo === 'adiantamento') {
+      return (
+        <Badge
+          variant="outline"
+          className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 font-semibold"
+        >
+          Adiantamento
+        </Badge>
+      )
+    }
+    if (tipo === 'vale') {
+      return (
+        <Badge
+          variant="outline"
+          className="text-[10px] bg-purple-50 text-purple-700 border-purple-200 font-semibold"
+        >
+          Vale
+        </Badge>
+      )
+    }
+    return null
+  }
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
@@ -291,7 +487,8 @@ export default function ContasPagar() {
             <h2 className="text-xl font-bold text-slate-800">Contas a Pagar</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Gestão detalhada de despesas operacionais por setor da Infolegis
+            Gestão detalhada de despesas operacionais, vinculação a fornecedores e controle de
+            pagamentos
           </p>
         </div>
         <Button
@@ -322,7 +519,9 @@ export default function ContasPagar() {
               Total Liquidado (Pago)
             </span>
             <p className="text-xl font-bold text-emerald-600 mt-1">{formatarMoeda(totalPago)}</p>
-            <p className="text-[11px] text-slate-500 mt-0.5">Comprovantes quitados</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {contasFiltradas.filter((c) => c.status === 'pago').length} comprovantes quitados
+            </p>
           </CardContent>
         </Card>
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
@@ -331,7 +530,9 @@ export default function ContasPagar() {
               Pendente de Pagamento
             </span>
             <p className="text-xl font-bold text-rose-600 mt-1">{formatarMoeda(totalPendente)}</p>
-            <p className="text-[11px] text-slate-500 mt-0.5">A vencer / Em aberto</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {contasFiltradas.filter((c) => c.status !== 'pago').length} a vencer / em aberto
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -339,22 +540,38 @@ export default function ContasPagar() {
       {/* Barra de Filtros e Busca */}
       <Card className="border-[#E5E9F0] bg-white shadow-xs">
         <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-            {/* Input Busca */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input
-                placeholder="Buscar por descrição ou setor..."
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
-              />
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+              {/* Input Busca */}
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Input
+                  placeholder="Buscar por descrição, setor, fornecedor ou tipo de saída..."
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
+                />
+              </div>
+
+              <Button
+                variant={apenasMesSelecionado ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setApenasMesSelecionado(!apenasMesSelecionado)}
+                className={
+                  apenasMesSelecionado
+                    ? 'h-9 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]'
+                    : 'h-9 text-xs border-[#E5E9F0] text-slate-600 hover:bg-slate-100'
+                }
+              >
+                <Filter className="h-3.5 w-3.5 mr-1" />
+                {apenasMesSelecionado ? `Apenas ${currentOption.label}` : 'Ver Todos Meses'}
+              </Button>
             </div>
 
             {/* Filtros em linha */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
               <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-                <SelectTrigger className="w-[130px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[130px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
@@ -371,7 +588,7 @@ export default function ContasPagar() {
               </Select>
 
               <Select value={filtroSetor} onValueChange={setFiltroSetor}>
-                <SelectTrigger className="w-[160px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[160px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
                   <SelectValue placeholder="Setor" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
@@ -386,19 +603,24 @@ export default function ContasPagar() {
                 </SelectContent>
               </Select>
 
-              <Button
-                variant={apenasMesSelecionado ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setApenasMesSelecionado(!apenasMesSelecionado)}
-                className={
-                  apenasMesSelecionado
-                    ? 'h-9 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]'
-                    : 'h-9 text-xs border-[#E5E9F0] text-slate-600 hover:bg-slate-100'
-                }
-              >
-                <Filter className="h-3.5 w-3.5 mr-1" />
-                {apenasMesSelecionado ? `Apenas ${currentOption.label}` : 'Ver Todos Meses'}
-              </Button>
+              <Select value={filtroFornecedor} onValueChange={setFiltroFornecedor}>
+                <SelectTrigger className="w-[190px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Fornecedor" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="todos" className="text-xs">
+                    Todos Fornecedores
+                  </SelectItem>
+                  <SelectItem value="sem_fornecedor" className="text-xs">
+                    Sem fornecedor vinculado
+                  </SelectItem>
+                  {fornecedores.map((f) => (
+                    <SelectItem key={f.id} value={f.id} className="text-xs">
+                      {f.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </CardContent>
@@ -412,8 +634,9 @@ export default function ContasPagar() {
               <tr>
                 <th className="py-3 px-4 text-left">Vencimento</th>
                 <th className="py-3 px-4 text-left">Descrição da Conta</th>
-                <th className="py-3 px-4 text-left">Setor Responsável</th>
-                <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4 text-left">Fornecedor</th>
+                <th className="py-3 px-4 text-left">Setor</th>
+                <th className="py-3 px-4 text-center">Status / Quitação</th>
                 <th className="py-3 px-4 text-right">Valor (R$)</th>
                 <th className="py-3 px-4 text-center">Ações</th>
               </tr>
@@ -421,7 +644,7 @@ export default function ContasPagar() {
             <tbody className="divide-y divide-slate-100">
               {contasFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     Nenhuma conta a pagar encontrada com os filtros atuais.
                   </td>
                 </tr>
@@ -429,13 +652,42 @@ export default function ContasPagar() {
                 contasFiltradas.map((conta) => {
                   const setorInfo = SETORES[conta.setor]
                   const isPago = conta.status === 'pago'
+                  const fornecedorNome = conta.expand?.fornecedor?.nome
 
                   return (
                     <tr key={conta.id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Vencimento */}
                       <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
                         {formatarData(conta.data_vencimento)}
                       </td>
-                      <td className="py-3 px-4 text-slate-900 font-medium">{conta.descricao}</td>
+
+                      {/* Descrição */}
+                      <td className="py-3 px-4">
+                        <span className="font-semibold text-slate-900 block">
+                          {conta.descricao}
+                        </span>
+                        {isPago && conta.data_pagamento && (
+                          <span className="text-[10px] text-emerald-600 font-medium mt-0.5 block">
+                            Pago em {formatarData(conta.data_pagamento)}
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Fornecedor */}
+                      <td className="py-3 px-4">
+                        {fornecedorNome ? (
+                          <div className="flex items-center gap-1.5 text-slate-800 font-medium">
+                            <Truck className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                            <span className="truncate max-w-[170px]" title={fornecedorNome}>
+                              {fornecedorNome}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic text-[11px]">Não vinculado</span>
+                        )}
+                      </td>
+
+                      {/* Setor */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
                           className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
@@ -448,24 +700,57 @@ export default function ContasPagar() {
                           {setorInfo?.nome || conta.setor}
                         </span>
                       </td>
+
+                      {/* Status / Detalhes de Quitação */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        {isPago ? (
-                          <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Pago
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1">
-                            <Clock className="h-3 w-3" />
-                            Pendente
-                          </Badge>
-                        )}
+                        <div className="flex flex-col items-center gap-1">
+                          {isPago ? (
+                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Pago
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1">
+                              <Clock className="h-3 w-3" />
+                              Pendente
+                            </Badge>
+                          )}
+                          {isPago && conta.tipo_saida && renderBadgeTipoSaida(conta.tipo_saida)}
+                        </div>
                       </td>
+
+                      {/* Valor */}
                       <td className="py-3 px-4 text-right font-bold text-rose-600 whitespace-nowrap text-sm">
                         {formatarMoeda(conta.valor)}
                       </td>
+
+                      {/* Ações */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
+                          {/* Ação Rápida de Quitar ou Reabrir */}
+                          {!isPago ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleAbrirMarcarComoPago(conta)}
+                              className="h-7 px-2 text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 font-semibold"
+                              title="Marcar como Pago"
+                            >
+                              <Check className="h-3.5 w-3.5 mr-1" />
+                              Pagar
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleReabrirConta(conta)}
+                              className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
+                              title="Reabrir conta (marcar como pendente)"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+
                           <Button
                             variant="ghost"
                             size="icon"
@@ -497,25 +782,26 @@ export default function ContasPagar() {
 
       {/* MODAL DE CRIAÇÃO / EDIÇÃO */}
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+        <DialogContent className="sm:max-w-lg bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto">
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
                 {itemEmEdicao ? 'Editar Conta a Pagar' : 'Cadastrar Nova Conta a Pagar'}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Preencha os dados da obrigação financeira para controle de despesas.
+                Preencha os dados da obrigação financeira e vincule o fornecedor correspondente.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-xs">
+              {/* Descrição */}
               <div className="space-y-1.5">
                 <Label htmlFor="descricao" className="text-xs font-semibold text-slate-700">
                   Descrição da despesa *
                 </Label>
                 <Input
                   id="descricao"
-                  placeholder="Ex.: Aluguel do escritório, Folha de pagamento..."
+                  placeholder="Ex.: Aluguel do escritório, Licença de software, Assessoria..."
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   className="bg-slate-50 border-[#E5E9F0]"
@@ -523,25 +809,50 @@ export default function ContasPagar() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
-                  Setor responsável *
-                </Label>
-                <Select value={setor} onValueChange={(val: Setor) => setSetor(val)}>
-                  <SelectTrigger id="setor" className="bg-slate-50 border-[#E5E9F0]">
-                    <SelectValue placeholder="Selecione o setor" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    {Object.values(SETORES).map((s) => (
-                      <SelectItem key={s.id} value={s.id} className="text-xs">
-                        {s.nome}
+              {/* Setor e Fornecedor em Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
+                    Setor responsável *
+                  </Label>
+                  <Select value={setor} onValueChange={(val: Setor) => setSetor(val)}>
+                    <SelectTrigger id="setor" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione o setor" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      {Object.values(SETORES).map((s) => (
+                        <SelectItem key={s.id} value={s.id} className="text-xs">
+                          {s.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="fornecedor" className="text-xs font-semibold text-slate-700">
+                    Fornecedor
+                  </Label>
+                  <Select value={fornecedorId} onValueChange={setFornecedorId}>
+                    <SelectTrigger id="fornecedor" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione o fornecedor" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="nenhum" className="text-xs text-slate-400">
+                        Nenhum (Sem vínculo)
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      {fornecedores.map((f) => (
+                        <SelectItem key={f.id} value={f.id} className="text-xs">
+                          {f.nome} {f.tipo === 'pj' ? '(PJ)' : '(PF)'}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Valor e Vencimento */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
                     Valor (R$) *
@@ -573,9 +884,10 @@ export default function ContasPagar() {
                 </div>
               </div>
 
+              {/* Status do Pagamento */}
               <div className="space-y-1.5">
                 <Label htmlFor="status" className="text-xs font-semibold text-slate-700">
-                  Situação do Pagamento
+                  Situação da Conta
                 </Label>
                 <Select value={status} onValueChange={(val: StatusConta) => setStatus(val)}>
                   <SelectTrigger id="status" className="bg-slate-50 border-[#E5E9F0]">
@@ -583,7 +895,7 @@ export default function ContasPagar() {
                   </SelectTrigger>
                   <SelectContent className="bg-white">
                     <SelectItem value="pendente" className="text-xs">
-                      Pendente
+                      Pendente (Em aberto)
                     </SelectItem>
                     <SelectItem value="pago" className="text-xs">
                       Pago (Quitado)
@@ -591,6 +903,60 @@ export default function ContasPagar() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Campos condicionais quando Status = Pago */}
+              {status === 'pago' && (
+                <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-lg space-y-3 mt-2 animate-fade-in">
+                  <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    Informações da Quitação
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="tipoSaida" className="text-xs font-semibold text-slate-700">
+                        Tipo de Saída *
+                      </Label>
+                      <Select
+                        value={tipoSaida}
+                        onValueChange={(val: TipoSaida) => setTipoSaida(val)}
+                      >
+                        <SelectTrigger id="tipoSaida" className="bg-white border-[#E5E9F0]">
+                          <SelectValue placeholder="Selecione o tipo" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white">
+                          <SelectItem value="pagamento" className="text-xs">
+                            Pagamento (Liquidação integral)
+                          </SelectItem>
+                          <SelectItem value="adiantamento" className="text-xs">
+                            Adiantamento
+                          </SelectItem>
+                          <SelectItem value="vale" className="text-xs">
+                            Vale
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="dataPagamento"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Data em que foi pago *
+                      </Label>
+                      <Input
+                        id="dataPagamento"
+                        type="date"
+                        value={dataPagamento}
+                        onChange={(e) => setDataPagamento(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required={status === 'pago'}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <DialogFooter className="gap-2">
@@ -614,6 +980,117 @@ export default function ContasPagar() {
                   </>
                 ) : (
                   'Salvar Conta'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL RÁPIDO: MARCAR COMO PAGO */}
+      <Dialog open={modalMarcarPagoAberto} onOpenChange={setModalMarcarPagoAberto}>
+        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+          <form onSubmit={handleConfirmarMarcarPago}>
+            <DialogHeader>
+              <div className="flex items-center gap-2 text-emerald-600">
+                <CheckCircle2 className="h-5 w-5" />
+                <DialogTitle className="text-base font-bold text-slate-800">
+                  Confirmar Pagamento da Conta
+                </DialogTitle>
+              </div>
+              <DialogDescription className="text-xs text-slate-500">
+                Informe o tipo de saída financeira e a data efetiva da quitação para a conta{' '}
+                <strong className="text-slate-700">"{contaParaMarcarPago?.descricao}"</strong> (
+                <span className="text-rose-600 font-semibold">
+                  {formatarMoeda(contaParaMarcarPago?.valor || 0)}
+                </span>
+                ).
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4 text-xs">
+              {/* Opções de Tipo de Saída */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">Tipo de Saída *</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTipoSaidaModal('pagamento')}
+                    className={`py-2 px-3 rounded-lg border text-xs font-medium text-center transition-colors ${
+                      tipoSaidaModal === 'pagamento'
+                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                    }`}
+                  >
+                    Pagamento
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTipoSaidaModal('adiantamento')}
+                    className={`py-2 px-3 rounded-lg border text-xs font-medium text-center transition-colors ${
+                      tipoSaidaModal === 'adiantamento'
+                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                    }`}
+                  >
+                    Adiantamento
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTipoSaidaModal('vale')}
+                    className={`py-2 px-3 rounded-lg border text-xs font-medium text-center transition-colors ${
+                      tipoSaidaModal === 'vale'
+                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                    }`}
+                  >
+                    Vale
+                  </button>
+                </div>
+              </div>
+
+              {/* Data em que foi pago */}
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="dataPagamentoModal"
+                  className="text-xs font-semibold text-slate-700"
+                >
+                  Data em que foi pago *
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="dataPagamentoModal"
+                    type="date"
+                    value={dataPagamentoModal}
+                    onChange={(e) => setDataPagamentoModal(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0]"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalMarcarPagoAberto(false)}
+                className="text-xs border-[#E5E9F0]"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={salvandoPagamento}
+                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+              >
+                {salvandoPagamento ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    Registrando...
+                  </>
+                ) : (
+                  'Confirmar Quitação'
                 )}
               </Button>
             </DialogFooter>

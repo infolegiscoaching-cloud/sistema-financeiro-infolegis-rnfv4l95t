@@ -5,6 +5,7 @@ export const contasPagarService = {
   async listar(): Promise<ContaPagar[]> {
     const records = await pb.collection('contas_pagar').getFullList<ContaPagar>({
       sort: 'data_vencimento',
+      expand: 'fornecedor',
     })
     return records
   },
@@ -15,8 +16,13 @@ export const contasPagarService = {
     valor: number
     data_vencimento: string
     status?: string
+    fornecedor?: string
+    tipo_saida?: string
+    data_pagamento?: string
   }): Promise<ContaPagar> {
-    return await pb.collection('contas_pagar').create<ContaPagar>(data)
+    return await pb.collection('contas_pagar').create<ContaPagar>(data, {
+      expand: 'fornecedor',
+    })
   },
 
   async atualizar(
@@ -27,9 +33,14 @@ export const contasPagarService = {
       valor: number
       data_vencimento: string
       status: string
+      fornecedor: string | null
+      tipo_saida: string | null
+      data_pagamento: string | null
     }>,
   ): Promise<ContaPagar> {
-    return await pb.collection('contas_pagar').update<ContaPagar>(id, data)
+    return await pb.collection('contas_pagar').update<ContaPagar>(id, data, {
+      expand: 'fornecedor',
+    })
   },
 
   async excluir(id: string): Promise<boolean> {

@@ -2,7 +2,21 @@ export type Setor = 'contabil' | 'marketing' | 'cursos_treinamentos' | 'certific
 
 export type StatusConta = 'pendente' | 'pago'
 
+export type TipoSaida = 'pagamento' | 'adiantamento' | 'vale'
+
 import type { RecordModel } from 'pocketbase'
+
+export type TipoFornecedor = 'pf' | 'pj'
+
+export interface Fornecedor extends RecordModel {
+  nome: string
+  tipo: TipoFornecedor
+  cpf_cnpj?: string
+  telefone?: string
+  email?: string
+  endereco?: string
+  observacao?: string
+}
 
 export interface ContaPagar extends RecordModel {
   descricao: string
@@ -10,6 +24,12 @@ export interface ContaPagar extends RecordModel {
   valor: number
   data_vencimento: string
   status: StatusConta
+  fornecedor?: string
+  tipo_saida?: TipoSaida
+  data_pagamento?: string
+  expand?: {
+    fornecedor?: Fornecedor
+  }
 }
 
 export type TipoCliente = 'pf' | 'pj'

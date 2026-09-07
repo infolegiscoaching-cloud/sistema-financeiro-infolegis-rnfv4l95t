@@ -8,6 +8,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   Users,
+  Truck,
   PieChart,
   LogOut,
   Menu,
@@ -56,6 +57,11 @@ const navItems = [
     name: 'Clientes e Empresas',
     path: '/clientes',
     icon: Users,
+  },
+  {
+    name: 'Fornecedores',
+    path: '/fornecedores',
+    icon: Truck,
   },
   {
     name: 'Relatórios',

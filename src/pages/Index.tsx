@@ -590,6 +590,7 @@ export default function Index() {
                     <tr>
                       <th className="py-2.5 px-4 text-left">Data</th>
                       <th className="py-2.5 px-4 text-left">Descrição</th>
+                      <th className="py-2.5 px-4 text-left">Fornecedor</th>
                       <th className="py-2.5 px-4 text-left">Setor</th>
                       <th className="py-2.5 px-4 text-right">Valor</th>
                     </tr>
@@ -602,6 +603,18 @@ export default function Index() {
                         </td>
                         <td className="py-2.5 px-4 text-slate-800 font-medium">
                           {conta.descricao}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap text-slate-600">
+                          {conta.expand?.fornecedor?.nome ? (
+                            <span
+                              className="truncate max-w-[130px] block"
+                              title={conta.expand.fornecedor.nome}
+                            >
+                              {conta.expand.fornecedor.nome}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 italic text-[10px]">-</span>
+                          )}
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
                           <span
