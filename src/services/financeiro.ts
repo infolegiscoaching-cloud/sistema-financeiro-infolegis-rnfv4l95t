@@ -2,9 +2,10 @@ import pb from '@/lib/pocketbase/client'
 import type { ContaPagar, ContaReceber } from '@/types/financeiro'
 
 export const contasPagarService = {
-  async listar(): Promise<ContaPagar[]> {
+  async listar(options?: { filter?: string; sort?: string }): Promise<ContaPagar[]> {
     const records = await pb.collection('contas_pagar').getFullList<ContaPagar>({
-      sort: 'data_vencimento',
+      sort: options?.sort || 'data_vencimento',
+      filter: options?.filter,
       expand: 'fornecedor,conta',
     })
     return records
@@ -69,9 +70,10 @@ export const contasPagarService = {
 }
 
 export const contasReceberService = {
-  async listar(): Promise<ContaReceber[]> {
+  async listar(options?: { filter?: string; sort?: string }): Promise<ContaReceber[]> {
     const records = await pb.collection('contas_receber').getFullList<ContaReceber>({
-      sort: 'data_vencimento',
+      sort: options?.sort || 'data_vencimento',
+      filter: options?.filter,
       expand: 'cliente,conta',
     })
     return records
