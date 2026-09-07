@@ -11,6 +11,7 @@ import {
   Users,
   Truck,
   PieChart,
+  Scale,
   LogOut,
   Menu,
   X,
@@ -58,6 +59,11 @@ const navItems = [
     name: 'Contas & Caixa',
     path: '/contas',
     icon: Landmark,
+  },
+  {
+    name: 'Conciliação',
+    path: '/conciliacao',
+    icon: Scale,
   },
   {
     name: 'Clientes e Empresas',

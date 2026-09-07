@@ -5,7 +5,7 @@ export const contasPagarService = {
   async listar(): Promise<ContaPagar[]> {
     const records = await pb.collection('contas_pagar').getFullList<ContaPagar>({
       sort: 'data_vencimento',
-      expand: 'fornecedor',
+      expand: 'fornecedor,conta',
     })
     return records
   },
@@ -19,9 +19,12 @@ export const contasPagarService = {
     fornecedor?: string
     tipo_saida?: string
     data_pagamento?: string
+    conta?: string
+    conciliado?: boolean
+    data_conciliacao?: string
   }): Promise<ContaPagar> {
     return await pb.collection('contas_pagar').create<ContaPagar>(data, {
-      expand: 'fornecedor',
+      expand: 'fornecedor,conta',
     })
   },
 
@@ -36,11 +39,28 @@ export const contasPagarService = {
       fornecedor: string | null
       tipo_saida: string | null
       data_pagamento: string | null
+      conta: string | null
+      conciliado: boolean
+      data_conciliacao: string | null
     }>,
   ): Promise<ContaPagar> {
     return await pb.collection('contas_pagar').update<ContaPagar>(id, data, {
-      expand: 'fornecedor',
+      expand: 'fornecedor,conta',
     })
+  },
+
+  async alternarConciliacao(id: string, conciliado: boolean): Promise<ContaPagar> {
+    const now = new Date().toISOString()
+    return await pb.collection('contas_pagar').update<ContaPagar>(
+      id,
+      {
+        conciliado,
+        data_conciliacao: conciliado ? now : null,
+      },
+      {
+        expand: 'fornecedor,conta',
+      },
+    )
   },
 
   async excluir(id: string): Promise<boolean> {
@@ -89,11 +109,27 @@ export const contasReceberService = {
       conta: string | null
       status: string
       data_recebimento: string | null
+      conciliado: boolean
+      data_conciliacao: string | null
     }>,
   ): Promise<ContaReceber> {
     return await pb.collection('contas_receber').update<ContaReceber>(id, data, {
       expand: 'cliente,conta',
     })
+  },
+
+  async alternarConciliacao(id: string, conciliado: boolean): Promise<ContaReceber> {
+    const now = new Date().toISOString()
+    return await pb.collection('contas_receber').update<ContaReceber>(
+      id,
+      {
+        conciliado,
+        data_conciliacao: conciliado ? now : null,
+      },
+      {
+        expand: 'cliente,conta',
+      },
+    )
   },
 
   async excluir(id: string): Promise<boolean> {

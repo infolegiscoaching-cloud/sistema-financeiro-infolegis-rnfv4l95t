@@ -29,8 +29,12 @@ export interface ContaPagar extends RecordModel {
   fornecedor?: string
   tipo_saida?: TipoSaida
   data_pagamento?: string
+  conta?: string
+  conciliado?: boolean
+  data_conciliacao?: string
   expand?: {
     fornecedor?: Fornecedor
+    conta?: ContaBancaria
   }
 }
 
@@ -94,6 +98,8 @@ export interface ContaReceber extends RecordModel {
   conta?: string
   status?: StatusRecebimento
   data_recebimento?: string
+  conciliado?: boolean
+  data_conciliacao?: string
   expand?: {
     cliente?: Cliente
     conta?: ContaBancaria

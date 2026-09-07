@@ -14,6 +14,7 @@ import Contas from '@/pages/Contas'
 import Clientes from '@/pages/Clientes'
 import Fornecedores from '@/pages/Fornecedores'
 import Relatorios from '@/pages/Relatorios'
+import Conciliacao from '@/pages/Conciliacao'
 import Login from '@/pages/Login'
 import Cadastro from '@/pages/Cadastro'
 import NotFound from '@/pages/NotFound'
@@ -37,6 +38,7 @@ const App = () => (
                 <Route path="/contas-pagar" element={<ContasPagar />} />
                 <Route path="/contas-receber" element={<ContasReceber />} />
                 <Route path="/contas" element={<Contas />} />
+                <Route path="/conciliacao" element={<Conciliacao />} />
                 <Route path="/clientes" element={<Clientes />} />
                 <Route path="/fornecedores" element={<Fornecedores />} />
                 <Route path="/relatorios" element={<Relatorios />} />
