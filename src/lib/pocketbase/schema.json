@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-07T22:09:38.802Z",
+  "generatedAt": "2026-09-07T22:14:46.849Z",
   "collections": [
     {
       "name": "users",
@@ -476,6 +476,143 @@
       "indexes": [
         "CREATE INDEX idx_contas_nome ON contas (nome)",
         "CREATE INDEX idx_contas_instituicao ON contas (instituicao)"
+      ]
+    },
+    {
+      "name": "colaboradores",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "cargo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "setor",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Contábil", "Marketing", "Cursos e Treinamentos", "Certificado Digital"]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_colaboradores_nome ON colaboradores (nome)",
+        "CREATE INDEX idx_colaboradores_setor ON colaboradores (setor)"
+      ]
+    },
+    {
+      "name": "comissoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "colaborador",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "colaboradores"
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Venda de Curso",
+            "Venda de Treinamento",
+            "Indicação de Cliente",
+            "Venda de Serviço Contábil"
+          ]
+        },
+        {
+          "name": "valor_venda",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "percentual",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_comissao",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_comissoes_colaborador ON comissoes (colaborador)",
+        "CREATE INDEX idx_comissoes_data ON comissoes (data)",
+        "CREATE INDEX idx_comissoes_tipo ON comissoes (tipo)"
       ]
     }
   ]

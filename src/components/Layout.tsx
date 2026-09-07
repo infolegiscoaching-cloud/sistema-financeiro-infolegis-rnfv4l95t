@@ -17,8 +17,8 @@ import {
   X,
   Bell,
   Calendar,
-  User as UserIcon,
-  Shield,
+  UserCheck,
+  Percent,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -74,6 +74,16 @@ const navItems = [
     name: 'Fornecedores',
     path: '/fornecedores',
     icon: Truck,
+  },
+  {
+    name: 'Colaboradores',
+    path: '/colaboradores',
+    icon: UserCheck,
+  },
+  {
+    name: 'Comissões',
+    path: '/comissoes',
+    icon: Percent,
   },
   {
     name: 'Relatórios',

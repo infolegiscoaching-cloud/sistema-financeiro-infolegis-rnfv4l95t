@@ -86,6 +86,52 @@ export const TIPOS_PAGAMENTO: { id: TipoPagamentoReceber; nome: string }[] = [
   { id: 'transferencia', nome: 'Transferência' },
 ]
 
+export type SetorColaborador =
+  | 'Contábil'
+  | 'Marketing'
+  | 'Cursos e Treinamentos'
+  | 'Certificado Digital'
+
+export const SETORES_COLABORADOR: SetorColaborador[] = [
+  'Contábil',
+  'Marketing',
+  'Cursos e Treinamentos',
+  'Certificado Digital',
+]
+
+export interface Colaborador extends RecordModel {
+  nome: string
+  cargo: string
+  setor: SetorColaborador
+  observacao?: string
+}
+
+export type TipoComissao =
+  | 'Venda de Curso'
+  | 'Venda de Treinamento'
+  | 'Indicação de Cliente'
+  | 'Venda de Serviço Contábil'
+
+export const TIPOS_COMISSAO: TipoComissao[] = [
+  'Venda de Curso',
+  'Venda de Treinamento',
+  'Indicação de Cliente',
+  'Venda de Serviço Contábil',
+]
+
+export interface Comissao extends RecordModel {
+  colaborador: string
+  tipo: TipoComissao
+  valor_venda: number
+  percentual?: number | null
+  valor_comissao: number
+  data: string
+  observacao?: string
+  expand?: {
+    colaborador?: Colaborador
+  }
+}
+
 export interface ContaReceber extends RecordModel {
   descricao: string
   setor: Setor
