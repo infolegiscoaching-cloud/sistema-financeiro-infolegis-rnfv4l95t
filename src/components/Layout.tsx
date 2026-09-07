@@ -1,0 +1,358 @@
+import { useState } from 'react'
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { useAuth } from '@/contexts/AuthContext'
+import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import {
+  Building2,
+  LayoutDashboard,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  PieChart,
+  LogOut,
+  Menu,
+  X,
+  Bell,
+  Calendar,
+  User as UserIcon,
+  Shield,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { cn } from '@/lib/utils'
+
+const navItems = [
+  {
+    name: 'Painel',
+    path: '/',
+    icon: LayoutDashboard,
+  },
+  {
+    name: 'Contas a Pagar',
+    path: '/contas-pagar',
+    icon: ArrowDownCircle,
+  },
+  {
+    name: 'Contas a Receber',
+    path: '/contas-receber',
+    icon: ArrowUpCircle,
+  },
+  {
+    name: 'Relatórios',
+    path: '/relatorios',
+    icon: PieChart,
+  },
+]
+
+export default function Layout() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { selectedMonth, setSelectedMonth, options } = useMonthFilter()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const handleLogout = () => {
+    logout()
+    navigate('/login')
+  }
+
+  // Título da página atual
+  const getPageTitle = () => {
+    const current = navItems.find((item) => item.path === location.pathname)
+    return current ? current.name : 'Painel Financeiro'
+  }
+
+  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'U'
+  const userName = user?.name || 'Administrador'
+  const userEmail = user?.email || 'admin@infolegis.com.br'
+
+  return (
+    <div className="min-h-screen bg-[#F5F7FB] flex flex-col font-sans text-slate-800 antialiased">
+      <div className="flex flex-1">
+        {/* SIDEBAR DESKTOP */}
+        <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
+          {/* Logo Brand */}
+          <div className="h-16 flex items-center px-6 border-b border-[#E5E9F0] gap-3">
+            <div className="h-10 w-10 rounded-xl bg-[#0F4C81] flex items-center justify-center text-white shadow-sm shadow-[#0F4C81]/30">
+              <Building2 className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <span className="font-extrabold text-lg tracking-tight text-[#0F4C81]">
+                INFOLEGIS
+              </span>
+              <span className="block text-[10px] text-slate-400 font-medium -mt-1 tracking-wider uppercase">
+                Sistema Financeiro
+              </span>
+            </div>
+          </div>
+
+          {/* Navigation Items */}
+          <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+            <div className="px-3 pb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              Navegação Principal
+            </div>
+            {navItems.map((item) => {
+              const Icon = item.icon
+              const isActive = location.pathname === item.path
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
+                      isActive
+                        ? 'bg-[#0F4C81] text-white shadow-sm shadow-[#0F4C81]/20 font-semibold'
+                        : 'text-slate-600 hover:text-[#0F4C81] hover:bg-slate-100/70',
+                    )
+                  }
+                >
+                  <Icon className={cn('h-4 w-4', isActive ? 'text-white' : 'text-slate-500')} />
+                  <span>{item.name}</span>
+                </NavLink>
+              )
+            })}
+          </nav>
+
+          {/* User Profile Footer */}
+          <div className="p-4 border-t border-[#E5E9F0] bg-slate-50/50">
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar className="h-9 w-9 border border-[#E5E9F0] bg-[#0F4C81] text-white">
+                  <AvatarFallback className="bg-[#0F4C81] text-white font-bold text-xs">
+                    {userInitial}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
+                  <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
+                </div>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLogout}
+              className="w-full text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-100 mt-2 flex items-center justify-center gap-2 h-8"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sair do Sistema
+            </Button>
+          </div>
+        </aside>
+
+        {/* MOBILE DRAWER */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 flex">
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            {/* Drawer */}
+            <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-[#E5E9F0]">
+              <div className="h-16 flex items-center justify-between px-6 border-b border-[#E5E9F0]">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-9 w-9 rounded-xl bg-[#0F4C81] flex items-center justify-center text-white">
+                    <Building2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="font-extrabold text-base tracking-tight text-[#0F4C81]">
+                      INFOLEGIS
+                    </span>
+                    <span className="block text-[10px] text-slate-400 font-medium">Financeiro</span>
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+
+              <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+                {navItems.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all',
+                          isActive
+                            ? 'bg-[#0F4C81] text-white font-semibold'
+                            : 'text-slate-600 hover:bg-slate-100',
+                        )
+                      }
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{item.name}</span>
+                    </NavLink>
+                  )
+                })}
+              </nav>
+
+              <div className="p-4 border-t border-[#E5E9F0] bg-slate-50">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <Avatar className="h-9 w-9 border border-[#E5E9F0]">
+                    <AvatarFallback className="bg-[#0F4C81] text-white font-bold text-xs">
+                      {userInitial}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLogout}
+                  className="w-full text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-100"
+                >
+                  <LogOut className="h-3.5 w-3.5 mr-2" />
+                  Sair
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MAIN WRAPPER (Shifted for desktop sidebar) */}
+        <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
+          {/* HEADER FIXO */}
+          <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#E5E9F0] px-4 sm:px-8 flex items-center justify-between shadow-xs">
+            {/* Esquerda: Menu hambúrguer (mobile) + Título da Página */}
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden text-slate-600 hover:bg-slate-100"
+                aria-label="Abrir menu"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+              <div>
+                <h1 className="text-lg sm:text-xl font-bold text-slate-800">{getPageTitle()}</h1>
+                <p className="hidden sm:block text-xs text-slate-400">
+                  Infolegis Contabilidade, Marketing e Treinamentos
+                </p>
+              </div>
+            </div>
+
+            {/* Direita: Seletor de Mês + Notificações + Avatar */}
+            <div className="flex items-center gap-3">
+              {/* Seletor de mês */}
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-[#E5E9F0] rounded-lg px-2.5 py-1">
+                <Calendar className="h-4 w-4 text-[#0F4C81]" />
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <SelectTrigger className="border-0 bg-transparent h-7 p-0 focus:ring-0 text-xs font-semibold text-slate-700 w-[140px] sm:w-[160px] shadow-none">
+                    <SelectValue placeholder="Selecione o mês" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border-[#E5E9F0]">
+                    {options.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Sino de Notificações */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="relative text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 h-9 w-9 rounded-lg"
+                    aria-label="Notificações"
+                  >
+                    <Bell className="h-4 w-4" />
+                    <span className="absolute top-2 right-2 h-2 w-2 bg-[#00A3A1] rounded-full ring-2 ring-white" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72 bg-white border-[#E5E9F0] p-2">
+                  <DropdownMenuLabel className="text-xs font-semibold text-slate-700">
+                    Notificações do Sistema
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <div className="py-2 px-1 text-xs text-slate-500 space-y-2">
+                    <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                      <p className="font-semibold text-slate-700">Sincronização em tempo real</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Todas as contas do mês sincronizadas via PocketBase.
+                      </p>
+                    </div>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Avatar Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center focus:outline-none ring-offset-2 focus:ring-2 focus:ring-[#0F4C81] rounded-full">
+                    <Avatar className="h-8 w-8 border border-[#E5E9F0] bg-[#0F4C81] text-white">
+                      <AvatarFallback className="bg-[#0F4C81] text-white font-bold text-xs">
+                        {userInitial}
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 bg-white border-[#E5E9F0]">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-semibold text-slate-800">{userName}</p>
+                      <p className="text-xs text-slate-400 truncate">{userEmail}</p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    className="text-rose-600 focus:bg-rose-50 text-xs cursor-pointer"
+                  >
+                    <LogOut className="mr-2 h-3.5 w-3.5" />
+                    <span>Sair da conta</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+
+          {/* MAIN CONTENT */}
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+            <Outlet />
+          </main>
+
+          {/* FOOTER */}
+          <footer className="bg-white border-t border-[#E5E9F0] py-4 px-6 text-center text-xs text-slate-400">
+            <p>
+              Infolegis — Sistema Financeiro &copy; {new Date().getFullYear()} &bull; Todos os
+              direitos reservados
+            </p>
+          </footer>
+        </div>
+      </div>
+    </div>
+  )
+}

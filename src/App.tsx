@@ -1,0 +1,49 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Toaster } from '@/components/ui/toaster'
+import { Toaster as Sonner } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { AuthProvider } from '@/contexts/AuthContext'
+import { MonthFilterProvider } from '@/contexts/MonthFilterContext'
+import ProtectedRoute from '@/components/ProtectedRoute'
+import Layout from '@/components/Layout'
+
+import Index from '@/pages/Index'
+import ContasPagar from '@/pages/ContasPagar'
+import ContasReceber from '@/pages/ContasReceber'
+import Relatorios from '@/pages/Relatorios'
+import Login from '@/pages/Login'
+import Cadastro from '@/pages/Cadastro'
+import NotFound from '@/pages/NotFound'
+
+const App = () => (
+  <BrowserRouter>
+    <AuthProvider>
+      <MonthFilterProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <Routes>
+            {/* Rotas Públicas */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/cadastro" element={<Cadastro />} />
+
+            {/* Rotas Protegidas dentro do Layout Corporativo */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout />}>
+                <Route path="/" element={<Index />} />
+                <Route path="/contas-pagar" element={<ContasPagar />} />
+                <Route path="/contas-receber" element={<ContasReceber />} />
+                <Route path="/relatorios" element={<Relatorios />} />
+              </Route>
+            </Route>
+
+            {/* Fallback 404 */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </TooltipProvider>
+      </MonthFilterProvider>
+    </AuthProvider>
+  </BrowserRouter>
+)
+
+export default App
