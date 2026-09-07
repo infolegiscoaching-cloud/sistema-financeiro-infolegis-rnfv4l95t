@@ -132,6 +132,28 @@ export interface Comissao extends RecordModel {
   }
 }
 
+export type StatusPLRDistribuicao = 'Pendente' | 'Pago'
+
+export interface PLRPeriodo extends RecordModel {
+  nome?: string
+  data_inicio: string
+  data_fim: string
+  lucro_distribuivel?: number | null
+}
+
+export interface PLRDistribuicao extends RecordModel {
+  periodo: string
+  colaborador: string
+  percentual?: number | null
+  valor: number
+  observacao?: string
+  status: StatusPLRDistribuicao
+  expand?: {
+    colaborador?: Colaborador
+    periodo?: PLRPeriodo
+  }
+}
+
 export interface ContaReceber extends RecordModel {
   descricao: string
   setor: Setor

@@ -19,6 +19,7 @@ import {
   Calendar,
   UserCheck,
   Percent,
+  Coins,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -84,6 +85,11 @@ const navItems = [
     name: 'Comissões',
     path: '/comissoes',
     icon: Percent,
+  },
+  {
+    name: 'PLR',
+    path: '/plr',
+    icon: Coins,
   },
   {
     name: 'Relatórios',
