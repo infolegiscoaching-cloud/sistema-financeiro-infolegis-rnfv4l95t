@@ -8,6 +8,7 @@ import {
   Filter,
   Printer,
   Loader2,
+  Download,
   AlertCircle,
   Eye,
   ArrowDownLeft,
@@ -58,6 +59,7 @@ import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import type { Recibo, TipoRecibo, OrigemRecibo, NaturezaRecibo } from '@/types/financeiro'
 import { ORIGENS_RECIBO, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
+import { baixarPdfRecibo, getNomeArquivoRecibo } from '@/lib/pdfRecibo'
 
 export default function Recibos() {
   const { toast } = useToast()
@@ -82,6 +84,7 @@ export default function Recibos() {
   const [reciboEmEdicao, setReciboEmEdicao] = useState<Recibo | null>(null)
   const [reciboParaExcluir, setReciboParaExcluir] = useState<Recibo | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const [baixandoPdfId, setBaixandoPdfId] = useState<string | null>(null)
 
   // Formulário de Recibo Avulso / Edição
   const [formNomePessoa, setFormNomePessoa] = useState('')
@@ -123,6 +126,30 @@ export default function Recibos() {
   const handleVerRecibo = (recibo: Recibo) => {
     setReciboSelecionado(recibo)
     setModalVisualizacaoAberto(true)
+  }
+
+  // Baixar PDF direto da lista de recibos
+  const handleBaixarPdfDireto = async (recibo: Recibo) => {
+    if (baixandoPdfId) return
+    setBaixandoPdfId(recibo.id)
+    try {
+      const nomeArquivo = getNomeArquivoRecibo(recibo)
+      await baixarPdfRecibo(recibo, emitente)
+      toast({
+        title: 'PDF gerado com sucesso!',
+        description: `O arquivo "${nomeArquivo}" foi baixado.`,
+      })
+    } catch (err) {
+      console.error('Erro ao baixar PDF do recibo:', err)
+      toast({
+        title: 'Erro ao gerar PDF',
+        description:
+          'Não foi possível baixar o recibo em formato PDF. Tente visualizá-lo ou usar a impressão.',
+        variant: 'destructive',
+      })
+    } finally {
+      setBaixandoPdfId(null)
+    }
   }
 
   // Abrir modal Novo Recibo Avulso
@@ -627,12 +654,33 @@ export default function Recibos() {
                           <Button
                             variant="outline"
                             size="sm"
+                            onClick={() => handleBaixarPdfDireto(item)}
+                            disabled={baixandoPdfId === item.id}
+                            className="h-7 px-2 text-[11px] text-[#1F3864] border-[#1F3864]/30 hover:bg-[#1F3864]/10 font-medium shadow-2xs"
+                            title="Baixar Recibo em PDF"
+                          >
+                            {baixandoPdfId === item.id ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin text-[#1F3864]" />
+                                Gerando...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="h-3.5 w-3.5 mr-1 text-[#1F3864]" />
+                                Baixar PDF
+                              </>
+                            )}
+                          </Button>
+
+                          <Button
+                            variant="outline"
+                            size="sm"
                             onClick={() => handleVerRecibo(item)}
                             className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/10 font-medium"
                             title="Ver e Imprimir Recibo"
                           >
                             <Eye className="h-3.5 w-3.5 mr-1" />
-                            Ver Recibo
+                            Ver / Imprimir
                           </Button>
 
                           {isAvulso && (

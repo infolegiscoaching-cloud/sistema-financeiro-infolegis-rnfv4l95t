@@ -1,13 +1,23 @@
-import { Printer, X, CheckCircle2, Phone, Mail, MapPin } from 'lucide-react'
+import { useState } from 'react'
+import { Printer, X, CheckCircle2, Phone, Mail, MapPin, Download, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { Recibo } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { useConfiguracoes, EMITENTE_FALLBACK } from '@/contexts/ConfiguracoesContext'
+import {
+  baixarPdfRecibo,
+  gerarPdfDeElemento,
+  getNomeArquivoRecibo,
+  valorPorExtenso,
+} from '@/lib/pdfRecibo'
+import { useToast } from '@/hooks/use-toast'
 
 // Dados oficiais do emitente (exportado para compatibilidade retroativa como fallback)
 export const DADOS_EMITENTE = EMITENTE_FALLBACK
+
+export { valorPorExtenso }
 
 interface ReciboModalProps {
   recibo: Recibo | null
@@ -15,112 +25,45 @@ interface ReciboModalProps {
   onOpenChange: (open: boolean) => void
 }
 
-/**
- * Converte um número em reais para extenso (pt-BR) simplificado e robusto
- */
-function valorPorExtenso(valor: number): string {
-  if (isNaN(valor) || valor <= 0) return 'zero reais'
-
-  const unidades = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove']
-  const especiais = [
-    'dez',
-    'onze',
-    'doze',
-    'treze',
-    'quatorze',
-    'quinze',
-    'dezesseis',
-    'dezessete',
-    'dezoito',
-    'dezenove',
-  ]
-  const dezenas = [
-    '',
-    '',
-    'vinte',
-    'trinta',
-    'quarenta',
-    'cinquenta',
-    'sessenta',
-    'setenta',
-    'oitenta',
-    'noventa',
-  ]
-  const centenas = [
-    '',
-    'cento',
-    'duzentos',
-    'trezentos',
-    'quatrocentos',
-    'quinhentos',
-    'seiscentos',
-    'setecentos',
-    'oitocentos',
-    'novecentos',
-  ]
-
-  const converteCentena = (num: number): string => {
-    if (num === 0) return ''
-    if (num === 100) return 'cem'
-
-    const c = Math.floor(num / 100)
-    const d = Math.floor((num % 100) / 10)
-    const u = num % 10
-
-    const partes: string[] = []
-    if (c > 0) partes.push(centenas[c])
-
-    if (d === 1) {
-      partes.push(especiais[u])
-    } else {
-      if (d > 1) partes.push(dezenas[d])
-      if (u > 0) partes.push(unidades[u])
-    }
-
-    return partes.join(' e ')
-  }
-
-  const inteiro = Math.floor(valor)
-  const centavos = Math.round((valor - inteiro) * 100)
-
-  const partesTexto: string[] = []
-
-  if (inteiro > 0) {
-    const milhares = Math.floor(inteiro / 1000)
-    const resto = inteiro % 1000
-
-    if (milhares > 0) {
-      if (milhares === 1) {
-        partesTexto.push('um mil')
-      } else {
-        partesTexto.push(`${converteCentena(milhares)} mil`)
-      }
-    }
-
-    if (resto > 0) {
-      partesTexto.push(converteCentena(resto))
-    }
-
-    partesTexto.push(inteiro === 1 ? 'real' : 'reais')
-  }
-
-  if (centavos > 0) {
-    if (partesTexto.length > 0) partesTexto.push('e')
-    partesTexto.push(converteCentena(centavos))
-    partesTexto.push(centavos === 1 ? 'centavo' : 'centavos')
-  }
-
-  const texto = partesTexto.join(' ')
-  return texto.charAt(0).toUpperCase() + texto.slice(1)
-}
-
 export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
   const { emitente } = useConfiguracoes()
+  const { toast } = useToast()
+  const [gerandoPdf, setGerandoPdf] = useState(false)
 
   if (!recibo) return null
 
   const handleImprimir = () => {
     window.print()
+  }
+
+  const handleBaixarPdf = async () => {
+    if (gerandoPdf) return
+    setGerandoPdf(true)
+    try {
+      const elemento = document.getElementById('area-recibo-impressao')
+      const nomeArquivo = getNomeArquivoRecibo(recibo)
+
+      if (elemento) {
+        await gerarPdfDeElemento(elemento, nomeArquivo)
+      } else {
+        await baixarPdfRecibo(recibo, emitente)
+      }
+
+      toast({
+        title: 'PDF gerado com sucesso!',
+        description: `O arquivo "${nomeArquivo}" foi baixado.`,
+      })
+    } catch (err) {
+      console.error('Erro ao gerar PDF do recibo:', err)
+      toast({
+        title: 'Erro ao gerar PDF',
+        description:
+          'Não foi possível baixar o recibo em formato PDF. Tente novamente ou use a impressão.',
+        variant: 'destructive',
+      })
+    } finally {
+      setGerandoPdf(false)
+    }
   }
 
   const isEntrada = recibo.natureza === 'Entrada'
@@ -141,6 +84,26 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
 
           <div className="flex items-center gap-2">
             <Button
+              onClick={handleBaixarPdf}
+              disabled={gerandoPdf}
+              size="sm"
+              variant="outline"
+              className="border-[#1F3864]/30 text-[#1F3864] hover:bg-[#1F3864]/10 text-xs h-8 px-3 font-semibold shadow-2xs"
+            >
+              {gerandoPdf ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-[#1F3864]" />
+                  Gerando PDF...
+                </>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5 mr-1.5 text-[#1F3864]" />
+                  Baixar PDF
+                </>
+              )}
+            </Button>
+
+            <Button
               onClick={handleImprimir}
               size="sm"
               className="bg-[#1F3864] hover:bg-[#16294a] text-white text-xs h-8 px-3 font-semibold shadow-xs"
@@ -148,11 +111,12 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
               <Printer className="h-3.5 w-3.5 mr-1.5" />
               Imprimir Recibo
             </Button>
+
             <Button
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="h-8 text-xs border-slate-200"
+              className="h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-100"
             >
               <X className="h-3.5 w-3.5 mr-1" />
               Fechar
