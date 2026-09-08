@@ -163,11 +163,8 @@ export default function Layout() {
         {/* SIDEBAR DESKTOP */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
           {/* Logo Brand Oficial Infolegis - cobre a área do cabeçalho da sidebar */}
-          <div className="h-24 flex items-center justify-center px-2 py-2 border-b border-[#E5E9F0] bg-white overflow-hidden">
-            <InfolegisLogo
-              variant="sidebar"
-              className="h-full w-full object-contain max-h-[84px]"
-            />
+          <div className="h-24 w-full flex items-center justify-center border-b border-[#E5E9F0] overflow-hidden p-0">
+            <InfolegisLogo variant="sidebar" className="w-full h-full object-contain" />
           </div>
 
           {/* Navigation Items */}
@@ -235,18 +232,15 @@ export default function Layout() {
             />
             {/* Drawer */}
             <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-[#E5E9F0]">
-              <div className="h-24 flex items-center justify-between px-3 py-2 border-b border-[#E5E9F0] bg-white">
-                <div className="flex items-center justify-center flex-1 h-full overflow-hidden pr-2">
-                  <InfolegisLogo
-                    variant="sidebar"
-                    className="h-full w-full object-contain max-h-[80px]"
-                  />
+              <div className="h-24 flex items-center justify-between border-b border-[#E5E9F0] relative overflow-hidden">
+                <div className="flex items-center justify-center flex-1 h-full w-full overflow-hidden">
+                  <InfolegisLogo variant="sidebar" className="w-full h-full object-contain" />
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-slate-500 hover:bg-slate-100 shrink-0"
+                  className="absolute right-2 top-2 text-slate-500 hover:bg-slate-100/80 shrink-0 z-10"
                 >
                   <X className="h-5 w-5" />
                 </Button>
