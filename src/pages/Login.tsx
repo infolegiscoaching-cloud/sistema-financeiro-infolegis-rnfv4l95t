@@ -56,15 +56,16 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] flex flex-col justify-center items-center p-4">
+    <div className="min-h-screen bg-[#F5F7FB] flex flex-col justify-center items-center p-4 sm:p-6">
       <div className="w-full max-w-md animate-fade-in-up">
-        {/* Logo Infolegis Oficial */}
-        <div className="flex flex-col items-center mb-8 text-center">
-          <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-md shadow-[#1F3864]/5 mb-3">
-            <InfolegisLogo variant="vertical" className="h-28 sm:h-32 w-auto" />
-          </div>
-          <p className="text-xs text-slate-500 font-medium">
-            Sistema de Gestão Financeira Corporativa &bull; Sidrolândia - MS
+        {/* Logo Infolegis Oficial: solta, sem quadrado/borda/fundo delimitado, bem visível e destacada */}
+        <div className="flex flex-col items-center mb-6 text-center">
+          <InfolegisLogo
+            variant="horizontal"
+            className="h-20 sm:h-24 w-auto max-w-[340px] drop-shadow-xs select-none"
+          />
+          <p className="text-xs text-slate-500 font-medium mt-3 tracking-wide">
+            Sistema de Gestão Financeira Corporativa
           </p>
         </div>
 
@@ -114,26 +115,13 @@ export default function Login() {
                   />
                 </div>
               </div>
-
-              <div className="p-3 bg-slate-50 border border-slate-100 rounded-lg text-xs text-slate-500 flex flex-col gap-1">
-                <span className="font-semibold text-slate-700">
-                  Acesso de demonstração pré-configurado:
-                </span>
-                <span>
-                  E-mail:{' '}
-                  <code className="text-[#0F4C81] font-medium">infolegis.coaching@gmail.com</code>
-                </span>
-                <span>
-                  Senha: <code className="text-[#0F4C81] font-medium">Skip@Pass</code>
-                </span>
-              </div>
             </CardContent>
 
             <CardFooter className="flex flex-col gap-3 pt-2">
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium shadow-sm transition-all"
+                className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium shadow-sm transition-all h-10"
               >
                 {loading ? (
                   <>

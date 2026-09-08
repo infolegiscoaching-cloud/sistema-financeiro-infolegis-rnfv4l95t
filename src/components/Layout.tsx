@@ -162,16 +162,12 @@ export default function Layout() {
       <div className="flex flex-1">
         {/* SIDEBAR DESKTOP */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
-          {/* Logo Brand Oficial Infolegis */}
-          <div className="h-24 flex items-center px-4 border-b border-[#E5E9F0] bg-white">
-            <div className="flex items-center justify-center w-full">
-              <div className="w-full flex items-center justify-center py-1.5 px-2 bg-white rounded-lg border border-slate-100 shadow-2xs">
-                <InfolegisLogo
-                  variant="sidebar"
-                  className="h-14 sm:h-15 w-full max-w-[215px] object-contain"
-                />
-              </div>
-            </div>
+          {/* Logo Brand Oficial Infolegis - cobre a área do cabeçalho da sidebar */}
+          <div className="h-24 flex items-center justify-center px-2 py-2 border-b border-[#E5E9F0] bg-white overflow-hidden">
+            <InfolegisLogo
+              variant="sidebar"
+              className="h-full w-full object-contain max-h-[84px]"
+            />
           </div>
 
           {/* Navigation Items */}
@@ -239,20 +235,18 @@ export default function Layout() {
             />
             {/* Drawer */}
             <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-[#E5E9F0]">
-              <div className="h-24 flex items-center justify-between px-4 border-b border-[#E5E9F0]">
-                <div className="flex items-center justify-center flex-1 pr-2">
-                  <div className="w-full flex items-center justify-center py-1 px-2 bg-white rounded-lg border border-slate-100 shadow-2xs">
-                    <InfolegisLogo
-                      variant="sidebar"
-                      className="h-13 w-full max-w-[195px] object-contain"
-                    />
-                  </div>
+              <div className="h-24 flex items-center justify-between px-3 py-2 border-b border-[#E5E9F0] bg-white">
+                <div className="flex items-center justify-center flex-1 h-full overflow-hidden pr-2">
+                  <InfolegisLogo
+                    variant="sidebar"
+                    className="h-full w-full object-contain max-h-[80px]"
+                  />
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-slate-500 hover:bg-slate-100"
+                  className="text-slate-500 hover:bg-slate-100 shrink-0"
                 >
                   <X className="h-5 w-5" />
                 </Button>
