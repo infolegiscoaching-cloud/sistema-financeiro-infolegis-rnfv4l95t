@@ -43,15 +43,29 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { useToast } from '@/hooks/use-toast'
 import { contasPagarService, contasReceberService } from '@/services/financeiro'
 import type { ContaPagar, ContaReceber, Setor } from '@/types/financeiro'
 import { SETORES, CURSOS_OPCOES, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
+import {
+  exportarRelatorioExcel,
+  exportarRelatorioPdf,
+  type RelatorioExportData,
+} from '@/lib/exportRelatorios'
+import { FileDown, FileSpreadsheet } from 'lucide-react'
 
 type AtalhoPeriodo = 'mes_atual' | 'mes_anterior' | 'este_trimestre' | 'ano_atual' | 'personalizado'
 
 export default function Relatorios() {
   const { selectedMonth } = useMonthFilter()
+  const { emitente } = useConfiguracoes()
+  const { toast } = useToast()
+
+  // Estados de loading da exportação
+  const [gerandoPdf, setGerandoPdf] = useState<boolean>(false)
+  const [gerandoExcel, setGerandoExcel] = useState<boolean>(false)
 
   // Determinar data inicial e final padrão com base no mês do contexto global
   const defaultDates = useMemo(() => {
@@ -366,6 +380,70 @@ export default function Relatorios() {
     return `${d}/${m}/${y}`
   }
 
+  // Prepara o objeto de dados consolidado para exportação
+  const getDadosParaExportar = (): RelatorioExportData => {
+    return {
+      dataInicio,
+      dataFim,
+      totalReceitas,
+      totalDespesas,
+      resultadoLiquido,
+      totalReceitasRecebidas,
+      totalReceitasPendentes,
+      totalDespesasPagas,
+      totalDespesasPendentes,
+      qtdFaturamentos: contasReceber.length,
+      qtdCustos: contasPagar.length,
+      dadosPorSetor,
+      dadosPorCurso,
+    }
+  }
+
+  // Ações de exportação
+  const handleBaixarPdf = async () => {
+    if (gerandoPdf) return
+    setGerandoPdf(true)
+    try {
+      const relatorioData = getDadosParaExportar()
+      await exportarRelatorioPdf(relatorioData, emitente)
+      toast({
+        title: 'PDF gerado com sucesso',
+        description: 'O download do relatório financeiro foi iniciado.',
+      })
+    } catch (err) {
+      console.error('Erro ao gerar relatório em PDF:', err)
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao gerar PDF',
+        description: 'Não foi possível gerar o arquivo PDF. Tente novamente.',
+      })
+    } finally {
+      setGerandoPdf(false)
+    }
+  }
+
+  const handleBaixarExcel = async () => {
+    if (gerandoExcel) return
+    setGerandoExcel(true)
+    try {
+      const relatorioData = getDadosParaExportar()
+      exportarRelatorioExcel(relatorioData, emitente)
+      toast({
+        title: 'Excel gerado com sucesso',
+        description: 'A planilha com as abas de Resumo, Setor e Curso foi baixada.',
+      })
+    } catch (err) {
+      console.error('Erro ao gerar relatório em Excel:', err)
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao gerar Excel',
+        description: 'Não foi possível exportar para Excel. Tente novamente.',
+      })
+    } finally {
+      setGerandoExcel(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[450px]">
@@ -527,12 +605,57 @@ export default function Relatorios() {
             </Button>
           </div>
 
-          <Badge
-            variant="outline"
-            className="w-fit bg-[#0F4C81]/5 text-[#0F4C81] border-[#0F4C81]/20 font-medium text-[11px] py-1 px-3"
-          >
-            Intervalo: {formatarDataAmigavel(dataInicio)} a {formatarDataAmigavel(dataFim)}
-          </Badge>
+          {/* Botões de Exportação e Badge do Intervalo */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleBaixarPdf}
+              disabled={gerandoPdf || loading}
+              className="h-8 text-xs font-semibold bg-white hover:bg-red-50/50 text-red-700 border-red-200 hover:border-red-300 shadow-2xs"
+            >
+              {gerandoPdf ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-red-600" />
+                  Gerando PDF...
+                </>
+              ) : (
+                <>
+                  <FileDown className="h-3.5 w-3.5 mr-1.5 text-red-600" />
+                  Baixar PDF
+                </>
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleBaixarExcel}
+              disabled={gerandoExcel || loading}
+              className="h-8 text-xs font-semibold bg-white hover:bg-emerald-50/50 text-emerald-700 border-emerald-200 hover:border-emerald-300 shadow-2xs"
+            >
+              {gerandoExcel ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-emerald-600" />
+                  Gerando Excel...
+                </>
+              ) : (
+                <>
+                  <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
+                  Baixar Excel
+                </>
+              )}
+            </Button>
+
+            <Badge
+              variant="outline"
+              className="w-fit bg-[#0F4C81]/5 text-[#0F4C81] border-[#0F4C81]/20 font-medium text-[11px] py-1 px-3"
+            >
+              Intervalo: {formatarDataAmigavel(dataInicio)} a {formatarDataAmigavel(dataFim)}
+            </Badge>
+          </div>
         </div>
       </div>
 
