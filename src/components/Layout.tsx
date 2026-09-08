@@ -141,7 +141,7 @@ export default function Layout() {
           <div className="h-20 flex items-center px-5 border-b border-[#E5E9F0] bg-white">
             <div className="flex items-center gap-2.5 w-full">
               <div className="p-1 bg-white rounded-lg border border-slate-100 shadow-2xs">
-                <InfolegisLogo variant="horizontal" className="h-11 w-auto max-w-[170px]" />
+                <InfolegisLogo variant="sidebar" className="h-11 w-auto max-w-[170px]" />
               </div>
             </div>
           </div>
@@ -214,7 +214,7 @@ export default function Layout() {
               <div className="h-20 flex items-center justify-between px-5 border-b border-[#E5E9F0]">
                 <div className="flex items-center gap-2">
                   <div className="p-1 bg-white rounded-md border border-slate-100 shadow-2xs">
-                    <InfolegisLogo variant="horizontal" className="h-10 w-auto max-w-[160px]" />
+                    <InfolegisLogo variant="sidebar" className="h-10 w-auto max-w-[160px]" />
                   </div>
                 </div>
                 <Button
