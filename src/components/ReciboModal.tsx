@@ -40,15 +40,8 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
     if (gerandoPdf) return
     setGerandoPdf(true)
     try {
-      const elemento = document.getElementById('area-recibo-impressao')
       const nomeArquivo = getNomeArquivoRecibo(recibo)
-
-      if (elemento) {
-        await gerarPdfDeElemento(elemento, nomeArquivo)
-      } else {
-        await baixarPdfRecibo(recibo, emitente)
-      }
-
+      await baixarPdfRecibo(recibo, emitente)
       toast({
         title: 'PDF gerado com sucesso!',
         description: `O arquivo "${nomeArquivo}" foi baixado.`,

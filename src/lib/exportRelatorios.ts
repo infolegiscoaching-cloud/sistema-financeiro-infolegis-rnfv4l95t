@@ -28,6 +28,26 @@ export interface ItemCursoRelatorio {
   qtdDespesas: number
 }
 
+export interface ItemPendenciaClienteRelatorio {
+  id: string
+  descricao: string
+  valor: number
+  dataVencimento: string
+  status: string
+}
+
+export interface ItemClienteRelatorio {
+  clienteId: string
+  nome: string
+  tipo?: string
+  cpfCnpj?: string
+  receitas: number
+  recebido: number
+  pendente: number
+  qtdLancamentos: number
+  pendencias: ItemPendenciaClienteRelatorio[]
+}
+
 export interface RelatorioExportData {
   dataInicio: string // YYYY-MM-DD
   dataFim: string // YYYY-MM-DD
@@ -53,6 +73,13 @@ export interface RelatorioExportData {
     totalReceitas: number
     totalDespesas: number
     totalResultado: number
+  }
+  dadosPorCliente: {
+    clientes: ItemClienteRelatorio[]
+    totalReceitas: number
+    totalRecebido: number
+    totalPendente: number
+    totalLancamentos: number
   }
 }
 
@@ -85,6 +112,86 @@ export function exportarRelatorioExcel(
   const wb = XLSX.utils.book_new()
   const dataEmissao = new Date().toLocaleString('pt-BR')
   const periodoStr = `${formatarDataPtBr(data.dataInicio)} a ${formatarDataPtBr(data.dataFim)}`
+
+  // ABA POR CLIENTE
+  const clienteRows: (string | number)[][] = [
+    ['DETALHAMENTO FINANCEIRO POR CLIENTE / EMPRESA'],
+    [`Período: ${periodoStr} | Emissão: ${dataEmissao}`],
+    [],
+    [
+      'Cliente / Empresa',
+      'CPF / CNPJ',
+      'Receitas Totais (R$)',
+      'Valor Recebido (R$)',
+      'Valor Pendente (R$)',
+      'Qtd Lançamentos',
+      'Qtd Pendências',
+    ],
+  ]
+
+  data.dadosPorCliente?.clientes.forEach((cli) => {
+    clienteRows.push([
+      cli.nome,
+      cli.cpfCnpj || '-',
+      cli.receitas,
+      cli.recebido,
+      cli.pendente,
+      cli.qtdLancamentos,
+      cli.pendencias.length,
+    ])
+  })
+
+  // Linha de total Clientes
+  clienteRows.push([
+    'TOTAIS GERAIS (TODOS OS CLIENTES)',
+    '-',
+    data.dadosPorCliente?.totalReceitas || 0,
+    data.dadosPorCliente?.totalRecebido || 0,
+    data.dadosPorCliente?.totalPendente || 0,
+    data.dadosPorCliente?.totalLancamentos || 0,
+    data.dadosPorCliente?.clientes.reduce((acc, c) => acc + c.pendencias.length, 0) || 0,
+  ])
+
+  // Adiciona sub-bloco de pendências detalhadas por cliente
+  clienteRows.push([])
+  clienteRows.push(['LISTA DETALHADA DE PENDÊNCIAS POR CLIENTE NO PERÍODO'])
+  clienteRows.push([
+    'Cliente',
+    'Descrição da Pendência',
+    'Vencimento',
+    'Valor Pendente (R$)',
+    'Status',
+  ])
+
+  let temAlgumaPendencia = false
+  data.dadosPorCliente?.clientes.forEach((cli) => {
+    cli.pendencias.forEach((p) => {
+      temAlgumaPendencia = true
+      clienteRows.push([
+        cli.nome,
+        p.descricao,
+        formatarDataPtBr(p.dataVencimento.split(' ')[0]),
+        p.valor,
+        p.status === 'pendente' ? 'Pendente' : p.status,
+      ])
+    })
+  })
+
+  if (!temAlgumaPendencia) {
+    clienteRows.push(['Nenhuma pendência encontrada para o período.', '', '', 0, '-'])
+  }
+
+  const wsCliente = XLSX.utils.aoa_to_sheet(clienteRows)
+  wsCliente['!cols'] = [
+    { wch: 34 },
+    { wch: 22 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 16 },
+    { wch: 16 },
+  ]
+  XLSX.utils.book_append_sheet(wb, wsCliente, 'Por Cliente')
 
   // 1. ABA RESUMO
   const resumoRows: (string | number)[][] = [
@@ -354,6 +461,60 @@ export async function exportarRelatorioPdf(
     `
     : ''
 
+  // Montagem das linhas da tabela de clientes
+  const clientes = data.dadosPorCliente?.clientes || []
+  const linhasClientesHtml = clientes
+    .map((cli) => {
+      const temPend = cli.pendente > 0
+      return `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 7px 10px; font-weight: 600; color: #1e293b;">
+            ${cli.nome}
+            ${cli.cpfCnpj ? `<span style="display: block; font-size: 9px; color: #64748b; font-weight: normal;">Doc: ${cli.cpfCnpj}</span>` : ''}
+          </td>
+          <td style="padding: 7px 10px; text-align: right; font-weight: 700; color: #059669;">
+            ${formatarMoeda(cli.receitas)}
+          </td>
+          <td style="padding: 7px 10px; text-align: right; font-weight: 700; color: #0284c7;">
+            ${formatarMoeda(cli.recebido)}
+          </td>
+          <td style="padding: 7px 10px; text-align: right; font-weight: 700; color: ${temPend ? '#d97706' : '#64748b'};">
+            ${formatarMoeda(cli.pendente)}
+          </td>
+          <td style="padding: 7px 10px; text-align: center; font-weight: 600; color: #475569;">
+            ${cli.qtdLancamentos}
+          </td>
+          <td style="padding: 7px 10px; text-align: center;">
+            <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; background-color: ${temPend ? '#fef3c7' : '#ecfdf5'}; color: ${temPend ? '#92400e' : '#065f46'};">
+              ${cli.pendencias.length} pendente(s)
+            </span>
+          </td>
+        </tr>
+      `
+    })
+    .join('')
+
+  // Montagem do detalhamento das pendências individuais por cliente no PDF
+  const pendenciasDetalhadasHtml = clientes
+    .flatMap((cli) =>
+      cli.pendencias.map(
+        (p) => `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 5px 8px; font-weight: 600; color: #1e293b;">${cli.nome}</td>
+          <td style="padding: 5px 8px; color: #334155;">${p.descricao}</td>
+          <td style="padding: 5px 8px; text-align: center; color: #475569;">${formatarDataPtBr(p.dataVencimento.split(' ')[0])}</td>
+          <td style="padding: 5px 8px; text-align: right; font-weight: 700; color: #b45309;">${formatarMoeda(p.valor)}</td>
+          <td style="padding: 5px 8px; text-align: center;">
+            <span style="display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 9.5px; font-weight: 600; background-color: #fef3c7; color: #92400e;">
+              Pendente
+            </span>
+          </td>
+        </tr>
+      `,
+      ),
+    )
+    .join('')
+
   const container = document.createElement('div')
   container.style.position = 'fixed'
   container.style.left = '-9999px'
@@ -531,11 +692,80 @@ export async function exportarRelatorioPdf(
         </table>
       </div>
 
-      <!-- TABELA 2: DETALHAMENTO DE CURSOS E TREINAMENTOS -->
+      <!-- TABELA: DETALHAMENTO POR CLIENTE -->
+      <div style="margin-top: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="font-size: 12px; font-weight: 800; color: #0F4C81; text-transform: uppercase; letter-spacing: 0.03em;">
+            2. Detalhamento por Cliente / Empresa
+          </div>
+          <div style="font-size: 10px; color: #64748b;">
+            Receitas totais, recebimentos e pendências no período (ordenado por volume de receita)
+          </div>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
+          <thead>
+            <tr style="background-color: #0F4C81; color: #ffffff;">
+              <th style="padding: 7px 10px; text-align: left; font-weight: 700;">Cliente / Empresa</th>
+              <th style="padding: 7px 10px; text-align: right; font-weight: 700;">Receitas Totais</th>
+              <th style="padding: 7px 10px; text-align: right; font-weight: 700;">Já Recebido</th>
+              <th style="padding: 7px 10px; text-align: right; font-weight: 700;">Ainda Pendente</th>
+              <th style="padding: 7px 10px; text-align: center; font-weight: 700;">Lançamentos</th>
+              <th style="padding: 7px 10px; text-align: center; font-weight: 700;">Pendências</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              linhasClientesHtml ||
+              `<tr><td colspan="6" style="padding: 12px; text-align: center; color: #94a3b8;">Nenhum lançamento vinculado no período.</td></tr>`
+            }
+          </tbody>
+          <tfoot>
+            <tr style="background-color: #e0f2fe; font-weight: 800; border-top: 2px solid #0F4C81; color: #0369a1;">
+              <td style="padding: 7px 10px;">TOTAIS GERAIS (TODOS OS CLIENTES)</td>
+              <td style="padding: 7px 10px; text-align: right; color: #047857;">${formatarMoeda(data.dadosPorCliente?.totalReceitas || 0)}</td>
+              <td style="padding: 7px 10px; text-align: right; color: #0284c7;">${formatarMoeda(data.dadosPorCliente?.totalRecebido || 0)}</td>
+              <td style="padding: 7px 10px; text-align: right; color: #b45309;">${formatarMoeda(data.dadosPorCliente?.totalPendente || 0)}</td>
+              <td style="padding: 7px 10px; text-align: center; color: #0369a1;">${data.dadosPorCliente?.totalLancamentos || 0}</td>
+              <td style="padding: 7px 10px; text-align: center; color: #b45309;">
+                ${data.dadosPorCliente?.clientes.reduce((acc, c) => acc + c.pendencias.length, 0) || 0}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        ${
+          pendenciasDetalhadasHtml
+            ? `
+          <div style="margin-top: 12px; border: 1px solid #fed7aa; border-radius: 6px; overflow: hidden;">
+            <div style="background-color: #fff7ed; padding: 6px 10px; font-size: 10px; font-weight: bold; color: #9a3412; text-transform: uppercase; border-bottom: 1px solid #fed7aa;">
+              Pendências detalhadas por cliente no período
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
+              <thead>
+                <tr style="background-color: #ffedd5; color: #7c2d12;">
+                  <th style="padding: 5px 8px; text-align: left;">Cliente</th>
+                  <th style="padding: 5px 8px; text-align: left;">Descrição da Pendência</th>
+                  <th style="padding: 5px 8px; text-align: center;">Vencimento</th>
+                  <th style="padding: 5px 8px; text-align: right;">Valor</th>
+                  <th style="padding: 5px 8px; text-align: center;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pendenciasDetalhadasHtml}
+              </tbody>
+            </table>
+          </div>
+        `
+            : ''
+        }
+      </div>
+
+      <!-- TABELA 3: DETALHAMENTO DE CURSOS E TREINAMENTOS -->
       <div style="margin-top: 20px;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
           <div style="font-size: 12px; font-weight: 800; color: #EA580C; text-transform: uppercase; letter-spacing: 0.03em;">
-            2. Detalhamento do Setor de Cursos e Treinamentos
+            3. Detalhamento do Setor de Cursos e Treinamentos
           </div>
           <div style="font-size: 10px; color: #64748b;">
             Desdobramento individual por curso / modalidade

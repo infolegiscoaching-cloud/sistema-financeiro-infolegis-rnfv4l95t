@@ -46,15 +46,17 @@ import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { useToast } from '@/hooks/use-toast'
 import { contasPagarService, contasReceberService } from '@/services/financeiro'
-import type { ContaPagar, ContaReceber, Setor } from '@/types/financeiro'
+import { clientesService } from '@/services/clientes'
+import type { ContaPagar, ContaReceber, Setor, Cliente } from '@/types/financeiro'
 import { SETORES, CURSOS_OPCOES, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 import {
   exportarRelatorioExcel,
   exportarRelatorioPdf,
   type RelatorioExportData,
+  type ItemClienteRelatorio,
 } from '@/lib/exportRelatorios'
-import { FileDown, FileSpreadsheet } from 'lucide-react'
+import { FileDown, FileSpreadsheet, Users, ChevronUp } from 'lucide-react'
 
 type AtalhoPeriodo = 'mes_atual' | 'mes_anterior' | 'este_trimestre' | 'ano_atual' | 'personalizado'
 
@@ -85,11 +87,14 @@ export default function Relatorios() {
 
   const [contasPagar, setContasPagar] = useState<ContaPagar[]>([])
   const [contasReceber, setContasReceber] = useState<ContaReceber[]>([])
+  const [clientesLista, setClientesLista] = useState<Cliente[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [atualizando, setAtualizando] = useState<boolean>(false)
 
-  // Expansão da seção detalhada de Cursos e Treinamentos
+  // Expansão das seções
   const [cursosExpandidos, setCursosExpandidos] = useState<boolean>(true)
+  const [clientesExpandidos, setClientesExpandidos] = useState<boolean>(true)
+  const [clienteDetalhesAberto, setClienteDetalhesAberto] = useState<Record<string, boolean>>({})
 
   // Atualizar datas quando o seletor de mês global mudar e estivermos usando o atalho de mês
   useEffect(() => {
@@ -149,13 +154,15 @@ export default function Relatorios() {
       // Filtros PocketBase (data_vencimento >= início 00:00:00 e <= fim 23:59:59)
       const pbFilter = `data_vencimento >= '${dataInicio} 00:00:00.000Z' && data_vencimento <= '${dataFim} 23:59:59.999Z'`
 
-      const [pagarList, receberList] = await Promise.all([
+      const [pagarList, receberList, clientes] = await Promise.all([
         contasPagarService.listar({ filter: pbFilter }),
         contasReceberService.listar({ filter: pbFilter }),
+        clientesService.listar(),
       ])
 
       setContasPagar(pagarList)
       setContasReceber(receberList)
+      setClientesLista(clientes)
     } catch (err) {
       console.error('Erro ao buscar dados dos relatórios:', err)
     } finally {
@@ -171,6 +178,7 @@ export default function Relatorios() {
   // Subscrição em tempo real
   useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
   useRealtime<ContaReceber>('contas_receber', () => carregarDados())
+  useRealtime<Cliente>('clientes', () => carregarDados())
 
   // Filtrar lançamentos operacionais para os relatórios gerenciais
   // Lançamentos automáticos de vales têm módulo dedicado de Vales & Adiantamentos
@@ -337,6 +345,93 @@ export default function Relatorios() {
     }
   }, [contasReceber, contasPagar])
 
+  // Relatório por Cliente / Empresa no período
+  const dadosPorCliente = useMemo(() => {
+    // Mapa de clientes id -> Cliente
+    const mapaClientes = new Map<string, Cliente>()
+    clientesLista.forEach((c) => mapaClientes.set(c.id, c))
+
+    // Agrupa lançamentos de contas_receberOperacionais por cliente_id
+    const lancamentosPorCliente = new Map<string, ContaReceber[]>()
+
+    contasReceberOperacionais.forEach((r) => {
+      const key = r.cliente || 'sem_cliente'
+      const atual = lancamentosPorCliente.get(key) || []
+      atual.push(r)
+      lancamentosPorCliente.set(key, atual)
+    })
+
+    const itens: ItemClienteRelatorio[] = []
+
+    lancamentosPorCliente.forEach((lista, key) => {
+      let nomeCliente = 'Sem cliente / Avulso'
+      let tipoCli: string | undefined = undefined
+      let docCli: string | undefined = undefined
+
+      if (key !== 'sem_cliente') {
+        const cliObj = mapaClientes.get(key)
+        if (cliObj) {
+          nomeCliente = cliObj.nome
+          tipoCli = cliObj.tipo?.toUpperCase()
+          docCli = cliObj.cpf_cnpj
+        } else if (lista[0]?.expand?.cliente?.nome) {
+          nomeCliente = lista[0].expand.cliente.nome
+          tipoCli = lista[0].expand.cliente.tipo?.toUpperCase()
+          docCli = lista[0].expand.cliente.cpf_cnpj
+        } else {
+          nomeCliente = `Cliente #${key.slice(0, 6)}`
+        }
+      }
+
+      const receitas = lista.reduce((sum, r) => sum + Number(r.valor || 0), 0)
+      const recebido = lista
+        .filter((r) => r.status === 'recebido')
+        .reduce((sum, r) => sum + Number(r.valor || 0), 0)
+      const pendente = lista
+        .filter((r) => (r.status || 'pendente') === 'pendente')
+        .reduce((sum, r) => sum + Number(r.valor || 0), 0)
+
+      // Lista de pendências detalhadas deste cliente
+      const pendencias = lista
+        .filter((r) => (r.status || 'pendente') === 'pendente')
+        .map((r) => ({
+          id: r.id,
+          descricao: r.descricao,
+          valor: Number(r.valor || 0),
+          dataVencimento: r.data_vencimento,
+          status: r.status || 'pendente',
+        }))
+
+      itens.push({
+        clienteId: key,
+        nome: nomeCliente,
+        tipo: tipoCli,
+        cpfCnpj: docCli,
+        receitas,
+        recebido,
+        pendente,
+        qtdLancamentos: lista.length,
+        pendencias,
+      })
+    })
+
+    // Ordenar do maior volume de receitas para o menor
+    itens.sort((a, b) => b.receitas - a.receitas)
+
+    const totalReceitasCli = itens.reduce((acc, c) => acc + c.receitas, 0)
+    const totalRecebidoCli = itens.reduce((acc, c) => acc + c.recebido, 0)
+    const totalPendenteCli = itens.reduce((acc, c) => acc + c.pendente, 0)
+    const totalLancamentosCli = itens.reduce((acc, c) => acc + c.qtdLancamentos, 0)
+
+    return {
+      clientes: itens,
+      totalReceitas: totalReceitasCli,
+      totalRecebido: totalRecebidoCli,
+      totalPendente: totalPendenteCli,
+      totalLancamentos: totalLancamentosCli,
+    }
+  }, [contasReceberOperacionais, clientesLista])
+
   // Gráficos
   const dadosGraficoBarras = useMemo(() => {
     return dadosPorSetor.map((s) => ({
@@ -380,6 +475,14 @@ export default function Relatorios() {
     return `${d}/${m}/${y}`
   }
 
+  // Alternar visualização detalhada de pendências de um cliente
+  const toggleClienteDetalhes = (clienteId: string) => {
+    setClienteDetalhesAberto((prev) => ({
+      ...prev,
+      [clienteId]: !prev[clienteId],
+    }))
+  }
+
   // Prepara o objeto de dados consolidado para exportação
   const getDadosParaExportar = (): RelatorioExportData => {
     return {
@@ -396,6 +499,7 @@ export default function Relatorios() {
       qtdCustos: contasPagar.length,
       dadosPorSetor,
       dadosPorCurso,
+      dadosPorCliente,
     }
   }
 
@@ -846,6 +950,320 @@ export default function Relatorios() {
           </CardContent>
         </Card>
       </div>
+
+      {/* NOVO: RELATÓRIO POR CLIENTE / EMPRESA */}
+      <Card className="border-[#E5E9F0] bg-white shadow-sm overflow-hidden">
+        <CardHeader
+          className="p-5 border-b border-slate-100 bg-[#0F4C81]/5 cursor-pointer select-none hover:bg-[#0F4C81]/10 transition-colors"
+          onClick={() => setClientesExpandidos(!clientesExpandidos)}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-[#0F4C81] text-white flex items-center justify-center shadow-xs">
+                <Users className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-base font-bold text-slate-900">
+                    Relatório por Cliente e Empresa
+                  </CardTitle>
+                  <Badge className="bg-[#0F4C81] text-white hover:bg-[#0F4C81] text-[10px] font-semibold">
+                    {dadosPorCliente.clientes.length}{' '}
+                    {dadosPorCliente.clientes.length === 1 ? 'Cliente' : 'Clientes'}
+                  </Badge>
+                </div>
+                <CardDescription className="text-xs text-slate-600 mt-0.5">
+                  Receitas totais, valores recebidos, pendências em aberto e lançamentos por cliente
+                  (ordenado pelo maior volume)
+                </CardDescription>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:flex items-center gap-3 text-xs mr-2">
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-500 uppercase font-semibold block">
+                    Receitas Totais
+                  </span>
+                  <strong className="text-emerald-700">
+                    {formatarMoeda(dadosPorCliente.totalReceitas)}
+                  </strong>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-500 uppercase font-semibold block">
+                    Já Recebido
+                  </span>
+                  <strong className="text-sky-700">
+                    {formatarMoeda(dadosPorCliente.totalRecebido)}
+                  </strong>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-500 uppercase font-semibold block">
+                    Ainda Pendente
+                  </span>
+                  <strong className="text-amber-700">
+                    {formatarMoeda(dadosPorCliente.totalPendente)}
+                  </strong>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-slate-500"
+                aria-label="Expandir clientes"
+              >
+                {clientesExpandidos ? (
+                  <ChevronDown className="h-5 w-5" />
+                ) : (
+                  <ChevronRight className="h-5 w-5" />
+                )}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+
+        {clientesExpandidos && (
+          <div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="py-3 px-4 text-left">Cliente / Empresa</th>
+                    <th className="py-3 px-4 text-right text-emerald-700">Receitas Totais</th>
+                    <th className="py-3 px-4 text-right text-sky-700">Já Recebido</th>
+                    <th className="py-3 px-4 text-right text-amber-700">Ainda Pendente</th>
+                    <th className="py-3 px-4 text-center">Lançamentos</th>
+                    <th className="py-3 px-4 text-center">Pendências</th>
+                    <th className="py-3 px-4 text-center w-20">Detalhes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {dadosPorCliente.clientes.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-slate-400">
+                        Nenhum faturamento ou conta a receber encontrado no período selecionado.
+                      </td>
+                    </tr>
+                  ) : (
+                    dadosPorCliente.clientes.map((cli) => {
+                      const temPendencias = cli.pendencias.length > 0
+                      const estaAberto = !!clienteDetalhesAberto[cli.clienteId]
+                      return (
+                        <>
+                          <tr
+                            key={cli.clienteId}
+                            className={`hover:bg-slate-50/70 transition-colors ${
+                              estaAberto ? 'bg-slate-50/50' : ''
+                            }`}
+                          >
+                            <td className="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`h-2 w-2 rounded-full ${
+                                    cli.clienteId === 'sem_cliente'
+                                      ? 'bg-slate-400'
+                                      : 'bg-[#0F4C81]'
+                                  }`}
+                                />
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-900">{cli.nome}</span>
+                                    {cli.tipo && (
+                                      <Badge
+                                        variant="outline"
+                                        className="text-[9px] py-0 px-1.5 h-4 bg-slate-50 text-slate-600 border-slate-200"
+                                      >
+                                        {cli.tipo}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  {cli.cpfCnpj && (
+                                    <span className="block text-[10px] text-slate-400 font-mono mt-0.5">
+                                      {cli.cpfCnpj}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Receitas Totais */}
+                            <td className="py-3.5 px-4 text-right font-bold text-emerald-600 whitespace-nowrap text-sm">
+                              {formatarMoeda(cli.receitas)}
+                            </td>
+
+                            {/* Já Recebido */}
+                            <td className="py-3.5 px-4 text-right font-bold text-sky-700 whitespace-nowrap text-sm">
+                              {formatarMoeda(cli.recebido)}
+                            </td>
+
+                            {/* Ainda Pendente */}
+                            <td className="py-3.5 px-4 text-right font-bold whitespace-nowrap text-sm">
+                              <span
+                                className={cli.pendente > 0 ? 'text-amber-600' : 'text-slate-400'}
+                              >
+                                {formatarMoeda(cli.pendente)}
+                              </span>
+                            </td>
+
+                            {/* Qtd Lançamentos */}
+                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                              <Badge
+                                variant="outline"
+                                className="bg-slate-100 text-slate-700 border-slate-200 text-xs font-semibold"
+                              >
+                                {cli.qtdLancamentos}{' '}
+                                {cli.qtdLancamentos === 1 ? 'registro' : 'registros'}
+                              </Badge>
+                            </td>
+
+                            {/* Pendências */}
+                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                              {temPendencias ? (
+                                <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border border-amber-300 text-[11px] font-bold">
+                                  {cli.pendencias.length}{' '}
+                                  {cli.pendencias.length === 1 ? 'pendência' : 'pendências'}
+                                </Badge>
+                              ) : (
+                                <Badge
+                                  variant="outline"
+                                  className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] font-semibold"
+                                >
+                                  Quitado / Regular
+                                </Badge>
+                              )}
+                            </td>
+
+                            {/* Botão de Ver Detalhes / Pendências */}
+                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                              {temPendencias ? (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => toggleClienteDetalhes(cli.clienteId)}
+                                  className="h-7 text-[11px] px-2.5 font-semibold border-amber-200 text-amber-800 hover:bg-amber-50"
+                                >
+                                  {estaAberto ? (
+                                    <>
+                                      <ChevronUp className="h-3 w-3 mr-1" />
+                                      Ocultar
+                                    </>
+                                  ) : (
+                                    <>
+                                      <ChevronDown className="h-3 w-3 mr-1" />
+                                      Listar ({cli.pendencias.length})
+                                    </>
+                                  )}
+                                </Button>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">-</span>
+                              )}
+                            </td>
+                          </tr>
+
+                          {/* Sub-tabela de pendências detalhadas por cliente */}
+                          {estaAberto && temPendencias && (
+                            <tr key={`${cli.clienteId}-pendencias`} className="bg-amber-50/40">
+                              <td colSpan={7} className="p-3 sm:px-6">
+                                <div className="border border-amber-200 rounded-lg bg-white overflow-hidden shadow-2xs">
+                                  <div className="bg-amber-50/80 px-3 py-2 border-b border-amber-200 flex items-center justify-between">
+                                    <span className="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
+                                      <Clock className="h-3.5 w-3.5 text-amber-700" />
+                                      Pendências em aberto de: {cli.nome}
+                                    </span>
+                                    <span className="text-[10px] text-amber-700 font-semibold">
+                                      Total em aberto: {formatarMoeda(cli.pendente)}
+                                    </span>
+                                  </div>
+                                  <div className="overflow-x-auto">
+                                    <table className="w-full text-xs">
+                                      <thead className="bg-slate-50 text-slate-600 font-semibold text-[10px] border-b border-slate-100 uppercase">
+                                        <tr>
+                                          <th className="py-2 px-3 text-left">Descrição</th>
+                                          <th className="py-2 px-3 text-center">
+                                            Data de Vencimento
+                                          </th>
+                                          <th className="py-2 px-3 text-right">Valor</th>
+                                          <th className="py-2 px-3 text-center">Status</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100">
+                                        {cli.pendencias.map((pend) => (
+                                          <tr
+                                            key={pend.id}
+                                            className="hover:bg-amber-50/30 transition-colors"
+                                          >
+                                            <td className="py-2 px-3 font-medium text-slate-800">
+                                              {pend.descricao}
+                                            </td>
+                                            <td className="py-2 px-3 text-center text-slate-600 font-mono">
+                                              {formatarData(pend.dataVencimento)}
+                                            </td>
+                                            <td className="py-2 px-3 text-right font-bold text-amber-700">
+                                              {formatarMoeda(pend.valor)}
+                                            </td>
+                                            <td className="py-2 px-3 text-center">
+                                              <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border border-amber-300 text-[10px] font-semibold py-0 px-2">
+                                                Pendente
+                                              </Badge>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </>
+                      )
+                    })
+                  )}
+                </tbody>
+
+                {/* TOTAIS GERAIS NO RODAPÉ */}
+                {dadosPorCliente.clientes.length > 0 && (
+                  <tfoot className="bg-slate-50 font-bold border-t-2 border-[#E5E9F0] text-slate-800">
+                    <tr>
+                      <td className="py-3.5 px-4 text-slate-900">
+                        TOTAIS GERAIS (TODOS OS CLIENTES)
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-emerald-700 text-sm">
+                        {formatarMoeda(dadosPorCliente.totalReceitas)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-sky-700 text-sm">
+                        {formatarMoeda(dadosPorCliente.totalRecebido)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-amber-700 text-sm">
+                        {formatarMoeda(dadosPorCliente.totalPendente)}
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <Badge
+                          variant="outline"
+                          className="bg-white text-slate-800 border-slate-300 text-xs font-bold"
+                        >
+                          {dadosPorCliente.totalLancamentos} lançamentos
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <Badge className="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
+                          {dadosPorCliente.clientes.reduce(
+                            (acc, c) => acc + c.pendencias.length,
+                            0,
+                          )}{' '}
+                          pendências
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 px-4 text-center">-</td>
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+          </div>
+        )}
+      </Card>
 
       {/* 3. RELATÓRIO POR SETOR (Contábil, Marketing, Cursos e Treinamentos, Certificado Digital) */}
       <Card className="border-[#E5E9F0] bg-white shadow-sm overflow-hidden">

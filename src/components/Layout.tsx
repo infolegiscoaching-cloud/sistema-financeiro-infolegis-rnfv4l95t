@@ -163,10 +163,13 @@ export default function Layout() {
         {/* SIDEBAR DESKTOP */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
           {/* Logo Brand Oficial Infolegis */}
-          <div className="h-20 flex items-center px-5 border-b border-[#E5E9F0] bg-white">
-            <div className="flex items-center gap-2.5 w-full">
-              <div className="p-1 bg-white rounded-lg border border-slate-100 shadow-2xs">
-                <InfolegisLogo variant="sidebar" className="h-11 w-auto max-w-[170px]" />
+          <div className="h-24 flex items-center px-4 border-b border-[#E5E9F0] bg-white">
+            <div className="flex items-center justify-center w-full">
+              <div className="w-full flex items-center justify-center py-1.5 px-2 bg-white rounded-lg border border-slate-100 shadow-2xs">
+                <InfolegisLogo
+                  variant="sidebar"
+                  className="h-14 sm:h-15 w-full max-w-[215px] object-contain"
+                />
               </div>
             </div>
           </div>
@@ -236,10 +239,13 @@ export default function Layout() {
             />
             {/* Drawer */}
             <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-[#E5E9F0]">
-              <div className="h-20 flex items-center justify-between px-5 border-b border-[#E5E9F0]">
-                <div className="flex items-center gap-2">
-                  <div className="p-1 bg-white rounded-md border border-slate-100 shadow-2xs">
-                    <InfolegisLogo variant="sidebar" className="h-10 w-auto max-w-[160px]" />
+              <div className="h-24 flex items-center justify-between px-4 border-b border-[#E5E9F0]">
+                <div className="flex items-center justify-center flex-1 pr-2">
+                  <div className="w-full flex items-center justify-center py-1 px-2 bg-white rounded-lg border border-slate-100 shadow-2xs">
+                    <InfolegisLogo
+                      variant="sidebar"
+                      className="h-13 w-full max-w-[195px] object-contain"
+                    />
                   </div>
                 </div>
                 <Button

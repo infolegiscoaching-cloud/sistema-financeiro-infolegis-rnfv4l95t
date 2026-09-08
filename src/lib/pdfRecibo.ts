@@ -3,7 +3,7 @@ import { jsPDF } from 'jspdf'
 import type { Recibo } from '@/types/financeiro'
 import type { DadosEmitenteFormatados } from '@/contexts/ConfiguracoesContext'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
-import { logoHorizontalImg } from '@/components/InfolegisLogo'
+import { logoSidebarImg } from '@/components/InfolegisLogo'
 
 /**
  * Converte um número em reais para extenso (pt-BR)
@@ -205,45 +205,50 @@ export async function baixarPdfRecibo(
   // Monta a estrutura HTML exata com inline styles e classes Tailwind compatíveis
   container.innerHTML = `
     <div style="background-color: #ffffff; border: 2px solid #1F3864; border-radius: 8px; padding: 28px; box-sizing: border-box;">
-      <!-- Cabeçalho Oficial Infolegis -->
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1F3864; padding-bottom: 20px; gap: 20px;">
-        <!-- Logo e Dados da Empresa -->
-        <div style="display: flex; align-items: center; gap: 16px; flex: 1;">
-          <div style="background-color: #ffffff; padding: 4px; border: 1px solid #e2e8f0; border-radius: 6px; flex-shrink: 0;">
-            <img src="${logoHorizontalImg}" alt="INFOLEGIS" style="height: 56px; width: auto; max-width: 180px; display: block; object-fit: contain;" />
-          </div>
-          <div style="border-left: 1px solid #cbd5e1; padding-left: 14px; font-size: 11px; color: #475569; line-height: 1.35;">
-            <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px;">
-              <span style="font-weight: 900; font-size: 14px; color: #1F3864; letter-spacing: -0.02em;">
-                ${emitente.nomeFantasia}
-              </span>
-              <span style="font-size: 11px; font-weight: 500; color: #334155;">
-                &bull; ${emitente.razaoSocial}
-              </span>
-            </div>
-            <div style="font-size: 11px; font-weight: 700; color: #1e293b; margin-bottom: 2px;">
-              <strong>CNPJ:</strong> ${emitente.cnpj}
-            </div>
-            <div style="font-size: 10.5px; color: #475569; margin-bottom: 3px;">
-              📍 ${emitente.endereco}
-            </div>
-            <div style="display: flex; gap: 14px; font-size: 10.5px; color: #475569;">
-              <span>📞 ${emitente.telefones}</span>
-              <span>✉️ ${emitente.email}</span>
-            </div>
+      <!-- Cabeçalho Oficial Infolegis: Logo Maior Centralizada + Bloco de Dados Organizado -->
+      <div style="border-bottom: 2px solid #1F3864; padding-bottom: 18px; margin-bottom: 18px;">
+        <!-- Logo Maior e Centralizada -->
+        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 12px;">
+          <div style="background-color: #ffffff; padding: 6px 16px; border: 1px solid #e2e8f0; border-radius: 8px; display: inline-flex; justify-content: center; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <img src="${logoSidebarImg}" alt="INFOLEGIS" style="height: 74px; width: auto; max-width: 280px; display: block; object-fit: contain;" />
           </div>
         </div>
 
-        <!-- Bloco de Destaque: Número, Valor e Natureza -->
-        <div style="text-align: right; border-left: 2px solid #1F3864; padding-left: 20px; min-width: 180px; flex-shrink: 0;">
-          <div style="display: inline-block; background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 4px 10px; font-family: monospace; font-size: 12px; font-weight: bold; color: #1F3864;">
-            Nº ${numRecibo}
+        <!-- Dados do Emitente Centralizados e Organizados -->
+        <div style="text-align: center; color: #475569; font-size: 11px; line-height: 1.5; max-width: 680px; margin: 0 auto;">
+          <div style="margin-bottom: 2px;">
+            <span style="font-weight: 900; font-size: 15px; color: #1F3864; letter-spacing: -0.01em;">
+              ${emitente.nomeFantasia}
+            </span>
+            <span style="font-size: 12px; font-weight: 600; color: #334155; margin-left: 6px;">
+              &bull; ${emitente.razaoSocial}
+            </span>
           </div>
-          <div style="margin-top: 8px; font-size: 24px; font-weight: 900; color: #1F3864; letter-spacing: -0.02em;">
+          <div style="font-size: 11.5px; font-weight: 700; color: #1e293b; margin-bottom: 3px;">
+            CNPJ: <span style="font-family: monospace, sans-serif; font-weight: 700;">${emitente.cnpj}</span>
+          </div>
+          <div style="font-size: 11px; color: #475569; margin-bottom: 3px;">
+            ${emitente.endereco} &bull; ${emitente.cidadeUf}${emitente.cep ? ` &bull; CEP ${emitente.cep}` : ''}
+          </div>
+          <div style="display: flex; justify-content: center; align-items: center; gap: 16px; font-size: 11px; color: #475569;">
+            <span>Telefone: <strong>${emitente.telefones}</strong></span>
+            <span>&bull;</span>
+            <span>E-mail: <strong>${emitente.email}</strong></span>
+          </div>
+        </div>
+
+        <!-- Faixa de Destaque: Número, Natureza e Valor Formatado -->
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: inline-block; background-color: #0F4C81; border-radius: 4px; padding: 4px 12px; font-family: monospace; font-size: 13px; font-weight: bold; color: #ffffff;">
+              Nº ${numRecibo}
+            </div>
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800; color: #B5A419;">
+              ${termoQuadro}
+            </div>
+          </div>
+          <div style="font-size: 24px; font-weight: 900; color: #1F3864; letter-spacing: -0.02em;">
             ${valorFormatado}
-          </div>
-          <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800; color: #B5A419; margin-top: 2px;">
-            ${termoQuadro}
           </div>
         </div>
       </div>
