@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-08T03:26:15.739Z",
+  "generatedAt": "2026-09-08T03:35:25.036Z",
   "collections": [
     {
       "name": "users",
@@ -633,12 +633,26 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Pendente", "Pago"]
+        },
+        {
+          "name": "data_pagamento",
+          "type": "date",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
         "CREATE INDEX idx_comissoes_colaborador ON comissoes (colaborador)",
         "CREATE INDEX idx_comissoes_data ON comissoes (data)",
-        "CREATE INDEX idx_comissoes_tipo ON comissoes (tipo)"
+        "CREATE INDEX idx_comissoes_tipo ON comissoes (tipo)",
+        "CREATE INDEX `idx_comissoes_status` ON `comissoes` (status)"
       ]
     },
     {

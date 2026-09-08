@@ -121,6 +121,8 @@ export const TIPOS_COMISSAO: TipoComissao[] = [
   'Venda de Serviço Contábil',
 ]
 
+export type StatusComissao = 'Pendente' | 'Pago'
+
 export interface Comissao extends RecordModel {
   colaborador: string
   tipo: TipoComissao
@@ -128,6 +130,8 @@ export interface Comissao extends RecordModel {
   percentual?: number | null
   valor_comissao: number
   data: string
+  status?: StatusComissao
+  data_pagamento?: string
   observacao?: string
   expand?: {
     colaborador?: Colaborador

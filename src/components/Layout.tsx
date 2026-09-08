@@ -102,6 +102,11 @@ const navItems = [
     icon: Percent,
   },
   {
+    name: 'Relat. Comissões',
+    path: '/relatorio-comissoes',
+    icon: FileText,
+  },
+  {
     name: 'PLR',
     path: '/plr',
     icon: Coins,
