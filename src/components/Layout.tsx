@@ -163,8 +163,8 @@ export default function Layout() {
         {/* SIDEBAR DESKTOP */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
           {/* Logo Brand Oficial Infolegis - cobre a área do cabeçalho da sidebar */}
-          <div className="h-24 w-full flex items-center justify-center border-b border-[#E5E9F0] overflow-hidden p-0">
-            <InfolegisLogo variant="sidebar" className="w-full h-full object-contain" />
+          <div className="h-24 w-full flex items-center justify-center border-b border-[#E5E9F0] overflow-hidden bg-white">
+            <InfolegisLogo variant="sidebar" className="w-full h-full object-cover object-center" />
           </div>
 
           {/* Navigation Items */}
@@ -232,9 +232,12 @@ export default function Layout() {
             />
             {/* Drawer */}
             <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-[#E5E9F0]">
-              <div className="h-24 flex items-center justify-between border-b border-[#E5E9F0] relative overflow-hidden">
+              <div className="h-24 flex items-center justify-between border-b border-[#E5E9F0] relative overflow-hidden bg-white">
                 <div className="flex items-center justify-center flex-1 h-full w-full overflow-hidden">
-                  <InfolegisLogo variant="sidebar" className="w-full h-full object-contain" />
+                  <InfolegisLogo
+                    variant="sidebar"
+                    className="w-full h-full object-cover object-center"
+                  />
                 </div>
                 <Button
                   variant="ghost"

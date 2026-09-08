@@ -3,7 +3,7 @@ import type { FC, ImgHTMLAttributes } from 'react'
 // Assets salvos em alta definição extraídos dos anexos
 import logoHorizontalImg from '@/assets/logo-infolegis-0d2e0.jpeg'
 import logoVerticalImg from '@/assets/logo-infolegis2-c7ea3.jpeg'
-import logoSidebarImg from '@/assets/logo-infolegis2-c096e.jpeg'
+import logoSidebarImg from '@/assets/logo-infolegis2-02e74.jpeg'
 import logoHorizontalUploadedImg from '@/assets/logo-infolegis2-fe620.jpeg'
 
 export { logoHorizontalImg, logoVerticalImg, logoSidebarImg, logoHorizontalUploadedImg }
@@ -41,7 +41,7 @@ export const InfolegisLogo: FC<InfolegisLogoProps> = ({
       <img
         src={logoSidebarImg}
         alt={alt}
-        className={`object-contain select-none ${className}`}
+        className={`select-none ${className}`}
         loading="eager"
         {...props}
       />
