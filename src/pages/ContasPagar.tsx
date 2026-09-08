@@ -432,9 +432,19 @@ export default function ContasPagar() {
     }
   }
 
-  // Filtragem de contas
+  // Filtragem de contas - excluir lançamentos gerados pelo módulo de vales
   const contasFiltradas = useMemo(() => {
     return contas.filter((c) => {
+      // Excluir lançamentos originados de vales e adiantamentos (módulo dedicado)
+      if (
+        c.origem_vale ||
+        c.tipo_lancamento === 'vale_adiantamento' ||
+        c.tipo_saida === 'vale' ||
+        c.tipo_saida === 'adiantamento'
+      ) {
+        return false
+      }
+
       // Filtro mês
       if (
         apenasMesSelecionado &&

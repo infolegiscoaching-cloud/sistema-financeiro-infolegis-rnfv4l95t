@@ -60,9 +60,18 @@ export default function Index() {
   })
 
   // Filtrar contas pelo mês selecionado (selectedMonth no formato "YYYY-MM")
+  // Excluir lançamentos automáticos de vales/adiantamentos para não distorcer receitas/despesas operacionais
   const contasPagarDoMes = useMemo(() => {
     return contasPagar.filter((c) => {
       if (!c.data_vencimento) return false
+      if (
+        c.origem_vale ||
+        c.tipo_lancamento === 'vale_adiantamento' ||
+        c.tipo_saida === 'vale' ||
+        c.tipo_saida === 'adiantamento'
+      ) {
+        return false
+      }
       return c.data_vencimento.startsWith(selectedMonth)
     })
   }, [contasPagar, selectedMonth])
@@ -70,6 +79,9 @@ export default function Index() {
   const contasReceberDoMes = useMemo(() => {
     return contasReceber.filter((c) => {
       if (!c.data_vencimento) return false
+      if (c.origem_vale || c.tipo_lancamento === 'estorno_vale') {
+        return false
+      }
       return c.data_vencimento.startsWith(selectedMonth)
     })
   }, [contasReceber, selectedMonth])

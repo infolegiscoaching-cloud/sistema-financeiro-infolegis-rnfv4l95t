@@ -158,14 +158,30 @@ export default function Relatorios() {
   useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
   useRealtime<ContaReceber>('contas_receber', () => carregarDados())
 
-  // Cálculos dos indicadores principais do período
-  const totalReceitas = useMemo(() => {
-    return contasReceber.reduce((sum, r) => sum + Number(r.valor || 0), 0)
+  // Filtrar lançamentos operacionais para os relatórios gerenciais
+  // Lançamentos automáticos de vales têm módulo dedicado de Vales & Adiantamentos
+  const contasReceberOperacionais = useMemo(() => {
+    return contasReceber.filter((r) => !r.origem_vale && r.tipo_lancamento !== 'estorno_vale')
   }, [contasReceber])
 
-  const totalDespesas = useMemo(() => {
-    return contasPagar.reduce((sum, p) => sum + Number(p.valor || 0), 0)
+  const contasPagarOperacionais = useMemo(() => {
+    return contasPagar.filter(
+      (p) =>
+        !p.origem_vale &&
+        p.tipo_lancamento !== 'vale_adiantamento' &&
+        p.tipo_saida !== 'vale' &&
+        p.tipo_saida !== 'adiantamento',
+    )
   }, [contasPagar])
+
+  // Cálculos dos indicadores principais do período
+  const totalReceitas = useMemo(() => {
+    return contasReceberOperacionais.reduce((sum, r) => sum + Number(r.valor || 0), 0)
+  }, [contasReceberOperacionais])
+
+  const totalDespesas = useMemo(() => {
+    return contasPagarOperacionais.reduce((sum, p) => sum + Number(p.valor || 0), 0)
+  }, [contasPagarOperacionais])
 
   const resultadoLiquido = useMemo(() => {
     return totalReceitas - totalDespesas
@@ -173,32 +189,32 @@ export default function Relatorios() {
 
   // Valores em aberto (pendentes) no período
   const receitasPendentes = useMemo(() => {
-    return contasReceber.filter((r) => (r.status || 'pendente') === 'pendente')
-  }, [contasReceber])
+    return contasReceberOperacionais.filter((r) => (r.status || 'pendente') === 'pendente')
+  }, [contasReceberOperacionais])
 
   const totalReceitasPendentes = useMemo(() => {
     return receitasPendentes.reduce((sum, r) => sum + Number(r.valor || 0), 0)
   }, [receitasPendentes])
 
   const receitasRecebidas = useMemo(() => {
-    return contasReceber.filter((r) => r.status === 'recebido')
-  }, [contasReceber])
+    return contasReceberOperacionais.filter((r) => r.status === 'recebido')
+  }, [contasReceberOperacionais])
 
   const totalReceitasRecebidas = useMemo(() => {
     return receitasRecebidas.reduce((sum, r) => sum + Number(r.valor || 0), 0)
   }, [receitasRecebidas])
 
   const despesasPendentes = useMemo(() => {
-    return contasPagar.filter((p) => (p.status || 'pendente') === 'pendente')
-  }, [contasPagar])
+    return contasPagarOperacionais.filter((p) => (p.status || 'pendente') === 'pendente')
+  }, [contasPagarOperacionais])
 
   const totalDespesasPendentes = useMemo(() => {
     return despesasPendentes.reduce((sum, p) => sum + Number(p.valor || 0), 0)
   }, [despesasPendentes])
 
   const despesasPagas = useMemo(() => {
-    return contasPagar.filter((p) => p.status === 'pago')
-  }, [contasPagar])
+    return contasPagarOperacionais.filter((p) => p.status === 'pago')
+  }, [contasPagarOperacionais])
 
   const totalDespesasPagas = useMemo(() => {
     return despesasPagas.reduce((sum, p) => sum + Number(p.valor || 0), 0)
@@ -214,8 +230,8 @@ export default function Relatorios() {
 
   const dadosPorSetor = useMemo(() => {
     return setoresKeys.map((setorKey) => {
-      const recs = contasReceber.filter((r) => r.setor === setorKey)
-      const pags = contasPagar.filter((p) => p.setor === setorKey)
+      const recs = contasReceberOperacionais.filter((r) => r.setor === setorKey)
+      const pags = contasPagarOperacionais.filter((p) => p.setor === setorKey)
 
       const receitas = recs.reduce((sum, r) => sum + Number(r.valor || 0), 0)
       const despesas = pags.reduce((sum, p) => sum + Number(p.valor || 0), 0)
@@ -248,8 +264,8 @@ export default function Relatorios() {
 
   // Detalhamento do setor de Cursos e Treinamentos por Curso
   const dadosPorCurso = useMemo(() => {
-    const recsCursos = contasReceber.filter((r) => r.setor === 'cursos_treinamentos')
-    const pagsCursos = contasPagar.filter((p) => p.setor === 'cursos_treinamentos')
+    const recsCursos = contasReceberOperacionais.filter((r) => r.setor === 'cursos_treinamentos')
+    const pagsCursos = contasPagarOperacionais.filter((p) => p.setor === 'cursos_treinamentos')
 
     const itens = CURSOS_OPCOES.map((nomeCurso) => {
       // Receitas do curso pelo campo `curso` ou pela `origem`

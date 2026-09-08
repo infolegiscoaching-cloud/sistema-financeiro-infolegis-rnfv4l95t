@@ -32,6 +32,8 @@ export interface ContaPagar extends RecordModel {
   conta?: string
   conciliado?: boolean
   data_conciliacao?: string
+  origem_vale?: string
+  tipo_lancamento?: string
   expand?: {
     fornecedor?: Fornecedor
     conta?: ContaBancaria
@@ -170,8 +172,10 @@ export interface ValeAdiantamento extends RecordModel {
   data: string
   observacao?: string
   status: StatusValeAdiantamento
+  conta?: string
   expand?: {
     colaborador?: Colaborador
+    conta?: ContaBancaria
   }
 }
 
@@ -219,6 +223,8 @@ export interface ContaReceber extends RecordModel {
   data_recebimento?: string
   conciliado?: boolean
   data_conciliacao?: string
+  origem_vale?: string
+  tipo_lancamento?: string
   expand?: {
     cliente?: Cliente
     conta?: ContaBancaria

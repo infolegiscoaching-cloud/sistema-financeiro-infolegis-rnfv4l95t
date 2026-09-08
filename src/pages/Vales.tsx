@@ -51,9 +51,11 @@ import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { valesService } from '@/services/vales'
 import { colaboradoresService } from '@/services/colaboradores'
+import { contasService } from '@/services/contas'
 import type {
   ValeAdiantamento,
   Colaborador,
+  ContaBancaria,
   TipoValeAdiantamento,
   StatusValeAdiantamento,
 } from '@/types/financeiro'
@@ -71,6 +73,7 @@ export default function Vales() {
 
   const [vales, setVales] = useState<ValeAdiantamento[]>([])
   const [colaboradores, setColaboradores] = useState<Colaborador[]>([])
+  const [contas, setContas] = useState<ContaBancaria[]>([])
   const [loading, setLoading] = useState(true)
 
   // Filtros
@@ -78,6 +81,7 @@ export default function Vales() {
   const [filtroColaborador, setFiltroColaborador] = useState<string>('todos')
   const [filtroTipo, setFiltroTipo] = useState<string>('todos')
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
+  const [filtroConta, setFiltroConta] = useState<string>('todos')
   const [apenasMesSelecionado, setApenasMesSelecionado] = useState(true)
 
   // Modais de CRUD
@@ -92,22 +96,25 @@ export default function Vales() {
   const [formValor, setFormValor] = useState('')
   const [formData, setFormData] = useState('')
   const [formStatus, setFormStatus] = useState<StatusValeAdiantamento>('Pendente')
+  const [formConta, setFormConta] = useState('')
   const [formObservacao, setFormObservacao] = useState('')
 
   // Carregar dados
   const carregarDados = useCallback(async () => {
     try {
-      const [valesList, colaboradoresList] = await Promise.all([
+      const [valesList, colaboradoresList, contasList] = await Promise.all([
         valesService.listar(),
         colaboradoresService.listar(),
+        contasService.listar(),
       ])
       setVales(valesList)
       setColaboradores(colaboradoresList)
+      setContas(contasList)
     } catch (err) {
       console.error('Erro ao carregar dados de vales e adiantamentos:', err)
       toast({
         title: 'Erro ao carregar',
-        description: 'Não foi possível carregar vales, adiantamentos ou colaboradores.',
+        description: 'Não foi possível carregar vales, adiantamentos, colaboradores ou contas.',
         variant: 'destructive',
       })
     } finally {
@@ -126,13 +133,29 @@ export default function Vales() {
   useRealtime<Colaborador>('colaboradores', () => {
     carregarDados()
   })
+  useRealtime<ContaBancaria>('contas', () => {
+    carregarDados()
+  })
 
-  // Mapa de colaboradores
+  // Mapa de colaboradores e contas
   const colaboradoresMap = useMemo(() => {
     const map = new Map<string, Colaborador>()
     colaboradores.forEach((c) => map.set(c.id, c))
     return map
   }, [colaboradores])
+
+  const contasMap = useMemo(() => {
+    const map = new Map<string, ContaBancaria>()
+    contas.forEach((c) => map.set(c.id, c))
+    return map
+  }, [contas])
+
+  // Conta padrão Caixa da Empresa
+  const contaCaixaPadraoId = useMemo(() => {
+    const caixa = contas.find((c) => c.tipo === 'caixa')
+    if (caixa) return caixa.id
+    return contas[0]?.id || ''
+  }, [contas])
 
   // Abrir modal Novo
   const handleNovo = () => {
@@ -143,6 +166,7 @@ export default function Vales() {
     const hoje = new Date().toISOString().split('T')[0]
     setFormData(hoje)
     setFormStatus('Pendente')
+    setFormConta(contaCaixaPadraoId)
     setFormObservacao('')
     setModalAberto(true)
   }
@@ -155,6 +179,7 @@ export default function Vales() {
     setFormValor(item.valor ? String(item.valor) : '')
     setFormData(item.data ? item.data.split('T')[0] : '')
     setFormStatus(item.status || 'Pendente')
+    setFormConta(item.conta || contaCaixaPadraoId)
     setFormObservacao(item.observacao || '')
     setModalAberto(true)
   }
@@ -198,6 +223,7 @@ export default function Vales() {
         valor: valorNum,
         data: `${formData} 12:00:00.000Z`,
         status: formStatus,
+        conta: formConta || contaCaixaPadraoId,
         observacao: formObservacao.trim() || undefined,
       }
 
@@ -288,17 +314,32 @@ export default function Vales() {
       if (filtroStatus !== 'todos' && v.status !== filtroStatus) {
         return false
       }
+      // Conta/Caixa
+      if (filtroConta !== 'todos') {
+        const cId = v.conta || ''
+        if (cId !== filtroConta) return false
+      }
       // Busca
       if (busca.trim()) {
         const termo = busca.toLowerCase()
         const colab = v.expand?.colaborador || colaboradoresMap.get(v.colaborador)
+        const contaObj = v.expand?.conta || (v.conta ? contasMap.get(v.conta) : undefined)
         const matchColab = (colab?.nome || '').toLowerCase().includes(termo)
         const matchCargo = (colab?.cargo || '').toLowerCase().includes(termo)
         const matchSetor = (colab?.setor || '').toLowerCase().includes(termo)
         const matchTipo = (v.tipo || '').toLowerCase().includes(termo)
         const matchObs = (v.observacao || '').toLowerCase().includes(termo)
+        const matchConta = (contaObj?.nome || '').toLowerCase().includes(termo)
         const matchValor = String(v.valor || '').includes(termo)
-        if (!matchColab && !matchCargo && !matchSetor && !matchTipo && !matchObs && !matchValor) {
+        if (
+          !matchColab &&
+          !matchCargo &&
+          !matchSetor &&
+          !matchTipo &&
+          !matchObs &&
+          !matchConta &&
+          !matchValor
+        ) {
           return false
         }
       }
@@ -311,8 +352,10 @@ export default function Vales() {
     filtroColaborador,
     filtroTipo,
     filtroStatus,
+    filtroConta,
     busca,
     colaboradoresMap,
+    contasMap,
   ])
 
   // Métricas do recorte filtrado
@@ -614,6 +657,23 @@ export default function Vales() {
                 ))}
               </SelectContent>
             </Select>
+
+            {/* Filtro Conta/Caixa */}
+            <Select value={filtroConta} onValueChange={setFiltroConta}>
+              <SelectTrigger className="w-[170px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectValue placeholder="Conta / Caixa" />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="todos" className="text-xs">
+                  Todas as Contas / Caixas
+                </SelectItem>
+                {contas.map((c) => (
+                  <SelectItem key={c.id} value={c.id} className="text-xs">
+                    {c.nome} ({c.tipo === 'caixa' ? 'Caixa' : 'Banco'})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
@@ -628,6 +688,7 @@ export default function Vales() {
                 <th className="py-3 px-4 text-left">Colaborador</th>
                 <th className="py-3 px-4 text-left">Setor</th>
                 <th className="py-3 px-4 text-center">Tipo</th>
+                <th className="py-3 px-4 text-left">Origem do Caixa</th>
                 <th className="py-3 px-4 text-center">Status</th>
                 <th className="py-3 px-4 text-right">Valor (R$)</th>
                 <th className="py-3 px-4 text-left">Observação</th>
@@ -637,13 +698,15 @@ export default function Vales() {
             <tbody className="divide-y divide-slate-100">
               {valesFiltrados.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Nenhum vale ou adiantamento encontrado para os filtros selecionados.
                   </td>
                 </tr>
               ) : (
                 valesFiltrados.map((item) => {
                   const colab = item.expand?.colaborador || colaboradoresMap.get(item.colaborador)
+                  const contaObj =
+                    item.expand?.conta || (item.conta ? contasMap.get(item.conta) : undefined)
                   const isPendente = item.status === 'Pendente'
 
                   return (
@@ -691,13 +754,27 @@ export default function Vales() {
                         </Badge>
                       </td>
 
+                      {/* Conta de Origem no Caixa */}
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`h-2 w-2 rounded-full shrink-0 ${
+                              contaObj?.tipo === 'caixa' ? 'bg-[#00A3A1]' : 'bg-[#0F4C81]'
+                            }`}
+                          />
+                          <span className="text-[11px] font-medium text-slate-700 truncate max-w-[150px]">
+                            {contaObj?.nome || 'Caixa da Empresa'}
+                          </span>
+                        </div>
+                      </td>
+
                       {/* Status */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleAlternarStatus(item)}
                           className="inline-block transition-transform active:scale-95 cursor-pointer focus:outline-none"
-                          title="Clique para alternar entre Pendente e Descontado"
+                          title="Clique para alternar entre Pendente e Descontado (gera/reverte estorno no caixa)"
                         >
                           <Badge
                             className={`text-[10px] font-semibold cursor-pointer py-0.5 px-2 border ${
@@ -857,6 +934,30 @@ export default function Vales() {
                 </div>
               </div>
 
+              {/* Conta / Caixa de Saída */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="conta" className="text-xs font-semibold text-slate-700">
+                    Conta / Caixa de Origem (Saída imediata) *
+                  </Label>
+                  <span className="text-[10px] text-teal-600 font-medium">
+                    Reflete no saldo do caixa
+                  </span>
+                </div>
+                <Select value={formConta} onValueChange={setFormConta}>
+                  <SelectTrigger id="conta" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectValue placeholder="Selecione a conta de saída" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    {contas.map((c) => (
+                      <SelectItem key={c.id} value={c.id} className="text-xs">
+                        {c.nome} {c.tipo === 'caixa' ? '(Caixa Físico)' : `(${c.instituicao})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               {/* Valor e Data */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
@@ -889,6 +990,20 @@ export default function Vales() {
                     required
                   />
                 </div>
+              </div>
+
+              {/* Informação sobre o reflexo no caixa */}
+              <div className="p-2.5 rounded-lg bg-teal-50/70 border border-teal-200/60 text-[11px] text-teal-900 space-y-1">
+                <div className="flex items-center gap-1 font-semibold text-teal-800">
+                  <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+                  Sincronização com o Caixa
+                </div>
+                <p className="text-teal-700 text-[10px] leading-relaxed">
+                  Ao confirmar, uma <strong>saída automática</strong> será debitada da conta
+                  selecionada. Quando o vale for marcado como <strong>Descontado</strong>, o sistema
+                  registrará uma
+                  <strong> entrada de estorno</strong> para recompor o caixa.
+                </p>
               </div>
 
               {/* Observação */}

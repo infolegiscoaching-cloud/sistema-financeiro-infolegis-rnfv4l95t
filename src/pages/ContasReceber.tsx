@@ -469,9 +469,14 @@ export default function ContasReceber() {
     }
   }
 
-  // Filtragem
+  // Filtragem - excluir estornos automáticos gerados por vales descontados
   const receitasFiltradas = useMemo(() => {
     return receitas.filter((r) => {
+      // Excluir lançamentos originados de vales e estornos de vales (módulo dedicado)
+      if (r.origem_vale || r.tipo_lancamento === 'estorno_vale') {
+        return false
+      }
+
       if (
         apenasMesSelecionado &&
         r.data_vencimento &&
