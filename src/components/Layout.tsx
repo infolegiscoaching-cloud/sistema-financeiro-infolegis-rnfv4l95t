@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import {
+  Compass,
   LayoutDashboard,
   ArrowDownCircle,
   ArrowUpCircle,
@@ -46,9 +47,14 @@ import { cn } from '@/lib/utils'
 
 const navItems = [
   {
-    name: 'Painel',
+    name: 'Dashboard Executivo',
     path: '/',
     icon: LayoutDashboard,
+  },
+  {
+    name: 'Painel Financeiro',
+    path: '/painel',
+    icon: Compass,
   },
   {
     name: 'Contas a Pagar',

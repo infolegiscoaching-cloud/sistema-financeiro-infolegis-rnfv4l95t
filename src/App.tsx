@@ -8,6 +8,7 @@ import { ConfiguracoesProvider } from '@/contexts/ConfiguracoesContext'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import Layout from '@/components/Layout'
 
+import DashboardExecutivo from '@/pages/DashboardExecutivo'
 import Index from '@/pages/Index'
 import ContasPagar from '@/pages/ContasPagar'
 import ContasReceber from '@/pages/ContasReceber'
@@ -42,7 +43,8 @@ const App = () => (
               {/* Rotas Protegidas dentro do Layout Corporativo */}
               <Route element={<ProtectedRoute />}>
                 <Route element={<Layout />}>
-                  <Route path="/" element={<Index />} />
+                  <Route path="/" element={<DashboardExecutivo />} />
+                  <Route path="/painel" element={<Index />} />
                   <Route path="/contas-pagar" element={<ContasPagar />} />
                   <Route path="/contas-receber" element={<ContasReceber />} />
                   <Route path="/contas" element={<Contas />} />
