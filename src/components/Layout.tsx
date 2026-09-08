@@ -3,7 +3,6 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import {
-  Building2,
   LayoutDashboard,
   ArrowDownCircle,
   ArrowUpCircle,
@@ -23,6 +22,7 @@ import {
   Wallet,
   FileText,
 } from 'lucide-react'
+import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -137,18 +137,12 @@ export default function Layout() {
       <div className="flex flex-1">
         {/* SIDEBAR DESKTOP */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
-          {/* Logo Brand */}
-          <div className="h-16 flex items-center px-6 border-b border-[#E5E9F0] gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81] flex items-center justify-center text-white shadow-sm shadow-[#0F4C81]/30">
-              <Building2 className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <span className="font-extrabold text-lg tracking-tight text-[#0F4C81]">
-                INFOLEGIS
-              </span>
-              <span className="block text-[10px] text-slate-400 font-medium -mt-1 tracking-wider uppercase">
-                Sistema Financeiro
-              </span>
+          {/* Logo Brand Oficial Infolegis */}
+          <div className="h-20 flex items-center px-5 border-b border-[#E5E9F0] bg-white">
+            <div className="flex items-center gap-2.5 w-full">
+              <div className="p-1 bg-white rounded-lg border border-slate-100 shadow-2xs">
+                <InfolegisLogo variant="horizontal" className="h-11 w-auto max-w-[170px]" />
+              </div>
             </div>
           </div>
 
@@ -217,16 +211,10 @@ export default function Layout() {
             />
             {/* Drawer */}
             <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-[#E5E9F0]">
-              <div className="h-16 flex items-center justify-between px-6 border-b border-[#E5E9F0]">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-[#0F4C81] flex items-center justify-center text-white">
-                    <Building2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="font-extrabold text-base tracking-tight text-[#0F4C81]">
-                      INFOLEGIS
-                    </span>
-                    <span className="block text-[10px] text-slate-400 font-medium">Financeiro</span>
+              <div className="h-20 flex items-center justify-between px-5 border-b border-[#E5E9F0]">
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-white rounded-md border border-slate-100 shadow-2xs">
+                    <InfolegisLogo variant="horizontal" className="h-10 w-auto max-w-[160px]" />
                   </div>
                 </div>
                 <Button
@@ -304,11 +292,16 @@ export default function Layout() {
               >
                 <Menu className="h-5 w-5" />
               </Button>
-              <div>
-                <h1 className="text-lg sm:text-xl font-bold text-slate-800">{getPageTitle()}</h1>
-                <p className="hidden sm:block text-xs text-slate-400">
-                  Infolegis Contabilidade, Marketing e Treinamentos
-                </p>
+              <div className="flex items-center gap-3">
+                <div className="lg:hidden shrink-0">
+                  <InfolegisLogo variant="horizontal" className="h-7 w-auto" />
+                </div>
+                <div>
+                  <h1 className="text-lg sm:text-xl font-bold text-[#1F3864]">{getPageTitle()}</h1>
+                  <p className="hidden sm:block text-xs text-slate-400">
+                    Infolegis &bull; Cleiton da Silva Frutuoso &bull; CNPJ 22.587.394/0001-69
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -399,8 +392,8 @@ export default function Layout() {
           {/* FOOTER */}
           <footer className="bg-white border-t border-[#E5E9F0] py-4 px-6 text-center text-xs text-slate-400">
             <p>
-              Infolegis — Sistema Financeiro &copy; {new Date().getFullYear()} &bull; Todos os
-              direitos reservados
+              INFOLEGIS &bull; Cleiton da Silva Frutuoso &bull; CNPJ 22.587.394/0001-69 &bull;
+              Sidrolândia - MS &bull; &copy; {new Date().getFullYear()}
             </p>
           </footer>
         </div>

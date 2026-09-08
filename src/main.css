@@ -283,6 +283,16 @@
 }
 
 @media print {
+  @page {
+    margin: 10mm;
+    size: auto;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   body * {
     visibility: hidden;
   }
@@ -296,7 +306,7 @@
     top: 0;
     width: 100%;
     margin: 0;
-    padding: 20px;
-    background: white;
+    padding: 0;
+    background: white !important;
   }
 }

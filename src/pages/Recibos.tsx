@@ -13,6 +13,10 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Sparkles,
+  Phone,
+  Mail,
+  MapPin,
+  Building,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -48,7 +52,8 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { recibosService } from '@/services/recibos'
-import { ReciboModal } from '@/components/ReciboModal'
+import { ReciboModal, DADOS_EMITENTE } from '@/components/ReciboModal'
+import { InfolegisLogo } from '@/components/InfolegisLogo'
 import type { Recibo, TipoRecibo, OrigemRecibo, NaturezaRecibo } from '@/types/financeiro'
 import { ORIGENS_RECIBO, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
@@ -317,27 +322,58 @@ export default function Recibos() {
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0]">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
-              <FileText className="h-5 w-5" />
-            </div>
-            <h2 className="text-xl font-bold text-slate-800">Recibos Oficiais</h2>
+      {/* Top Header com Identidade Visual Infolegis */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="bg-white p-1 rounded-lg border border-slate-200 shrink-0 shadow-2xs">
+            <InfolegisLogo variant="horizontal" className="h-10 sm:h-12 w-auto" />
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Gestão unificada de recibos vinculados a contas, comissões, PLR e emissão livre de
-            recibos avulsos com impressão formal
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-extrabold text-[#1F3864]">Recibos Oficiais</h2>
+              <Badge className="bg-[#B5A419]/15 text-[#857608] hover:bg-[#B5A419]/20 border border-[#B5A419]/30 text-[10px] font-semibold">
+                Emitente: {DADOS_EMITENTE.cnpj}
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              {DADOS_EMITENTE.razaoSocial} &bull; {DADOS_EMITENTE.cidadeUf} &bull; Emissão e
+              impressão personalizada
+            </p>
+          </div>
         </div>
         <Button
           onClick={handleNovoAvulso}
-          className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+          className="bg-[#1F3864] hover:bg-[#16294a] text-white font-semibold text-xs sm:text-sm h-10 px-4 shadow-sm shrink-0"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 mr-2 text-[#B5A419]" />
           Emitir Recibo Avulso
         </Button>
+      </div>
+
+      {/* Cartão de Dados Cadastrais do Emitente para visualização rápida */}
+      <div className="bg-gradient-to-r from-slate-50 via-white to-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Building className="h-4 w-4 text-[#B5A419]" />
+          <span className="font-bold text-slate-800">
+            {DADOS_EMITENTE.nomeFantasia} ({DADOS_EMITENTE.razaoSocial})
+          </span>
+          <span className="text-slate-400">|</span>
+          <span className="font-mono text-[11px] text-slate-700">CNPJ: {DADOS_EMITENTE.cnpj}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <span className="flex items-center gap-1">
+            <MapPin className="h-3 w-3 text-[#B5A419]" />
+            {DADOS_EMITENTE.endereco}
+          </span>
+          <span className="flex items-center gap-1">
+            <Phone className="h-3 w-3 text-[#B5A419]" />
+            {DADOS_EMITENTE.telefones}
+          </span>
+          <span className="flex items-center gap-1">
+            <Mail className="h-3 w-3 text-[#B5A419]" />
+            {DADOS_EMITENTE.email}
+          </span>
+        </div>
       </div>
 
       {/* Cards de Resumo */}

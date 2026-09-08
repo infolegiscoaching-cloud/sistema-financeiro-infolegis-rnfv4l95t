@@ -12,7 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Building2, Lock, Mail, ArrowRight, Loader2 } from 'lucide-react'
+import { Lock, Mail, ArrowRight, Loader2 } from 'lucide-react'
+import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { useToast } from '@/hooks/use-toast'
 
 export default function Login() {
@@ -57,14 +58,13 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-[#F5F7FB] flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-md animate-fade-in-up">
-        {/* Logo Infolegis */}
+        {/* Logo Infolegis Oficial */}
         <div className="flex flex-col items-center mb-8 text-center">
-          <div className="h-16 w-16 rounded-2xl bg-[#0F4C81] flex items-center justify-center text-white shadow-lg shadow-[#0F4C81]/20 mb-3">
-            <Building2 className="h-9 w-9 text-white" />
+          <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-md shadow-[#1F3864]/5 mb-3">
+            <InfolegisLogo variant="vertical" className="h-28 sm:h-32 w-auto" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F4C81]">INFOLEGIS</h1>
-          <p className="text-sm text-slate-500 font-medium">
-            Sistema de Gestão Financeira Corporativa
+          <p className="text-xs text-slate-500 font-medium">
+            Sistema de Gestão Financeira Corporativa &bull; Sidrolândia - MS
           </p>
         </div>
 
