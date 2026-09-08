@@ -9,6 +9,7 @@ import {
   ArrowUpCircle,
   Landmark,
   Users,
+  AlertTriangle,
   Truck,
   PieChart,
   Scale,
@@ -65,6 +66,11 @@ const navItems = [
     name: 'Contas a Receber',
     path: '/contas-receber',
     icon: ArrowUpCircle,
+  },
+  {
+    name: 'Contas em Atraso',
+    path: '/cobrancas',
+    icon: AlertTriangle,
   },
   {
     name: 'Contas & Caixa',

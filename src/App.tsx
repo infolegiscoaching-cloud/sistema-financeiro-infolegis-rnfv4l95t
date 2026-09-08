@@ -12,6 +12,7 @@ import DashboardExecutivo from '@/pages/DashboardExecutivo'
 import Index from '@/pages/Index'
 import ContasPagar from '@/pages/ContasPagar'
 import ContasReceber from '@/pages/ContasReceber'
+import ContasEmAtraso from '@/pages/ContasEmAtraso'
 import Contas from '@/pages/Contas'
 import Clientes from '@/pages/Clientes'
 import Fornecedores from '@/pages/Fornecedores'
@@ -48,6 +49,11 @@ const App = () => (
                   <Route path="/painel" element={<Index />} />
                   <Route path="/contas-pagar" element={<ContasPagar />} />
                   <Route path="/contas-receber" element={<ContasReceber />} />
+                  <Route path="/cobrancas" element={<ContasEmAtraso />} />
+                  <Route
+                    path="/recebimentos-atrasados"
+                    element={<Navigate to="/cobrancas" replace />}
+                  />
                   <Route path="/contas" element={<Contas />} />
                   <Route path="/conciliacao" element={<Conciliacao />} />
                   <Route path="/clientes" element={<Clientes />} />
