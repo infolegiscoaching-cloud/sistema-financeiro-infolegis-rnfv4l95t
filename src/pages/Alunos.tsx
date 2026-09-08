@@ -63,6 +63,7 @@ import {
   type AlunoInput,
 } from '@/services/alunos'
 import { turmasService } from '@/services/turmas'
+import { MatriculaLoteModal } from '@/components/MatriculaLoteModal'
 import type { Aluno, Turma, FormaPagamentoAluno, MeioPagamentoAluno } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
 
@@ -104,6 +105,9 @@ export default function Alunos() {
   const [alunoEmEdicao, setAlunoEmEdicao] = useState<Aluno | null>(null)
   const [alunoParaExcluir, setAlunoParaExcluir] = useState<Aluno | null>(null)
   const [salvando, setSalvando] = useState(false)
+
+  // Modal de Matrícula em Lote
+  const [modalLoteAberto, setModalLoteAberto] = useState(false)
 
   // Modal de Confirmação de Matrícula
   const [alunoParaConfirmar, setAlunoParaConfirmar] = useState<Aluno | null>(null)
@@ -506,7 +510,7 @@ export default function Alunos() {
             Receber
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Link to="/turmas">
             <Button
               variant="outline"
@@ -516,6 +520,14 @@ export default function Alunos() {
               Gerenciar Turmas
             </Button>
           </Link>
+          <Button
+            onClick={() => setModalLoteAberto(true)}
+            variant="outline"
+            className="text-xs sm:text-sm h-10 border-[#00A3A1]/40 text-[#00A3A1] hover:bg-[#00A3A1]/10 hover:text-[#008f8d] font-semibold shadow-xs"
+          >
+            <Sparkles className="h-4 w-4 mr-1.5 text-[#00A3A1]" />
+            Matrícula em Lote (IA)
+          </Button>
           <Button
             onClick={handleNovo}
             className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
@@ -1406,6 +1418,15 @@ export default function Alunos() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* MODAL DE MATRÍCULA EM LOTE (IA) */}
+      <MatriculaLoteModal
+        aberto={modalLoteAberto}
+        onOpenChange={setModalLoteAberto}
+        turmas={turmas}
+        alunosExistentes={alunos}
+        onConcluido={carregarDados}
+      />
 
       {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}
       <AlertDialog
