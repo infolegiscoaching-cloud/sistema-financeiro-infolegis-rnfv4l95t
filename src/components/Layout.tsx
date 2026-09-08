@@ -428,7 +428,7 @@ export default function Layout() {
             <Outlet />
           </main>
 
-          {/* CHAT ASSISTENTE DE IA NATO DO SISTEMA INFOLEGIS */}
+          {/* CHAT SECRETÁRIA INFOLEGIS (IA NATIVA COM VOZ E TEXTO) */}
           <InfolegisChatAssistant />
 
           {/* FOOTER */}

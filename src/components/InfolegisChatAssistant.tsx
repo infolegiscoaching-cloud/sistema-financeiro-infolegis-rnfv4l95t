@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import {
-  Bot,
   Send,
   X,
   Trash2,
@@ -13,6 +12,11 @@ import {
   Database,
   CheckCircle2,
   RefreshCw,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  UserCheck,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,6 +24,15 @@ import { agentChatService } from '@/services/agentChat'
 import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
 import type { DisplayMessage, AgentCitation } from '@/lib/skipAi'
+import {
+  isSpeechRecognitionSupported,
+  isSpeechSynthesisSupported,
+  getSpeechRecognitionConstructor,
+  getSpeechErrorMessage,
+  speakText,
+  stopSpeaking,
+  type ISpeechRecognition,
+} from '@/lib/speechVoice'
 
 interface ChatMessage {
   id: string
@@ -31,6 +44,7 @@ interface ChatMessage {
 }
 
 const STORAGE_CONV_KEY = 'infolegis_agent_conv_id'
+const STORAGE_TTS_ENABLED_KEY = 'infolegis_agent_tts_enabled'
 
 const SUGESTOES_RAPIDAS = [
   'Quanto recebi de Cursos e Treinamentos neste mês?',
@@ -40,7 +54,7 @@ const SUGESTOES_RAPIDAS = [
 ]
 
 /**
- * Formata texto com Markdown simples (negrito, listas, valores e quebras de linha)
+ * Formata texto com Markdown simples (negrito, listas, títulos e quebras de linha)
  */
 function FormattedMessage({ content }: { content: string }) {
   const lines = content.split('\n')
@@ -126,25 +140,68 @@ export function InfolegisChatAssistant() {
   const [activeTool, setActiveTool] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  // Suporte a voz (Web Speech API)
+  const [speechSupported, setSpeechSupported] = useState(false)
+  const [isListening, setIsListening] = useState(false)
+  const [speechInterimText, setSpeechInterimText] = useState('')
+
+  // Suporte a síntese de voz (TTS)
+  const [ttsSupported, setTtsSupported] = useState(false)
+  const [isTtsEnabled, setIsTtsEnabled] = useState<boolean>(() => {
+    return localStorage.getItem(STORAGE_TTS_ENABLED_KEY) === 'true'
+  })
+  const [isSpeaking, setIsSpeaking] = useState(false)
+  const [currentlySpeakingId, setCurrentlySpeakingId] = useState<string | null>(null)
+
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+  const recognitionRef = useRef<ISpeechRecognition | null>(null)
+
+  // Verifica suporte no carregamento inicial
+  useEffect(() => {
+    setSpeechSupported(isSpeechRecognitionSupported())
+    setTtsSupported(isSpeechSynthesisSupported())
+  }, [])
+
+  // Persiste preferência de TTS
+  useEffect(() => {
+    localStorage.setItem(STORAGE_TTS_ENABLED_KEY, String(isTtsEnabled))
+    if (!isTtsEnabled) {
+      stopSpeaking()
+      setIsSpeaking(false)
+      setCurrentlySpeakingId(null)
+    }
+  }, [isTtsEnabled])
 
   // Scroll automático para a última mensagem
-  const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     messagesEndRef.current?.scrollIntoView({ behavior })
-  }
+  }, [])
 
   useEffect(() => {
     if (isOpen) {
       scrollToBottom('auto')
       textareaRef.current?.focus()
+    } else {
+      // Para voz ao fechar
+      stopSpeaking()
+      setIsSpeaking(false)
+      setCurrentlySpeakingId(null)
+      if (recognitionRef.current && isListening) {
+        try {
+          recognitionRef.current.abort()
+        } catch {
+          /* ignore */
+        }
+        setIsListening(false)
+      }
     }
-  }, [isOpen])
+  }, [isOpen, isListening, scrollToBottom])
 
   useEffect(() => {
     scrollToBottom()
-  }, [messages, isLoading, activeTool])
+  }, [messages, isLoading, activeTool, speechInterimText, scrollToBottom])
 
   // Carrega histórico se houver conversa salva
   useEffect(() => {
@@ -189,13 +246,56 @@ export function InfolegisChatAssistant() {
     }
   }, [conversationId])
 
-  // Não renderizar se usuário não estiver autenticado
-  if (!user) return null
+  // Para síntese de fala quando o componente desmontar
+  useEffect(() => {
+    return () => {
+      stopSpeaking()
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort()
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }, [])
+
+  // Leitura em voz alta de uma mensagem da Secretária
+  const handleToggleSpeak = useCallback(
+    (msgId: string, text: string) => {
+      if (!ttsSupported) return
+
+      if (isSpeaking && currentlySpeakingId === msgId) {
+        stopSpeaking()
+        setIsSpeaking(false)
+        setCurrentlySpeakingId(null)
+        return
+      }
+
+      setIsSpeaking(true)
+      setCurrentlySpeakingId(msgId)
+      speakText(
+        text,
+        () => {
+          setIsSpeaking(false)
+          setCurrentlySpeakingId(null)
+        },
+        () => {
+          setIsSpeaking(false)
+          setCurrentlySpeakingId(null)
+        },
+      )
+    },
+    [currentlySpeakingId, isSpeaking, ttsSupported],
+  )
 
   const handleClearChat = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort()
     }
+    stopSpeaking()
+    setIsSpeaking(false)
+    setCurrentlySpeakingId(null)
     setMessages([])
     setConversationId(null)
     localStorage.removeItem(STORAGE_CONV_KEY)
@@ -209,7 +309,24 @@ export function InfolegisChatAssistant() {
     const text = raw.trim()
     if (!text || isLoading) return
 
+    // Se estiver ouvindo pelo microfone, para
+    if (recognitionRef.current && isListening) {
+      try {
+        recognitionRef.current.stop()
+      } catch {
+        /* ignore */
+      }
+      setIsListening(false)
+      setSpeechInterimText('')
+    }
+
+    // Interrompe qualquer fala anterior ao enviar nova mensagem
+    stopSpeaking()
+    setIsSpeaking(false)
+    setCurrentlySpeakingId(null)
+
     setInputMessage('')
+    setSpeechInterimText('')
     setErrorMessage(null)
     setIsLoading(true)
 
@@ -268,6 +385,11 @@ export function InfolegisChatAssistant() {
             : msg,
         ),
       )
+
+      // Se a opção de leitura automática de voz estiver ligada, lê a resposta
+      if (isTtsEnabled && result.content) {
+        handleToggleSpeak(assistantMsgId, result.content)
+      }
     } catch (err: unknown) {
       const errorStr = err instanceof Error ? err.message : String(err)
       // Se não foi cancelamento manual
@@ -290,16 +412,20 @@ export function InfolegisChatAssistant() {
                 : msg,
             ),
           )
+
+          if (isTtsEnabled && syncRes.content) {
+            handleToggleSpeak(assistantMsgId, syncRes.content)
+          }
         } catch (syncErr: unknown) {
           const finalErrMsg =
-            syncErr instanceof Error ? syncErr.message : 'Falha na resposta da IA.'
+            syncErr instanceof Error ? syncErr.message : 'Falha na resposta da Secretária.'
           setErrorMessage(finalErrMsg)
           setMessages((prev) =>
             prev.map((msg) =>
               msg.id === assistantMsgId
                 ? {
                     ...msg,
-                    content: `Desculpe, não consegui processar a consulta neste momento: ${finalErrMsg}`,
+                    content: `Desculpe, não consegui processar sua solicitação no momento: ${finalErrMsg}`,
                     isStreaming: false,
                   }
                 : msg,
@@ -315,6 +441,99 @@ export function InfolegisChatAssistant() {
     }
   }
 
+  // Controle de gravação / reconhecimento de voz
+  const handleToggleVoiceRecognition = () => {
+    if (!speechSupported) {
+      setErrorMessage(
+        'Seu navegador não suporta reconhecimento de voz nativo (Web Speech API). Recomendamos o Google Chrome, Edge ou Safari.',
+      )
+      return
+    }
+
+    // Se já estiver ouvindo, encerra a escuta
+    if (isListening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop()
+      } catch {
+        /* ignore */
+      }
+      setIsListening(false)
+      setSpeechInterimText('')
+      return
+    }
+
+    const SpeechConstructor = getSpeechRecognitionConstructor()
+    if (!SpeechConstructor) return
+
+    try {
+      // Para qualquer áudio que a secretária esteja falando
+      stopSpeaking()
+      setIsSpeaking(false)
+      setCurrentlySpeakingId(null)
+
+      const recognition = new SpeechConstructor()
+      recognitionRef.current = recognition
+      recognition.lang = 'pt-BR'
+      recognition.continuous = false // Para após terminar a frase para envio automático natural
+      recognition.interimResults = true // Mostra feedback em tempo real
+      recognition.maxAlternatives = 1
+
+      let finalTranscript = ''
+
+      recognition.onstart = () => {
+        setIsListening(true)
+        setErrorMessage(null)
+        setSpeechInterimText('')
+      }
+
+      recognition.onresult = (event) => {
+        let interim = ''
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          const item = event.results[i]
+          if (item.isFinal) {
+            finalTranscript += item[0].transcript
+          } else {
+            interim += item[0].transcript
+          }
+        }
+
+        const currentText = (finalTranscript + ' ' + interim).trim()
+        if (currentText) {
+          setInputMessage(currentText)
+          setSpeechInterimText(currentText)
+        }
+      }
+
+      recognition.onerror = (event) => {
+        setIsListening(false)
+        setSpeechInterimText('')
+        // Ignora erro 'aborted' ou 'no-speech' não intencional
+        if (event.error !== 'aborted') {
+          const friendly = getSpeechErrorMessage(event.error)
+          setErrorMessage(friendly)
+        }
+      }
+
+      recognition.onend = () => {
+        setIsListening(false)
+        setSpeechInterimText('')
+        // Envio automático natural se houve transcrição capturada
+        const textToAutoSend = finalTranscript.trim()
+        if (textToAutoSend) {
+          handleSendMessage(textToAutoSend)
+        }
+      }
+
+      recognition.start()
+    } catch (err) {
+      setIsListening(false)
+      setSpeechInterimText('')
+      setErrorMessage(
+        'Não foi possível inicializar o microfone. Verifique se o navegador possui permissão para acessar o dispositivo.',
+      )
+    }
+  }
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -322,22 +541,26 @@ export function InfolegisChatAssistant() {
     }
   }
 
+  // Não renderizar se usuário não estiver autenticado
+  if (!user) return null
+
   return (
     <>
-      {/* Botão Flutuante "Assistente IA" */}
+      {/* Botão Flutuante "Secretária Infolegis" */}
       {!isOpen && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 group animate-in fade-in zoom-in-95 duration-200">
           <div className="hidden sm:flex items-center gap-1.5 bg-[#0F4C81] text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg shadow-[#0F4C81]/25 border border-white/20 transition-all group-hover:scale-105">
             <Sparkles className="w-3.5 h-3.5 text-[#00A3A1] animate-pulse" />
-            <span>Assistente IA Infolegis</span>
+            <span>Secretária Infolegis</span>
           </div>
 
           <Button
             onClick={() => setIsOpen(true)}
             className="h-14 w-14 rounded-full bg-gradient-to-tr from-[#0F4C81] via-[#1E3A8A] to-[#00A3A1] text-white shadow-xl shadow-[#0F4C81]/30 hover:scale-105 hover:shadow-2xl hover:shadow-[#00A3A1]/40 transition-all duration-300 p-0 flex items-center justify-center border-2 border-white/30"
-            aria-label="Abrir Assistente de IA Infolegis"
+            aria-label="Abrir Secretária Infolegis"
+            title="Abrir Secretária Infolegis (Chat e Comando de Voz)"
           >
-            <Bot className="h-7 w-7 text-white drop-shadow" />
+            <UserCheck className="h-7 w-7 text-white drop-shadow" />
             <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00A3A1] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#00A3A1] border-2 border-white"></span>
@@ -353,32 +576,61 @@ export function InfolegisChatAssistant() {
             'fixed z-50 bg-white shadow-2xl flex flex-col border border-[#E5E9F0] transition-all duration-300 antialiased',
             isExpanded
               ? 'inset-3 sm:inset-6 md:inset-10 rounded-2xl'
-              : 'bottom-0 right-0 w-full sm:bottom-4 sm:right-4 sm:w-[460px] sm:max-w-[calc(100vw-2rem)] h-[96vh] sm:h-[640px] sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl shadow-slate-900/20',
+              : 'bottom-0 right-0 w-full sm:bottom-4 sm:right-4 sm:w-[480px] sm:max-w-[calc(100vw-2rem)] h-[96vh] sm:h-[650px] sm:max-h-[88vh] sm:rounded-2xl rounded-t-2xl shadow-slate-900/20',
           )}
         >
           {/* Cabeçalho do Chat */}
-          <div className="px-4 py-3.5 border-b border-[#E5E9F0] bg-gradient-to-r from-[#0F4C81] via-[#1E3A8A] to-[#0F4C81] text-white flex items-center justify-between sm:rounded-t-2xl">
+          <div className="px-4 py-3 border-b border-[#E5E9F0] bg-gradient-to-r from-[#0F4C81] via-[#1E3A8A] to-[#0F4C81] text-white flex items-center justify-between sm:rounded-t-2xl">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner">
-                <Bot className="h-6 w-6 text-[#00A3A1]" />
+              <div className="h-10 w-10 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner relative">
+                <UserCheck className="h-6 w-6 text-[#00A3A1]" />
+                {isSpeaking && (
+                  <span className="absolute -bottom-1 -right-1 flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                  </span>
+                )}
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-sm sm:text-base leading-tight tracking-tight">
-                    Assistente Infolegis
+                    Secretária Infolegis
                   </h3>
                   <span className="text-[10px] font-semibold uppercase tracking-wider bg-[#00A3A1]/30 text-teal-200 border border-[#00A3A1]/40 px-1.5 py-0.5 rounded-full">
-                    IA Nativa
+                    IA &bull; Voz &bull; Texto
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-200/80 flex items-center gap-1 mt-0.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Conectado ao banco de dados em tempo real
+                  Conectada ao banco financeiro em tempo real
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
+              {/* Toggle de Leitura em Voz Alta (TTS) */}
+              {ttsSupported && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsTtsEnabled(!isTtsEnabled)}
+                  title={
+                    isTtsEnabled
+                      ? 'Desativar leitura de respostas em voz alta'
+                      : 'Ativar leitura de respostas em voz alta (pt-BR)'
+                  }
+                  className={cn(
+                    'h-8 w-8 rounded-lg transition-colors',
+                    isTtsEnabled
+                      ? 'text-teal-300 bg-white/20 hover:bg-white/30'
+                      : 'text-white/70 hover:text-white hover:bg-white/15',
+                  )}
+                  aria-label="Toggle leitura em voz alta"
+                >
+                  {isTtsEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                </Button>
+              )}
+
               {messages.length > 0 && (
                 <Button
                   variant="ghost"
@@ -386,6 +638,7 @@ export function InfolegisChatAssistant() {
                   onClick={handleClearChat}
                   title="Limpar conversa"
                   className="h-8 w-8 text-white/80 hover:text-white hover:bg-white/15 rounded-lg"
+                  aria-label="Limpar conversa"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -397,6 +650,7 @@ export function InfolegisChatAssistant() {
                 onClick={() => setIsExpanded(!isExpanded)}
                 title={isExpanded ? 'Reduzir janela' : 'Maximizar'}
                 className="hidden sm:inline-flex h-8 w-8 text-white/80 hover:text-white hover:bg-white/15 rounded-lg"
+                aria-label={isExpanded ? 'Reduzir janela' : 'Maximizar'}
               >
                 {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </Button>
@@ -407,6 +661,7 @@ export function InfolegisChatAssistant() {
                 onClick={() => setIsOpen(false)}
                 title="Fechar chat"
                 className="h-8 w-8 text-white/80 hover:text-white hover:bg-white/15 rounded-lg"
+                aria-label="Fechar Secretária Infolegis"
               >
                 <X className="h-5 w-5" />
               </Button>
@@ -419,32 +674,56 @@ export function InfolegisChatAssistant() {
               <Database className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
               Contas a pagar/receber, clientes, comissões, PLR e vales
             </span>
-            {conversationId && (
-              <span className="text-[10px] text-slate-400 flex items-center gap-1 shrink-0 ml-2">
-                <Clock className="h-3 w-3" />
-                Sessão ativa
-              </span>
-            )}
+            <div className="flex items-center gap-2 shrink-0 ml-2">
+              {isListening && (
+                <span className="text-[10px] text-rose-600 font-semibold flex items-center gap-1 animate-pulse">
+                  <span className="h-2 w-2 rounded-full bg-rose-600" />
+                  Ouvindo voz...
+                </span>
+              )}
+              {conversationId && (
+                <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  Sessão ativa
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Área de Mensagens */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#F8FAFC]">
             {messages.length === 0 ? (
-              <div className="h-full flex flex-col justify-center items-center text-center px-4 py-8 max-w-sm mx-auto">
+              <div className="h-full flex flex-col justify-center items-center text-center px-4 py-6 max-w-sm mx-auto">
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-[#0F4C81] to-[#00A3A1] text-white flex items-center justify-center mb-4 shadow-lg shadow-[#0F4C81]/20">
-                  <Sparkles className="h-7 w-7 text-white" />
+                  <UserCheck className="h-7 w-7 text-white" />
                 </div>
                 <h4 className="text-base font-bold text-slate-800 mb-1">
-                  Olá! Como posso ajudar você hoje?
+                  Olá! Sou a Secretária Infolegis.
                 </h4>
-                <p className="text-xs text-slate-500 mb-5 leading-relaxed">
-                  Posso consultar dados de receitas, despesas, comissões, PLR, vales ou até
-                  cadastrar um novo lançamento no financeiro para você.
+                <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+                  Posso responder por <strong>voz ou texto</strong> sobre receitas, despesas,
+                  clientes, comissões, PLR, vales ou cadastrar novos lançamentos financeiros para
+                  você.
                 </p>
+
+                {speechSupported ? (
+                  <div className="w-full mb-4 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 text-[11px] text-teal-800 flex items-center gap-2 text-left">
+                    <Mic className="h-4 w-4 text-[#00A3A1] shrink-0 animate-pulse" />
+                    <span>
+                      Dica: você pode clicar no <strong>microfone</strong> abaixo e ditar seus
+                      comandos diretamente em português!
+                    </span>
+                  </div>
+                ) : (
+                  <div className="w-full mb-4 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 text-left">
+                    Comando de voz indisponível neste navegador. Para falar, utilize o Google
+                    Chrome, Edge ou Safari.
+                  </div>
+                )}
 
                 <div className="w-full space-y-2 text-left">
                   <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider pl-1">
-                    Sugestões rápidas:
+                    Sugestões para começar:
                   </p>
                   {SUGESTOES_RAPIDAS.map((sugestao, idx) => (
                     <button
@@ -461,22 +740,23 @@ export function InfolegisChatAssistant() {
             ) : (
               messages.map((message) => {
                 const isUser = message.role === 'user'
+                const isSpeakingThis = isSpeaking && currentlySpeakingId === message.id
 
                 return (
                   <div
                     key={message.id}
                     className={cn('flex flex-col', isUser ? 'items-end' : 'items-start')}
                   >
-                    <div className="flex items-end gap-2 max-w-[88%]">
+                    <div className="flex items-end gap-2 max-w-[90%]">
                       {!isUser && (
                         <div className="h-7 w-7 rounded-lg bg-[#0F4C81] text-white flex items-center justify-center shrink-0 mb-1 shadow-xs">
-                          <Bot className="h-4 w-4 text-[#00A3A1]" />
+                          <UserCheck className="h-4 w-4 text-[#00A3A1]" />
                         </div>
                       )}
 
                       <div
                         className={cn(
-                          'p-3.5 rounded-2xl shadow-xs transition-all',
+                          'p-3.5 rounded-2xl shadow-xs transition-all relative group',
                           isUser
                             ? 'bg-[#0F4C81] text-white rounded-br-xs font-normal'
                             : 'bg-white text-slate-800 border border-[#E5E9F0] rounded-bl-xs',
@@ -493,7 +773,7 @@ export function InfolegisChatAssistant() {
                             ) : (
                               <div className="flex items-center gap-2 py-1 text-xs text-slate-400">
                                 <span className="inline-block h-2 w-2 rounded-full bg-[#00A3A1] animate-ping" />
-                                <span>Analisando o banco de dados...</span>
+                                <span>Secretária consultando o banco de dados...</span>
                               </div>
                             )}
 
@@ -509,6 +789,37 @@ export function InfolegisChatAssistant() {
                                     Fonte [{c.n}]
                                   </span>
                                 ))}
+                              </div>
+                            )}
+
+                            {/* Botão de leitura em voz alta por mensagem */}
+                            {ttsSupported && message.content && !message.isStreaming && (
+                              <div className="mt-2 pt-1 flex items-center justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSpeak(message.id, message.content)}
+                                  title={
+                                    isSpeakingThis ? 'Parar leitura' : 'Ouvir resposta em voz alta'
+                                  }
+                                  className={cn(
+                                    'text-[10px] flex items-center gap-1 px-2 py-0.5 rounded-md transition-all',
+                                    isSpeakingThis
+                                      ? 'bg-emerald-100 text-emerald-800 font-semibold'
+                                      : 'text-slate-400 hover:text-[#0F4C81] hover:bg-slate-100',
+                                  )}
+                                >
+                                  {isSpeakingThis ? (
+                                    <>
+                                      <Volume2 className="h-3 w-3 animate-pulse text-emerald-600" />
+                                      <span>Lendo...</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Volume2 className="h-3 w-3" />
+                                      <span>Ouvir</span>
+                                    </>
+                                  )}
+                                </button>
                               </div>
                             )}
                           </>
@@ -527,7 +838,7 @@ export function InfolegisChatAssistant() {
                   <div className="flex items-center gap-1.5 bg-teal-50 border border-teal-200 text-teal-800 px-2.5 py-1 rounded-full">
                     <RefreshCw className="h-3 w-3 animate-spin text-[#00A3A1]" />
                     <span>
-                      Consultando coleção: <strong>{activeTool}</strong>...
+                      Secretária consultando coleção: <strong>{activeTool}</strong>...
                     </span>
                   </div>
                 ) : (
@@ -541,9 +852,37 @@ export function InfolegisChatAssistant() {
                       className="h-1.5 w-1.5 rounded-full bg-[#0F4C81] animate-bounce"
                       style={{ animationDelay: '0.4s' }}
                     />
-                    <span className="text-[11px] text-slate-400 ml-1">Assistente digitando...</span>
+                    <span className="text-[11px] text-slate-400 ml-1">Secretária digitando...</span>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Banner de escuta ativa de voz */}
+            {isListening && (
+              <div className="p-3 rounded-xl bg-gradient-to-r from-rose-50 via-red-50 to-amber-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between shadow-xs animate-in fade-in">
+                <div className="flex items-center gap-2.5">
+                  <span className="relative flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-600"></span>
+                  </span>
+                  <div>
+                    <p className="font-semibold text-rose-900">Ouvindo sua fala em tempo real...</p>
+                    <p className="text-[11px] text-rose-700">
+                      {speechInterimText
+                        ? `"${speechInterimText}"`
+                        : 'Fale sua pergunta ou comando agora'}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleToggleVoiceRecognition}
+                  className="h-7 text-[11px] border-rose-300 text-rose-700 hover:bg-rose-100"
+                >
+                  Concluir
+                </Button>
               </div>
             )}
 
@@ -552,45 +891,108 @@ export function InfolegisChatAssistant() {
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2 animate-in fade-in">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-500" />
                 <div className="flex-1">
-                  <p className="font-semibold">Erro no assistente</p>
+                  <p className="font-semibold">Aviso da Secretária</p>
                   <p className="text-[11px] text-rose-600 mt-0.5">{errorMessage}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setErrorMessage(null)}
+                  className="text-rose-400 hover:text-rose-600 p-0.5"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               </div>
             )}
 
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Rodapé com Campo de Entrada */}
+          {/* Rodapé com Campo de Entrada e Controles de Voz */}
           <div className="p-3 border-t border-[#E5E9F0] bg-white sm:rounded-b-2xl">
-            <div className="relative flex items-end gap-2 bg-slate-50 border border-[#E5E9F0] focus-within:border-[#0F4C81] focus-within:ring-1 focus-within:ring-[#0F4C81] rounded-xl p-2 transition-all">
+            <div
+              className={cn(
+                'relative flex items-end gap-2 bg-slate-50 border rounded-xl p-2 transition-all',
+                isListening
+                  ? 'border-rose-400 ring-2 ring-rose-200 bg-rose-50/40'
+                  : 'border-[#E5E9F0] focus-within:border-[#0F4C81] focus-within:ring-1 focus-within:ring-[#0F4C81]',
+              )}
+            >
               <Textarea
                 ref={textareaRef}
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Pergunte sobre receitas, despesas, comissões ou peça um cadastro..."
+                placeholder={
+                  isListening
+                    ? 'Ouvindo... fale agora seu comando ou pergunta'
+                    : 'Digite ou fale com a Secretária (receitas, despesas, comissões, cadastros)...'
+                }
                 rows={1}
                 disabled={isLoading}
                 className="resize-none min-h-[38px] max-h-32 border-0 bg-transparent focus-visible:ring-0 p-1 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 shadow-none"
               />
 
-              <Button
-                size="icon"
-                onClick={() => handleSendMessage()}
-                disabled={!inputMessage.trim() || isLoading}
-                className="h-8 w-8 rounded-lg bg-[#0F4C81] hover:bg-[#1E3A8A] text-white shrink-0 shadow-xs transition-all disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {/* Botão de Microfone (Web Speech API) */}
+                {speechSupported ? (
+                  <Button
+                    type="button"
+                    size="icon"
+                    onClick={handleToggleVoiceRecognition}
+                    disabled={isLoading}
+                    title={
+                      isListening
+                        ? 'Parar gravação e enviar comando de voz'
+                        : 'Falar comando de voz (pt-BR)'
+                    }
+                    className={cn(
+                      'h-8 w-8 rounded-lg shrink-0 shadow-xs transition-all',
+                      isListening
+                        ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse ring-2 ring-rose-400'
+                        : 'bg-teal-50 hover:bg-teal-100 text-[#00A3A1] border border-teal-200',
+                    )}
+                    aria-label={
+                      isListening ? 'Parar comando de voz' : 'Iniciar comando de voz pt-BR'
+                    }
+                  >
+                    {isListening ? (
+                      <MicOff className="h-4 w-4 text-white" />
+                    ) : (
+                      <Mic className="h-4 w-4" />
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="icon"
+                    disabled
+                    title="Seu navegador não suporta comando de voz nativo (Web Speech API). Utilize o Google Chrome ou Edge."
+                    className="h-8 w-8 rounded-lg shrink-0 opacity-40 bg-slate-100 text-slate-400 cursor-not-allowed"
+                    aria-label="Comando de voz indisponível neste navegador"
+                  >
+                    <MicOff className="h-4 w-4" />
+                  </Button>
+                )}
+
+                {/* Botão de Enviar */}
+                <Button
+                  size="icon"
+                  onClick={() => handleSendMessage()}
+                  disabled={!inputMessage.trim() || isLoading}
+                  className="h-8 w-8 rounded-lg bg-[#0F4C81] hover:bg-[#1E3A8A] text-white shrink-0 shadow-xs transition-all disabled:opacity-40"
+                  aria-label="Enviar mensagem"
+                >
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
 
             <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400 px-1">
               <span className="flex items-center gap-1">
                 <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                Pressione Enter para enviar, Shift+Enter para nova linha
+                Enter para enviar &bull; Microfone para comando de voz
               </span>
-              <span>Infolegis AI</span>
+              <span>Secretária Infolegis</span>
             </div>
           </div>
         </div>

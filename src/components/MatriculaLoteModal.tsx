@@ -710,7 +710,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
               </div>
               <div>
                 <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                  Matrícula em Lote pelo Assistente de IA
+                  Matrícula em Lote pela Secretária Infolegis
                   <Badge className="bg-[#00A3A1]/10 text-[#00A3A1] border-0 text-[10px] font-semibold">
                     Etapa {etapa} de 2
                   </Badge>
