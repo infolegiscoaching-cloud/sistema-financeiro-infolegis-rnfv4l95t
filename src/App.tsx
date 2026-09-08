@@ -4,6 +4,7 @@ import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { MonthFilterProvider } from '@/contexts/MonthFilterContext'
+import { ConfiguracoesProvider } from '@/contexts/ConfiguracoesContext'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import Layout from '@/components/Layout'
 
@@ -20,6 +21,7 @@ import PLR from '@/pages/PLR'
 import Recibos from '@/pages/Recibos'
 import Relatorios from '@/pages/Relatorios'
 import Conciliacao from '@/pages/Conciliacao'
+import Configuracoes from '@/pages/Configuracoes'
 import Login from '@/pages/Login'
 import Cadastro from '@/pages/Cadastro'
 import NotFound from '@/pages/NotFound'
@@ -27,39 +29,42 @@ import NotFound from '@/pages/NotFound'
 const App = () => (
   <BrowserRouter>
     <AuthProvider>
-      <MonthFilterProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <Routes>
-            {/* Rotas Públicas */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/cadastro" element={<Cadastro />} />
+      <ConfiguracoesProvider>
+        <MonthFilterProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <Routes>
+              {/* Rotas Públicas */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/cadastro" element={<Cadastro />} />
 
-            {/* Rotas Protegidas dentro do Layout Corporativo */}
-            <Route element={<ProtectedRoute />}>
-              <Route element={<Layout />}>
-                <Route path="/" element={<Index />} />
-                <Route path="/contas-pagar" element={<ContasPagar />} />
-                <Route path="/contas-receber" element={<ContasReceber />} />
-                <Route path="/contas" element={<Contas />} />
-                <Route path="/conciliacao" element={<Conciliacao />} />
-                <Route path="/clientes" element={<Clientes />} />
-                <Route path="/fornecedores" element={<Fornecedores />} />
-                <Route path="/colaboradores" element={<Colaboradores />} />
-                <Route path="/vales" element={<Vales />} />
-                <Route path="/comissoes" element={<Comissoes />} />
-                <Route path="/plr" element={<PLR />} />
-                <Route path="/recibos" element={<Recibos />} />
-                <Route path="/relatorios" element={<Relatorios />} />
+              {/* Rotas Protegidas dentro do Layout Corporativo */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<Layout />}>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/contas-pagar" element={<ContasPagar />} />
+                  <Route path="/contas-receber" element={<ContasReceber />} />
+                  <Route path="/contas" element={<Contas />} />
+                  <Route path="/conciliacao" element={<Conciliacao />} />
+                  <Route path="/clientes" element={<Clientes />} />
+                  <Route path="/fornecedores" element={<Fornecedores />} />
+                  <Route path="/colaboradores" element={<Colaboradores />} />
+                  <Route path="/vales" element={<Vales />} />
+                  <Route path="/comissoes" element={<Comissoes />} />
+                  <Route path="/plr" element={<PLR />} />
+                  <Route path="/recibos" element={<Recibos />} />
+                  <Route path="/relatorios" element={<Relatorios />} />
+                  <Route path="/configuracoes" element={<Configuracoes />} />
+                </Route>
               </Route>
-            </Route>
 
-            {/* Fallback 404 */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </TooltipProvider>
-      </MonthFilterProvider>
+              {/* Fallback 404 */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </TooltipProvider>
+        </MonthFilterProvider>
+      </ConfiguracoesProvider>
     </AuthProvider>
   </BrowserRouter>
 )

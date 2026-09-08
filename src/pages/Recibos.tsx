@@ -52,8 +52,9 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { recibosService } from '@/services/recibos'
-import { ReciboModal, DADOS_EMITENTE } from '@/components/ReciboModal'
+import { ReciboModal } from '@/components/ReciboModal'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import type { Recibo, TipoRecibo, OrigemRecibo, NaturezaRecibo } from '@/types/financeiro'
 import { ORIGENS_RECIBO, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
@@ -61,6 +62,7 @@ import { useRealtime } from '@/hooks/use-realtime'
 export default function Recibos() {
   const { toast } = useToast()
   const { selectedMonth, currentOption } = useMonthFilter()
+  const { emitente } = useConfiguracoes()
 
   const [recibos, setRecibos] = useState<Recibo[]>([])
   const [loading, setLoading] = useState(true)
@@ -332,12 +334,12 @@ export default function Recibos() {
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-extrabold text-[#1F3864]">Recibos Oficiais</h2>
               <Badge className="bg-[#B5A419]/15 text-[#857608] hover:bg-[#B5A419]/20 border border-[#B5A419]/30 text-[10px] font-semibold">
-                Emitente: {DADOS_EMITENTE.cnpj}
+                Emitente: {emitente.cnpj}
               </Badge>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              {DADOS_EMITENTE.razaoSocial} &bull; {DADOS_EMITENTE.cidadeUf} &bull; Emissão e
-              impressão personalizada
+              {emitente.razaoSocial} &bull; {emitente.cidadeUf} &bull; Emissão e impressão
+              personalizada
             </p>
           </div>
         </div>
@@ -355,23 +357,23 @@ export default function Recibos() {
         <div className="flex items-center gap-2">
           <Building className="h-4 w-4 text-[#B5A419]" />
           <span className="font-bold text-slate-800">
-            {DADOS_EMITENTE.nomeFantasia} ({DADOS_EMITENTE.razaoSocial})
+            {emitente.nomeFantasia} ({emitente.razaoSocial})
           </span>
           <span className="text-slate-400">|</span>
-          <span className="font-mono text-[11px] text-slate-700">CNPJ: {DADOS_EMITENTE.cnpj}</span>
+          <span className="font-mono text-[11px] text-slate-700">CNPJ: {emitente.cnpj}</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
           <span className="flex items-center gap-1">
             <MapPin className="h-3 w-3 text-[#B5A419]" />
-            {DADOS_EMITENTE.endereco}
+            {emitente.endereco}
           </span>
           <span className="flex items-center gap-1">
             <Phone className="h-3 w-3 text-[#B5A419]" />
-            {DADOS_EMITENTE.telefones}
+            {emitente.telefones}
           </span>
           <span className="flex items-center gap-1">
             <Mail className="h-3 w-3 text-[#B5A419]" />
-            {DADOS_EMITENTE.email}
+            {emitente.email}
           </span>
         </div>
       </div>

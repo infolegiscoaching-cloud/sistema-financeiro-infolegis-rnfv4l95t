@@ -1,0 +1,594 @@
+import { useState, useEffect } from 'react'
+import {
+  Building2,
+  Save,
+  RotateCcw,
+  CheckCircle2,
+  Phone,
+  Mail,
+  MapPin,
+  FileText,
+  Loader2,
+  ShieldCheck,
+  AlertCircle,
+  Eye,
+} from 'lucide-react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import { useToast } from '@/hooks/use-toast'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { InfolegisLogo } from '@/components/InfolegisLogo'
+import { DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
+
+export default function Configuracoes() {
+  const { toast } = useToast()
+  const { emitente, rawConfig, loading, salvarEmitente } = useConfiguracoes()
+
+  // Estados dos campos do formulário
+  const [nomeFantasia, setNomeFantasia] = useState('')
+  const [razaoSocial, setRazaoSocial] = useState('')
+  const [cnpj, setCnpj] = useState('')
+  const [endereco, setEndereco] = useState('')
+  const [cidadeUf, setCidadeUf] = useState('')
+  const [cep, setCep] = useState('')
+  const [telefone, setTelefone] = useState('')
+  const [telefone2, setTelefone2] = useState('')
+  const [email, setEmail] = useState('')
+
+  const [salvando, setSalvando] = useState(false)
+  const [alterado, setAlterado] = useState(false)
+
+  // Preenche o formulário quando os dados do emitente carregam ou mudam
+  useEffect(() => {
+    if (rawConfig) {
+      setNomeFantasia(rawConfig.nome_fantasia || '')
+      setRazaoSocial(rawConfig.razao_social || '')
+      setCnpj(rawConfig.cnpj || '')
+      setEndereco(rawConfig.endereco || '')
+      setCidadeUf(rawConfig.cidade_uf || '')
+      setCep(rawConfig.cep || '')
+      setTelefone(rawConfig.telefone || '')
+      setTelefone2(rawConfig.telefone2 || '')
+      setEmail(rawConfig.email || '')
+    } else {
+      setNomeFantasia(emitente.nomeFantasia)
+      setRazaoSocial(emitente.razaoSocial)
+      setCnpj(emitente.cnpj)
+      setEndereco(emitente.endereco)
+      setCidadeUf(emitente.cidadeUf)
+      setCep(emitente.cep)
+      setTelefone(emitente.telefone1)
+      setTelefone2(emitente.telefone2)
+      setEmail(emitente.email)
+    }
+    setAlterado(false)
+  }, [rawConfig, emitente])
+
+  // Formatação de CNPJ à medida que digita
+  const handleCnpjChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, '').slice(0, 14)
+    let formatted = raw
+    if (raw.length > 12) {
+      formatted = raw.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{1,2})$/, '$1.$2.$3/$4-$5')
+    } else if (raw.length > 8) {
+      formatted = raw.replace(/^(\d{2})(\d{3})(\d{3})(\d{1,4})$/, '$1.$2.$3/$4')
+    } else if (raw.length > 5) {
+      formatted = raw.replace(/^(\d{2})(\d{3})(\d{1,3})$/, '$1.$2.$3')
+    } else if (raw.length > 2) {
+      formatted = raw.replace(/^(\d{2})(\d{1,3})$/, '$1.$2')
+    }
+    setCnpj(formatted)
+    setAlterado(true)
+  }
+
+  // Formatação de telefone
+  const formatPhone = (val: string) => {
+    const raw = val.replace(/\D/g, '').slice(0, 11)
+    if (raw.length > 10) {
+      return raw.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3')
+    }
+    if (raw.length > 6) {
+      return raw.replace(/^(\d{2})(\d{4})(\d{0,4})$/, '($1) $2-$3')
+    }
+    if (raw.length > 2) {
+      return raw.replace(/^(\d{2})(\d{0,5})$/, '($1) $2')
+    }
+    return raw
+  }
+
+  const handleTelefoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTelefone(formatPhone(e.target.value))
+    setAlterado(true)
+  }
+
+  const handleTelefone2Change = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTelefone2(formatPhone(e.target.value))
+    setAlterado(true)
+  }
+
+  const handleCepChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, '').slice(0, 8)
+    let formatted = raw
+    if (raw.length > 5) {
+      formatted = raw.replace(/^(\d{5})(\d{1,3})$/, '$1-$2')
+    }
+    setCep(formatted)
+    setAlterado(true)
+  }
+
+  // Restaurar dados originais de fábrica
+  const handleRestaurarPadrao = () => {
+    setNomeFantasia(DADOS_EMITENTE_PADRAO.nome_fantasia)
+    setRazaoSocial(DADOS_EMITENTE_PADRAO.razao_social)
+    setCnpj(DADOS_EMITENTE_PADRAO.cnpj)
+    setEndereco(DADOS_EMITENTE_PADRAO.endereco || '')
+    setCidadeUf(DADOS_EMITENTE_PADRAO.cidade_uf || '')
+    setCep(DADOS_EMITENTE_PADRAO.cep || '')
+    setTelefone(DADOS_EMITENTE_PADRAO.telefone || '')
+    setTelefone2(DADOS_EMITENTE_PADRAO.telefone2 || '')
+    setEmail(DADOS_EMITENTE_PADRAO.email || '')
+    setAlterado(true)
+    toast({
+      title: 'Valores padrão carregados',
+      description: 'Clique em "Salvar Alterações" para confirmar no banco de dados.',
+    })
+  }
+
+  // Salvar formulário
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    // Validações simples e obrigatórias
+    if (!nomeFantasia.trim()) {
+      toast({
+        title: 'Nome Fantasia obrigatório',
+        description: 'Por favor, informe o Nome Fantasia do emitente.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!razaoSocial.trim()) {
+      toast({
+        title: 'Razão Social obrigatória',
+        description: 'Por favor, informe a Razão Social do emitente.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!cnpj.trim()) {
+      toast({
+        title: 'CNPJ obrigatório',
+        description: 'Por favor, informe o CNPJ do emitente.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setSalvando(true)
+    try {
+      await salvarEmitente({
+        nome_fantasia: nomeFantasia.trim(),
+        razao_social: razaoSocial.trim(),
+        cnpj: cnpj.trim(),
+        endereco: endereco.trim(),
+        cidade_uf: cidadeUf.trim(),
+        cep: cep.trim(),
+        telefone: telefone.trim(),
+        telefone2: telefone2.trim(),
+        email: email.trim(),
+      })
+
+      setAlterado(false)
+      toast({
+        title: 'Configurações salvas com sucesso!',
+        description:
+          'Os dados do emitente foram atualizados e já estão valendo para todos os recibos e cabeçalhos.',
+      })
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao salvar configurações',
+        description: error?.message || 'Falha ao atualizar dados no banco de dados.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+        <p className="text-sm text-slate-500">Carregando configurações do emitente...</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in pb-12">
+      {/* Header Principal da Página */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-lg bg-[#1F3864]/10 text-[#1F3864] flex items-center justify-center shrink-0">
+            <Building2 className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-extrabold text-[#1F3864]">Configurações do Emitente</h2>
+              <Badge className="bg-[#B5A419]/15 text-[#857608] border border-[#B5A419]/30 text-[10px] font-semibold">
+                Recibos & Sistema
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              Edite as informações da empresa emissora dos recibos (vinculados e avulsos) e
+              cabeçalho oficial
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleRestaurarPadrao}
+            className="text-xs border-[#E5E9F0] text-slate-600 hover:bg-slate-100 h-9"
+          >
+            <RotateCcw className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+            Restaurar Padrão
+          </Button>
+
+          <Button
+            type="button"
+            onClick={(e) => {
+              const form = document.getElementById('form-config-emitente') as HTMLFormElement
+              if (form) form.requestSubmit()
+            }}
+            disabled={salvando}
+            className="bg-[#1F3864] hover:bg-[#16294a] text-white font-semibold text-xs h-9 px-4 shadow-sm"
+          >
+            {salvando ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              <>
+                <Save className="h-3.5 w-3.5 mr-1.5 text-[#B5A419]" />
+                Salvar Alterações
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {alterado && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
+            <span>
+              Existem alterações não salvas no formulário. Clique em{' '}
+              <strong>Salvar Alterações</strong> para aplicá-las ao banco de dados.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Grid: Formulário de Edição + Prévia em Tempo Real */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Formulário (Col 7) */}
+        <div className="lg:col-span-7 space-y-6">
+          <Card className="border-[#E5E9F0] bg-white shadow-xs">
+            <CardHeader className="pb-3 border-b border-slate-100">
+              <CardTitle className="text-sm font-bold text-[#1F3864] flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#B5A419]" />
+                Dados Oficiais de Identificação
+              </CardTitle>
+              <CardDescription className="text-xs text-slate-500">
+                Estes dados compõem o cabeçalho impresso dos recibos, notas e a identificação do
+                sistema.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-5">
+              <form id="form-config-emitente" onSubmit={handleSubmit} className="space-y-4">
+                {/* Nome Fantasia e Razão Social */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nomeFantasia" className="text-xs font-semibold text-slate-700">
+                      Nome Fantasia *
+                    </Label>
+                    <Input
+                      id="nomeFantasia"
+                      value={nomeFantasia}
+                      onChange={(e) => {
+                        setNomeFantasia(e.target.value)
+                        setAlterado(true)
+                      }}
+                      placeholder="Ex.: INFOLEGIS"
+                      className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="razaoSocial" className="text-xs font-semibold text-slate-700">
+                      Razão Social / Titular *
+                    </Label>
+                    <Input
+                      id="razaoSocial"
+                      value={razaoSocial}
+                      onChange={(e) => {
+                        setRazaoSocial(e.target.value)
+                        setAlterado(true)
+                      }}
+                      placeholder="Ex.: Cleiton da Silva Frutuoso"
+                      className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* CNPJ e E-mail */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cnpj" className="text-xs font-semibold text-slate-700">
+                      CNPJ do Emitente *
+                    </Label>
+                    <Input
+                      id="cnpj"
+                      value={cnpj}
+                      onChange={handleCnpjChange}
+                      placeholder="00.000.000/0000-00"
+                      className="text-xs font-mono bg-slate-50/50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                      E-mail Corporativo
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value)
+                        setAlterado(true)
+                      }}
+                      placeholder="contato@empresa.com.br"
+                      className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                    />
+                  </div>
+                </div>
+
+                {/* Telefones (Telefone 1 e Telefone 2) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
+                      Telefone Principal
+                    </Label>
+                    <Input
+                      id="telefone"
+                      value={telefone}
+                      onChange={handleTelefoneChange}
+                      placeholder="(67) 3272-5750"
+                      className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="telefone2" className="text-xs font-semibold text-slate-700">
+                      Telefone Secundário / Celular / WhatsApp{' '}
+                      <span className="text-slate-400 font-normal">(Opcional)</span>
+                    </Label>
+                    <Input
+                      id="telefone2"
+                      value={telefone2}
+                      onChange={handleTelefone2Change}
+                      placeholder="(67) 9951-8883"
+                      className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                    />
+                  </div>
+                </div>
+
+                {/* Endereço Completo */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="endereco" className="text-xs font-semibold text-slate-700">
+                    Endereço Completo (Rua, Número, Bairro, Cidade/UF, CEP)
+                  </Label>
+                  <Input
+                    id="endereco"
+                    value={endereco}
+                    onChange={(e) => {
+                      setEndereco(e.target.value)
+                      setAlterado(true)
+                    }}
+                    placeholder="Ex.: Rua Mato Grosso, 199, Loteamento Porto Seguro, Sidrolândia - MS, CEP 79.170-000"
+                    className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                  <p className="text-[11px] text-slate-400">
+                    Texto que será impresso no bloco de localização do cabeçalho dos recibos.
+                  </p>
+                </div>
+
+                {/* Cidade / UF e CEP avulsos (para uso no rodapé) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cidadeUf" className="text-xs font-semibold text-slate-700">
+                      Cidade e UF (para local/data do recibo)
+                    </Label>
+                    <Input
+                      id="cidadeUf"
+                      value={cidadeUf}
+                      onChange={(e) => {
+                        setCidadeUf(e.target.value)
+                        setAlterado(true)
+                      }}
+                      placeholder="Sidrolândia - MS"
+                      className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cep" className="text-xs font-semibold text-slate-700">
+                      CEP
+                    </Label>
+                    <Input
+                      id="cep"
+                      value={cep}
+                      onChange={handleCepChange}
+                      placeholder="79170-000"
+                      className="text-xs bg-slate-50/50 border-[#E5E9F0]"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+                  <Button
+                    type="submit"
+                    disabled={salvando}
+                    className="bg-[#1F3864] hover:bg-[#16294a] text-white font-semibold text-xs h-9 px-4"
+                  >
+                    {salvando ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                        Salvando dados...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-3.5 w-3.5 mr-1.5 text-[#B5A419]" />
+                        Salvar Alterações
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Prévia em Tempo Real (Col 5) */}
+        <div className="lg:col-span-5 space-y-4">
+          <Card className="border-[#E5E9F0] bg-white shadow-xs">
+            <CardHeader className="pb-3 border-b border-slate-100">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-bold text-[#1F3864] flex items-center gap-2">
+                  <Eye className="h-4 w-4 text-[#0F4C81]" />
+                  Prévia do Cabeçalho dos Recibos
+                </CardTitle>
+                <Badge variant="outline" className="text-[10px] text-slate-500 bg-slate-50">
+                  Visualização
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-slate-500">
+                Veja exatamente como o cabeçalho oficial será exibido e impresso em todos os
+                recibos.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-4">
+              {/* Simulação da moldura oficial do recibo */}
+              <div className="border-2 border-[#1F3864] rounded-lg p-4 bg-white space-y-4 shadow-2xs">
+                <div className="flex flex-col gap-3 pb-3 border-b-2 border-[#1F3864]">
+                  {/* Logo + Dados Emitente */}
+                  <div className="flex items-start gap-3">
+                    <div className="bg-white p-1 rounded border border-slate-200 shrink-0">
+                      <InfolegisLogo variant="horizontal" className="h-10 w-auto max-w-[120px]" />
+                    </div>
+
+                    <div className="space-y-0.5 text-xs text-slate-600 border-l border-slate-200 pl-3 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-1">
+                        <span className="font-black text-xs text-[#1F3864] tracking-tight">
+                          {nomeFantasia || 'NOME FANTASIA'}
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-700 truncate">
+                          &bull; {razaoSocial || 'Razão Social'}
+                        </span>
+                      </div>
+
+                      <p className="text-[10.5px] font-semibold text-slate-800">
+                        <strong className="text-slate-900">CNPJ:</strong>{' '}
+                        {cnpj || '00.000.000/0000-00'}
+                      </p>
+
+                      <p className="text-[10px] text-slate-600 flex items-start gap-1 leading-tight">
+                        <MapPin className="h-3 w-3 text-[#B5A419] shrink-0 mt-0.5" />
+                        <span className="line-clamp-2">
+                          {endereco || 'Endereço Completo do Emitente'}
+                        </span>
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9.5px] text-slate-600 pt-0.5">
+                        {(telefone || telefone2) && (
+                          <span className="flex items-center gap-1">
+                            <Phone className="h-2.5 w-2.5 text-[#B5A419]" />
+                            {telefone}
+                            {telefone && telefone2 && ' e '}
+                            {telefone2}
+                          </span>
+                        )}
+                        {email && (
+                          <span className="flex items-center gap-1">
+                            <Mail className="h-2.5 w-2.5 text-[#B5A419]" />
+                            {email}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bloco Número e Valor de Amostra */}
+                  <div className="bg-slate-50 p-2 rounded border border-slate-200 flex items-center justify-between">
+                    <div>
+                      <span className="font-mono text-[10px] font-bold text-[#1F3864]">
+                        Nº 01005
+                      </span>
+                      <span className="text-[9px] uppercase tracking-wider font-bold text-[#B5A419] block">
+                        RECIBO DE RECEBIMENTO
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-sm font-black text-[#1F3864]">R$ 1.500,00</span>
+                      <span className="text-[9px] text-slate-500 block">Exemplo demonstrativo</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rodapé do Recibo simulado */}
+                <div className="text-[9.5px] text-slate-400 flex items-center justify-between pt-1">
+                  <span>Local: {cidadeUf || 'Sidrolândia - MS'}</span>
+                  <span className="font-semibold text-slate-600">Assinatura: {nomeFantasia}</span>
+                </div>
+              </div>
+
+              {/* Informações de sincronização */}
+              <div className="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-600 space-y-1.5">
+                <div className="flex items-center gap-1.5 font-semibold text-slate-700">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  Sincronização Automática
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Ao salvar, as alterações refletem automaticamente em:
+                </p>
+                <ul className="list-disc list-inside text-[11px] text-slate-600 space-y-0.5 pl-1">
+                  <li>Todos os recibos oficiais gerados e impressos (vinculados e avulsos)</li>
+                  <li>Banner de cabeçalho da página de Recibos</li>
+                  <li>Cabeçalho superior fixo do sistema</li>
+                  <li>Rodapé oficial do sistema</li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}

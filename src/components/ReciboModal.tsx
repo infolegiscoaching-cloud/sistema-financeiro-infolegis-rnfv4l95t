@@ -4,18 +4,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import type { Recibo } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
+import { useConfiguracoes, EMITENTE_FALLBACK } from '@/contexts/ConfiguracoesContext'
 
-// Dados oficiais do emitente exigidos
-export const DADOS_EMITENTE = {
-  nomeFantasia: 'INFOLEGIS',
-  razaoSocial: 'Cleiton da Silva Frutuoso',
-  cnpj: '22.587.394/0001-69',
-  endereco: 'Rua Mato Grosso, 199, Loteamento Porto Seguro, Sidrolândia - MS, CEP 79.170-000',
-  cidadeUf: 'Sidrolândia - MS',
-  cep: '79.170-000',
-  telefones: '67 3272-5750 e 67 9951-8883',
-  email: 'infolegis.contabil@gmail.com',
-}
+// Dados oficiais do emitente (exportado para compatibilidade retroativa como fallback)
+export const DADOS_EMITENTE = EMITENTE_FALLBACK
 
 interface ReciboModalProps {
   recibo: Recibo | null
@@ -123,6 +115,8 @@ function valorPorExtenso(valor: number): string {
 }
 
 export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
+  const { emitente } = useConfiguracoes()
+
   if (!recibo) return null
 
   const handleImprimir = () => {
@@ -185,30 +179,30 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
                 <div className="space-y-0.5 text-xs text-slate-600 border-l-0 sm:border-l sm:border-slate-200 sm:pl-4">
                   <div className="flex items-baseline gap-2">
                     <span className="font-black text-sm text-[#1F3864] tracking-tight">
-                      {DADOS_EMITENTE.nomeFantasia}
+                      {emitente.nomeFantasia}
                     </span>
                     <span className="text-[11px] font-medium text-slate-700">
-                      &bull; {DADOS_EMITENTE.razaoSocial}
+                      &bull; {emitente.razaoSocial}
                     </span>
                   </div>
 
                   <p className="text-[11px] font-semibold text-slate-800">
-                    <strong className="text-slate-900">CNPJ:</strong> {DADOS_EMITENTE.cnpj}
+                    <strong className="text-slate-900">CNPJ:</strong> {emitente.cnpj}
                   </p>
 
                   <p className="text-[10.5px] text-slate-600 flex items-start gap-1 leading-tight">
                     <MapPin className="h-3 w-3 text-[#B5A419] shrink-0 mt-0.5" />
-                    <span>{DADOS_EMITENTE.endereco}</span>
+                    <span>{emitente.endereco}</span>
                   </p>
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-slate-600 pt-0.5">
                     <span className="flex items-center gap-1">
                       <Phone className="h-3 w-3 text-[#B5A419]" />
-                      {DADOS_EMITENTE.telefones}
+                      {emitente.telefones}
                     </span>
                     <span className="flex items-center gap-1">
                       <Mail className="h-3 w-3 text-[#B5A419]" />
-                      {DADOS_EMITENTE.email}
+                      {emitente.email}
                     </span>
                   </div>
                 </div>
@@ -292,10 +286,10 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
                   <strong className="text-slate-800">Local e Data:</strong>
                 </p>
                 <p className="font-semibold text-slate-900">
-                  Sidrolândia - MS, {formatarData(recibo.data)}
+                  {emitente.cidadeUf}, {formatarData(recibo.data)}
                 </p>
                 <p className="text-[10px] text-slate-400">
-                  Emitente: {DADOS_EMITENTE.nomeFantasia} &bull; CNPJ {DADOS_EMITENTE.cnpj}
+                  Emitente: {emitente.nomeFantasia} &bull; CNPJ {emitente.cnpj}
                 </p>
               </div>
 
@@ -303,7 +297,7 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
                 <div className="border-t-2 border-slate-800 w-4/5 mx-auto pt-2" />
                 <p className="text-xs font-extrabold text-[#1F3864] uppercase tracking-wide">
                   {isEntrada
-                    ? `${DADOS_EMITENTE.nomeFantasia} — ${DADOS_EMITENTE.razaoSocial}`
+                    ? `${emitente.nomeFantasia} — ${emitente.razaoSocial}`
                     : recibo.nome_pessoa}
                 </p>
                 <p className="text-[10px] text-slate-500 font-medium">
@@ -316,7 +310,7 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
             <div className="pt-4 border-t border-dotted border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-1 text-[10px] text-slate-400">
               <span>Recibo emitido eletronicamente via Sistema Financeiro Infolegis</span>
               <span className="font-mono font-medium text-slate-500">
-                REF: #{recibo.id.slice(0, 8)} &bull; {DADOS_EMITENTE.cidadeUf}
+                REF: #{recibo.id.slice(0, 8)} &bull; {emitente.cidadeUf}
               </span>
             </div>
           </div>

@@ -1,0 +1,68 @@
+import pb from '@/lib/pocketbase/client'
+import type { ConfiguracoesEmitente } from '@/types/financeiro'
+
+export interface ConfiguracoesEmitenteInput {
+  nome_fantasia: string
+  razao_social: string
+  cnpj: string
+  endereco?: string
+  telefone?: string
+  telefone2?: string
+  email?: string
+  cidade_uf?: string
+  cep?: string
+}
+
+export const DADOS_EMITENTE_PADRAO: ConfiguracoesEmitenteInput = {
+  nome_fantasia: 'INFOLEGIS',
+  razao_social: 'Cleiton da Silva Frutuoso',
+  cnpj: '22.587.394/0001-69',
+  endereco: 'Rua Mato Grosso, 199, Loteamento Porto Seguro, Sidrolândia - MS, CEP 79.170-000',
+  telefone: '67 3272-5750',
+  telefone2: '67 9951-8883',
+  email: 'infolegis.contabil@gmail.com',
+  cidade_uf: 'Sidrolândia - MS',
+  cep: '79.170-000',
+}
+
+export const configuracoesService = {
+  /**
+   * Obtém as configurações do emitente (padrão singleton: primeiro registro).
+   * Se ainda não existir registro na base, cria um com os dados padrão e retorna.
+   */
+  async obter(): Promise<ConfiguracoesEmitente> {
+    const records = await pb
+      .collection('configuracoes_emitente')
+      .getList<ConfiguracoesEmitente>(1, 1)
+    if (records.items.length > 0) {
+      return records.items[0]
+    }
+
+    // Se não existir registro, cria o primeiro com os dados padrão
+    const novo = await pb
+      .collection('configuracoes_emitente')
+      .create<ConfiguracoesEmitente>(DADOS_EMITENTE_PADRAO)
+    return novo
+  },
+
+  /**
+   * Salva ou atualiza as configurações do emitente.
+   */
+  async salvar(dados: ConfiguracoesEmitenteInput, id?: string): Promise<ConfiguracoesEmitente> {
+    if (id) {
+      return await pb.collection('configuracoes_emitente').update<ConfiguracoesEmitente>(id, dados)
+    }
+
+    // Verifica se já existe um registro para atualizar
+    const records = await pb
+      .collection('configuracoes_emitente')
+      .getList<ConfiguracoesEmitente>(1, 1)
+    if (records.items.length > 0) {
+      return await pb
+        .collection('configuracoes_emitente')
+        .update<ConfiguracoesEmitente>(records.items[0].id, dados)
+    }
+
+    return await pb.collection('configuracoes_emitente').create<ConfiguracoesEmitente>(dados)
+  },
+}

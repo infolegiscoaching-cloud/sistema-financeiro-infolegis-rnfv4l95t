@@ -289,6 +289,21 @@ export function formatarMoeda(valor: number): string {
   }).format(valor || 0)
 }
 
+// -------------------------------------------------------------
+// Configurações do Emitente
+// -------------------------------------------------------------
+export interface ConfiguracoesEmitente extends RecordModel {
+  nome_fantasia: string
+  razao_social: string
+  cnpj: string
+  endereco?: string
+  telefone?: string
+  telefone2?: string
+  email?: string
+  cidade_uf?: string
+  cep?: string
+}
+
 export function formatarData(dataStr: string): string {
   if (!dataStr) return '-'
   try {

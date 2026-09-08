@@ -21,7 +21,9 @@ import {
   Coins,
   Wallet,
   FileText,
+  Settings,
 } from 'lucide-react'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { Button } from '@/components/ui/button'
 import {
@@ -108,6 +110,11 @@ const navItems = [
     path: '/relatorios',
     icon: PieChart,
   },
+  {
+    name: 'Configurações',
+    path: '/configuracoes',
+    icon: Settings,
+  },
 ]
 
 export default function Layout() {
@@ -115,6 +122,7 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { selectedMonth, setSelectedMonth, options } = useMonthFilter()
+  const { emitente } = useConfiguracoes()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const handleLogout = () => {
@@ -299,7 +307,8 @@ export default function Layout() {
                 <div>
                   <h1 className="text-lg sm:text-xl font-bold text-[#1F3864]">{getPageTitle()}</h1>
                   <p className="hidden sm:block text-xs text-slate-400">
-                    Infolegis &bull; Cleiton da Silva Frutuoso &bull; CNPJ 22.587.394/0001-69
+                    {emitente.nomeFantasia} &bull; {emitente.razaoSocial} &bull; CNPJ{' '}
+                    {emitente.cnpj}
                   </p>
                 </div>
               </div>
@@ -392,8 +401,8 @@ export default function Layout() {
           {/* FOOTER */}
           <footer className="bg-white border-t border-[#E5E9F0] py-4 px-6 text-center text-xs text-slate-400">
             <p>
-              INFOLEGIS &bull; Cleiton da Silva Frutuoso &bull; CNPJ 22.587.394/0001-69 &bull;
-              Sidrolândia - MS &bull; &copy; {new Date().getFullYear()}
+              {emitente.nomeFantasia} &bull; {emitente.razaoSocial} &bull; CNPJ {emitente.cnpj}{' '}
+              &bull; {emitente.cidadeUf} &bull; &copy; {new Date().getFullYear()}
             </p>
           </footer>
         </div>
