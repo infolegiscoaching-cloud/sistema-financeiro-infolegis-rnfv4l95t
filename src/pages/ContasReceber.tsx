@@ -61,6 +61,8 @@ import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
 import { ReciboModal } from '@/components/ReciboModal'
+import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
+import { useClassificacaoInteligente } from '@/hooks/useClassificacaoInteligente'
 import type {
   ContaReceber,
   Cliente,
@@ -127,6 +129,34 @@ export default function ContasReceber() {
   const [status, setStatus] = useState<StatusRecebimento>('pendente')
   const [dataRecebimento, setDataRecebimento] = useState<string>('')
 
+  // Classificação Automática Inteligente
+  const {
+    sugestaoAtual,
+    sugestaoFoiAplicada,
+    resetarSugestao,
+    marcarAlteracaoManual,
+    aprenderComSalvamento,
+  } = useClassificacaoInteligente({
+    descricao,
+    setorAtual: setor,
+    cursoAtual: curso,
+    origemLancamento: 'receber',
+    ativo: modalAberto && !itemEmEdicao,
+    onAplicarSugestao: ({ setor: novoSetor, curso: novoCurso }) => {
+      setSetor(novoSetor)
+      const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
+      if (novoSetor === 'cursos_treinamentos') {
+        const c = novoCurso || 'Curso de Inglês'
+        setCurso(c)
+        setOrigem(c)
+      } else if (subdivisoes.length > 0) {
+        setOrigem(subdivisoes[0])
+      } else {
+        setOrigem('')
+      }
+    },
+  })
+
   const carregarDados = useCallback(async () => {
     try {
       const [recordsReceber, recordsClientes, recordsContas] = await Promise.all([
@@ -186,6 +216,7 @@ export default function ContasReceber() {
   // Abrir modal para novo registro
   const handleNovo = () => {
     setItemEmEdicao(null)
+    resetarSugestao()
     setDescricao('')
     setSetor('contabil')
     setCurso('Curso de Inglês')
@@ -206,6 +237,7 @@ export default function ContasReceber() {
   // Abrir modal para editar
   const handleEditar = (item: ContaReceber) => {
     setItemEmEdicao(item)
+    resetarSugestao()
     setDescricao(item.descricao)
     setSetor(item.setor)
     const itemCurso = (item.curso as CursoEspecifico) || 'Curso de Inglês'
@@ -289,6 +321,12 @@ export default function ContasReceber() {
         })
       } else {
         await contasReceberService.criar(payload)
+        // Aprender com a escolha do usuário se houve correção do sugerido
+        await aprenderComSalvamento(
+          descricao,
+          setor,
+          setor === 'cursos_treinamentos' ? curso : null,
+        )
         toast({
           title: 'Receita cadastrada!',
           description: 'Nova receita registrada com sucesso no sistema.',
@@ -1045,13 +1083,23 @@ export default function ContasReceber() {
                 </Label>
                 <Input
                   id="descricao"
-                  placeholder="Ex.: Mensalidade Curso de Inglês, Consultoria Contábil..."
+                  placeholder="Ex.: Mensalidade Curso de Inglês, taxa contábil, anúncio Google, certificado digital..."
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   className="bg-slate-50 border-[#E5E9F0]"
                   required
                 />
               </div>
+
+              {/* Indicador de Sugestão Automática Inteligente */}
+              {!itemEmEdicao && sugestaoAtual && (
+                <IndicadorSugestaoInteligente
+                  sugestao={sugestaoAtual}
+                  setorAtual={setor}
+                  cursoAtual={curso}
+                  sugestaoAtiva={true}
+                />
+              )}
 
               {/* Cliente ou Empresa vinculada */}
               <div className="space-y-1.5">
@@ -1087,11 +1135,31 @@ export default function ContasReceber() {
               {/* Setor de Origem */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
-                    Setor de Origem *
-                  </Label>
-                  <Select value={setor} onValueChange={(val: Setor) => handleSetorChange(val)}>
-                    <SelectTrigger id="setor" className="bg-slate-50 border-[#E5E9F0]">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
+                      Setor de Origem *
+                    </Label>
+                    {!itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada && (
+                      <span className="text-[10px] text-sky-700 font-semibold bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">
+                        Sugerido automaticamente
+                      </span>
+                    )}
+                  </div>
+                  <Select
+                    value={setor}
+                    onValueChange={(val: Setor) => {
+                      handleSetorChange(val)
+                      marcarAlteracaoManual(val)
+                    }}
+                  >
+                    <SelectTrigger
+                      id="setor"
+                      className={`bg-slate-50 border-[#E5E9F0] ${
+                        !itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada
+                          ? 'ring-1 ring-sky-300 bg-sky-50/20'
+                          : ''
+                      }`}
+                    >
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
@@ -1125,20 +1193,34 @@ export default function ContasReceber() {
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <Label
-                      htmlFor="cursoSelect"
-                      className="text-xs font-semibold text-[#EA580C] flex items-center gap-1"
-                    >
-                      <GraduationCap className="h-3.5 w-3.5" />
-                      Curso Específico *
-                    </Label>
+                    <div className="flex items-center justify-between">
+                      <Label
+                        htmlFor="cursoSelect"
+                        className="text-xs font-semibold text-[#EA580C] flex items-center gap-1"
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" />
+                        Curso Específico *
+                      </Label>
+                      {!itemEmEdicao && sugestaoAtual?.curso && sugestaoFoiAplicada && (
+                        <span className="text-[10px] text-orange-700 font-semibold bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200">
+                          Curso sugerido
+                        </span>
+                      )}
+                    </div>
                     <Select
                       value={curso}
-                      onValueChange={(val: CursoEspecifico) => handleCursoChange(val)}
+                      onValueChange={(val: CursoEspecifico) => {
+                        handleCursoChange(val)
+                        marcarAlteracaoManual(setor, val)
+                      }}
                     >
                       <SelectTrigger
                         id="cursoSelect"
-                        className="bg-orange-50/50 border-orange-200 text-orange-950 font-medium"
+                        className={`bg-orange-50/50 border-orange-200 text-orange-950 font-medium ${
+                          !itemEmEdicao && sugestaoAtual?.curso && sugestaoFoiAplicada
+                            ? 'ring-1 ring-orange-300'
+                            : ''
+                        }`}
                       >
                         <SelectValue placeholder="Selecione o curso" />
                       </SelectTrigger>

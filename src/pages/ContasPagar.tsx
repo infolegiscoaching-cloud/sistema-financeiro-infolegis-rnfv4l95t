@@ -56,6 +56,8 @@ import { contasPagarService } from '@/services/financeiro'
 import { fornecedoresService } from '@/services/fornecedores'
 import { recibosService } from '@/services/recibos'
 import { ReciboModal } from '@/components/ReciboModal'
+import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
+import { useClassificacaoInteligente } from '@/hooks/useClassificacaoInteligente'
 import type {
   ContaPagar,
   Fornecedor,
@@ -108,6 +110,23 @@ export default function ContasPagar() {
   const [tipoSaida, setTipoSaida] = useState<TipoSaida>('pagamento')
   const [dataPagamento, setDataPagamento] = useState<string>('')
 
+  // Classificação Automática Inteligente
+  const {
+    sugestaoAtual,
+    sugestaoFoiAplicada,
+    resetarSugestao,
+    marcarAlteracaoManual,
+    aprenderComSalvamento,
+  } = useClassificacaoInteligente({
+    descricao,
+    setorAtual: setor,
+    origemLancamento: 'pagar',
+    ativo: modalAberto && !itemEmEdicao, // Classificação automática ativa principalmente em novos lançamentos
+    onAplicarSugestao: ({ setor: novoSetor }) => {
+      setSetor(novoSetor)
+    },
+  })
+
   const carregarDados = useCallback(async () => {
     try {
       const [recordsContas, recordsFornecedores] = await Promise.all([
@@ -143,6 +162,7 @@ export default function ContasPagar() {
   // Abrir modal para novo item
   const handleNovo = () => {
     setItemEmEdicao(null)
+    resetarSugestao()
     setDescricao('')
     setSetor('contabil')
     setFornecedorId('nenhum')
@@ -160,6 +180,7 @@ export default function ContasPagar() {
   // Abrir modal para edição
   const handleEditar = (conta: ContaPagar) => {
     setItemEmEdicao(conta)
+    resetarSugestao()
     setDescricao(conta.descricao)
     setSetor(conta.setor)
     setFornecedorId(conta.fornecedor || 'nenhum')
@@ -238,6 +259,8 @@ export default function ContasPagar() {
         })
       } else {
         await contasPagarService.criar(payload)
+        // Aprender com a escolha do usuário se houve correção do sugerido
+        await aprenderComSalvamento(descricao, setor)
         toast({
           title: 'Conta cadastrada com sucesso!',
           description: 'A nova despesa já foi adicionada ao sistema.',
@@ -904,7 +927,7 @@ export default function ContasPagar() {
                 </Label>
                 <Input
                   id="descricao"
-                  placeholder="Ex.: Aluguel do escritório, Licença de software, Assessoria..."
+                  placeholder="Ex.: Material de escritório, anúncio Instagram, curso de informática, certificado digital..."
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   className="bg-slate-50 border-[#E5E9F0]"
@@ -912,14 +935,43 @@ export default function ContasPagar() {
                 />
               </div>
 
+              {/* Indicador de Sugestão Automática Inteligente */}
+              {!itemEmEdicao && sugestaoAtual && (
+                <IndicadorSugestaoInteligente
+                  sugestao={sugestaoAtual}
+                  setorAtual={setor}
+                  sugestaoAtiva={true}
+                />
+              )}
+
               {/* Setor e Fornecedor em Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
-                    Setor responsável *
-                  </Label>
-                  <Select value={setor} onValueChange={(val: Setor) => setSetor(val)}>
-                    <SelectTrigger id="setor" className="bg-slate-50 border-[#E5E9F0]">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
+                      Setor responsável *
+                    </Label>
+                    {!itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada && (
+                      <span className="text-[10px] text-sky-700 font-semibold bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">
+                        Sugerido automaticamente
+                      </span>
+                    )}
+                  </div>
+                  <Select
+                    value={setor}
+                    onValueChange={(val: Setor) => {
+                      setSetor(val)
+                      marcarAlteracaoManual(val)
+                    }}
+                  >
+                    <SelectTrigger
+                      id="setor"
+                      className={`bg-slate-50 border-[#E5E9F0] ${
+                        !itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada
+                          ? 'ring-1 ring-sky-300 bg-sky-50/20'
+                          : ''
+                      }`}
+                    >
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">

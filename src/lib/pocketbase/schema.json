@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-08T05:05:52.987Z",
+  "generatedAt": "2026-09-08T05:19:21.565Z",
   "collections": [
     {
       "name": "users",
@@ -1052,6 +1052,82 @@
         }
       ],
       "indexes": []
+    },
+    {
+      "name": "classificacoes_aprendidas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "termo_chave",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "setor",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["contabil", "marketing", "cursos_treinamentos", "certificado_digital"]
+        },
+        {
+          "name": "curso",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem_lancamento",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pagar", "receber"]
+        },
+        {
+          "name": "vezes_usado",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_classificacoes_termo ON classificacoes_aprendidas (termo_chave)",
+        "CREATE INDEX idx_classificacoes_setor ON classificacoes_aprendidas (setor)"
+      ]
     }
   ]
 }

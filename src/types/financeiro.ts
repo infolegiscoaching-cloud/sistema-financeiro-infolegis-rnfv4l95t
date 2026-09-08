@@ -294,6 +294,19 @@ export function formatarMoeda(valor: number): string {
 }
 
 // -------------------------------------------------------------
+// Classificações Aprendidas (Classificação Automática Inteligente)
+// -------------------------------------------------------------
+export interface ClassificacaoAprendida extends RecordModel {
+  user?: string
+  descricao: string
+  termo_chave?: string
+  setor: Setor
+  curso?: string
+  origem_lancamento?: 'pagar' | 'receber'
+  vezes_usado?: number
+}
+
+// -------------------------------------------------------------
 // Configurações do Emitente
 // -------------------------------------------------------------
 export interface ConfiguracoesEmitente extends RecordModel {
