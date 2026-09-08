@@ -31,6 +31,8 @@ import { contasService } from '@/services/contas'
 import { clientesService } from '@/services/clientes'
 import { recibosService } from '@/services/recibos'
 import { ReciboModal } from '@/components/ReciboModal'
+import { AvisoCobrancaModal } from '@/components/AvisoCobrancaModal'
+import { MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -113,6 +115,12 @@ export default function ContasEmAtraso() {
   // Recibo Modal
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
   const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
+
+  // Aviso de Cobrança Modal
+  const [avisoModalAberto, setAvisoModalAberto] = useState(false)
+  const [avisoContaPrincipal, setAvisoContaPrincipal] = useState<ContaReceber | null>(null)
+  const [avisoPendenciasCliente, setAvisoPendenciasCliente] = useState<ContaReceber[]>([])
+  const [avisoCliente, setAvisoCliente] = useState<Cliente | null>(null)
 
   // Atualizar quando o mês do filtro global mudar e o atalho selecionado for mes_atual
   useEffect(() => {
@@ -480,6 +488,58 @@ export default function ContasEmAtraso() {
     }
   }
 
+  // Abrir modal de Aviso de Cobrança para uma conta individual ou agrupada
+  const handleAbrirAvisoCobranca = (item: ContaReceber) => {
+    setAvisoContaPrincipal(item)
+
+    // Identificar todas as pendências em aberto do mesmo cliente
+    let pendenciasDoMesmoCliente: ContaReceber[] = []
+    let clienteEncontrado: Cliente | null = null
+
+    if (item.cliente) {
+      pendenciasDoMesmoCliente = receitas.filter(
+        (r) => r.cliente === item.cliente && r.status === 'pendente',
+      )
+      clienteEncontrado =
+        clientes.find((c) => c.id === item.cliente) ||
+        (item.expand?.cliente as Cliente | null) ||
+        null
+    } else if (item.expand?.cliente?.id) {
+      const cId = item.expand.cliente.id
+      pendenciasDoMesmoCliente = receitas.filter(
+        (r) => (r.cliente === cId || r.expand?.cliente?.id === cId) && r.status === 'pendente',
+      )
+      clienteEncontrado = item.expand.cliente as Cliente
+    } else {
+      pendenciasDoMesmoCliente = [item]
+    }
+
+    setAvisoPendenciasCliente(pendenciasDoMesmoCliente)
+    setAvisoCliente(clienteEncontrado)
+    setAvisoModalAberto(true)
+  }
+
+  // Abrir aviso de cobrança para um cliente específico selecionado no filtro
+  const handleAbrirAvisoClienteFiltro = () => {
+    if (filtroCliente === 'todos' || filtroCliente === 'sem_cliente') return
+    const clienteObj = clientes.find((c) => c.id === filtroCliente)
+    const contasCliente = receitas.filter(
+      (r) => r.cliente === filtroCliente && r.status === 'pendente',
+    )
+    if (contasCliente.length === 0) {
+      toast({
+        title: 'Nenhuma pendência encontrada',
+        description: 'Este cliente não possui títulos em aberto no momento.',
+      })
+      return
+    }
+
+    setAvisoContaPrincipal(contasCliente[0])
+    setAvisoPendenciasCliente(contasCliente)
+    setAvisoCliente(clienteObj || null)
+    setAvisoModalAberto(true)
+  }
+
   // Visualizar recibo vinculado (caso a conta já tenha recibo salvo)
   const handleVerReciboReceita = async (item: ContaReceber) => {
     try {
@@ -593,7 +653,20 @@ export default function ContasEmAtraso() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {filtroCliente !== 'todos' && filtroCliente !== 'sem_cliente' && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleAbrirAvisoClienteFiltro}
+              className="text-xs h-9 bg-[#0F4C81] hover:bg-[#0C3D68] text-white shadow-xs font-semibold"
+              title="Gerar aviso de cobrança para todas as pendências do cliente filtrado"
+            >
+              <MessageSquare className="h-3.5 w-3.5 mr-1.5 text-amber-300" />
+              Aviso para Cliente Filtrado
+            </Button>
+          )}
+
           <Button
             variant="outline"
             size="sm"
@@ -1103,9 +1176,20 @@ export default function ContasEmAtraso() {
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1.5">
                           <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => handleAbrirAvisoCobranca(r)}
+                            className="h-8 px-2.5 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs"
+                            title="Gerar aviso de cobrança com mensagem pronta para o cliente"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5 mr-1 text-amber-300" />
+                            Aviso
+                          </Button>
+
+                          <Button
                             size="sm"
                             onClick={() => handleAbrirMarcarComoRecebido(r)}
-                            className="h-8 px-3 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                            className="h-8 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
                             title="Registrar recebimento deste título agora"
                           >
                             <Check className="h-3.5 w-3.5 mr-1" />
@@ -1116,11 +1200,10 @@ export default function ContasEmAtraso() {
                             variant="outline"
                             size="sm"
                             onClick={() => handleVerReciboReceita(r)}
-                            className="h-8 px-2.5 text-xs text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 font-medium"
+                            className="h-8 px-2 text-xs text-slate-600 border-[#E5E9F0] hover:bg-slate-50 font-medium"
                             title="Visualizar ou emitir recibo"
                           >
-                            <FileText className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
-                            Recibo
+                            <FileText className="h-3.5 w-3.5 text-slate-500" />
                           </Button>
                         </div>
                       </td>
@@ -1263,6 +1346,15 @@ export default function ContasEmAtraso() {
         recibo={reciboSelecionado}
         open={reciboModalAberto}
         onOpenChange={setReciboModalAberto}
+      />
+
+      {/* 8. MODAL DE AVISO DE COBRANÇA INTELIGENTE */}
+      <AvisoCobrancaModal
+        open={avisoModalAberto}
+        onOpenChange={setAvisoModalAberto}
+        contaPrincipal={avisoContaPrincipal}
+        todasPendenciasCliente={avisoPendenciasCliente}
+        cliente={avisoCliente}
       />
     </div>
   )

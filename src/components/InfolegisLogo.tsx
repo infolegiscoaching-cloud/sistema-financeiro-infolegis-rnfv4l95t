@@ -41,7 +41,7 @@ export const InfolegisLogo: FC<InfolegisLogoProps> = ({
       <img
         src={logoSidebarImg}
         alt={alt}
-        className={`select-none ${className}`}
+        className={`object-contain select-none ${className}`}
         loading="eager"
         {...props}
       />

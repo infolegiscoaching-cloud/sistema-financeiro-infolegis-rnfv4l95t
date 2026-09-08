@@ -1,0 +1,538 @@
+import { useState, useMemo } from 'react'
+import {
+  MessageSquare,
+  Copy,
+  Check,
+  Share2,
+  Mail,
+  Sparkles,
+  Layers,
+  AlertTriangle,
+  Info,
+  Clock,
+  PhoneCall,
+  ExternalLink,
+} from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Textarea } from '@/components/ui/textarea'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { useToast } from '@/hooks/use-toast'
+import { formatarMoeda, formatarData, type ContaReceber, type Cliente } from '@/types/financeiro'
+
+export type TomMensagem = 'amigavel' | 'profissional' | 'firme' | 'urgente'
+
+interface TomConfig {
+  id: TomMensagem
+  label: string
+  descricao: string
+  badgeCor: string
+  destaque: string
+}
+
+const TONS_DISPONIVEIS: TomConfig[] = [
+  {
+    id: 'amigavel',
+    label: 'Cordial / Amigável',
+    descricao: 'Abordagem leve e atenciosa, ideal para primeiro contato ou clientes próximos.',
+    badgeCor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    destaque: 'Lembrete gentil e prestativo',
+  },
+  {
+    id: 'profissional',
+    label: 'Neutro / Corporativo',
+    descricao: 'Tom formal equilibrado e objetivo para o setor financeiro.',
+    badgeCor: 'bg-blue-50 text-[#0F4C81] border-blue-200',
+    destaque: 'Padrão profissional recomendado',
+  },
+  {
+    id: 'firme',
+    label: 'Firme / Comercial',
+    descricao: 'Mais incisivo, destaca os dias decorridos e solicita retorno com prioridade.',
+    badgeCor: 'bg-amber-50 text-amber-800 border-amber-200',
+    destaque: 'Atrasos moderados (7 a 30 dias)',
+  },
+  {
+    id: 'urgente',
+    label: 'Urgente / Jurídico',
+    descricao: 'Notificação formal com menção a procedimentos de cobrança e prazos.',
+    badgeCor: 'bg-rose-50 text-rose-700 border-rose-200',
+    destaque: 'Atrasos críticos ou reincidentes',
+  },
+]
+
+export interface AvisoCobrancaModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  contaPrincipal: ContaReceber | null
+  todasPendenciasCliente?: ContaReceber[]
+  cliente?: Cliente | null
+}
+
+function calcularDiasAtraso(dataStr?: string): { dias: number; texto: string; jaVenceu: boolean } {
+  if (!dataStr) return { dias: 0, texto: 'sem data estipulada', jaVenceu: false }
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+
+  const [ano, mes, dia] = dataStr.split('T')[0].split('-').map(Number)
+  const venc = new Date(ano, (mes || 1) - 1, dia || 1)
+  venc.setHours(0, 0, 0, 0)
+
+  const diffMs = hoje.getTime() - venc.getTime()
+  const diffDias = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+  if (diffDias > 0) {
+    return {
+      dias: diffDias,
+      texto: diffDias === 1 ? '1 dia de atraso' : `${diffDias} dias de atraso`,
+      jaVenceu: true,
+    }
+  }
+  if (diffDias === 0) {
+    return {
+      dias: 0,
+      texto: 'vence hoje',
+      jaVenceu: true,
+    }
+  }
+  const diasFaltando = Math.abs(diffDias)
+  return {
+    dias: diffDias,
+    texto: diasFaltando === 1 ? 'vence amanhã' : `vence em ${diasFaltando} dias`,
+    jaVenceu: false,
+  }
+}
+
+export function AvisoCobrancaModal({
+  open,
+  onOpenChange,
+  contaPrincipal,
+  todasPendenciasCliente = [],
+  cliente,
+}: AvisoCobrancaModalProps) {
+  const { emitente } = useConfiguracoes()
+  const { toast } = useToast()
+
+  const [tom, setTom] = useState<TomMensagem>('profissional')
+  const [modoAgrupado, setModoAgrupado] = useState<boolean>(false)
+  const [copiado, setCopiado] = useState(false)
+
+  // Lista de pendências a incluir: apenas a conta selecionada ou todas as do cliente
+  const pendenciasConsideradas = useMemo(() => {
+    if (!contaPrincipal) return []
+    if (modoAgrupado && todasPendenciasCliente.length > 1) {
+      return todasPendenciasCliente
+    }
+    return [contaPrincipal]
+  }, [contaPrincipal, modoAgrupado, todasPendenciasCliente])
+
+  const valorTotal = useMemo(() => {
+    return pendenciasConsideradas.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+  }, [pendenciasConsideradas])
+
+  const nomeDestinatario = useMemo(() => {
+    if (cliente?.nome) return cliente.nome
+    if (contaPrincipal?.expand?.cliente?.nome) return contaPrincipal.expand.cliente.nome
+    return 'Prezado(a) Cliente'
+  }, [cliente, contaPrincipal])
+
+  const telefoneDestinatario = useMemo(() => {
+    const raw = cliente?.telefone || contaPrincipal?.expand?.cliente?.telefone || ''
+    return raw.replace(/\D/g, '')
+  }, [cliente, contaPrincipal])
+
+  const emailDestinatario = useMemo(() => {
+    return cliente?.email || contaPrincipal?.expand?.cliente?.email || ''
+  }, [cliente, contaPrincipal])
+
+  // Geração determinística da mensagem por Tom
+  const mensagemGerada = useMemo(() => {
+    if (!contaPrincipal && pendenciasConsideradas.length === 0) return ''
+
+    const emitenteNome = emitente.nomeFantasia || 'INFOLEGIS'
+    const contatos = []
+    if (emitente.telefones) contatos.push(`Tel/WhatsApp: ${emitente.telefones}`)
+    if (emitente.email) contatos.push(`E-mail: ${emitente.email}`)
+    const rodapeContatos =
+      contatos.length > 0
+        ? `\n\nEm caso de dúvidas ou envio do comprovante, fale conosco:\n${contatos.join('\n')}`
+        : ''
+    const assinatura = `\n\nAtenciosamente,\n*Setor Financeiro — ${emitenteNome}*`
+
+    // Detalhamento das pendências
+    const ehMultiplo = pendenciasConsideradas.length > 1
+
+    let detalhamento = ''
+    if (ehMultiplo) {
+      const linhas = pendenciasConsideradas.map((c, idx) => {
+        const infoAtraso = calcularDiasAtraso(c.data_vencimento)
+        const vencFormatado = formatarData(c.data_vencimento)
+        const atrasoStr =
+          infoAtraso.dias > 0
+            ? ` (${infoAtraso.dias} dias em atraso)`
+            : infoAtraso.dias === 0
+              ? ' (vence hoje)'
+              : ''
+        return `  ${idx + 1}. *${c.descricao}*: ${formatarMoeda(c.valor)} — Vencimento: ${vencFormatado}${atrasoStr}`
+      })
+      detalhamento = `\n\n*Relação de pendências em aberto (${pendenciasConsideradas.length} títulos):*\n${linhas.join('\n')}\n*VALOR TOTAL:* ${formatarMoeda(valorTotal)}`
+    } else {
+      const c = contaPrincipal || pendenciasConsideradas[0]
+      const infoAtraso = calcularDiasAtraso(c.data_vencimento)
+      const vencFormatado = formatarData(c.data_vencimento)
+      const atrasoStr =
+        infoAtraso.dias > 0
+          ? `*Dias em atraso:* ${infoAtraso.dias} dia(s)\n`
+          : infoAtraso.dias === 0
+            ? `*Situação:* Vence hoje!\n`
+            : `*Situação:* A vencer em ${Math.abs(infoAtraso.dias)} dia(s)\n`
+
+      detalhamento = `\n\n*Dados do título em aberto:*\n• *Descrição:* ${c.descricao}${c.curso ? ` (${c.curso})` : ''}\n• *Valor:* ${formatarMoeda(c.valor)}\n• *Vencimento:* ${vencFormatado}\n• ${atrasoStr.replace('\n', '')}`
+    }
+
+    // Variações de tom
+    switch (tom) {
+      case 'amigavel': {
+        const saudacao = `Olá, ${nomeDestinatario}! Tudo bem com você?`
+        const corpo = ehMultiplo
+          ? `Esperamos que esteja tendo um ótimo dia! Entramos em contato gentilmente para lembrá-lo(a) sobre algumas pendências financeiras em aberto registradas junto à ${emitenteNome}. Compreendemos que a rotina é bastante dinâmica e isso pode ter passado despercebido.`
+          : `Esperamos que esteja tendo um ótimo dia! Entramos em contato gentilmente para lembrá-lo(a) sobre um título financeiro em aberto registrado junto à ${emitenteNome}. Compreendemos que na correria do dia a dia isso pode ter passado despercebido.`
+
+        const fechamento = `\n\nSe o pagamento já foi efetuado, por gentileza desconsidere esta mensagem ou nos envie o comprovante. Caso precise de 2ª via do boleto, nova chave PIX ou qualquer apoio para regularização, estamos inteiramente à disposição para te ajudar!`
+
+        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+      }
+
+      case 'profissional': {
+        const saudacao = `Prezado(a) ${nomeDestinatario},`
+        const corpo = ehMultiplo
+          ? `Comunicamos que, em consulta ao nosso sistema financeiro na ${emitenteNome}, identificamos pendências em aberto vinculadas ao seu cadastro.`
+          : `Comunicamos que, em consulta ao nosso sistema financeiro na ${emitenteNome}, identificamos que a fatura indicada abaixo encontra-se em aberto.`
+
+        const fechamento = `\n\nSolicitamos a gentileza de regularizar a situação ou nos encaminhar o respectivo comprovante de quitação caso o pagamento já tenha sido realizado. Caso necessite de 2ª via ou informações atualizadas para pagamento, estamos à disposição.`
+
+        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+      }
+
+      case 'firme': {
+        const saudacao = `A/C: ${nomeDestinatario}`
+        const corpo = ehMultiplo
+          ? `Constatamos que os títulos discriminados abaixo permanecem em aberto junto ao departamento financeiro da ${emitenteNome}, constando atraso nos pagamentos.`
+          : `Constatamos que o título discriminado abaixo permanece em aberto junto ao departamento financeiro da ${emitenteNome}, constando atraso no pagamento.`
+
+        const fechamento = `\n\n*Solicitamos com prioridade a quitação dos valores ou o envio do comprovante*, a fim de manter seu cadastro regularizado e evitar encargos adicionais ou suspensão de serviços/acessos vinculados.\n\nAguardamos seu retorno para confirmação da regularização.`
+
+        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+      }
+
+      case 'urgente': {
+        const saudacao = `*NOTIFICAÇÃO DE COBRANÇA PENDENTE*\n*Destinatário:* ${nomeDestinatario}`
+        const corpo = ehMultiplo
+          ? `Servimo-nos deste aviso formal para notificar a existência de débitos vencidos e não quitados junto à ${emitenteNome}. A ausência de regularização poderá acarretar a adoção de medidas administrativas cabíveis.`
+          : `Servimo-nos deste aviso formal para notificar a existência de débito vencido e não quitado junto à ${emitenteNome}. A ausência de regularização poderá acarretar a adoção de medidas administrativas cabíveis.`
+
+        const fechamento = `\n\n*PRAZO DE REGULARIZAÇÃO:* Solicitamos a quitação imediata dos valores ou envio do comprovante em até 24 horas úteis para baixa definitiva em nosso sistema financeiro.\n\nCaso o débito já tenha sido liquidado recentemente, solicitamos o envio urgente do comprovante para sustação dos procedimentos de cobrança.`
+
+        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+      }
+    }
+  }, [tom, nomeDestinatario, pendenciasConsideradas, contaPrincipal, valorTotal, emitente])
+
+  const handleCopiarMensagem = async () => {
+    try {
+      await navigator.clipboard.writeText(mensagemGerada)
+      setCopiado(true)
+      toast({
+        title: 'Mensagem copiada!',
+        description: 'Texto do aviso de cobrança pronto para colar no WhatsApp ou e-mail.',
+      })
+      setTimeout(() => setCopiado(false), 2500)
+    } catch {
+      toast({
+        title: 'Erro ao copiar',
+        description: 'Selecione o texto manualmente para copiar.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  const handleEnviarWhatsApp = () => {
+    const encoded = encodeURIComponent(mensagemGerada)
+    const url = telefoneDestinatario
+      ? `https://wa.me/55${telefoneDestinatario}?text=${encoded}`
+      : `https://wa.me/?text=${encoded}`
+    window.open(url, '_blank')
+  }
+
+  const handleEnviarEmail = () => {
+    const assunto = encodeURIComponent(
+      `Aviso de Cobrança — ${emitente.nomeFantasia || 'INFOLEGIS'}`,
+    )
+    const corpo = encodeURIComponent(mensagemGerada.replace(/\*/g, ''))
+    const mailto = emailDestinatario
+      ? `mailto:${emailDestinatario}?subject=${assunto}&body=${corpo}`
+      : `mailto:?subject=${assunto}&body=${corpo}`
+    window.location.href = mailto
+  }
+
+  if (!contaPrincipal && pendenciasConsideradas.length === 0) return null
+
+  const infoContaUnica = contaPrincipal ? calcularDiasAtraso(contaPrincipal.data_vencimento) : null
+  const temMaisDeUma = todasPendenciasCliente.length > 1
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-3xl max-h-[92vh] flex flex-col bg-white border-[#E5E9F0] p-0 overflow-hidden">
+        {/* Cabeçalho */}
+        <div className="p-5 sm:p-6 border-b border-[#E5E9F0] bg-gradient-to-r from-slate-50 to-white">
+          <DialogHeader className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0F4C81]/10 text-[#0F4C81]">
+                <MessageSquare className="h-3.5 w-3.5" />
+                Aviso de Cobrança Inteligente
+              </span>
+              {infoContaUnica && infoContaUnica.jaVenceu && (
+                <Badge className="bg-rose-500 text-white font-bold text-[10px]">
+                  <Clock className="h-3 w-3 mr-1" />
+                  {infoContaUnica.texto}
+                </Badge>
+              )}
+            </div>
+            <DialogTitle className="text-xl font-bold text-[#1F3864]">
+              Gerar Mensagem de Cobrança
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Mensagem pronta personalizada com dados de vencimento, valor e atraso. Escolha o tom
+              ideal para cada cliente e envie por WhatsApp ou e-mail.
+            </DialogDescription>
+          </DialogHeader>
+        </div>
+
+        {/* Corpo rolável */}
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
+          {/* Card Resumo do Cliente e Valores */}
+          <div className="p-3.5 rounded-lg border border-[#E5E9F0] bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Cliente Notificado
+              </p>
+              <h4 className="text-sm font-bold text-slate-800 mt-0.5">{nomeDestinatario}</h4>
+              <p className="text-[11px] text-slate-500">
+                {cliente?.cpf_cnpj ? `CPF/CNPJ: ${cliente.cpf_cnpj} • ` : ''}
+                {cliente?.telefone ? `Tel: ${cliente.telefone}` : 'Sem telefone cadastrado'}
+              </p>
+            </div>
+
+            <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200">
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                {modoAgrupado && temMaisDeUma ? 'Total de Pendências' : 'Valor do Título'}
+              </p>
+              <p className="text-lg font-black text-rose-600 tracking-tight">
+                {formatarMoeda(valorTotal)}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {pendenciasConsideradas.length === 1
+                  ? `Venc.: ${contaPrincipal ? formatarData(contaPrincipal.data_vencimento) : '-'}`
+                  : `${pendenciasConsideradas.length} títulos agrupados`}
+              </p>
+            </div>
+          </div>
+
+          {/* Opção de Agrupamento de Cobranças (quando houver mais de uma) */}
+          {temMaisDeUma && (
+            <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-lg flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Layers className="h-4 w-4 text-[#0F4C81] shrink-0" />
+                <div>
+                  <p className="font-semibold text-slate-800 text-xs">
+                    Este cliente possui {todasPendenciasCliente.length} contas em aberto
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Deseja unificar todas as pendências em um único aviso de cobrança?
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={modoAgrupado ? 'default' : 'outline'}
+                  onClick={() => setModoAgrupado(!modoAgrupado)}
+                  className={
+                    modoAgrupado
+                      ? 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-3 font-semibold'
+                      : 'text-xs h-7 px-3 border-blue-300 text-[#0F4C81] hover:bg-blue-100/50'
+                  }
+                >
+                  {modoAgrupado ? 'Agrupado (Todos)' : 'Apenas Esta Conta'}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Seletor de Tons da Mensagem */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                Selecione o Tom da Mensagem
+              </Label>
+              <span className="text-[11px] text-slate-400">
+                Determina o estilo de comunicação com o cliente
+              </span>
+            </div>
+
+            <RadioGroup
+              value={tom}
+              onValueChange={(val) => setTom(val as TomMensagem)}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+            >
+              {TONS_DISPONIVEIS.map((t) => {
+                const ativo = tom === t.id
+                return (
+                  <label
+                    key={t.id}
+                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                      ativo
+                        ? 'border-[#0F4C81] bg-[#0F4C81]/5 shadow-xs'
+                        : 'border-[#E5E9F0] bg-white hover:bg-slate-50/70'
+                    }`}
+                  >
+                    <RadioGroupItem value={t.id} id={t.id} className="mt-0.5 text-[#0F4C81]" />
+                    <div className="space-y-1 flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-bold text-xs text-slate-800">{t.label}</span>
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] px-1.5 py-0 font-medium ${t.badgeCor}`}
+                        >
+                          {t.destaque}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-relaxed">{t.descricao}</p>
+                    </div>
+                  </label>
+                )
+              })}
+            </RadioGroup>
+          </div>
+
+          {/* Área de Visualização e Edição da Mensagem */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="preview-mensagem" className="text-xs font-bold text-slate-700">
+                Mensagem Pronta para Envio
+              </Label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleCopiarMensagem}
+                className="h-7 text-xs text-[#0F4C81] hover:bg-[#0F4C81]/10 px-2"
+              >
+                {copiado ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                    Copiado!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 mr-1" />
+                    Copiar texto
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <Textarea
+              id="preview-mensagem"
+              value={mensagemGerada}
+              readOnly
+              rows={11}
+              className="font-sans text-xs bg-slate-50/80 border-[#E5E9F0] resize-none leading-relaxed text-slate-800"
+            />
+          </div>
+
+          {/* Rodapé informativo do emitente */}
+          <div className="p-2.5 rounded bg-slate-50 border border-slate-100 flex items-start gap-2 text-[11px] text-slate-500">
+            <Info className="h-4 w-4 text-[#0F4C81] shrink-0 mt-0.5" />
+            <p>
+              Os dados de contato ({emitente.nomeFantasia}, telefones e e-mail) no rodapé da
+              mensagem são sincronizados a partir das <strong>Configurações do Emitente</strong>.
+            </p>
+          </div>
+        </div>
+
+        {/* Ações do Rodapé */}
+        <div className="p-4 sm:p-5 border-t border-[#E5E9F0] bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+            className="text-xs border-[#E5E9F0]"
+          >
+            Fechar
+          </Button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCopiarMensagem}
+              className="text-xs border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/5 font-semibold"
+            >
+              {copiado ? (
+                <>
+                  <Check className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
+                  Copiado para Área de Transferência
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 mr-1.5" />
+                  Copiar Mensagem
+                </>
+              )}
+            </Button>
+
+            {emailDestinatario && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleEnviarEmail}
+                className="text-xs border-slate-200 text-slate-700 hover:bg-slate-100"
+                title={`Enviar e-mail para ${emailDestinatario}`}
+              >
+                <Mail className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+                E-mail
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleEnviarWhatsApp}
+              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+              title="Abrir no WhatsApp Web / App"
+            >
+              <Share2 className="h-3.5 w-3.5 mr-1.5" />
+              Abrir no WhatsApp
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
