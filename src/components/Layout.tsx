@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
+import { InfolegisChatAssistant } from '@/components/InfolegisChatAssistant'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -414,6 +415,9 @@ export default function Layout() {
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
             <Outlet />
           </main>
+
+          {/* CHAT ASSISTENTE DE IA NATO DO SISTEMA INFOLEGIS */}
+          <InfolegisChatAssistant />
 
           {/* FOOTER */}
           <footer className="bg-white border-t border-[#E5E9F0] py-4 px-6 text-center text-xs text-slate-400">

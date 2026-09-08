@@ -1,0 +1,111 @@
+import pb from '@/lib/pocketbase/client'
+import {
+  streamAgentChat,
+  displayableMessages,
+  type AgentMessage,
+  type DisplayMessage,
+  type StreamAgentChatHandlers,
+  type StreamAgentChatResult,
+  type AgentChatResult,
+} from '@/lib/skipAi'
+
+const BASE_URL = import.meta.env.VITE_POCKETBASE_URL || ''
+
+export interface AgentConversationItem {
+  id: string
+  title?: string
+  created: string
+  updated: string
+}
+
+export const agentChatService = {
+  /**
+   * Envia mensagem via streaming com SSE
+   */
+  async sendMessageStream(
+    message: string,
+    conversationId: string | null,
+    handlers: StreamAgentChatHandlers,
+  ): Promise<StreamAgentChatResult> {
+    const token = pb.authStore.token
+    const res = await fetch(`${BASE_URL}/backend/v1/agent/chat-stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: token ? `Bearer ${token}` : '',
+      },
+      body: JSON.stringify({
+        message,
+        conversation_id: conversationId,
+      }),
+      signal: handlers.signal,
+    })
+
+    return streamAgentChat(res, handlers)
+  },
+
+  /**
+   * Fallback de envio síncrono caso streaming falhe ou não seja suportado
+   */
+  async sendMessageSync(message: string, conversationId: string | null): Promise<AgentChatResult> {
+    const token = pb.authStore.token
+    const res = await fetch(`${BASE_URL}/backend/v1/agent/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: token ? `Bearer ${token}` : '',
+      },
+      body: JSON.stringify({
+        message,
+        conversation_id: conversationId,
+      }),
+    })
+
+    if (!res.ok) {
+      let errMessage = `Erro ${res.status}`
+      try {
+        const data = await res.json()
+        if (data.error) errMessage = data.error
+      } catch {
+        /* intentionally ignored */
+      }
+      throw new Error(errMessage)
+    }
+
+    return (await res.json()) as AgentChatResult
+  },
+
+  /**
+   * Lista conversas do usuário
+   */
+  async listConversations(limit = 20): Promise<AgentConversationItem[]> {
+    const token = pb.authStore.token
+    const res = await fetch(`${BASE_URL}/backend/v1/agent/conversations?limit=${limit}`, {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : '',
+      },
+    })
+    if (!res.ok) return []
+    const data = await res.json()
+    return Array.isArray(data) ? data : data.items || []
+  },
+
+  /**
+   * Carrega histórico de mensagens de uma conversa existente
+   */
+  async loadConversationMessages(conversationId: string): Promise<DisplayMessage[]> {
+    const token = pb.authStore.token
+    const res = await fetch(
+      `${BASE_URL}/backend/v1/agent/conversations/${conversationId}/messages`,
+      {
+        headers: {
+          Authorization: token ? `Bearer ${token}` : '',
+        },
+      },
+    )
+    if (!res.ok) throw new Error('Não foi possível carregar as mensagens anteriores')
+    const payload = (await res.json()) as { messages?: AgentMessage[] } | AgentMessage[]
+    const rawMessages: AgentMessage[] = Array.isArray(payload) ? payload : payload.messages || []
+    return displayableMessages(rawMessages)
+  },
+}
