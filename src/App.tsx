@@ -14,6 +14,8 @@ import ContasPagar from '@/pages/ContasPagar'
 import ContasReceber from '@/pages/ContasReceber'
 import ContasEmAtraso from '@/pages/ContasEmAtraso'
 import Contas from '@/pages/Contas'
+import Turmas from '@/pages/Turmas'
+import Alunos from '@/pages/Alunos'
 import Clientes from '@/pages/Clientes'
 import Fornecedores from '@/pages/Fornecedores'
 import Colaboradores from '@/pages/Colaboradores'
@@ -54,6 +56,8 @@ const App = () => (
                     path="/recebimentos-atrasados"
                     element={<Navigate to="/cobrancas" replace />}
                   />
+                  <Route path="/turmas" element={<Turmas />} />
+                  <Route path="/alunos" element={<Alunos />} />
                   <Route path="/contas" element={<Contas />} />
                   <Route path="/conciliacao" element={<Conciliacao />} />
                   <Route path="/clientes" element={<Clientes />} />

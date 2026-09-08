@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-08T05:35:14.278Z",
+  "generatedAt": "2026-09-08T05:52:26.754Z",
   "collections": [
     {
       "name": "users",
@@ -1127,6 +1127,176 @@
       "indexes": [
         "CREATE INDEX idx_classificacoes_termo ON classificacoes_aprendidas (termo_chave)",
         "CREATE INDEX idx_classificacoes_setor ON classificacoes_aprendidas (setor)"
+      ]
+    },
+    {
+      "name": "turmas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["curso", "treinamento"]
+        },
+        {
+          "name": "curso",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "ativa",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_turmas_nome ON turmas (nome)",
+        "CREATE INDEX idx_turmas_tipo ON turmas (tipo)"
+      ]
+    },
+    {
+      "name": "alunos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "cpf",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "endereco",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "turma",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "turmas"
+        },
+        {
+          "name": "forma_pagamento",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["a_vista", "parcelado"]
+        },
+        {
+          "name": "meio_pagamento",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["debito", "pix", "dinheiro", "cartao", "boleto"]
+        },
+        {
+          "name": "valor",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "numero_parcelas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_vencimento",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_primeira_parcela",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pendente", "matriculado"]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_alunos_nome ON alunos (nome)",
+        "CREATE INDEX idx_alunos_turma ON alunos (turma)",
+        "CREATE INDEX idx_alunos_status ON alunos (status)"
       ]
     }
   ]

@@ -1,0 +1,1440 @@
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams, Link } from 'react-router-dom'
+import {
+  Users,
+  Plus,
+  Pencil,
+  Trash2,
+  Search,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  GraduationCap,
+  Calendar,
+  CreditCard,
+  Coins,
+  Receipt,
+  Loader2,
+  ArrowRight,
+  ShieldCheck,
+  Check,
+  Building2,
+  Banknote,
+  Sparkles,
+} from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { useToast } from '@/hooks/use-toast'
+import { useRealtime } from '@/hooks/use-realtime'
+import {
+  alunosService,
+  calcularDatasParcelas,
+  calcularValoresParcelas,
+  labelMeioPagamento,
+  type AlunoInput,
+} from '@/services/alunos'
+import { turmasService } from '@/services/turmas'
+import type { Aluno, Turma, FormaPagamentoAluno, MeioPagamentoAluno } from '@/types/financeiro'
+import { formatarMoeda, formatarData } from '@/types/financeiro'
+
+// Máscaras de CPF e Telefone para formulário
+function formatarCpfInput(valor: string): string {
+  const digits = valor.replace(/\D/g, '').slice(0, 11)
+  if (digits.length <= 3) return digits
+  if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`
+  if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9, 11)}`
+}
+
+function formatarTelefoneInput(valor: string): string {
+  const digits = valor.replace(/\D/g, '').slice(0, 11)
+  if (digits.length <= 2) return digits ? `(${digits}` : ''
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
+  if (digits.length <= 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
+  }
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`
+}
+
+export default function Alunos() {
+  const { toast } = useToast()
+  const [searchParams] = useSearchParams()
+
+  const [alunos, setAlunos] = useState<Aluno[]>([])
+  const [turmas, setTurmas] = useState<Turma[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Filtros
+  const [busca, setBusca] = useState('')
+  const [filtroTurma, setFiltroTurma] = useState<string>(searchParams.get('turma') || 'todas')
+  const [filtroStatus, setFiltroStatus] = useState<string>('todos')
+  const [filtroForma, setFiltroForma] = useState<string>('todos')
+
+  // Modais de CRUD
+  const [modalAberto, setModalAberto] = useState(false)
+  const [alunoEmEdicao, setAlunoEmEdicao] = useState<Aluno | null>(null)
+  const [alunoParaExcluir, setAlunoParaExcluir] = useState<Aluno | null>(null)
+  const [salvando, setSalvando] = useState(false)
+
+  // Modal de Confirmação de Matrícula
+  const [alunoParaConfirmar, setAlunoParaConfirmar] = useState<Aluno | null>(null)
+  const [confirmando, setConfirmando] = useState(false)
+
+  // Formulário de Cadastro/Edição
+  const [nome, setNome] = useState('')
+  const [cpf, setCpf] = useState('')
+  const [email, setEmail] = useState('')
+  const [telefone, setTelefone] = useState('')
+  const [endereco, setEndereco] = useState('')
+  const [turmaId, setTurmaId] = useState('')
+  const [formaPagamento, setFormaPagamento] = useState<FormaPagamentoAluno>('a_vista')
+  const [meioPagamento, setMeioPagamento] = useState<MeioPagamentoAluno>('pix')
+  const [valor, setValor] = useState('')
+  const [dataVencimento, setDataVencimento] = useState('')
+  const [numeroParcelas, setNumeroParcelas] = useState('2')
+  const [dataPrimeiraParcela, setDataPrimeiraParcela] = useState('')
+
+  const carregarDados = useCallback(async () => {
+    try {
+      const [listaAlunos, listaTurmas] = await Promise.all([
+        alunosService.listar(),
+        turmasService.listar(),
+      ])
+      setAlunos(listaAlunos)
+      setTurmas(listaTurmas)
+    } catch (err) {
+      console.error('Erro ao carregar alunos e turmas:', err)
+      toast({
+        title: 'Erro ao carregar',
+        description: 'Não foi possível carregar os alunos.',
+        variant: 'destructive',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }, [toast])
+
+  useEffect(() => {
+    carregarDados()
+  }, [carregarDados])
+
+  useRealtime<Aluno>('alunos', () => {
+    carregarDados()
+  })
+  useRealtime<Turma>('turmas', () => {
+    carregarDados()
+  })
+
+  // Sincronizar parâmetro de turma na URL
+  useEffect(() => {
+    const param = searchParams.get('turma')
+    if (param) {
+      setFiltroTurma(param)
+    }
+  }, [searchParams])
+
+  // Ajusta o meio padrão ao trocar a forma de pagamento
+  const handleTrocaFormaPagamento = (novaForma: FormaPagamentoAluno) => {
+    setFormaPagamento(novaForma)
+    if (novaForma === 'a_vista') {
+      if (meioPagamento === 'cartao' || meioPagamento === 'boleto') {
+        setMeioPagamento('pix')
+      }
+      if (!dataVencimento) {
+        setDataVencimento(new Date().toISOString().slice(0, 10))
+      }
+    } else {
+      if (meioPagamento === 'debito' || meioPagamento === 'pix' || meioPagamento === 'dinheiro') {
+        setMeioPagamento('cartao')
+      }
+      if (!dataPrimeiraParcela) {
+        setDataPrimeiraParcela(new Date().toISOString().slice(0, 10))
+      }
+    }
+  }
+
+  // Prévia dinâmica das parcelas no formulário
+  const previaParcelasCalculadas = useMemo(() => {
+    if (formaPagamento !== 'parcelado') return []
+    const valTotal = parseFloat(valor.replace(',', '.'))
+    const n = parseInt(numeroParcelas, 10)
+    if (isNaN(valTotal) || valTotal <= 0 || isNaN(n) || n < 1 || !dataPrimeiraParcela) {
+      return []
+    }
+    const datas = calcularDatasParcelas(dataPrimeiraParcela, n)
+    const valores = calcularValoresParcelas(valTotal, n)
+    return datas.map((dt, idx) => ({
+      numero: idx + 1,
+      total: n,
+      data: dt,
+      valor: valores[idx],
+    }))
+  }, [formaPagamento, valor, numeroParcelas, dataPrimeiraParcela])
+
+  // Indicadores de topo
+  const metricas = useMemo(() => {
+    const total = alunos.length
+    const pendentes = alunos.filter((a) => a.status === 'pendente').length
+    const matriculados = alunos.filter((a) => a.status === 'matriculado').length
+    const valorTotalContratado = alunos.reduce((acc, a) => acc + Number(a.valor || 0), 0)
+    return { total, pendentes, matriculados, valorTotalContratado }
+  }, [alunos])
+
+  // Filtragem da tabela
+  const alunosFiltrados = useMemo(() => {
+    return alunos.filter((a) => {
+      if (filtroTurma !== 'todas' && a.turma !== filtroTurma) {
+        return false
+      }
+      if (filtroStatus !== 'todos' && a.status !== filtroStatus) {
+        return false
+      }
+      if (filtroForma !== 'todos' && a.forma_pagamento !== filtroForma) {
+        return false
+      }
+      if (busca.trim()) {
+        const termo = busca.toLowerCase()
+        const turmaNome = (a.expand?.turma?.nome || '').toLowerCase()
+        const turmaCurso = (a.expand?.turma?.curso || '').toLowerCase()
+        const matchNome = (a.nome || '').toLowerCase().includes(termo)
+        const matchCpf = (a.cpf || '').includes(termo)
+        const matchEmail = (a.email || '').toLowerCase().includes(termo)
+        const matchTelefone = (a.telefone || '').includes(termo)
+        const matchTurma = turmaNome.includes(termo) || turmaCurso.includes(termo)
+        if (!matchNome && !matchCpf && !matchEmail && !matchTelefone && !matchTurma) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [alunos, filtroTurma, filtroStatus, filtroForma, busca])
+
+  // Abrir modal novo aluno
+  const handleNovo = () => {
+    setAlunoEmEdicao(null)
+    setNome('')
+    setCpf('')
+    setEmail('')
+    setTelefone('')
+    setEndereco('')
+    setTurmaId(turmas.length > 0 ? turmas[0].id : '')
+    setFormaPagamento('a_vista')
+    setMeioPagamento('pix')
+    setValor('')
+    const today = new Date().toISOString().slice(0, 10)
+    setDataVencimento(today)
+    setNumeroParcelas('2')
+    setDataPrimeiraParcela(today)
+    setModalAberto(true)
+  }
+
+  // Abrir modal edição aluno
+  const handleEditar = (a: Aluno) => {
+    setAlunoEmEdicao(a)
+    setNome(a.nome)
+    setCpf(a.cpf || '')
+    setEmail(a.email || '')
+    setTelefone(a.telefone || '')
+    setEndereco(a.endereco || '')
+    setTurmaId(a.turma)
+    setFormaPagamento(a.forma_pagamento)
+    setMeioPagamento(a.meio_pagamento)
+    setValor(String(a.valor))
+    const today = new Date().toISOString().slice(0, 10)
+    setDataVencimento(a.data_vencimento ? a.data_vencimento.slice(0, 10) : today)
+    setNumeroParcelas(a.numero_parcelas ? String(a.numero_parcelas) : '2')
+    setDataPrimeiraParcela(a.data_primeira_parcela ? a.data_primeira_parcela.slice(0, 10) : today)
+    setModalAberto(true)
+  }
+
+  // Salvar Aluno (Novo ou Edição)
+  const handleSalvar = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!nome.trim()) {
+      toast({
+        title: 'Nome obrigatório',
+        description: 'Informe o nome do aluno.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!turmaId) {
+      toast({
+        title: 'Turma obrigatória',
+        description: 'Selecione uma turma para vincular o aluno.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const valorNum = parseFloat(valor.replace(',', '.'))
+    if (isNaN(valorNum) || valorNum <= 0) {
+      toast({
+        title: 'Valor inválido',
+        description: 'Informe um valor numérico válido e maior que zero.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (formaPagamento === 'a_vista' && !dataVencimento) {
+      toast({
+        title: 'Data de vencimento obrigatória',
+        description: 'Para pagamento à vista, informe a data de vencimento.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (formaPagamento === 'parcelado') {
+      const numP = parseInt(numeroParcelas, 10)
+      if (isNaN(numP) || numP < 1) {
+        toast({
+          title: 'Número de parcelas inválido',
+          description: 'Informe um número de parcelas válido (mínimo 1).',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!dataPrimeiraParcela) {
+        toast({
+          title: 'Data da primeira parcela obrigatória',
+          description: 'Para pagamento parcelado, informe a data da primeira parcela.',
+          variant: 'destructive',
+        })
+        return
+      }
+    }
+
+    setSalvando(true)
+    try {
+      const payload: AlunoInput = {
+        nome: nome.trim(),
+        cpf: cpf.trim() || undefined,
+        email: email.trim() || undefined,
+        telefone: telefone.trim() || undefined,
+        endereco: endereco.trim() || undefined,
+        turma: turmaId,
+        forma_pagamento: formaPagamento,
+        meio_pagamento: meioPagamento,
+        valor: valorNum,
+        numero_parcelas: formaPagamento === 'parcelado' ? parseInt(numeroParcelas, 10) : 1,
+        data_vencimento: formaPagamento === 'a_vista' ? dataVencimento : undefined,
+        data_primeira_parcela: formaPagamento === 'parcelado' ? dataPrimeiraParcela : undefined,
+      }
+
+      if (alunoEmEdicao) {
+        await alunosService.atualizar(alunoEmEdicao.id, payload)
+        toast({
+          title: 'Aluno atualizado',
+          description: 'Os dados do aluno foram salvos com sucesso.',
+        })
+      } else {
+        await alunosService.criar(payload)
+        toast({
+          title: 'Aluno cadastrado como pendente',
+          description:
+            'Matrícula salva como pendente. Clique em "Confirmar Matrícula" para gerar as contas.',
+        })
+      }
+
+      setModalAberto(false)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao salvar',
+        description: error?.message || 'Falha ao salvar aluno.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  // Confirmar Matrícula do Aluno
+  const handleConfirmarMatricula = async () => {
+    if (!alunoParaConfirmar) return
+
+    setConfirmando(true)
+    try {
+      const res = await alunosService.confirmarMatricula(alunoParaConfirmar.id)
+
+      if (alunoParaConfirmar.forma_pagamento === 'a_vista') {
+        toast({
+          title: 'Matrícula confirmada com sucesso!',
+          description: `Gerada 1 conta a receber quitada e registrada a entrada de ${formatarMoeda(alunoParaConfirmar.valor)} no caixa.`,
+        })
+      } else {
+        toast({
+          title: 'Matrícula confirmada com sucesso!',
+          description: `Geradas ${res.contasReceberCriadas} contas a receber parceladas com vencimentos mensais.`,
+        })
+      }
+
+      setAlunoParaConfirmar(null)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao confirmar matrícula',
+        description: error?.message || 'Falha ao confirmar matrícula.',
+        variant: 'destructive',
+      })
+    } finally {
+      setConfirmando(false)
+    }
+  }
+
+  // Excluir Aluno
+  const handleConfirmarExclusao = async () => {
+    if (!alunoParaExcluir) return
+    try {
+      await alunosService.excluir(alunoParaExcluir.id)
+      toast({
+        title: 'Aluno excluído',
+        description: 'O cadastro do aluno foi removido com sucesso.',
+      })
+      setAlunoParaExcluir(null)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao excluir',
+        description: error?.message || 'Falha ao excluir aluno.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Informações para o modal de confirmação de matrícula
+  const dadosModalConfirmacao = useMemo(() => {
+    if (!alunoParaConfirmar) return null
+    const a = alunoParaConfirmar
+    const tNome = a.expand?.turma?.nome || 'Turma'
+    const tCurso = a.expand?.turma?.curso || 'Cursos e Treinamentos'
+    const meioTexto = labelMeioPagamento(a.meio_pagamento)
+
+    if (a.forma_pagamento === 'a_vista') {
+      const dt = a.data_vencimento ? a.data_vencimento.slice(0, 10) : ''
+      return {
+        tipo: 'a_vista' as const,
+        turmaNome: tNome,
+        turmaCurso: tCurso,
+        meioTexto,
+        data: dt,
+        valor: a.valor,
+        descricao: `Matrícula à vista — ${a.nome} | Turma: ${tNome} | Curso: ${tCurso} | Meio: ${meioTexto}`,
+      }
+    } else {
+      const n = a.numero_parcelas || 2
+      const dtPrim = a.data_primeira_parcela ? a.data_primeira_parcela.slice(0, 10) : ''
+      const datas = calcularDatasParcelas(dtPrim, n)
+      const valores = calcularValoresParcelas(a.valor, n)
+      const parcelas = datas.map((dt, idx) => ({
+        numero: idx + 1,
+        total: n,
+        data: dt,
+        valor: valores[idx],
+        descricao: `Parcela ${idx + 1}/${n} — ${a.nome} | Turma: ${tNome} | Curso: ${tCurso} (Meio: ${meioTexto})`,
+      }))
+      return {
+        tipo: 'parcelado' as const,
+        turmaNome: tNome,
+        turmaCurso: tCurso,
+        meioTexto,
+        numeroParcelas: n,
+        total: a.valor,
+        parcelas,
+      }
+    }
+  }, [alunoParaConfirmar])
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+        <p className="text-sm text-slate-500 font-medium">Carregando alunos e matrículas...</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in pb-12">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0]">
+        <div>
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-[#00A3A1]/10 text-[#00A3A1] flex items-center justify-center">
+              <Users className="h-5 w-5" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-800">Cadastro de Alunos por Turma</h2>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Gestão de inscrições, cobranças à vista e parceladas com emissão automática em Contas a
+            Receber
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link to="/turmas">
+            <Button
+              variant="outline"
+              className="text-xs sm:text-sm h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50 shadow-xs"
+            >
+              <GraduationCap className="h-4 w-4 mr-1.5 text-[#0F4C81]" />
+              Gerenciar Turmas
+            </Button>
+          </Link>
+          <Button
+            onClick={handleNovo}
+            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Novo Aluno
+          </Button>
+        </div>
+      </div>
+
+      {/* Mini Cards de Indicadores */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <span className="text-[11px] font-semibold text-slate-400 uppercase">
+              Total de Alunos
+            </span>
+            <p className="text-2xl font-bold text-[#0F4C81] mt-1">{metricas.total}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Inscritos no sistema</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-emerald-600 uppercase">
+                Matrículas Confirmadas
+              </span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+            <p className="text-2xl font-bold text-emerald-600 mt-1">{metricas.matriculados}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Contas e caixa gerados</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-amber-600 uppercase">
+                Matrículas Pendentes
+              </span>
+              <Clock className="h-4 w-4 text-amber-600" />
+            </div>
+            <p className="text-2xl font-bold text-amber-600 mt-1">{metricas.pendentes}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Aguardando confirmação</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[#00A3A1] uppercase">
+                Total Contratado
+              </span>
+              <Coins className="h-4 w-4 text-[#00A3A1]" />
+            </div>
+            <p className="text-2xl font-bold text-[#00A3A1] mt-1">
+              {formatarMoeda(metricas.valorTotalContratado)}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Volume financeiro de alunos</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Barra de Filtros e Busca */}
+      <Card className="border-[#E5E9F0] bg-white shadow-xs">
+        <CardContent className="p-4">
+          <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            {/* Input Busca */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Buscar por nome do aluno, CPF, email, telefone ou turma..."
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
+              />
+            </div>
+
+            {/* Filtros */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Filtro por Turma */}
+              <Select value={filtroTurma} onValueChange={setFiltroTurma}>
+                <SelectTrigger className="w-[170px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Turma" />
+                </SelectTrigger>
+                <SelectContent className="bg-white max-h-56">
+                  <SelectItem value="todas" className="text-xs">
+                    Todas as Turmas
+                  </SelectItem>
+                  {turmas.map((t) => (
+                    <SelectItem key={t.id} value={t.id} className="text-xs">
+                      {t.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Filtro Status */}
+              <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+                <SelectTrigger className="w-[140px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Situação" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="todos" className="text-xs">
+                    Todos Status
+                  </SelectItem>
+                  <SelectItem value="pendente" className="text-xs">
+                    Pendente
+                  </SelectItem>
+                  <SelectItem value="matriculado" className="text-xs">
+                    Matriculado
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
+              {/* Filtro Forma Pagamento */}
+              <Select value={filtroForma} onValueChange={setFiltroForma}>
+                <SelectTrigger className="w-[150px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Forma Pagamento" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="todos" className="text-xs">
+                    Todas Formas
+                  </SelectItem>
+                  <SelectItem value="a_vista" className="text-xs">
+                    À Vista
+                  </SelectItem>
+                  <SelectItem value="parcelado" className="text-xs">
+                    Parcelado
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* TABELA DE ALUNOS */}
+      <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
+              <tr>
+                <th className="py-3 px-4 text-left">Aluno</th>
+                <th className="py-3 px-4 text-left">Contato & Documento</th>
+                <th className="py-3 px-4 text-left">Turma & Curso</th>
+                <th className="py-3 px-4 text-left">Pagamento</th>
+                <th className="py-3 px-4 text-right">Valor Total</th>
+                <th className="py-3 px-4 text-center">Situação</th>
+                <th className="py-3 px-4 text-center">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {alunosFiltrados.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                    Nenhum aluno encontrado para os critérios selecionados. Clique em{' '}
+                    <strong>Novo Aluno</strong> para cadastrar.
+                  </td>
+                </tr>
+              ) : (
+                alunosFiltrados.map((a) => {
+                  const isMatriculado = a.status === 'matriculado'
+                  const turmaObj = a.expand?.turma
+                  const meioLabel = labelMeioPagamento(a.meio_pagamento)
+
+                  return (
+                    <tr key={a.id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Nome do Aluno */}
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-slate-900 text-sm">{a.nome}</div>
+                        {a.endereco && (
+                          <div
+                            className="text-[11px] text-slate-400 truncate max-w-[220px]"
+                            title={a.endereco}
+                          >
+                            {a.endereco}
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Contato & CPF */}
+                      <td className="py-3 px-4 text-slate-600">
+                        {a.cpf && (
+                          <div className="font-mono text-[11px] font-medium text-slate-700">
+                            CPF: {a.cpf}
+                          </div>
+                        )}
+                        {a.telefone && <div className="text-[11px]">{a.telefone}</div>}
+                        {a.email && (
+                          <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                            {a.email}
+                          </div>
+                        )}
+                        {!a.cpf && !a.telefone && !a.email && (
+                          <span className="text-slate-400 italic text-[11px]">Sem contato</span>
+                        )}
+                      </td>
+
+                      {/* Turma & Curso */}
+                      <td className="py-3 px-4">
+                        {turmaObj ? (
+                          <div>
+                            <div className="font-semibold text-slate-800">{turmaObj.nome}</div>
+                            <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#EA580C] bg-[#EA580C]/10 px-1.5 py-0.5 rounded mt-0.5">
+                              🎓 {turmaObj.curso}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic">Turma não localizada</span>
+                        )}
+                      </td>
+
+                      {/* Pagamento */}
+                      <td className="py-3 px-4">
+                        <div className="flex flex-col gap-1 items-start">
+                          <div className="flex items-center gap-1">
+                            {a.forma_pagamento === 'a_vista' ? (
+                              <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                                À Vista
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
+                                Parcelado ({a.numero_parcelas || 1}x)
+                              </Badge>
+                            )}
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] font-normal border-slate-200 text-slate-600"
+                            >
+                              {meioLabel}
+                            </Badge>
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {a.forma_pagamento === 'a_vista' ? (
+                              <span>Venc.: {formatarData(a.data_vencimento || '')}</span>
+                            ) : (
+                              <span>1ª Parc.: {formatarData(a.data_primeira_parcela || '')}</span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Valor Total */}
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="font-bold text-slate-900 text-sm">
+                          {formatarMoeda(a.valor)}
+                        </div>
+                        {a.forma_pagamento === 'parcelado' &&
+                          a.numero_parcelas &&
+                          a.numero_parcelas > 1 && (
+                            <div className="text-[10px] text-slate-400">
+                              {a.numero_parcelas}x de ~{formatarMoeda(a.valor / a.numero_parcelas)}
+                            </div>
+                          )}
+                      </td>
+
+                      {/* Situação */}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        {isMatriculado ? (
+                          <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] font-semibold gap-1">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Matriculado
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px] font-semibold gap-1">
+                            <Clock className="h-3 w-3" />
+                            Pendente
+                          </Badge>
+                        )}
+                      </td>
+
+                      {/* Ações */}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1.5">
+                          {/* Botão Confirmar Matrícula (apenas se pendente) */}
+                          {!isMatriculado ? (
+                            <Button
+                              size="sm"
+                              onClick={() => setAlunoParaConfirmar(a)}
+                              className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs gap-1"
+                              title="Confirmar matrícula e gerar lançamentos financeiros"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              Confirmar Matrícula
+                            </Button>
+                          ) : (
+                            <Link to="/contas-receber" title="Ver contas a receber desta matrícula">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 font-semibold"
+                              >
+                                <Receipt className="h-3.5 w-3.5 mr-1" />
+                                Contas Geradas
+                              </Button>
+                            </Link>
+                          )}
+
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEditar(a)}
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                            title="Editar cadastro do aluno"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setAlunoParaExcluir(a)}
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            title="Excluir cadastro do aluno"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* MODAL: CRIAR / EDITAR ALUNO */}
+      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
+        <DialogContent className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto">
+          <form onSubmit={handleSalvar}>
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-slate-800">
+                {alunoEmEdicao ? 'Editar Cadastro do Aluno' : 'Cadastrar Novo Aluno'}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                Preencha os dados cadastrais do aluno, selecione a turma e configure as condições de
+                pagamento.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4 text-xs">
+              {/* Seção 1: Dados Pessoais do Aluno */}
+              <div className="space-y-3">
+                <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] border-b pb-1">
+                  1. Dados do Aluno
+                </p>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
+                    Nome Completo *
+                  </Label>
+                  <Input
+                    id="nome"
+                    placeholder="Ex.: Lucas Fernandes da Silva"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0]"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cpf" className="text-xs font-semibold text-slate-700">
+                      CPF
+                    </Label>
+                    <Input
+                      id="cpf"
+                      placeholder="000.000.000-00"
+                      value={cpf}
+                      onChange={(e) => setCpf(formatarCpfInput(e.target.value))}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
+                      Telefone / WhatsApp
+                    </Label>
+                    <Input
+                      id="telefone"
+                      placeholder="(61) 90000-0000"
+                      value={telefone}
+                      onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                      E-mail
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="aluno@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="endereco" className="text-xs font-semibold text-slate-700">
+                    Endereço
+                  </Label>
+                  <Input
+                    id="endereco"
+                    placeholder="Logradouro, número, complemento, bairro, cidade - UF"
+                    value={endereco}
+                    onChange={(e) => setEndereco(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0]"
+                  />
+                </div>
+              </div>
+
+              {/* Seção 2: Vínculo à Turma */}
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between border-b pb-1">
+                  <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">
+                    2. Turma e Curso / Treinamento
+                  </p>
+                  <Link
+                    to="/turmas"
+                    target="_blank"
+                    className="text-[11px] text-[#0F4C81] hover:underline font-medium"
+                  >
+                    + Criar nova turma
+                  </Link>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="turma" className="text-xs font-semibold text-slate-700">
+                    Vincular à Turma *
+                  </Label>
+                  <Select value={turmaId} onValueChange={setTurmaId}>
+                    <SelectTrigger id="turma" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione a turma correspondente" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white max-h-56">
+                      {turmas.map((t) => (
+                        <SelectItem key={t.id} value={t.id} className="text-xs">
+                          {t.nome} &bull; {t.tipo === 'treinamento' ? 'Treinamento' : 'Curso'}:{' '}
+                          {t.curso}
+                          {t.ativa === false ? ' (Inativa)' : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Seção 3: Condições de Pagamento (Formulário Condicional) */}
+              <div className="space-y-3 pt-2">
+                <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] border-b pb-1">
+                  3. Condições e Meio de Pagamento
+                </p>
+
+                {/* Forma de Pagamento (À vista ou Parcelado) */}
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Forma de Pagamento *
+                  </Label>
+                  <RadioGroup
+                    value={formaPagamento}
+                    onValueChange={(val) => handleTrocaFormaPagamento(val as FormaPagamentoAluno)}
+                    className="grid grid-cols-2 gap-3"
+                  >
+                    <label
+                      htmlFor="forma-a-vista"
+                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                        formaPagamento === 'a_vista'
+                          ? 'border-[#0F4C81] bg-[#0F4C81]/5 text-[#0F4C81] font-semibold ring-1 ring-[#0F4C81]'
+                          : 'border-[#E5E9F0] hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <RadioGroupItem value="a_vista" id="forma-a-vista" />
+                      <div>
+                        <div className="text-xs">À Vista</div>
+                        <div className="text-[10px] text-slate-500 font-normal">
+                          Débito, PIX ou Dinheiro (com entrada no caixa)
+                        </div>
+                      </div>
+                    </label>
+
+                    <label
+                      htmlFor="forma-parcelado"
+                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                        formaPagamento === 'parcelado'
+                          ? 'border-[#0F4C81] bg-[#0F4C81]/5 text-[#0F4C81] font-semibold ring-1 ring-[#0F4C81]'
+                          : 'border-[#E5E9F0] hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <RadioGroupItem value="parcelado" id="forma-parcelado" />
+                      <div>
+                        <div className="text-xs">Parcelado</div>
+                        <div className="text-[10px] text-slate-500 font-normal">
+                          Cartão de Crédito ou Boleto Bancário
+                        </div>
+                      </div>
+                    </label>
+                  </RadioGroup>
+                </div>
+
+                {/* Valor Total */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
+                    Valor Total (R$) *
+                  </Label>
+                  <Input
+                    id="valor"
+                    type="number"
+                    step="0.01"
+                    placeholder="0,00"
+                    value={valor}
+                    onChange={(e) => setValor(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0] font-semibold"
+                    required
+                  />
+                </div>
+
+                {/* CAMPOS CONDICIONAIS: SE À VISTA */}
+                {formaPagamento === 'a_vista' && (
+                  <div className="p-3 rounded-lg bg-emerald-50/50 border border-emerald-100 space-y-3">
+                    <div className="flex items-center gap-1.5 text-emerald-800 font-semibold text-xs">
+                      <Banknote className="h-4 w-4 text-emerald-600" />
+                      Pagamento À Vista
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Meio de Pagamento à vista: débito | pix | dinheiro */}
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="meio-vista"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Meio de Pagamento *
+                        </Label>
+                        <Select
+                          value={meioPagamento}
+                          onValueChange={(val: MeioPagamentoAluno) => setMeioPagamento(val)}
+                        >
+                          <SelectTrigger id="meio-vista" className="bg-white border-emerald-200">
+                            <SelectValue placeholder="Selecione o meio" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white">
+                            <SelectItem value="pix" className="text-xs font-medium">
+                              PIX
+                            </SelectItem>
+                            <SelectItem value="debito" className="text-xs font-medium">
+                              Cartão de Débito
+                            </SelectItem>
+                            <SelectItem value="dinheiro" className="text-xs font-medium">
+                              Dinheiro (Espécie)
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Data de Vencimento */}
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="vencimento-vista"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Data de Vencimento / Recebimento *
+                        </Label>
+                        <Input
+                          id="vencimento-vista"
+                          type="date"
+                          value={dataVencimento}
+                          onChange={(e) => setDataVencimento(e.target.value)}
+                          className="bg-white border-emerald-200"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-emerald-800">
+                      ℹ Ao confirmar a matrícula, o sistema gerará uma conta a receber quitada e
+                      registrará a entrada de receita no caixa no mesmo instante.
+                    </p>
+                  </div>
+                )}
+
+                {/* CAMPOS CONDICIONAIS: SE PARCELADO */}
+                {formaPagamento === 'parcelado' && (
+                  <div className="p-3 rounded-lg bg-blue-50/50 border border-blue-100 space-y-3">
+                    <div className="flex items-center gap-1.5 text-blue-900 font-semibold text-xs">
+                      <CreditCard className="h-4 w-4 text-[#0F4C81]" />
+                      Pagamento Parcelado
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {/* Meio de Pagamento parcelado: cartão | boleto */}
+                      <div className="space-y-1.5">
+                        <Label htmlFor="meio-parc" className="text-xs font-semibold text-slate-700">
+                          Meio de Pagamento *
+                        </Label>
+                        <Select
+                          value={meioPagamento}
+                          onValueChange={(val: MeioPagamentoAluno) => setMeioPagamento(val)}
+                        >
+                          <SelectTrigger id="meio-parc" className="bg-white border-blue-200">
+                            <SelectValue placeholder="Selecione o meio" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white">
+                            <SelectItem value="cartao" className="text-xs font-medium">
+                              Cartão de Crédito
+                            </SelectItem>
+                            <SelectItem value="boleto" className="text-xs font-medium">
+                              Boleto Bancário
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Número de Parcelas */}
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="num-parcelas"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Número de Parcelas *
+                        </Label>
+                        <Select value={numeroParcelas} onValueChange={setNumeroParcelas}>
+                          <SelectTrigger id="num-parcelas" className="bg-white border-blue-200">
+                            <SelectValue placeholder="Parcelas" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white">
+                            {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => (
+                              <SelectItem
+                                key={num}
+                                value={String(num)}
+                                className="text-xs font-medium"
+                              >
+                                {num}x parcelas
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Data da Primeira Parcela */}
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="dt-primeira-parc"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Data da 1ª Parcela *
+                        </Label>
+                        <Input
+                          id="dt-primeira-parc"
+                          type="date"
+                          value={dataPrimeiraParcela}
+                          onChange={(e) => setDataPrimeiraParcela(e.target.value)}
+                          className="bg-white border-blue-200"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* PRÉVIA DAS PARCELAS CALCULADAS */}
+                    {previaParcelasCalculadas.length > 0 && (
+                      <div className="mt-3 pt-2 border-t border-blue-200/60">
+                        <p className="font-semibold text-blue-950 text-[11px] mb-1.5 flex items-center gap-1">
+                          <Calendar className="h-3.5 w-3.5 text-[#0F4C81]" />
+                          Cronograma Mensal das Parcelas:
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {previaParcelasCalculadas.map((p) => (
+                            <div
+                              key={p.numero}
+                              className="p-2 rounded bg-white border border-blue-100 shadow-2xs text-[11px]"
+                            >
+                              <div className="text-slate-500 font-medium">
+                                Parcela {p.numero}/{p.total}
+                              </div>
+                              <div className="font-bold text-[#0F4C81]">
+                                {formatarMoeda(p.valor)}
+                              </div>
+                              <div className="text-[10px] text-slate-400 mt-0.5">
+                                Venc.: {formatarData(p.data)}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="text-[11px] text-blue-800">
+                      ℹ Ao confirmar a matrícula, serão geradas {numeroParcelas} contas a receber
+                      pendentes com vencimentos mês a mês. O caixa só registrará entrada quando cada
+                      parcela for quitada.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalAberto(false)}
+                className="text-xs border-[#E5E9F0]"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={salvando}
+                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-medium"
+              >
+                {salvando ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    Salvando...
+                  </>
+                ) : alunoEmEdicao ? (
+                  'Salvar Alterações'
+                ) : (
+                  'Salvar Aluno (Pendente)'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL DE REVISÃO E CONFIRMAÇÃO DE MATRÍCULA */}
+      <Dialog
+        open={Boolean(alunoParaConfirmar)}
+        onOpenChange={(open) => !open && setAlunoParaConfirmar(null)}
+      >
+        <DialogContent className="sm:max-w-xl bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-slate-800">
+                  Confirmar Matrícula do Aluno
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500">
+                  Revise o lançamento financeiro antes de efetivar a matrícula.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {dadosModalConfirmacao && (
+            <div className="space-y-4 py-3 text-xs">
+              {/* Resumo do Aluno */}
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 text-sm">
+                    {alunoParaConfirmar?.nome}
+                  </span>
+                  <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px]">
+                    Status Atual: Pendente
+                  </Badge>
+                </div>
+                <div className="text-slate-600">
+                  Turma: <strong>{dadosModalConfirmacao.turmaNome}</strong> &bull; Curso:{' '}
+                  <strong>{dadosModalConfirmacao.turmaCurso}</strong>
+                </div>
+                {alunoParaConfirmar?.cpf && (
+                  <div className="text-slate-500 text-[11px]">CPF: {alunoParaConfirmar.cpf}</div>
+                )}
+              </div>
+
+              {/* À VISTA: Detalhe das contas e caixa */}
+              {dadosModalConfirmacao.tipo === 'a_vista' && (
+                <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-emerald-900 text-xs flex items-center gap-1.5">
+                      <Banknote className="h-4 w-4 text-emerald-600" />1 Conta a Receber (À Vista —
+                      Quitada)
+                    </span>
+                    <span className="font-extrabold text-emerald-700 text-sm">
+                      {formatarMoeda(dadosModalConfirmacao.valor)}
+                    </span>
+                  </div>
+
+                  <div className="bg-white p-2.5 rounded border border-emerald-100 space-y-1 text-[11px] text-slate-700">
+                    <p className="font-semibold text-slate-900">
+                      {dadosModalConfirmacao.descricao}
+                    </p>
+                    <div className="flex items-center justify-between text-slate-500 pt-1 border-t border-slate-100">
+                      <span>
+                        Meio: <strong>{dadosModalConfirmacao.meioTexto}</strong>
+                      </span>
+                      <span>
+                        Vencimento / Recebimento:{' '}
+                        <strong>{formatarData(dadosModalConfirmacao.data)}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2 text-emerald-800 text-[11px] bg-emerald-100/60 p-2.5 rounded">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                    <div>
+                      <strong>Entrada imediata no caixa:</strong> O saldo atual do caixa refletirá
+                      este recebimento de {formatarMoeda(dadosModalConfirmacao.valor)} com a
+                      descrição completa do aluno, turma, curso e meio.
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* PARCELADO: Detalhe das parcelas geradas */}
+              {dadosModalConfirmacao.tipo === 'parcelado' && (
+                <div className="p-3.5 rounded-lg bg-blue-50 border border-blue-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-blue-950 text-xs flex items-center gap-1.5">
+                      <CreditCard className="h-4 w-4 text-[#0F4C81]" />
+                      {dadosModalConfirmacao.numeroParcelas} Contas a Receber (Parcelamento Mensal)
+                    </span>
+                    <span className="font-extrabold text-[#0F4C81] text-sm">
+                      Total: {formatarMoeda(dadosModalConfirmacao.total)}
+                    </span>
+                  </div>
+
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                    {dadosModalConfirmacao.parcelas.map((parc) => (
+                      <div
+                        key={parc.numero}
+                        className="bg-white p-2 rounded border border-blue-100 text-[11px] flex items-center justify-between"
+                      >
+                        <div>
+                          <div className="font-semibold text-slate-800">
+                            Parcela {parc.numero}/{parc.total}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            Vencimento: {formatarData(parc.data)} &bull;{' '}
+                            {dadosModalConfirmacao.meioTexto}
+                          </div>
+                        </div>
+                        <div className="font-bold text-[#0F4C81]">{formatarMoeda(parc.valor)}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-start gap-2 text-blue-900 text-[11px] bg-blue-100/60 p-2.5 rounded">
+                    <Clock className="h-4 w-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                    <div>
+                      <strong>Sem entrada imediata no caixa:</strong> As contas ficarão em Contas a
+                      Receber como <em>Pendente</em>. A receita ingressará no caixa conforme cada
+                      parcela for quitada mensalmente.
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={confirmando}
+              onClick={() => setAlunoParaConfirmar(null)}
+              className="text-xs"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={confirmando}
+              onClick={handleConfirmarMatricula}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+            >
+              {confirmando ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                  Confirmando e Gerando Contas...
+                </>
+              ) : (
+                'Efetivar Matrícula'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}
+      <AlertDialog
+        open={Boolean(alunoParaExcluir)}
+        onOpenChange={(open) => !open && setAlunoParaExcluir(null)}
+      >
+        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base font-bold text-slate-800">
+              Confirmar exclusão do aluno?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-slate-500">
+              Você está prestes a excluir o cadastro de{' '}
+              <strong className="text-slate-700 font-semibold">{alunoParaExcluir?.nome}</strong>.
+              Esta ação removerá o aluno da turma. (Contas já confirmadas em Contas a Receber
+              permanecerão no histórico).
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmarExclusao}
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs"
+            >
+              Excluir Aluno
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}

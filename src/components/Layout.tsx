@@ -9,6 +9,8 @@ import {
   ArrowUpCircle,
   Landmark,
   Users,
+  GraduationCap,
+  UserPlus,
   AlertTriangle,
   Truck,
   PieChart,
@@ -72,6 +74,16 @@ const navItems = [
     name: 'Contas em Atraso',
     path: '/cobrancas',
     icon: AlertTriangle,
+  },
+  {
+    name: 'Turmas (Cursos)',
+    path: '/turmas',
+    icon: GraduationCap,
+  },
+  {
+    name: 'Alunos & Matrículas',
+    path: '/alunos',
+    icon: UserPlus,
   },
   {
     name: 'Contas & Caixa',

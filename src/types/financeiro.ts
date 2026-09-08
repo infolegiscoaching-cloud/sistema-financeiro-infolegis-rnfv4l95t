@@ -321,6 +321,40 @@ export interface ConfiguracoesEmitente extends RecordModel {
   cep?: string
 }
 
+// -------------------------------------------------------------
+// Turmas e Alunos (Cursos e Treinamentos)
+// -------------------------------------------------------------
+export type TipoTurma = 'curso' | 'treinamento'
+export type FormaPagamentoAluno = 'a_vista' | 'parcelado'
+export type MeioPagamentoAluno = 'debito' | 'pix' | 'dinheiro' | 'cartao' | 'boleto'
+export type StatusAluno = 'pendente' | 'matriculado'
+
+export interface Turma extends RecordModel {
+  nome: string
+  tipo: TipoTurma
+  curso: string
+  ativa?: boolean
+}
+
+export interface Aluno extends RecordModel {
+  nome: string
+  cpf?: string
+  email?: string
+  telefone?: string
+  endereco?: string
+  turma: string
+  forma_pagamento: FormaPagamentoAluno
+  meio_pagamento: MeioPagamentoAluno
+  valor: number
+  numero_parcelas?: number
+  data_vencimento?: string
+  data_primeira_parcela?: string
+  status: StatusAluno
+  expand?: {
+    turma?: Turma
+  }
+}
+
 export function formatarData(dataStr: string): string {
   if (!dataStr) return '-'
   try {

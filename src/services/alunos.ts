@@ -1,0 +1,347 @@
+import pb from '@/lib/pocketbase/client'
+import type {
+  Aluno,
+  Turma,
+  FormaPagamentoAluno,
+  MeioPagamentoAluno,
+  StatusAluno,
+  TipoPagamentoReceber,
+} from '@/types/financeiro'
+
+export interface AlunoInput {
+  nome: string
+  cpf?: string
+  email?: string
+  telefone?: string
+  endereco?: string
+  turma: string
+  forma_pagamento: FormaPagamentoAluno
+  meio_pagamento: MeioPagamentoAluno
+  valor: number
+  numero_parcelas?: number
+  data_vencimento?: string
+  data_primeira_parcela?: string
+  status?: StatusAluno
+}
+
+// Converter meio de pagamento do aluno para o tipo compatível com contas_receber
+export function mapearMeioParaTipoPagamento(meio: MeioPagamentoAluno): TipoPagamentoReceber {
+  switch (meio) {
+    case 'pix':
+      return 'pix'
+    case 'cartao':
+    case 'debito':
+      return 'cartao'
+    case 'dinheiro':
+      return 'dinheiro'
+    case 'boleto':
+      return 'boleto'
+    default:
+      return 'pix'
+  }
+}
+
+// Nome legível do meio de pagamento
+export function labelMeioPagamento(meio: MeioPagamentoAluno): string {
+  switch (meio) {
+    case 'debito':
+      return 'Cartão de Débito'
+    case 'pix':
+      return 'PIX'
+    case 'dinheiro':
+      return 'Dinheiro'
+    case 'cartao':
+      return 'Cartão de Crédito'
+    case 'boleto':
+      return 'Boleto Bancário'
+    default:
+      return meio
+  }
+}
+
+// Helper interno para obter o ID da conta do caixa físico ou primeira conta cadastrada
+async function obterContaCaixa(): Promise<string | undefined> {
+  try {
+    const caixa = await pb.collection('contas').getFirstListItem('tipo = "caixa"')
+    if (caixa) return caixa.id
+  } catch {
+    /* intentionally ignored */
+  }
+  try {
+    const primeira = await pb.collection('contas').getFirstListItem('')
+    if (primeira) return primeira.id
+  } catch {
+    /* intentionally ignored */
+  }
+  return undefined
+}
+
+// Helper para vincular ou buscar cliente PF correspondente ao aluno
+async function sincronizarCliente(aluno: Aluno): Promise<string | undefined> {
+  try {
+    // 1. Tentar localizar por CPF se houver
+    if (aluno.cpf && aluno.cpf.trim()) {
+      const achadoPorCpf = await pb
+        .collection('clientes')
+        .getFirstListItem(`cpf_cnpj = "${aluno.cpf.trim()}"`)
+      if (achadoPorCpf) return achadoPorCpf.id
+    }
+
+    // 2. Tentar por nome exato
+    if (aluno.nome && aluno.nome.trim()) {
+      const achadoPorNome = await pb
+        .collection('clientes')
+        .getFirstListItem(`nome = "${aluno.nome.trim()}"`)
+      if (achadoPorNome) return achadoPorNome.id
+    }
+
+    // 3. Se não existir, cadastrar cliente PF correspondente
+    const novoCliente = await pb.collection('clientes').create({
+      nome: aluno.nome.trim(),
+      tipo: 'pf',
+      cpf_cnpj: aluno.cpf || '',
+      telefone: aluno.telefone || '',
+      email: aluno.email || '',
+      endereco: aluno.endereco || '',
+      observacao: 'Cadastrado automaticamente via Matrícula de Aluno.',
+    })
+    return novoCliente.id
+  } catch (err) {
+    console.warn('Não foi possível sincronizar o aluno como cliente:', err)
+    return undefined
+  }
+}
+
+// Helper para calcular datas de parcelas mês a mês a partir da data inicial
+export function calcularDatasParcelas(dataInicial: string, numParcelas: number): string[] {
+  const [anoStr, mesStr, diaStr] = dataInicial.slice(0, 10).split('-')
+  const ano = parseInt(anoStr, 10)
+  const mes = parseInt(mesStr, 10) - 1 // 0-indexed
+  const dia = parseInt(diaStr, 10)
+
+  const datas: string[] = []
+
+  for (let i = 0; i < numParcelas; i++) {
+    // Para cada mês i, calcular o último dia disponível caso o mês tenha menos dias (ex.: dia 31 em fevereiro)
+    const targetMonth = mes + i
+    const targetDate = new Date(ano, targetMonth, 1)
+    const year = targetDate.getFullYear()
+    const month = targetDate.getMonth()
+    // Último dia daquele mês
+    const maxDia = new Date(year, month + 1, 0).getDate()
+    const diaReal = Math.min(dia, maxDia)
+
+    const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(diaReal).padStart(2, '0')}`
+    datas.push(dStr)
+  }
+
+  return datas
+}
+
+// Helper para calcular valores das parcelas com absorção de centavos na última parcela
+export function calcularValoresParcelas(valorTotal: number, numParcelas: number): number[] {
+  if (numParcelas <= 1) return [valorTotal]
+  const totalCentavos = Math.round(valorTotal * 100)
+  const parcelaBaseCentavos = Math.floor(totalCentavos / numParcelas)
+  const restoCentavos = totalCentavos - parcelaBaseCentavos * numParcelas
+
+  const parcelas: number[] = []
+  for (let i = 0; i < numParcelas; i++) {
+    // Última parcela absorve a diferença de centavos
+    const centavos =
+      i === numParcelas - 1 ? parcelaBaseCentavos + restoCentavos : parcelaBaseCentavos
+    parcelas.push(centavos / 100)
+  }
+  return parcelas
+}
+
+export const alunosService = {
+  async listar(options?: { filter?: string; sort?: string }): Promise<Aluno[]> {
+    return await pb.collection('alunos').getFullList<Aluno>({
+      sort: options?.sort || '-created',
+      filter: options?.filter,
+      expand: 'turma',
+    })
+  },
+
+  async obterPorId(id: string): Promise<Aluno> {
+    return await pb.collection('alunos').getOne<Aluno>(id, {
+      expand: 'turma',
+    })
+  },
+
+  async criar(data: AlunoInput): Promise<Aluno> {
+    const payload = {
+      ...data,
+      status: 'pendente' as StatusAluno,
+      numero_parcelas: data.forma_pagamento === 'parcelado' ? Number(data.numero_parcelas || 1) : 1,
+      data_vencimento:
+        data.forma_pagamento === 'a_vista' && data.data_vencimento
+          ? `${data.data_vencimento.slice(0, 10)} 12:00:00.000Z`
+          : null,
+      data_primeira_parcela:
+        data.forma_pagamento === 'parcelado' && data.data_primeira_parcela
+          ? `${data.data_primeira_parcela.slice(0, 10)} 12:00:00.000Z`
+          : null,
+    }
+
+    return await pb.collection('alunos').create<Aluno>(payload, {
+      expand: 'turma',
+    })
+  },
+
+  async atualizar(id: string, data: Partial<AlunoInput>): Promise<Aluno> {
+    const payload: Record<string, unknown> = { ...data }
+    if (data.forma_pagamento === 'a_vista') {
+      payload.numero_parcelas = 1
+      if (data.data_vencimento) {
+        payload.data_vencimento = `${data.data_vencimento.slice(0, 10)} 12:00:00.000Z`
+      }
+      payload.data_primeira_parcela = null
+    } else if (data.forma_pagamento === 'parcelado') {
+      if (data.data_primeira_parcela) {
+        payload.data_primeira_parcela = `${data.data_primeira_parcela.slice(0, 10)} 12:00:00.000Z`
+      }
+      payload.data_vencimento = null
+    }
+
+    return await pb.collection('alunos').update<Aluno>(id, payload, {
+      expand: 'turma',
+    })
+  },
+
+  async excluir(id: string): Promise<boolean> {
+    return await pb.collection('alunos').delete(id)
+  },
+
+  /**
+   * CONFIRMAR MATRÍCULA
+   * Regras de negócio estritas:
+   * 1. Aluno passa a ter status 'matriculado'.
+   * 2. Proteção contra confirmação duplicada (lançamentos duplicados).
+   * 3. Sincroniza aluno como cliente da empresa (PF) para consistência no Contas a Receber.
+   * 4. À VISTA:
+   *    - Gera UMA conta a receber recebida (setor: 'cursos_treinamentos', curso/origem, cliente, valor, tipo_pagamento, vencimento/recebimento).
+   *    - No caso de dinheiro ou conta caixa padrão, registra também a entrada no caixa no mesmo momento com a descrição completa:
+   *      "Matrícula à vista — Aluno: {aluno}, Turma: {turma}, Curso: {curso}, Meio: {meio}"
+   * 5. PARCELADO:
+   *    - Gera UMA conta a receber POR PARCELA, com vencimentos mês a mês a partir da primeira parcela.
+   *    - Descrição: "Parcela X/N — Aluno: {aluno}, Turma: {turma}, {curso} (Meio: {meio})"
+   *    - Status: 'pendente' (SEM entrada no caixa imediata; caixa entra quando a parcela for paga).
+   */
+  async confirmarMatricula(alunoId: string): Promise<{
+    aluno: Aluno
+    contasReceberCriadas: number
+    entradaCaixaRegistrada: boolean
+  }> {
+    const aluno = await pb.collection('alunos').getOne<Aluno>(alunoId, {
+      expand: 'turma',
+    })
+
+    if (aluno.status === 'matriculado') {
+      throw new Error('A matrícula deste aluno já foi confirmada anteriormente.')
+    }
+
+    const turmaNome = aluno.expand?.turma?.nome || 'Turma não especificada'
+    const turmaCurso = aluno.expand?.turma?.curso || 'Cursos e Treinamentos'
+    const turmaTipoLabel = aluno.expand?.turma?.tipo === 'treinamento' ? 'Treinamento' : 'Curso'
+    const meioLabel = labelMeioPagamento(aluno.meio_pagamento)
+    const tipoPagamentoReceber = mapearMeioParaTipoPagamento(aluno.meio_pagamento)
+
+    // Sincronizar cliente PF
+    const clienteId = await sincronizarCliente(aluno)
+
+    // Obter conta caixa destino para recebimento à vista
+    const contaCaixaId = await obterContaCaixa()
+
+    let contasCriadas = 0
+    let entradaCaixa = false
+
+    if (aluno.forma_pagamento === 'a_vista') {
+      const dataVenc = aluno.data_vencimento
+        ? aluno.data_vencimento.slice(0, 10)
+        : new Date().toISOString().slice(0, 10)
+      const dataIso = `${dataVenc} 12:00:00.000Z`
+
+      const descricao = `Matrícula à vista — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} | Meio: ${meioLabel}`
+
+      // Gera UMA conta a receber marcada como RECEBIDA com a conta de caixa associada
+      // Nota: No painel financeiro Infolegis, qualquer conta_receber com status 'recebido'
+      // já alimenta o saldo do caixa diretamente e compõe o total faturado/recebido do setor.
+      // Definimos conta: contaCaixaId e tipo_pagamento correspondente para consistência perfeita.
+      await pb.collection('contas_receber').create({
+        descricao,
+        setor: 'cursos_treinamentos',
+        origem: turmaCurso,
+        curso: turmaCurso,
+        cliente: clienteId || null,
+        valor: aluno.valor,
+        data_vencimento: dataIso,
+        status: 'recebido',
+        data_recebimento: dataIso,
+        tipo_pagamento: tipoPagamentoReceber,
+        conta: contaCaixaId || null,
+        conciliado: true,
+        data_conciliacao: dataIso,
+        origem_vale: '',
+        tipo_lancamento: 'matricula_a_vista',
+      })
+
+      contasCriadas = 1
+      entradaCaixa = true
+    } else {
+      // PARCELADO:
+      const numParcelas =
+        aluno.numero_parcelas && aluno.numero_parcelas > 1 ? aluno.numero_parcelas : 2
+      const dataPrimeira = aluno.data_primeira_parcela
+        ? aluno.data_primeira_parcela.slice(0, 10)
+        : new Date().toISOString().slice(0, 10)
+
+      const datas = calcularDatasParcelas(dataPrimeira, numParcelas)
+      const valores = calcularValoresParcelas(aluno.valor, numParcelas)
+
+      for (let i = 0; i < numParcelas; i++) {
+        const parcelaNum = i + 1
+        const dataVencIso = `${datas[i]} 12:00:00.000Z`
+        const valorParcela = valores[i]
+        const descricao = `Parcela ${parcelaNum}/${numParcelas} — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} | Meio: ${meioLabel}`
+
+        // Gera UMA conta a receber POR PARCELA, status 'pendente', SEM entrada no caixa imediata
+        await pb.collection('contas_receber').create({
+          descricao,
+          setor: 'cursos_treinamentos',
+          origem: turmaCurso,
+          curso: turmaCurso,
+          cliente: clienteId || null,
+          valor: valorParcela,
+          data_vencimento: dataVencIso,
+          status: 'pendente',
+          tipo_pagamento: tipoPagamentoReceber,
+          conta: null,
+          conciliado: false,
+          origem_vale: '',
+          tipo_lancamento: `matricula_parcelada_${parcelaNum}_${numParcelas}`,
+        })
+        contasCriadas++
+      }
+      entradaCaixa = false
+    }
+
+    // Atualiza status do aluno para 'matriculado'
+    const alunoAtualizado = await pb.collection('alunos').update<Aluno>(
+      aluno.id,
+      {
+        status: 'matriculado',
+      },
+      {
+        expand: 'turma',
+      },
+    )
+
+    return {
+      aluno: alunoAtualizado,
+      contasReceberCriadas: contasCriadas,
+      entradaCaixaRegistrada: entradaCaixa,
+    }
+  },
+}
