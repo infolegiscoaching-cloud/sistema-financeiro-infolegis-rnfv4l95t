@@ -1,16 +1,24 @@
-// URL direta e fallback da assinatura do Cleiton da Silva Frutuoso
-export const ASSINATURA_CLEITON_URL =
-  'https://dagtlwojkqyivnjgveda.supabase.co/storage/v1/object/public/message-attachments/abb44a9d-57e0-49f8-bd63-25835ec8c02b/assinatura-cleiton.png'
+import assinaturaNovaImg from '@/assets/assinatura-cleiton-a7264.png'
+
+// Assinatura oficial do Sr. Cleiton da Silva Frutuoso
+// Traço azul-tinta sobre fundo branco (caligrafia cursiva estilizada)
+export const ASSINATURA_CLEITON_URL: string = assinaturaNovaImg
 
 let processedDataUrlCache: string | null = null
 
 /**
- * Processa a imagem da assinatura removendo o fundo preto/escuro
- * através de um canvas HTML5, transformando pixels pretos/escuros em transparentes
- * ou gerando uma versão com traço escuro/azul sobre fundo transparente/branco.
+ * Retorna a imagem da assinatura pronta para impressão e renderização nos PDFs.
+ * A nova assinatura enviada pelo usuário possui traço azul-tinta sobre fundo branco já limpo,
+ * podendo ser utilizada diretamente ou como dataURL/asset nos documentos.
  */
 export async function getAssinaturaProcessadaDataUrl(): Promise<string> {
   if (processedDataUrlCache) {
+    return processedDataUrlCache
+  }
+
+  // Se já for data URL ou se puder ser usada diretamente
+  if (ASSINATURA_CLEITON_URL.startsWith('data:')) {
+    processedDataUrlCache = ASSINATURA_CLEITON_URL
     return processedDataUrlCache
   }
 
@@ -30,44 +38,49 @@ export async function getAssinaturaProcessadaDataUrl(): Promise<string> {
         }
 
         ctx.drawImage(img, 0, 0)
+        // Se o fundo for muito escuro/preto (caso receba imagem invertida),
+        // converte para traço azul sobre transparente. Se for fundo branco/claro, preserva.
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
         const data = imgData.data
 
-        // A imagem original possui fundo preto/escuro e o traço da caneta em azul/branco/cinza
-        // Ou o traço é claro e o fundo escuro.
-        // Vamos percorrer os pixels: se o brilho for muito baixo (fundo preto), tornamos alfa = 0.
-        // Se for o traço (brilho perceptível), tornamos a cor um tom azul caneta escuro (#1F3864 ou #172554)
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i]
-          const g = data[i + 1]
-          const b = data[i + 2]
-          const brightness = (r * 299 + g * 587 + b * 114) / 1000
+        // Checar cantos para saber se fundo é escuro ou branco/claro
+        const cornerR = data[0]
+        const cornerG = data[1]
+        const cornerB = data[2]
+        const cornerBrightness = (cornerR * 299 + cornerG * 587 + cornerB * 114) / 1000
 
-          if (brightness < 45) {
-            // Fundo escuro -> transparente
-            data[i + 3] = 0
-          } else {
-            // Traço da assinatura: ajustar alfa proporcional e converter cor para caneta azul escuro (#1e3a8a)
-            const alphaFactor = Math.min(1, (brightness - 40) / 120)
-            data[i] = 20 // R
-            data[i + 1] = 40 // G
-            data[i + 2] = 90 // B
-            data[i + 3] = Math.round(alphaFactor * 255)
+        if (cornerBrightness < 50) {
+          // Fundo escuro -> converter pixels escuros em transparentes e traço em azul caneta
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i]
+            const g = data[i + 1]
+            const b = data[i + 2]
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000
+
+            if (brightness < 45) {
+              data[i + 3] = 0
+            } else {
+              const alphaFactor = Math.min(1, (brightness - 40) / 120)
+              data[i] = 30 // R
+              data[i + 1] = 58 // G
+              data[i + 2] = 138 // B (#1e3a8a)
+              data[i + 3] = Math.round(alphaFactor * 255)
+            }
           }
+          ctx.putImageData(imgData, 0, 0)
         }
 
-        ctx.putImageData(imgData, 0, 0)
         processedDataUrlCache = canvas.toDataURL('image/png')
         resolve(processedDataUrlCache)
       } catch (err) {
-        console.warn('Não foi possível processar a assinatura via canvas:', err)
+        console.warn('Fallback para URL direta da assinatura:', err)
         resolve(ASSINATURA_CLEITON_URL)
       }
     }
 
     img.onerror = () => {
-      console.warn('Erro ao carregar imagem de assinatura do Cleiton')
-      resolve('')
+      console.warn('Erro ao carregar imagem de assinatura do Cleiton, usando asset direto')
+      resolve(ASSINATURA_CLEITON_URL)
     }
 
     img.src = ASSINATURA_CLEITON_URL
