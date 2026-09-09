@@ -64,6 +64,8 @@ import {
 } from '@/services/alunos'
 import { turmasService } from '@/services/turmas'
 import { MatriculaLoteModal } from '@/components/MatriculaLoteModal'
+import { DocumentosMatriculaModal } from '@/components/DocumentosMatriculaModal'
+import { FileText, Download } from 'lucide-react'
 import type { Aluno, Turma, FormaPagamentoAluno, MeioPagamentoAluno } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
 
@@ -112,6 +114,10 @@ export default function Alunos() {
   // Modal de Confirmação de Matrícula
   const [alunoParaConfirmar, setAlunoParaConfirmar] = useState<Aluno | null>(null)
   const [confirmando, setConfirmando] = useState(false)
+
+  // Modal de Documentos (Ficha Cadastral, Contrato, Termo de Boletos)
+  const [modalDocumentosAberto, setModalDocumentosAberto] = useState(false)
+  const [alunoDocumentos, setAlunoDocumentos] = useState<Aluno | null>(null)
 
   // Formulário de Cadastro/Edição
   const [nome, setNome] = useState('')
@@ -409,6 +415,10 @@ export default function Alunos() {
 
       setAlunoParaConfirmar(null)
       await carregarDados()
+
+      // Abre automaticamente o modal de documentos com os 3 arquivos preenchidos prontos para assinatura
+      setAlunoDocumentos(res.aluno)
+      setModalDocumentosAberto(true)
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -816,16 +826,50 @@ export default function Alunos() {
                               Confirmar Matrícula
                             </Button>
                           ) : (
-                            <Link to="/contas-receber" title="Ver contas a receber desta matrícula">
+                            <div className="flex items-center gap-1">
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 font-semibold"
+                                onClick={() => {
+                                  setAlunoDocumentos(a)
+                                  setModalDocumentosAberto(true)
+                                }}
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/40 hover:bg-[#0F4C81]/5 font-semibold shadow-2xs gap-1"
+                                title="Visualizar e baixar Ficha Cadastral, Contrato e Termo em PDF"
                               >
-                                <Receipt className="h-3.5 w-3.5 mr-1" />
-                                Contas Geradas
+                                <FileText className="h-3.5 w-3.5 text-[#0F4C81]" />
+                                Documentos
                               </Button>
-                            </Link>
+
+                              <Link
+                                to="/contas-receber"
+                                title="Ver contas a receber desta matrícula"
+                              >
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 px-1.5 text-[11px] text-slate-600 hover:text-[#0F4C81]"
+                                >
+                                  <Receipt className="h-3.5 w-3.5" />
+                                </Button>
+                              </Link>
+                            </div>
+                          )}
+
+                          {/* Se pendente, também permite ver/gerar documentos prévios */}
+                          {!isMatriculado && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                setAlunoDocumentos(a)
+                                setModalDocumentosAberto(true)
+                              }}
+                              className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                              title="Pré-visualizar documentos (Ficha e Contrato)"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                            </Button>
                           )}
 
                           <Button
@@ -1426,6 +1470,17 @@ export default function Alunos() {
         turmas={turmas}
         alunosExistentes={alunos}
         onConcluido={carregarDados}
+        onAbrirDocumentosAluno={(aluno) => {
+          setAlunoDocumentos(aluno)
+          setModalDocumentosAberto(true)
+        }}
+      />
+
+      {/* MODAL DE DOCUMENTOS DE MATRÍCULA (FICHA, CONTRATO, TERMO) */}
+      <DocumentosMatriculaModal
+        aberto={modalDocumentosAberto}
+        onOpenChange={setModalDocumentosAberto}
+        aluno={alunoDocumentos}
       />
 
       {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}

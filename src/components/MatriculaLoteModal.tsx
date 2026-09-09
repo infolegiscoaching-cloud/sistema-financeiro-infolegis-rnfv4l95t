@@ -56,6 +56,7 @@ export interface MatriculaLoteModalProps {
   turmas: Turma[]
   alunosExistentes: Aluno[]
   onConcluido: () => void | Promise<void>
+  onAbrirDocumentosAluno?: (aluno: Aluno) => void
 }
 
 export interface RegistroParsed {
@@ -73,6 +74,7 @@ export interface RegistroParsed {
   duplicado: boolean
   motivoDuplicado?: string
   cadastradoId?: string
+  alunoCompleto?: Aluno
   statusCadastro?: 'pendente' | 'criado' | 'erro'
   statusConfirmacao?: 'pendente' | 'confirmado' | 'erro'
   erroMensagem?: string
@@ -133,6 +135,7 @@ export function MatriculaLoteModal({
   turmas,
   alunosExistentes,
   onConcluido,
+  onAbrirDocumentosAluno,
 }: MatriculaLoteModalProps) {
   const { toast } = useToast()
 
@@ -589,6 +592,7 @@ export function MatriculaLoteModal({
           novosRegistros[idxGlobal] = {
             ...novosRegistros[idxGlobal],
             cadastradoId: criado.id,
+            alunoCompleto: criado,
             statusCadastro: 'criado',
           }
         }
@@ -660,6 +664,7 @@ export function MatriculaLoteModal({
           novosRegistros[idxGlobal] = {
             ...novosRegistros[idxGlobal],
             statusConfirmacao: 'confirmado',
+            alunoCompleto: res.aluno,
           }
         }
       } catch (err: unknown) {
@@ -1261,56 +1266,86 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                     <th className="py-2 px-3 text-right">Valor</th>
                     <th className="py-2 px-3 text-center">Cadastro</th>
                     <th className="py-2 px-3 text-center">Matrícula Financeira</th>
+                    <th className="py-2 px-3 text-center">Documentos</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {registros
                     .filter((r) => r.statusCadastro === 'criado' || r.statusCadastro === 'erro')
-                    .map((r) => (
-                      <tr key={r.linhaOriginal} className="hover:bg-slate-50/70">
-                        <td className="py-2 px-3">
-                          <div className="font-semibold text-slate-800">{r.nome}</div>
-                          {r.email && <div className="text-[10px] text-slate-400">{r.email}</div>}
-                        </td>
-                        <td className="py-2 px-3 font-mono text-slate-600">
-                          {r.cpf || <span className="text-slate-400 italic">Sem CPF</span>}
-                        </td>
-                        <td className="py-2 px-3 text-right font-medium text-slate-700">
-                          {formatarMoeda(
-                            r.valorIndividual && r.valorIndividual > 0
-                              ? r.valorIndividual
-                              : parseFloat(valorPadrao.replace(',', '.')) || 0,
-                          )}
-                        </td>
-                        <td className="py-2 px-3 text-center">
-                          {r.statusCadastro === 'criado' ? (
-                            <Badge className="bg-slate-100 text-slate-700 border-0 text-[10px]">
-                              Salvo
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-rose-100 text-rose-700 border-0 text-[10px]">
-                              Falhou
-                            </Badge>
-                          )}
-                        </td>
-                        <td className="py-2 px-3 text-center">
-                          {r.statusConfirmacao === 'confirmado' ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] gap-1">
-                              <Check className="h-3 w-3" />
-                              Matriculado
-                            </Badge>
-                          ) : r.statusConfirmacao === 'erro' ? (
-                            <Badge className="bg-rose-100 text-rose-800 border-0 text-[10px]">
-                              Erro
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px]">
-                              Pendente
-                            </Badge>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    .map((r) => {
+                      const alunoObj =
+                        r.alunoCompleto || alunosExistentes.find((a) => a.id === r.cadastradoId)
+
+                      return (
+                        <tr key={r.linhaOriginal} className="hover:bg-slate-50/70">
+                          <td className="py-2 px-3">
+                            <div className="font-semibold text-slate-800">{r.nome}</div>
+                            {r.email && <div className="text-[10px] text-slate-400">{r.email}</div>}
+                          </td>
+                          <td className="py-2 px-3 font-mono text-slate-600">
+                            {r.cpf || <span className="text-slate-400 italic">Sem CPF</span>}
+                          </td>
+                          <td className="py-2 px-3 text-right font-medium text-slate-700">
+                            {formatarMoeda(
+                              r.valorIndividual && r.valorIndividual > 0
+                                ? r.valorIndividual
+                                : parseFloat(valorPadrao.replace(',', '.')) || 0,
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            {r.statusCadastro === 'criado' ? (
+                              <Badge className="bg-slate-100 text-slate-700 border-0 text-[10px]">
+                                Salvo
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-rose-100 text-rose-700 border-0 text-[10px]">
+                                Falhou
+                              </Badge>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            {r.statusConfirmacao === 'confirmado' ? (
+                              <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] gap-1">
+                                <Check className="h-3 w-3" />
+                                Matriculado
+                              </Badge>
+                            ) : r.statusConfirmacao === 'erro' ? (
+                              <Badge className="bg-rose-100 text-rose-800 border-0 text-[10px]">
+                                Erro
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px]">
+                                Pendente
+                              </Badge>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            {alunoObj && onAbrirDocumentosAluno ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  // Assegurar vínculo da turma para exibição
+                                  const alunoComTurma = {
+                                    ...alunoObj,
+                                    expand: {
+                                      turma: turmaSelecionada,
+                                    },
+                                  }
+                                  onAbrirDocumentosAluno(alunoComTurma)
+                                }}
+                                className="h-6 px-2 text-[10px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 font-semibold"
+                                title="Ver Ficha Cadastral, Contrato e Termo em PDF"
+                              >
+                                Ver PDFs
+                              </Button>
+                            ) : (
+                              <span className="text-slate-300 text-[10px]">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
                 </tbody>
               </table>
             </div>
