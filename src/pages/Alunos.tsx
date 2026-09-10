@@ -164,13 +164,21 @@ export default function Alunos() {
     carregarDados()
   })
 
-  // Sincronizar parâmetro de turma na URL
+  // Sincronizar parâmetro de turma ou aluno para abrir documentos na URL
   useEffect(() => {
     const param = searchParams.get('turma')
     if (param) {
       setFiltroTurma(param)
     }
-  }, [searchParams])
+    const paramAlunoDocs = searchParams.get('docs')
+    if (paramAlunoDocs && alunos.length > 0) {
+      const encontrado = alunos.find((a) => a.id === paramAlunoDocs)
+      if (encontrado) {
+        setAlunoDocumentos(encontrado)
+        setModalDocumentosAberto(true)
+      }
+    }
+  }, [searchParams, alunos])
 
   // Ajusta o meio padrão ao trocar a forma de pagamento
   const handleTrocaFormaPagamento = (novaForma: FormaPagamentoAluno) => {
@@ -839,8 +847,13 @@ export default function Alunos() {
                               >
                                 <FileText className="h-3.5 w-3.5 text-[#0F4C81]" />
                                 Documentos
+                                {a.documentos_gerados && (
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5"
+                                    title="Documentos prontos para assinatura"
+                                  />
+                                )}
                               </Button>
-
                               <Link
                                 to="/contas-receber"
                                 title="Ver contas a receber desta matrícula"

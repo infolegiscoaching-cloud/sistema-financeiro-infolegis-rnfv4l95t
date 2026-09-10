@@ -350,6 +350,9 @@ export interface Aluno extends RecordModel {
   data_vencimento?: string
   data_primeira_parcela?: string
   status: StatusAluno
+  documentos_gerados?: boolean
+  data_documentos_gerados?: string
+  documentos_lista?: string
   expand?: {
     turma?: Turma
   }

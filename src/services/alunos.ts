@@ -22,6 +22,9 @@ export interface AlunoInput {
   data_vencimento?: string
   data_primeira_parcela?: string
   status?: StatusAluno
+  documentos_gerados?: boolean
+  data_documentos_gerados?: string
+  documentos_lista?: string
 }
 
 // Converter meio de pagamento do aluno para o tipo compatível com contas_receber
@@ -327,11 +330,19 @@ export const alunosService = {
       entradaCaixa = false
     }
 
-    // Atualiza status do aluno para 'matriculado'
+    // Atualiza status do aluno para 'matriculado' com marcação dos documentos gerados
+    const documentosLista =
+      aluno.meio_pagamento === 'boleto'
+        ? 'Ficha Cadastral, Termo de Boletos Bancários e Contrato de Prestação de Serviços'
+        : 'Ficha Cadastral e Contrato de Prestação de Serviços'
+
     const alunoAtualizado = await pb.collection('alunos').update<Aluno>(
       aluno.id,
       {
         status: 'matriculado',
+        documentos_gerados: true,
+        data_documentos_gerados: new Date().toISOString(),
+        documentos_lista: documentosLista,
       },
       {
         expand: 'turma',

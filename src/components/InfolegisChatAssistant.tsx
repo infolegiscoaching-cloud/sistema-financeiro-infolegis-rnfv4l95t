@@ -17,8 +17,11 @@ import {
   Volume2,
   VolumeX,
   UserCheck,
+  FileText,
+  ExternalLink,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useNavigate } from 'react-router-dom'
 import { Textarea } from '@/components/ui/textarea'
 import { agentChatService } from '@/services/agentChat'
 import { useAuth } from '@/contexts/AuthContext'
@@ -47,6 +50,7 @@ const STORAGE_CONV_KEY = 'infolegis_agent_conv_id'
 const STORAGE_TTS_ENABLED_KEY = 'infolegis_agent_tts_enabled'
 
 const SUGESTOES_RAPIDAS = [
+  'Matricular aluno com fluxo completo e documentos',
   'Quanto recebi de Cursos e Treinamentos neste mês?',
   'Quais clientes estão em atraso há mais de 15 dias?',
   'Qual o total de comissões pendentes do time?',
@@ -129,6 +133,7 @@ function FormattedMessage({ content }: { content: string }) {
 
 export function InfolegisChatAssistant() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
   const [conversationId, setConversationId] = useState<string | null>(() => {
@@ -791,6 +796,34 @@ export function InfolegisChatAssistant() {
                                 ))}
                               </div>
                             )}
+
+                            {/* Atalho inteligente caso mencione matrícula ou documentos de alunos */}
+                            {!isUser &&
+                              message.content &&
+                              (message.content
+                                .toLowerCase()
+                                .includes('documentos estão disponíveis') ||
+                                message.content
+                                  .toLowerCase()
+                                  .includes('tela alunos & matrículas') ||
+                                message.content.toLowerCase().includes('ficha cadastral') ||
+                                message.content.toLowerCase().includes('matrícula')) && (
+                                <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      navigate('/alunos')
+                                      setIsOpen(false)
+                                    }}
+                                    className="h-7 text-[11px] font-semibold text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 shadow-2xs gap-1.5"
+                                  >
+                                    <FileText className="h-3.5 w-3.5 text-[#0F4C81]" />
+                                    Ver Documentos na Tela Alunos
+                                    <ExternalLink className="h-3 w-3 opacity-60" />
+                                  </Button>
+                                </div>
+                              )}
 
                             {/* Botão de leitura em voz alta por mensagem */}
                             {ttsSupported && message.content && !message.isStreaming && (
