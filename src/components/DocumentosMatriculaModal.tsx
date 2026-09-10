@@ -243,9 +243,21 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
         <head>
           <title>Impressão de Documento — Infolegis</title>
           <style>
+            @page {
+              size: A4 portrait;
+              margin: 8mm 10mm;
+            }
             @media print {
-              body { margin: 0; padding: 0; background: #fff; }
-              .doc-page { page-break-after: always; min-height: 100vh; box-sizing: border-box; }
+              html, body { margin: 0; padding: 0; background: #fff; }
+              .doc-page {
+                page-break-after: always;
+                page-break-inside: avoid;
+                break-inside: avoid;
+                margin: 0 auto;
+                box-sizing: border-box;
+                box-shadow: none !important;
+                border: none !important;
+              }
               .doc-page:last-child { page-break-after: auto; }
             }
             body { font-family: Arial, Helvetica, sans-serif; background: #f1f5f9; display: flex; flex-direction: column; align-items: center; padding: 20px 0; }

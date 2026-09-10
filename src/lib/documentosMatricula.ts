@@ -130,8 +130,23 @@ export async function renderizarPaginasEmPdf(
       pdf.addPage()
     }
 
-    const yPosition = imgHeight < pdfHeight - margin * 2 ? margin : margin
-    pdf.addImage(imgData, 'JPEG', margin, yPosition, imgWidth, imgHeight, undefined, 'FAST')
+    // Se o conteúdo renderizado for menor ou igual à altura da página com margens (277mm),
+    // centraliza suavemente na folha A4; caso preencha, aplica a margem superior padrão
+    const maxContentHeight = pdfHeight - margin * 2 // 277mm
+    let yPosition = margin
+    if (imgHeight < maxContentHeight - 8) {
+      yPosition = margin + (maxContentHeight - imgHeight) / 2
+    }
+    pdf.addImage(
+      imgData,
+      'JPEG',
+      margin,
+      yPosition,
+      imgWidth,
+      Math.min(imgHeight, maxContentHeight),
+      undefined,
+      'FAST',
+    )
   }
 
   pdf.save(nomeArquivo)
@@ -244,17 +259,17 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   const emailEmitenteLinha = emitente.email || 'infolegis.cursos@gmail.com'
 
   return `
-    <div class="doc-page" style="box-sizing: border-box; width: 780px; min-height: 1100px; padding: 32px 36px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; line-height: 1.35;">
+    <div class="doc-page" style="box-sizing: border-box; width: 780px; max-height: 1100px; padding: 26px 36px 20px 36px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.3;">
       
       <!-- Cabeçalho com moldura preta e duas colunas exatamente como no modelo anexo -->
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 22px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 14px;">
         <tr>
-          <td style="width: 50%; vertical-align: middle; padding: 12px 16px; border-right: 1.5px solid #000000;">
-            <div style="display: flex; align-items: center; justify-content: flex-start;">
-              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 54px; max-width: 230px; object-fit: contain; display: block;" />
+          <td style="width: 50%; vertical-align: middle; padding: 12px 18px; border-right: 1.5px solid #000000;">
+            <div style="display: flex; align-items: center; justify-content: flex-start; min-height: 68px;">
+              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 68px; width: auto; max-width: 290px; object-fit: contain; display: block;" />
             </div>
           </td>
-          <td style="width: 50%; vertical-align: middle; text-align: right; padding: 12px 18px; font-size: 11px; line-height: 1.45; color: #000000;">
+          <td style="width: 50%; vertical-align: middle; text-align: right; padding: 10px 18px; font-size: 11px; line-height: 1.4; color: #000000;">
             <div style="font-weight: 500;">${endEmitenteLinha}</div>
             <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
             <div style="font-weight: 500;">${cepEmitenteLinha}</div>
@@ -265,96 +280,96 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
       </table>
 
       <!-- Título Central -->
-      <div style="text-align: center; margin-bottom: 14px;">
-        <div style="font-size: 14px; font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;">
+      <div style="text-align: center; margin-bottom: 10px;">
+        <div style="font-size: 13.5px; font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;">
           FICHA CADASTRAL
         </div>
-        <div style="font-size: 12px; font-weight: bold; margin-top: 6px;">
+        <div style="font-size: 11.5px; font-weight: bold; margin-top: 4px;">
           Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px; padding-right: 12px;">${cursoNome}</span>
         </div>
       </div>
 
-      <!-- Seção: DADOS PESSOAIS DO RESPONSÁVEL -->
-      <div style="font-size: 11.5px; font-weight: bold; text-align: center; margin-top: 14px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <!-- Seção: DADOS PESSOAIS DA RESPONSÁVEL -->
+      <div style="font-size: 11px; font-weight: bold; text-align: center; margin-top: 10px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.02em;">
         DADOS PESSOAIS DA RESPONSÁVEL
       </div>
 
       <!-- Grade de Campos da Responsável / Aluno -->
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 14px; font-size: 11px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 10px; font-size: 10.5px;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 7px 8px; border-right: 1px solid #000000;">
+          <td style="width: 58%; padding: 5px 8px; border-right: 1px solid #000000;">
             <strong>Nome completo:</strong> ${dadosComplementares?.nomeResponsavel || aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 7px 8px;">
+          <td style="width: 42%; padding: 5px 8px;">
             <strong>CPF:</strong> ${dadosComplementares?.cpfResponsavel || aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 7px 8px;">
+          <td colspan="2" style="padding: 5px 8px;">
             <strong>Endereço:</strong> ${aluno.endereco || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 7px 8px; border-right: 1px solid #000000;">
+          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
             <strong>Contato:</strong> ${aluno.telefone || ''}
           </td>
-          <td style="padding: 7px 8px;">
+          <td style="padding: 5px 8px;">
             <strong>E-mail:</strong> ${aluno.email || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 7px 8px; border-right: 1px solid #000000;">
+          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
             <strong>Naturalidade:</strong> ${dadosComplementares?.naturalidade || ''}
           </td>
-          <td style="padding: 7px 8px;">
+          <td style="padding: 5px 8px;">
             <strong>Profissão:</strong> ${dadosComplementares?.profissao || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 7px 8px; border-right: 1px solid #000000;">
+          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
             <strong>Carteira de Identidade:</strong> ${dadosComplementares?.rg || ''}
           </td>
-          <td style="padding: 7px 8px;">
+          <td style="padding: 5px 8px;">
             <strong>Órgão expedidor:</strong> ${dadosComplementares?.orgaoExpedidor || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 7px 8px; border-right: 1px solid #000000;">
+          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
             <strong>Data de nascimento:</strong> ${dadosComplementares?.dataNascimento ? formatarData(dadosComplementares.dataNascimento) : ''}
           </td>
-          <td style="padding: 7px 8px;">
+          <td style="padding: 5px 8px;">
             <strong>Estado Civil:</strong> ${dadosComplementares?.estadoCivil || ''}
           </td>
         </tr>
       </table>
 
       <!-- Seção: DADOS PESSOAIS DA ALUNA -->
-      <div style="font-size: 11.5px; font-weight: bold; text-align: center; margin-top: 10px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <div style="font-size: 11px; font-weight: bold; text-align: center; margin-top: 8px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.02em;">
         DADOS PESSOAIS DA ALUNA
       </div>
 
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 16px; font-size: 11px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 10px; font-size: 10.5px;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 7px 8px; border-right: 1px solid #000000;">
+          <td style="width: 58%; padding: 5px 8px; border-right: 1px solid #000000;">
             <strong>Nome completo:</strong> ${aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 7px 8px;">
+          <td style="width: 42%; padding: 5px 8px;">
             <strong>CPF:</strong> ${aluno.cpf || ''}
           </td>
         </tr>
         <tr>
-          <td colspan="2" style="padding: 7px 8px;">
+          <td colspan="2" style="padding: 5px 8px;">
             <strong>Data de nascimento:</strong> ${dadosComplementares?.dataNascimento ? formatarData(dadosComplementares.dataNascimento) : ''}
           </td>
         </tr>
       </table>
 
       <!-- Seção: FORMAS DE PAGAMENTO -->
-      <div style="font-size: 11.5px; font-weight: bold; text-align: center; margin-top: 12px; margin-bottom: 6px; text-transform: uppercase;">
+      <div style="font-size: 11px; font-weight: bold; text-align: center; margin-top: 8px; margin-bottom: 5px; text-transform: uppercase;">
         FORMAS DE PAGAMENTO
       </div>
 
-      <div style="border: 1.5px solid #000000; padding: 10px 14px; text-align: center; margin-bottom: 12px; font-size: 11.5px;">
+      <div style="border: 1.5px solid #000000; padding: 7px 12px; text-align: center; margin-bottom: 8px; font-size: 11px;">
         <span style="display: inline-block; margin: 0 14px;">
           À vista <strong>(${isVista ? ' X ' : '   '})</strong>
         </span>
@@ -369,34 +384,34 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
         </span>
       </div>
 
-      <div style="font-size: 10.5px; font-style: italic; text-align: center; margin-bottom: 14px; color: #111827;">
+      <div style="font-size: 10px; font-style: italic; text-align: center; margin-bottom: 10px; color: #111827;">
         A matrícula somente será efetivada com o comprovante de pagamento.
       </div>
 
       <!-- Textos Legais, LGPD e Advertências (fiel ao anexo) -->
-      <div style="font-size: 8.5px; line-height: 1.35; text-align: justify; color: #000000; margin-bottom: 8px;">
+      <div style="font-size: 8.5px; line-height: 1.3; text-align: justify; color: #000000; margin-bottom: 6px;">
         <strong>A PRESENTE INFORMAÇÃO É ESTRITAMENTE CONFIDENCIAL E PARA USO EXCLUSIVO, DESTINA-SE AO CADASTRO DE MATRICULA. OBS: O DECLARANTE QUE PRESTAR DECLARAÇÕES FALSAS INCORRETAS PENAS NO ART. 171 DO CÓDIGO PENAL E DEMAIS DISPOSIÇÕES LEGAIS</strong>
       </div>
 
-      <div style="font-size: 9.5px; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+      <div style="font-size: 9.5px; font-weight: bold; margin-top: 6px; margin-bottom: 3px;">
         DA PROTEÇÃO DE DADOS PESSOAIS:
       </div>
 
-      <div style="font-size: 8.5px; line-height: 1.35; text-align: justify; color: #000000; margin-bottom: 8px;">
+      <div style="font-size: 8.5px; line-height: 1.3; text-align: justify; color: #000000; margin-bottom: 6px;">
         <em>“Ao assinar este documento, manifesto de forma livre, informada e inequívoca meu consentimento no tratamento dos meus dados pessoais para a finalidade específica de realização de eventual negócio jurídico de prestação de serviços educacionais, em conformidade com a Lei nº 13.709 – Lei Geral de Proteção de Dados Pessoais (LGPD), bem como o seu compartilhamento com terceiros para que seja possível o cumprimento de eventual contrato de prestação de serviços a ser firmado.”</em>
       </div>
 
-      <div style="font-size: 8.5px; line-height: 1.35; text-align: justify; color: #000000; margin-bottom: 30px;">
+      <div style="font-size: 8.5px; line-height: 1.3; text-align: justify; color: #000000; margin-bottom: 16px;">
         Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
       </div>
 
       <!-- Assinatura -->
-      <div style="margin-top: 36px; text-align: center;">
-        <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 6px auto;"></div>
+      <div style="margin-top: 20px; text-align: center;">
+        <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 5px auto;"></div>
         <div style="font-size: 10px; font-weight: bold; color: #000000;">
           Assinatura do aluno OU responsável
         </div>
-        <div style="font-size: 9px; font-weight: bold; margin-top: 6px; letter-spacing: 0.02em;">
+        <div style="font-size: 8.5px; font-weight: bold; margin-top: 5px; letter-spacing: 0.02em;">
           DECLARO QUE LI E ESTOU DE ACORDO COM AS INFORMAÇÕES ACIMAS DESCRITAS.
         </div>
       </div>
@@ -438,17 +453,17 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
     : new Date().getFullYear()
 
   return `
-    <div class="doc-page" style="box-sizing: border-box; width: 780px; min-height: 1100px; padding: 36px 44px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; line-height: 1.45;">
+    <div class="doc-page" style="box-sizing: border-box; width: 780px; max-height: 1100px; padding: 30px 44px 24px 44px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; line-height: 1.45;">
       
       <!-- Cabeçalho idêntico com moldura preta e duas colunas fiéis ao modelo Rosinei -->
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 28px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 22px;">
         <tr>
-          <td style="width: 48%; vertical-align: middle; padding: 14px 18px; border-right: 1.5px solid #000000;">
-            <div style="display: flex; align-items: center; justify-content: flex-start;">
-              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 54px; max-width: 230px; object-fit: contain; display: block;" />
+          <td style="width: 48%; vertical-align: middle; padding: 12px 18px; border-right: 1.5px solid #000000;">
+            <div style="display: flex; align-items: center; justify-content: flex-start; min-height: 64px;">
+              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 64px; width: auto; max-width: 280px; object-fit: contain; display: block;" />
             </div>
           </td>
-          <td style="width: 52%; vertical-align: middle; text-align: right; padding: 12px 18px; font-size: 11.5px; line-height: 1.45; color: #000000;">
+          <td style="width: 52%; vertical-align: middle; text-align: right; padding: 10px 18px; font-size: 11px; line-height: 1.4; color: #000000;">
             <div style="font-weight: 500;">${endEmitenteLinha}</div>
             <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
             <div style="font-weight: 500;">${cepEmitenteLinha}</div>
@@ -668,13 +683,13 @@ export async function gerarHtmlContratoAssistente(
   const estiloPagina = `
     box-sizing: border-box;
     width: 780px;
-    min-height: 1100px;
-    padding: 44px 50px 48px 50px;
+    max-height: 1100px;
+    padding: 38px 50px 42px 50px;
     background-color: #ffffff;
     color: #000000;
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 11.2px;
-    line-height: 1.55;
+    font-size: 11px;
+    line-height: 1.5;
     position: relative;
   `
 
@@ -729,9 +744,9 @@ export async function gerarHtmlContratoAssistente(
       ${rubricaHtml(1)}
 
       <!-- Cabeçalho com Logo Infolegis tratada (proporcional e limpa sem fundo) -->
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -6px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -4px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
         <div style="display: flex; align-items: center;">
-          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; max-width: 170px; object-fit: contain; display: block;" />
+          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 48px; width: auto; max-width: 210px; object-fit: contain; display: block;" />
         </div>
         <div style="font-size: 9.5px; color: #475569; text-align: right; line-height: 1.35;">
           <strong>INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />
@@ -1108,13 +1123,13 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
   const estiloPagina = `
     box-sizing: border-box;
     width: 780px;
-    min-height: 1100px;
-    padding: 44px 48px;
+    max-height: 1100px;
+    padding: 38px 48px 42px 48px;
     background-color: #ffffff;
     color: #000000;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 11px;
-    line-height: 1.5;
+    line-height: 1.48;
     position: relative;
   `
 
@@ -1128,9 +1143,9 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
       </div>
 
       <!-- Cabeçalho com Logo Infolegis tratada (proporcional e limpa sem fundo) -->
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -6px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -4px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
         <div style="display: flex; align-items: center;">
-          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; max-width: 170px; object-fit: contain; display: block;" />
+          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 48px; width: auto; max-width: 210px; object-fit: contain; display: block;" />
         </div>
         <div style="font-size: 9.5px; color: #475569; text-align: right; line-height: 1.35;">
           <strong>INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />

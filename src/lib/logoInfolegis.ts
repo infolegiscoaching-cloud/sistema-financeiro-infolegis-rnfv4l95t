@@ -99,6 +99,48 @@ export async function getLogoInfolegisProcessadaDataUrl(): Promise<string> {
         }
 
         ctx.putImageData(imgData, 0, 0)
+
+        // Localizar a bounding box dos pixels visíveis (não transparentes)
+        // para cortar margens vazias/brancas do JPEG e permitir que a logo
+        // ocupe 100% da sua escala pretendida
+        let minX = width
+        let minY = height
+        let maxX = -1
+        let maxY = -1
+
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const alpha = data[(y * width + x) * 4 + 3]
+            if (alpha > 15) {
+              if (x < minX) minX = x
+              if (x > maxX) maxX = x
+              if (y < minY) minY = y
+              if (y > maxY) maxY = y
+            }
+          }
+        }
+
+        // Se encontrou conteúdo útil com margens vazias recortáveis
+        if (maxX >= minX && maxY >= minY) {
+          const cropPadding = 6
+          const cropX = Math.max(0, minX - cropPadding)
+          const cropY = Math.max(0, minY - cropPadding)
+          const cropW = Math.min(width - cropX, maxX - minX + cropPadding * 2)
+          const cropH = Math.min(height - cropY, maxY - minY + cropPadding * 2)
+
+          const croppedCanvas = document.createElement('canvas')
+          croppedCanvas.width = cropW
+          croppedCanvas.height = cropH
+          const croppedCtx = croppedCanvas.getContext('2d')
+
+          if (croppedCtx) {
+            croppedCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH)
+            processedLogoDataUrlCache = croppedCanvas.toDataURL('image/png')
+            resolve(processedLogoDataUrlCache)
+            return
+          }
+        }
+
         processedLogoDataUrlCache = canvas.toDataURL('image/png')
         resolve(processedLogoDataUrlCache)
       } catch (err) {
