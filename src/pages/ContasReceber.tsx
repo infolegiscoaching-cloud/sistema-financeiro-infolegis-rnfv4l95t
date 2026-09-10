@@ -549,6 +549,7 @@ export default function ContasReceber() {
         const matchCliente = clienteNome.includes(termo)
         const matchConta = contaNome.includes(termo) || contaInst.includes(termo)
         const matchTipoPag = (r.tipo_pagamento || '').toLowerCase().includes(termo)
+        const matchTitulo = (r.identificador_titulo || '').toLowerCase().includes(termo)
         if (
           !matchDesc &&
           !matchOrigem &&
@@ -556,7 +557,8 @@ export default function ContasReceber() {
           !matchSetor &&
           !matchCliente &&
           !matchConta &&
-          !matchTipoPag
+          !matchTipoPag &&
+          !matchTitulo
         ) {
           return false
         }
@@ -891,7 +893,18 @@ export default function ContasReceber() {
 
                       {/* Descrição */}
                       <td className="py-3 px-4 text-slate-900 font-medium">
-                        <span>{r.descricao}</span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>{r.descricao}</span>
+                          {r.identificador_titulo && (
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-[10px] font-bold text-[#0F4C81] border-[#0F4C81]/30 bg-[#0F4C81]/5 px-1.5 py-0"
+                              title={`Identificador do Título / Boleto: ${r.identificador_titulo}`}
+                            >
+                              🏷️ {r.identificador_titulo}
+                            </Badge>
+                          )}
+                        </div>
                         {isCursos && (r.curso || r.origem) && (
                           <div className="flex items-center gap-1 mt-0.5">
                             <span className="text-[10px] font-semibold text-[#EA580C] bg-[#EA580C]/10 px-1.5 py-0.2 rounded">

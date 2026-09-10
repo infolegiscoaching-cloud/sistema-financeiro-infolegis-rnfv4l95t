@@ -22,10 +22,12 @@ import { useToast } from '@/hooks/use-toast'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
+import { NOMENCLATURAS_PADRAO } from '@/lib/nomenclaturaBoletos'
+import { Bookmark } from 'lucide-react'
 
 export default function Configuracoes() {
   const { toast } = useToast()
-  const { emitente, rawConfig, loading, salvarEmitente } = useConfiguracoes()
+  const { emitente, rawConfig, nomenclaturasBoletos, loading, salvarEmitente } = useConfiguracoes()
 
   // Estados dos campos do formulário
   const [nomeFantasia, setNomeFantasia] = useState('')
@@ -37,6 +39,11 @@ export default function Configuracoes() {
   const [telefone, setTelefone] = useState('')
   const [telefone2, setTelefone2] = useState('')
   const [email, setEmail] = useState('')
+
+  // Nomenclatura dos Boletos por Curso
+  const [nomenclaturas, setNomenclaturas] = useState<Record<string, string>>({
+    ...NOMENCLATURAS_PADRAO,
+  })
 
   const [salvando, setSalvando] = useState(false)
   const [alterado, setAlterado] = useState(false)
@@ -53,6 +60,22 @@ export default function Configuracoes() {
       setTelefone(rawConfig.telefone || '')
       setTelefone2(rawConfig.telefone2 || '')
       setEmail(rawConfig.email || '')
+      if (rawConfig.nomenclaturas_boletos_cursos) {
+        try {
+          const parsed =
+            typeof rawConfig.nomenclaturas_boletos_cursos === 'string'
+              ? JSON.parse(rawConfig.nomenclaturas_boletos_cursos)
+              : rawConfig.nomenclaturas_boletos_cursos
+          if (parsed && typeof parsed === 'object') {
+            setNomenclaturas({
+              ...NOMENCLATURAS_PADRAO,
+              ...parsed,
+            })
+          }
+        } catch {
+          // Mantém o padrão
+        }
+      }
     } else {
       setNomeFantasia(emitente.nomeFantasia)
       setRazaoSocial(emitente.razaoSocial)
@@ -63,9 +86,15 @@ export default function Configuracoes() {
       setTelefone(emitente.telefone1)
       setTelefone2(emitente.telefone2)
       setEmail(emitente.email)
+      if (nomenclaturasBoletos && Object.keys(nomenclaturasBoletos).length > 0) {
+        setNomenclaturas({
+          ...NOMENCLATURAS_PADRAO,
+          ...nomenclaturasBoletos,
+        })
+      }
     }
     setAlterado(false)
-  }, [rawConfig, emitente])
+  }, [rawConfig, emitente, nomenclaturasBoletos])
 
   // Formatação de CNPJ à medida que digita
   const handleCnpjChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,11 +159,20 @@ export default function Configuracoes() {
     setTelefone(DADOS_EMITENTE_PADRAO.telefone || '')
     setTelefone2(DADOS_EMITENTE_PADRAO.telefone2 || '')
     setEmail(DADOS_EMITENTE_PADRAO.email || '')
+    setNomenclaturas({ ...NOMENCLATURAS_PADRAO })
     setAlterado(true)
     toast({
       title: 'Valores padrão carregados',
       description: 'Clique em "Salvar Alterações" para confirmar no banco de dados.',
     })
+  }
+
+  const handleNomenclaturaChange = (chave: string, valor: string) => {
+    setNomenclaturas((prev) => ({
+      ...prev,
+      [chave]: valor.toUpperCase().replace(/\s+/g, ''),
+    }))
+    setAlterado(true)
   }
 
   // Salvar formulário
@@ -181,6 +219,7 @@ export default function Configuracoes() {
         telefone: telefone.trim(),
         telefone2: telefone2.trim(),
         email: email.trim(),
+        nomenclaturas_boletos_cursos: JSON.stringify(nomenclaturas),
       })
 
       setAlterado(false)
@@ -284,6 +323,7 @@ export default function Configuracoes() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Formulário (Col 7) */}
         <div className="lg:col-span-7 space-y-6">
+          {/* Card 1: Dados Oficiais de Identificação */}
           <Card className="border-[#E5E9F0] bg-white shadow-xs">
             <CardHeader className="pb-3 border-b border-slate-100">
               <CardTitle className="text-sm font-bold text-[#1F3864] flex items-center gap-2">
@@ -291,7 +331,7 @@ export default function Configuracoes() {
                 Dados Oficiais de Identificação
               </CardTitle>
               <CardDescription className="text-xs text-slate-500">
-                Estes dados compõem o cabeçalho impresso dos recibos, notas e a identificação do
+                Estes dados compõem o cabeçalho impresso dos recibos, contratos e a identificação do
                 sistema.
               </CardDescription>
             </CardHeader>
@@ -471,6 +511,154 @@ export default function Configuracoes() {
                   </Button>
                 </div>
               </form>
+            </CardContent>
+          </Card>
+
+          {/* Card 2: Nomenclatura dos Boletos por Curso */}
+          <Card className="border-[#E5E9F0] bg-white shadow-xs">
+            <CardHeader className="pb-3 border-b border-slate-100">
+              <CardTitle className="text-sm font-bold text-[#0F4C81] flex items-center gap-2">
+                <Bookmark className="h-4 w-4 text-[#0F4C81]" />
+                Nomenclatura dos Boletos por Curso
+              </CardTitle>
+              <CardDescription className="text-xs text-slate-500">
+                Defina a sigla ou prefixo impresso no Termo de Boletos e nas Contas a Receber para
+                cada curso (ex.: &quot;INGLES 26/102007&quot;).
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-4 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-ingles" className="text-xs font-semibold text-slate-700">
+                    Inglês
+                  </Label>
+                  <Input
+                    id="sigla-ingles"
+                    value={nomenclaturas['Curso de Inglês'] || 'INGLES'}
+                    onChange={(e) => handleNomenclaturaChange('Curso de Inglês', e.target.value)}
+                    placeholder="INGLES"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-info" className="text-xs font-semibold text-slate-700">
+                    Informática
+                  </Label>
+                  <Input
+                    id="sigla-info"
+                    value={nomenclaturas['Curso de Informática'] || 'INFO'}
+                    onChange={(e) =>
+                      handleNomenclaturaChange('Curso de Informática', e.target.value)
+                    }
+                    placeholder="INFO"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-adm" className="text-xs font-semibold text-slate-700">
+                    Assistente Administrativo
+                  </Label>
+                  <Input
+                    id="sigla-adm"
+                    value={nomenclaturas['Curso de Assistente Administrativo'] || 'ADM'}
+                    onChange={(e) =>
+                      handleNomenclaturaChange('Curso de Assistente Administrativo', e.target.value)
+                    }
+                    placeholder="ADM"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-cont" className="text-xs font-semibold text-slate-700">
+                    Serviços Contábeis
+                  </Label>
+                  <Input
+                    id="sigla-cont"
+                    value={nomenclaturas['Serviços Contábeis'] || 'CONT'}
+                    onChange={(e) => handleNomenclaturaChange('Serviços Contábeis', e.target.value)}
+                    placeholder="CONT"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-mkt" className="text-xs font-semibold text-slate-700">
+                    Marketing
+                  </Label>
+                  <Input
+                    id="sigla-mkt"
+                    value={nomenclaturas['Marketing'] || 'MKT'}
+                    onChange={(e) => handleNomenclaturaChange('Marketing', e.target.value)}
+                    placeholder="MKT"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-reneg" className="text-xs font-semibold text-slate-700">
+                    Negociação
+                  </Label>
+                  <Input
+                    id="sigla-reneg"
+                    value={nomenclaturas['Negociação'] || 'RENEG'}
+                    onChange={(e) => handleNomenclaturaChange('Negociação', e.target.value)}
+                    placeholder="RENEG"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-trein" className="text-xs font-semibold text-slate-700">
+                    Treinamentos
+                  </Label>
+                  <Input
+                    id="sigla-trein"
+                    value={nomenclaturas['Treinamentos'] || 'TREIN'}
+                    onChange={(e) => handleNomenclaturaChange('Treinamentos', e.target.value)}
+                    placeholder="TREIN"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="sigla-palest" className="text-xs font-semibold text-slate-700">
+                    Palestras
+                  </Label>
+                  <Input
+                    id="sigla-palest"
+                    value={nomenclaturas['Palestras'] || 'PALEST'}
+                    onChange={(e) => handleNomenclaturaChange('Palestras', e.target.value)}
+                    placeholder="PALEST"
+                    className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <span className="text-[11px] text-slate-500">
+                  Exemplo de saída:{' '}
+                  <strong className="font-mono text-[#0F4C81]">
+                    {nomenclaturas['Curso de Inglês'] || 'INGLES'} 26/102007
+                  </strong>
+                </span>
+                <Button
+                  type="button"
+                  onClick={(e) => {
+                    const form = document.getElementById('form-config-emitente') as HTMLFormElement
+                    if (form) form.requestSubmit()
+                  }}
+                  disabled={salvando}
+                  size="sm"
+                  className="bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-8 px-3"
+                >
+                  <Save className="h-3 w-3 mr-1" />
+                  Salvar Nomenclaturas
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

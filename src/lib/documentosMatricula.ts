@@ -6,6 +6,11 @@ import { formatarMoeda, formatarData } from '@/types/financeiro'
 import { getAssinaturaProcessadaDataUrl } from './assinaturaCleiton'
 import { getLogoInfolegisProcessadaDataUrl } from './logoInfolegis'
 import { valorPorExtenso } from './pdfRecibo'
+import {
+  obterPrefixoCurso,
+  formatarTituloBoletoCompleto,
+  incrementarNumeroBoleto,
+} from './nomenclaturaBoletos'
 
 export interface ParcelaDocumento {
   numero: number
@@ -19,6 +24,7 @@ export interface DocumentosMatriculaParams {
   aluno: Aluno
   emitente: DadosEmitenteFormatados
   parcelas?: ParcelaDocumento[]
+  nomenclaturasConfig?: Record<string, string>
   // Campos complementares opcionais para preenchimento se fornecidos
   dadosComplementares?: {
     rg?: string
@@ -29,6 +35,7 @@ export interface DocumentosMatriculaParams {
     naturalidade?: string
     nomeResponsavel?: string
     cpfResponsavel?: string
+    rgResponsavel?: string
     descontoPontualidadePct?: number
     valorMaterialDidatico?: number
     parcelasMaterial?: number
@@ -187,7 +194,10 @@ async function processarEExportarPdfHtml(htmlConteudo: string, nomeArquivo: stri
  * Retorna as parcelas calculadas do aluno, garantindo que mesmo se não houver registros
  * pré-salvos em contas_receber, calcule a lista correta para a tabela do Termo de Boletos.
  */
-export function obterParcelasDoAluno(aluno: Aluno): ParcelaDocumento[] {
+export function obterParcelasDoAluno(
+  aluno: Aluno,
+  configNomenclaturas?: Record<string, string>,
+): ParcelaDocumento[] {
   const total = Number(aluno.valor) || 0
   const isParcelado = aluno.forma_pagamento === 'parcelado'
   const numParcelas = isParcelado ? Number(aluno.numero_parcelas || 1) : 1
@@ -209,7 +219,9 @@ export function obterParcelasDoAluno(aluno: Aluno): ParcelaDocumento[] {
   const restoCentavos = totalCentavos - parcelaBaseCentavos * numParcelas
 
   const anoCorrenteDigitos = String(ano).slice(2, 4) || '26'
-  const seqBase = 102007
+  const cursoNome = aluno.expand?.turma?.curso || 'Curso de Inglês'
+  const prefixo = obterPrefixoCurso(cursoNome, configNomenclaturas)
+  const baseBoleto = aluno.numero_inicial_boleto?.trim() || `${anoCorrenteDigitos}/102007`
 
   const parcelas: ParcelaDocumento[] = []
   for (let i = 0; i < numParcelas; i++) {
@@ -223,8 +235,7 @@ export function obterParcelasDoAluno(aluno: Aluno): ParcelaDocumento[] {
     const valorCentavos =
       i === numParcelas - 1 ? parcelaBaseCentavos + restoCentavos : parcelaBaseCentavos
 
-    const digitoVerificador = (seqBase + i) % 10
-    const tituloNum = `${anoCorrenteDigitos}/${seqBase + i}-${digitoVerificador}`
+    const tituloNum = formatarTituloBoletoCompleto(prefixo, baseBoleto, i)
 
     parcelas.push({
       numero: i + 1,
@@ -246,11 +257,20 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   const cursoNome = aluno.expand?.turma?.curso || 'Curso de Inglês'
   const logoProcessada = await getLogoInfolegisProcessadaDataUrl()
 
-  const meio = aluno.meio_pagamento
-  const isVista = aluno.forma_pagamento === 'a_vista' && (meio === 'dinheiro' || meio === 'debito')
-  const isPix = meio === 'pix'
-  const isBoleto = meio === 'boleto'
-  const isCartao = meio === 'cartao' || (!isVista && !isPix && !isBoleto)
+  // Meio de pagamento da MATRÍCULA
+  // Se meio_pagamento_matricula não informado, usa o meio de pagamento do aluno
+  const meioMatricula =
+    aluno.meio_pagamento_matricula ||
+    dadosComplementares?.formaTaxaMatricula?.toLowerCase() ||
+    aluno.meio_pagamento ||
+    'pix'
+
+  const isMatriculaVista =
+    meioMatricula === 'dinheiro' || meioMatricula === 'debito' || meioMatricula === 'a_vista'
+  const isMatriculaPix = meioMatricula === 'pix'
+  const isMatriculaBoleto = meioMatricula === 'boleto'
+  const isMatriculaCartao =
+    meioMatricula === 'cartao' || (!isMatriculaVista && !isMatriculaPix && !isMatriculaBoleto)
 
   const endEmitenteLinha = emitente.endereco || 'Rua Mato Grosso, 199 – Porto Seguro'
   const cidadeEmitenteLinha = emitente.cidadeUf || 'Sidrolândia – MS'
@@ -258,18 +278,204 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   const telEmitenteLinha = emitente.telefones || '67 99951-8883'
   const emailEmitenteLinha = emitente.email || 'infolegis.cursos@gmail.com'
 
+  // Dados consolidados do aluno com fallback aos dadosComplementares
+  const naturalidadeAluno = aluno.naturalidade || dadosComplementares?.naturalidade || ''
+  const profissaoAluno = aluno.profissao || dadosComplementares?.profissao || ''
+  const dataNascAluno = aluno.data_nascimento || dadosComplementares?.dataNascimento || ''
+  const estadoCivilAluno = aluno.estado_civil || dadosComplementares?.estadoCivil || ''
+  const rgAluno = dadosComplementares?.rg || ''
+  const orgaoExpAluno = dadosComplementares?.orgaoExpedidor || ''
+
+  // Regra: menor de idade ou dependente financeiro
+  const isMenorOuDependente = Boolean(aluno.menor_ou_dependente)
+  const nomeResponsavel = aluno.nome_responsavel || dadosComplementares?.nomeResponsavel || ''
+  const cpfResponsavel = aluno.cpf_responsavel || dadosComplementares?.cpfResponsavel || ''
+
+  // Dados do curso e parcelamento das mensalidades
+  const valorTotalCurso = Number(aluno.valor) || 0
+  const isParceladoCurso = aluno.forma_pagamento === 'parcelado'
+  const numParcelasCurso = isParceladoCurso ? Number(aluno.numero_parcelas || 1) : 1
+  const valorParcelaCurso =
+    numParcelasCurso > 0 ? valorTotalCurso / numParcelasCurso : valorTotalCurso
+
+  const valorTaxaMatricula =
+    aluno.valor_matricula !== undefined && aluno.valor_matricula !== null
+      ? Number(aluno.valor_matricula)
+      : dadosComplementares?.valorMatriculaTaxa !== undefined
+        ? Number(dadosComplementares.valorMatriculaTaxa)
+        : 0
+
+  const labelMeioCurso =
+    aluno.meio_pagamento === 'boleto'
+      ? 'Boleto Bancário'
+      : aluno.meio_pagamento === 'pix'
+        ? 'PIX'
+        : aluno.meio_pagamento === 'cartao'
+          ? 'Cartão de Crédito'
+          : aluno.meio_pagamento === 'debito'
+            ? 'Cartão de Débito'
+            : 'Dinheiro'
+
+  // Título e blocos de dados pessoais conforme menor_ou_dependente
+  let blocoDadosPessoaisHtml = ''
+
+  if (isMenorOuDependente) {
+    // Exibe bloco do responsável e bloco do aluno
+    blocoDadosPessoaisHtml = `
+      <!-- Seção: DADOS PESSOAIS DO RESPONSÁVEL -->
+      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.02em;">
+        DADOS PESSOAIS DO(A) RESPONSÁVEL FINANCEIRO(A)
+      </div>
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px;">
+        <tr style="border-bottom: 1px solid #000000;">
+          <td style="width: 58%; padding: 3px 6px; border-right: 1px solid #000000;">
+            <strong>Nome do Responsável:</strong> ${nomeResponsavel || aluno.nome || ''}
+          </td>
+          <td style="width: 42%; padding: 3px 6px;">
+            <strong>CPF do Responsável:</strong> ${cpfResponsavel || aluno.cpf || ''}
+          </td>
+        </tr>
+        <tr style="border-bottom: 1px solid #000000;">
+          <td colspan="2" style="padding: 3px 6px;">
+            <strong>Endereço:</strong> ${aluno.endereco || ''}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 3px 6px; border-right: 1px solid #000000;">
+            <strong>Contato / Telefone:</strong> ${aluno.telefone || ''}
+          </td>
+          <td style="padding: 3px 6px;">
+            <strong>E-mail:</strong> ${aluno.email || ''}
+          </td>
+        </tr>
+      </table>
+
+      <!-- Seção: DADOS PESSOAIS DO ALUNO -->
+      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 4px; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.02em;">
+        DADOS PESSOAIS DO(A) ALUNO(A) (MENOR OU DEPENDENTE)
+      </div>
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px;">
+        <tr style="border-bottom: 1px solid #000000;">
+          <td style="width: 58%; padding: 3px 6px; border-right: 1px solid #000000;">
+            <strong>Nome completo:</strong> ${aluno.nome || ''}
+          </td>
+          <td style="width: 42%; padding: 3px 6px;">
+            <strong>CPF:</strong> ${aluno.cpf || ''}
+          </td>
+        </tr>
+        <tr style="border-bottom: 1px solid #000000;">
+          <td style="padding: 3px 6px; border-right: 1px solid #000000;">
+            <strong>Data de nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
+          </td>
+          <td style="padding: 3px 6px;">
+            <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 3px 6px; border-right: 1px solid #000000;">
+            <strong>Profissão / Escolaridade:</strong> ${profissaoAluno || ''}
+          </td>
+          <td style="padding: 3px 6px;">
+            <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
+          </td>
+        </tr>
+      </table>
+    `
+  } else {
+    // Aluno maior e independente: dados pessoais do aluno valem como do responsável (sem repetir bloco)
+    blocoDadosPessoaisHtml = `
+      <!-- Seção Única: DADOS PESSOAIS DO(A) ALUNO(A) / RESPONSÁVEL -->
+      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.02em;">
+        DADOS PESSOAIS DO(A) ALUNO(A) / RESPONSÁVEL LEGAL
+      </div>
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px;">
+        <tr style="border-bottom: 1px solid #000000;">
+          <td style="width: 58%; padding: 3.5px 6px; border-right: 1px solid #000000;">
+            <strong>Nome completo:</strong> ${aluno.nome || ''}
+          </td>
+          <td style="width: 42%; padding: 3.5px 6px;">
+            <strong>CPF:</strong> ${aluno.cpf || ''}
+          </td>
+        </tr>
+        <tr style="border-bottom: 1px solid #000000;">
+          <td colspan="2" style="padding: 3.5px 6px;">
+            <strong>Endereço:</strong> ${aluno.endereco || ''}
+          </td>
+        </tr>
+        <tr style="border-bottom: 1px solid #000000;">
+          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
+            <strong>Contato / Telefone:</strong> ${aluno.telefone || ''}
+          </td>
+          <td style="padding: 3.5px 6px;">
+            <strong>E-mail:</strong> ${aluno.email || ''}
+          </td>
+        </tr>
+        <tr style="border-bottom: 1px solid #000000;">
+          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
+            <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
+          </td>
+          <td style="padding: 3.5px 6px;">
+            <strong>Profissão:</strong> ${profissaoAluno || ''}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
+            <strong>Data de nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
+          </td>
+          <td style="padding: 3.5px 6px;">
+            <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
+          </td>
+        </tr>
+      </table>
+    `
+  }
+
+  // Tabela separada de parcelamento do curso
+  const tabelaParcelamentoCursoHtml = `
+    <!-- Seção Separada: PARCELAMENTO DO CURSO / MENSALIDADES -->
+    <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase;">
+      PARCELAMENTO DO CURSO / MENSALIDADES
+    </div>
+    <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px; text-align: center;">
+      <thead>
+        <tr style="background-color: #f1f5f9; border-bottom: 1px solid #000000;">
+          <th style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold; width: 28%;">Plano</th>
+          <th style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold; width: 24%;">Nº Parcelas</th>
+          <th style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold; width: 24%;">Valor Parcela</th>
+          <th style="padding: 3.5px 6px; font-weight: bold; width: 24%;">Valor Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
+            ${isParceladoCurso ? `Parcelado (${labelMeioCurso})` : `À Vista (${labelMeioCurso})`}
+          </td>
+          <td style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold;">
+            ${numParcelasCurso}x
+          </td>
+          <td style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold;">
+            ${formatarMoeda(valorParcelaCurso)}
+          </td>
+          <td style="padding: 3.5px 6px; font-weight: bold;">
+            ${formatarMoeda(valorTotalCurso)}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  `
+
   return `
-    <div class="doc-page" style="box-sizing: border-box; width: 780px; max-height: 1100px; padding: 26px 36px 20px 36px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.3;">
+    <div class="doc-page" style="box-sizing: border-box; width: 780px; max-height: 1100px; padding: 20px 32px 14px 32px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.25;">
       
       <!-- Cabeçalho com moldura preta e duas colunas exatamente como no modelo anexo -->
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 14px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 8px;">
         <tr>
-          <td style="width: 50%; vertical-align: middle; padding: 12px 18px; border-right: 1.5px solid #000000;">
-            <div style="display: flex; align-items: center; justify-content: flex-start; min-height: 68px;">
-              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 68px; width: auto; max-width: 290px; object-fit: contain; display: block;" />
+          <td style="width: 50%; vertical-align: middle; padding: 8px 14px; border-right: 1.5px solid #000000;">
+            <div style="display: flex; align-items: center; justify-content: flex-start; min-height: 60px;">
+              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 60px; width: auto; max-width: 290px; object-fit: contain; display: block;" />
             </div>
           </td>
-          <td style="width: 50%; vertical-align: middle; text-align: right; padding: 10px 18px; font-size: 11px; line-height: 1.4; color: #000000;">
+          <td style="width: 50%; vertical-align: middle; text-align: right; padding: 6px 14px; font-size: 10px; line-height: 1.35; color: #000000;">
             <div style="font-weight: 500;">${endEmitenteLinha}</div>
             <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
             <div style="font-weight: 500;">${cepEmitenteLinha}</div>
@@ -280,138 +486,69 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
       </table>
 
       <!-- Título Central -->
-      <div style="text-align: center; margin-bottom: 10px;">
-        <div style="font-size: 13.5px; font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;">
+      <div style="text-align: center; margin-bottom: 6px;">
+        <div style="font-size: 12.5px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
           FICHA CADASTRAL
         </div>
-        <div style="font-size: 11.5px; font-weight: bold; margin-top: 4px;">
+        <div style="font-size: 10.5px; font-weight: bold; margin-top: 2px;">
           Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px; padding-right: 12px;">${cursoNome}</span>
         </div>
       </div>
 
-      <!-- Seção: DADOS PESSOAIS DA RESPONSÁVEL -->
-      <div style="font-size: 11px; font-weight: bold; text-align: center; margin-top: 10px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.02em;">
-        DADOS PESSOAIS DA RESPONSÁVEL
+      <!-- Blocos de Dados Pessoais (comportamento condicional para menor/dependente vs maior independente) -->
+      ${blocoDadosPessoaisHtml}
+
+      <!-- Seção: FORMAS DE PAGAMENTO DA MATRÍCULA -->
+      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase;">
+        PAGAMENTO DA MATRÍCULA${valorTaxaMatricula > 0 ? ` — ${formatarMoeda(valorTaxaMatricula)}` : ''}
       </div>
 
-      <!-- Grade de Campos da Responsável / Aluno -->
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 10px; font-size: 10.5px;">
-        <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 5px 8px; border-right: 1px solid #000000;">
-            <strong>Nome completo:</strong> ${dadosComplementares?.nomeResponsavel || aluno.nome || ''}
-          </td>
-          <td style="width: 42%; padding: 5px 8px;">
-            <strong>CPF:</strong> ${dadosComplementares?.cpfResponsavel || aluno.cpf || ''}
-          </td>
-        </tr>
-        <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 5px 8px;">
-            <strong>Endereço:</strong> ${aluno.endereco || ''}
-          </td>
-        </tr>
-        <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
-            <strong>Contato:</strong> ${aluno.telefone || ''}
-          </td>
-          <td style="padding: 5px 8px;">
-            <strong>E-mail:</strong> ${aluno.email || ''}
-          </td>
-        </tr>
-        <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
-            <strong>Naturalidade:</strong> ${dadosComplementares?.naturalidade || ''}
-          </td>
-          <td style="padding: 5px 8px;">
-            <strong>Profissão:</strong> ${dadosComplementares?.profissao || ''}
-          </td>
-        </tr>
-        <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
-            <strong>Carteira de Identidade:</strong> ${dadosComplementares?.rg || ''}
-          </td>
-          <td style="padding: 5px 8px;">
-            <strong>Órgão expedidor:</strong> ${dadosComplementares?.orgaoExpedidor || ''}
-          </td>
-        </tr>
-        <tr>
-          <td style="padding: 5px 8px; border-right: 1px solid #000000;">
-            <strong>Data de nascimento:</strong> ${dadosComplementares?.dataNascimento ? formatarData(dadosComplementares.dataNascimento) : ''}
-          </td>
-          <td style="padding: 5px 8px;">
-            <strong>Estado Civil:</strong> ${dadosComplementares?.estadoCivil || ''}
-          </td>
-        </tr>
-      </table>
-
-      <!-- Seção: DADOS PESSOAIS DA ALUNA -->
-      <div style="font-size: 11px; font-weight: bold; text-align: center; margin-top: 8px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.02em;">
-        DADOS PESSOAIS DA ALUNA
-      </div>
-
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 10px; font-size: 10.5px;">
-        <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 5px 8px; border-right: 1px solid #000000;">
-            <strong>Nome completo:</strong> ${aluno.nome || ''}
-          </td>
-          <td style="width: 42%; padding: 5px 8px;">
-            <strong>CPF:</strong> ${aluno.cpf || ''}
-          </td>
-        </tr>
-        <tr>
-          <td colspan="2" style="padding: 5px 8px;">
-            <strong>Data de nascimento:</strong> ${dadosComplementares?.dataNascimento ? formatarData(dadosComplementares.dataNascimento) : ''}
-          </td>
-        </tr>
-      </table>
-
-      <!-- Seção: FORMAS DE PAGAMENTO -->
-      <div style="font-size: 11px; font-weight: bold; text-align: center; margin-top: 8px; margin-bottom: 5px; text-transform: uppercase;">
-        FORMAS DE PAGAMENTO
-      </div>
-
-      <div style="border: 1.5px solid #000000; padding: 7px 12px; text-align: center; margin-bottom: 8px; font-size: 11px;">
-        <span style="display: inline-block; margin: 0 14px;">
-          À vista <strong>(${isVista ? ' X ' : '   '})</strong>
+      <div style="border: 1.2px solid #000000; padding: 4.5px 10px; text-align: center; margin-bottom: 4px; font-size: 10px;">
+        <span style="display: inline-block; margin: 0 10px;">
+          À vista <strong>(${isMatriculaVista ? ' X ' : '   '})</strong>
         </span>
-        <span style="display: inline-block; margin: 0 14px;">
-          Pix <strong>(${isPix ? ' X ' : '   '})</strong>
+        <span style="display: inline-block; margin: 0 10px;">
+          Pix <strong>(${isMatriculaPix ? ' X ' : '   '})</strong>
         </span>
-        <span style="display: inline-block; margin: 0 14px;">
-          Boleto Bancário <strong>(${isBoleto ? ' X ' : '   '})</strong>
+        <span style="display: inline-block; margin: 0 10px;">
+          Boleto Bancário <strong>(${isMatriculaBoleto ? ' X ' : '   '})</strong>
         </span>
-        <span style="display: inline-block; margin: 0 14px;">
-          Cartão de Crédito <strong>(${isCartao ? ' X ' : '   '})</strong>
+        <span style="display: inline-block; margin: 0 10px;">
+          Cartão de Crédito <strong>(${isMatriculaCartao ? ' X ' : '   '})</strong>
         </span>
       </div>
 
-      <div style="font-size: 10px; font-style: italic; text-align: center; margin-bottom: 10px; color: #111827;">
+      <div style="font-size: 9px; font-style: italic; text-align: center; margin-bottom: 6px; color: #111827;">
         A matrícula somente será efetivada com o comprovante de pagamento.
       </div>
 
-      <!-- Textos Legais, LGPD e Advertências (fiel ao anexo) -->
-      <div style="font-size: 8.5px; line-height: 1.3; text-align: justify; color: #000000; margin-bottom: 6px;">
+      <!-- Tabela Separada do Parcelamento do Curso / Mensalidades -->
+      ${tabelaParcelamentoCursoHtml}
+
+      <!-- Textos Legais, LGPD e Advertências (fiel ao modelo oficial) -->
+      <div style="font-size: 7.8px; line-height: 1.2; text-align: justify; color: #000000; margin-bottom: 4px;">
         <strong>A PRESENTE INFORMAÇÃO É ESTRITAMENTE CONFIDENCIAL E PARA USO EXCLUSIVO, DESTINA-SE AO CADASTRO DE MATRICULA. OBS: O DECLARANTE QUE PRESTAR DECLARAÇÕES FALSAS INCORRETAS PENAS NO ART. 171 DO CÓDIGO PENAL E DEMAIS DISPOSIÇÕES LEGAIS</strong>
       </div>
 
-      <div style="font-size: 9.5px; font-weight: bold; margin-top: 6px; margin-bottom: 3px;">
+      <div style="font-size: 8.5px; font-weight: bold; margin-top: 3px; margin-bottom: 2px;">
         DA PROTEÇÃO DE DADOS PESSOAIS:
       </div>
 
-      <div style="font-size: 8.5px; line-height: 1.3; text-align: justify; color: #000000; margin-bottom: 6px;">
+      <div style="font-size: 7.8px; line-height: 1.2; text-align: justify; color: #000000; margin-bottom: 3px;">
         <em>“Ao assinar este documento, manifesto de forma livre, informada e inequívoca meu consentimento no tratamento dos meus dados pessoais para a finalidade específica de realização de eventual negócio jurídico de prestação de serviços educacionais, em conformidade com a Lei nº 13.709 – Lei Geral de Proteção de Dados Pessoais (LGPD), bem como o seu compartilhamento com terceiros para que seja possível o cumprimento de eventual contrato de prestação de serviços a ser firmado.”</em>
       </div>
 
-      <div style="font-size: 8.5px; line-height: 1.3; text-align: justify; color: #000000; margin-bottom: 16px;">
+      <div style="font-size: 7.8px; line-height: 1.2; text-align: justify; color: #000000; margin-bottom: 10px;">
         Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
       </div>
 
       <!-- Assinatura -->
-      <div style="margin-top: 20px; text-align: center;">
-        <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 5px auto;"></div>
-        <div style="font-size: 10px; font-weight: bold; color: #000000;">
+      <div style="margin-top: 8px; text-align: center;">
+        <div style="border-top: 1.2px solid #000000; width: 320px; margin: 0 auto 4px auto;"></div>
+        <div style="font-size: 9.5px; font-weight: bold; color: #000000;">
           Assinatura do aluno OU responsável
         </div>
-        <div style="font-size: 8.5px; font-weight: bold; margin-top: 5px; letter-spacing: 0.02em;">
+        <div style="font-size: 8px; font-weight: bold; margin-top: 3px; letter-spacing: 0.02em;">
           DECLARO QUE LI E ESTOU DE ACORDO COM AS INFORMAÇÕES ACIMAS DESCRITAS.
         </div>
       </div>
@@ -431,20 +568,22 @@ export async function baixarPdfFichaCadastral(params: DocumentosMatriculaParams)
 // 2. TERMO DE RECEBIMENTO DE BOLETOS BANCÁRIOS
 // ============================================================================
 export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): Promise<string> {
-  const { aluno, emitente } = params
+  const { aluno, emitente, nomenclaturasConfig } = params
   const parcelas =
-    params.parcelas && params.parcelas.length > 0 ? params.parcelas : obterParcelasDoAluno(aluno)
+    params.parcelas && params.parcelas.length > 0
+      ? params.parcelas
+      : obterParcelasDoAluno(aluno, nomenclaturasConfig)
   const logoProcessada = await getLogoInfolegisProcessadaDataUrl()
 
   const cursoNome = aluno.expand?.turma?.curso || 'Informática'
   const endAluno = aluno.endereco || 'Sidrolândia/MS, CEP 79.170-000'
-  const endEmitenteLinha = 'Rua Mato Grosso, 199 – Porto Seguro'
-  const cidadeEmitenteLinha = 'Sidrolandia – MS'
-  const cepEmitenteLinha = 'CEP 79.170-000'
-  const telEmitenteLinha = '67 99951-8883'
-  const emailEmitenteLinha = 'infolegis.cursos@gmail.com'
+  const endEmitenteLinha = emitente.endereco || 'Rua Mato Grosso, 199 – Porto Seguro'
+  const cidadeEmitenteLinha = emitente.cidadeUf || 'Sidrolândia – MS'
+  const cepEmitenteLinha = emitente.cep ? `CEP ${emitente.cep}` : 'CEP 79.170-000'
+  const telEmitenteLinha = emitente.telefones || '67 99951-8883'
+  const emailEmitenteLinha = emitente.email || 'infolegis.cursos@gmail.com'
 
-  const primeiraParc = parcelas[0]?.numeroTitulo || '26/102007-1'
+  const primeiraParc = parcelas[0]?.numeroTitulo || '26/102007'
   const ultimaParc = parcelas[parcelas.length - 1]?.numeroTitulo || primeiraParc
 
   // Data atual ou de vencimento para o fecho
@@ -761,7 +900,7 @@ export async function gerarHtmlContratoAssistente(
       </div>
 
       <p style="text-align: justify; margin-bottom: 14px;">
-        <strong>CONTRATANTE – ${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, portadora(o) da Cédula de Identidade RG nº ${rgAluno}, ${orgaoExpAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
+        <strong>CONTRATANTE – ${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
       </p>
 
       <p style="text-align: justify; margin-bottom: 16px;">
@@ -781,7 +920,7 @@ export async function gerarHtmlContratoAssistente(
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula, serão prestados a partir do dia <strong>${dataExtensoInicio}</strong>, totalizando 32 horas/aula, sendo que os encontros serão quinzenais, aos sábados, no periodo vespertino com inicio às 14 horas e encerramento às 18 horas na sede da <strong>CONTRATADA</strong>.
+        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno a partir do ingresso dele no curso, totalizando 32 horas/aula, sendo que os encontros serão quinzenais, aos sábados, no periodo vespertino com inicio às 14 horas e encerramento às 18 horas na sede da <strong>CONTRATADA</strong>.
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
@@ -1180,7 +1319,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula, serão prestados a partir do dia 24 de agosto de 2026, encerrando em 31 de dezembro de 2026, tendo sua renovação automática após o encerramento por mais seis meses, desde que não haja desistência de algumas das partes, ${configVariante.detalhesExecucao}
+        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno a partir do ingresso dele no curso, tendo sua renovação automática após o encerramento por mais seis meses, desde que não haja desistência de algumas das partes, ${configVariante.detalhesExecucao}
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
