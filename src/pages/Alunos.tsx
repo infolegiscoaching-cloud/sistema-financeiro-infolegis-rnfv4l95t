@@ -125,6 +125,28 @@ export default function Alunos() {
   const [email, setEmail] = useState('')
   const [telefone, setTelefone] = useState('')
   const [endereco, setEndereco] = useState('')
+  const [naturalidade, setNaturalidade] = useState('')
+  const [profissao, setProfissao] = useState('')
+  const [dataNascimento, setDataNascimento] = useState('')
+  const [estadoCivil, setEstadoCivil] = useState('')
+
+  // Responsável (apenas se menor ou dependente)
+  const [menorOuDependente, setMenorOuDependente] = useState(false)
+  const [nomeResponsavel, setNomeResponsavel] = useState('')
+  const [cpfResponsavel, setCpfResponsavel] = useState('')
+  const [rgResponsavel, setRgResponsavel] = useState('')
+
+  // Pagamento da Matrícula (separado do curso)
+  const [temTaxaMatricula, setTemTaxaMatricula] = useState(false)
+  const [valorMatricula, setValorMatricula] = useState('')
+  const [meioPagamentoMatricula, setMeioPagamentoMatricula] = useState<MeioPagamentoAluno>('pix')
+  const [dataPagamentoMatricula, setDataPagamentoMatricula] = useState('')
+  const [matriculaPaga, setMatriculaPaga] = useState(true)
+
+  // Boleto personalizado
+  const [numeroInicialBoleto, setNumeroInicialBoleto] = useState('')
+
+  // Vínculo à turma e parcelamento do curso
   const [turmaId, setTurmaId] = useState('')
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamentoAluno>('a_vista')
   const [meioPagamento, setMeioPagamento] = useState<MeioPagamentoAluno>('pix')
@@ -258,17 +280,31 @@ export default function Alunos() {
 
   // Abrir modal novo aluno
   const handleNovo = () => {
+    const today = new Date().toISOString().slice(0, 10)
     setAlunoEmEdicao(null)
     setNome('')
     setCpf('')
     setEmail('')
     setTelefone('')
     setEndereco('')
+    setNaturalidade('')
+    setProfissao('')
+    setDataNascimento('')
+    setEstadoCivil('')
+    setMenorOuDependente(false)
+    setNomeResponsavel('')
+    setCpfResponsavel('')
+    setRgResponsavel('')
+    setTemTaxaMatricula(false)
+    setValorMatricula('')
+    setMeioPagamentoMatricula('pix')
+    setDataPagamentoMatricula(today)
+    setMatriculaPaga(true)
+    setNumeroInicialBoleto('')
     setTurmaId(turmas.length > 0 ? turmas[0].id : '')
     setFormaPagamento('a_vista')
     setMeioPagamento('pix')
     setValor('')
-    const today = new Date().toISOString().slice(0, 10)
     setDataVencimento(today)
     setNumeroParcelas('2')
     setDataPrimeiraParcela(today)
@@ -277,17 +313,36 @@ export default function Alunos() {
 
   // Abrir modal edição aluno
   const handleEditar = (a: Aluno) => {
+    const today = new Date().toISOString().slice(0, 10)
     setAlunoEmEdicao(a)
     setNome(a.nome)
     setCpf(a.cpf || '')
     setEmail(a.email || '')
     setTelefone(a.telefone || '')
     setEndereco(a.endereco || '')
+    setNaturalidade(a.naturalidade || '')
+    setProfissao(a.profissao || '')
+    setDataNascimento(a.data_nascimento ? a.data_nascimento.slice(0, 10) : '')
+    setEstadoCivil(a.estado_civil || '')
+    setMenorOuDependente(Boolean(a.menor_ou_dependente))
+    setNomeResponsavel(a.nome_responsavel || '')
+    setCpfResponsavel(a.cpf_responsavel || '')
+    setRgResponsavel(a.rg_responsavel || '')
+
+    const temMatr = Boolean(a.valor_matricula && a.valor_matricula > 0)
+    setTemTaxaMatricula(temMatr)
+    setValorMatricula(a.valor_matricula ? String(a.valor_matricula) : '')
+    setMeioPagamentoMatricula(a.meio_pagamento_matricula || 'pix')
+    setDataPagamentoMatricula(
+      a.data_pagamento_matricula ? a.data_pagamento_matricula.slice(0, 10) : today,
+    )
+    setMatriculaPaga(a.matricula_paga !== false)
+    setNumeroInicialBoleto(a.numero_inicial_boleto || '')
+
     setTurmaId(a.turma)
     setFormaPagamento(a.forma_pagamento)
     setMeioPagamento(a.meio_pagamento)
     setValor(String(a.valor))
-    const today = new Date().toISOString().slice(0, 10)
     setDataVencimento(a.data_vencimento ? a.data_vencimento.slice(0, 10) : today)
     setNumeroParcelas(a.numero_parcelas ? String(a.numero_parcelas) : '2')
     setDataPrimeiraParcela(a.data_primeira_parcela ? a.data_primeira_parcela.slice(0, 10) : today)
@@ -298,10 +353,40 @@ export default function Alunos() {
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    // Validação estrita dos campos obrigatórios da Ficha Cadastral:
+    // Obrigatórios: nome completo, CPF, endereço e contato (telefone).
+    // Opcionais: e-mail, naturalidade, profissão, data de nascimento e estado civil.
     if (!nome.trim()) {
       toast({
         title: 'Nome obrigatório',
-        description: 'Informe o nome do aluno.',
+        description: 'Informe o nome completo do aluno.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!cpf.trim()) {
+      toast({
+        title: 'CPF obrigatório',
+        description: 'O CPF do aluno é obrigatório para concluir o cadastro.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!endereco.trim()) {
+      toast({
+        title: 'Endereço obrigatório',
+        description: 'O endereço do aluno é obrigatório para concluir o cadastro.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!telefone.trim()) {
+      toast({
+        title: 'Contato obrigatório',
+        description: 'Informe o contato (telefone/WhatsApp) do aluno.',
         variant: 'destructive',
       })
       return
@@ -357,12 +442,35 @@ export default function Alunos() {
 
     setSalvando(true)
     try {
+      const valMatriculaNum = temTaxaMatricula ? parseFloat(valorMatricula.replace(',', '.')) : 0
+
       const payload: AlunoInput = {
         nome: nome.trim(),
         cpf: cpf.trim() || undefined,
         email: email.trim() || undefined,
         telefone: telefone.trim() || undefined,
         endereco: endereco.trim() || undefined,
+        naturalidade: naturalidade.trim() || undefined,
+        profissao: profissao.trim() || undefined,
+        data_nascimento: dataNascimento ? `${dataNascimento} 12:00:00.000Z` : undefined,
+        estado_civil: estadoCivil.trim() || undefined,
+        menor_ou_dependente: menorOuDependente,
+        nome_responsavel: menorOuDependente ? nomeResponsavel.trim() || undefined : undefined,
+        cpf_responsavel: menorOuDependente ? cpfResponsavel.trim() || undefined : undefined,
+        rg_responsavel: menorOuDependente ? rgResponsavel.trim() || undefined : undefined,
+        valor_matricula:
+          !isNaN(valMatriculaNum) && valMatriculaNum > 0 ? valMatriculaNum : undefined,
+        meio_pagamento_matricula:
+          temTaxaMatricula && valMatriculaNum > 0 ? meioPagamentoMatricula : undefined,
+        data_pagamento_matricula:
+          temTaxaMatricula && valMatriculaNum > 0 && dataPagamentoMatricula
+            ? `${dataPagamentoMatricula} 12:00:00.000Z`
+            : undefined,
+        matricula_paga: temTaxaMatricula && valMatriculaNum > 0 ? matriculaPaga : undefined,
+        numero_inicial_boleto:
+          meioPagamento === 'boleto' && numeroInicialBoleto.trim()
+            ? numeroInicialBoleto.trim()
+            : undefined,
         turma: turmaId,
         forma_pagamento: formaPagamento,
         meio_pagamento: meioPagamento,
@@ -467,6 +575,16 @@ export default function Alunos() {
     const tNome = a.expand?.turma?.nome || 'Turma'
     const tCurso = a.expand?.turma?.curso || 'Cursos e Treinamentos'
     const meioTexto = labelMeioPagamento(a.meio_pagamento)
+    const valorMatriculaNum = Number(a.valor_matricula || 0)
+    const taxaMatriculaInfo =
+      valorMatriculaNum > 0
+        ? {
+            valor: valorMatriculaNum,
+            meio: labelMeioPagamento(a.meio_pagamento_matricula || 'pix'),
+            data: a.data_pagamento_matricula ? a.data_pagamento_matricula.slice(0, 10) : '',
+            paga: a.matricula_paga !== false,
+          }
+        : null
 
     if (a.forma_pagamento === 'a_vista') {
       const dt = a.data_vencimento ? a.data_vencimento.slice(0, 10) : ''
@@ -477,7 +595,8 @@ export default function Alunos() {
         meioTexto,
         data: dt,
         valor: a.valor,
-        descricao: `Matrícula à vista — ${a.nome} | Turma: ${tNome} | Curso: ${tCurso} | Meio: ${meioTexto}`,
+        descricao: `Curso à vista — ${a.nome} | Turma: ${tNome} | Curso: ${tCurso} | Meio: ${meioTexto}`,
+        taxaMatriculaInfo,
       }
     } else {
       const n = a.numero_parcelas || 2
@@ -499,6 +618,7 @@ export default function Alunos() {
         numeroParcelas: n,
         total: a.valor,
         parcelas,
+        taxaMatriculaInfo,
       }
     }
   }, [alunoParaConfirmar])
@@ -931,9 +1051,14 @@ export default function Alunos() {
             <div className="space-y-4 py-4 text-xs">
               {/* Seção 1: Dados Pessoais do Aluno */}
               <div className="space-y-3">
-                <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] border-b pb-1">
-                  1. Dados do Aluno
-                </p>
+                <div className="flex items-center justify-between border-b pb-1">
+                  <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">
+                    1. Ficha Cadastral do Aluno
+                  </p>
+                  <span className="text-[10px] text-slate-400">
+                    * Campos obrigatórios: Nome, CPF, Endereço e Contato
+                  </span>
+                </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
@@ -949,10 +1074,11 @@ export default function Alunos() {
                   />
                 </div>
 
+                {/* Linha dos campos obrigatórios e principais */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="cpf" className="text-xs font-semibold text-slate-700">
-                      CPF
+                      CPF *
                     </Label>
                     <Input
                       id="cpf"
@@ -960,25 +1086,27 @@ export default function Alunos() {
                       value={cpf}
                       onChange={(e) => setCpf(formatarCpfInput(e.target.value))}
                       className="bg-slate-50 border-[#E5E9F0]"
+                      required
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
-                      Telefone / WhatsApp
+                      Contato (Telefone / WhatsApp) *
                     </Label>
                     <Input
                       id="telefone"
-                      placeholder="(61) 90000-0000"
+                      placeholder="(67) 99000-0000"
                       value={telefone}
                       onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
                       className="bg-slate-50 border-[#E5E9F0]"
+                      required
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                      E-mail
+                      E-mail (opcional)
                     </Label>
                     <Input
                       id="email"
@@ -993,15 +1121,144 @@ export default function Alunos() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="endereco" className="text-xs font-semibold text-slate-700">
-                    Endereço
+                    Endereço Completo *
                   </Label>
                   <Input
                     id="endereco"
-                    placeholder="Logradouro, número, complemento, bairro, cidade - UF"
+                    placeholder="Logradouro, número, complemento, bairro, cidade - UF, CEP"
                     value={endereco}
                     onChange={(e) => setEndereco(e.target.value)}
                     className="bg-slate-50 border-[#E5E9F0]"
+                    required
                   />
+                </div>
+
+                {/* Campos adicionais da Ficha Cadastral (opcionais no cadastro, podem ser preenchidos depois) */}
+                <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-200/70 space-y-3">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Dados Complementares da Ficha (preenchimento opcional no cadastro):
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="naturalidade" className="text-xs font-medium text-slate-600">
+                        Naturalidade
+                      </Label>
+                      <Input
+                        id="naturalidade"
+                        placeholder="Ex.: Sidrolândia - MS"
+                        value={naturalidade}
+                        onChange={(e) => setNaturalidade(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="profissao" className="text-xs font-medium text-slate-600">
+                        Profissão
+                      </Label>
+                      <Input
+                        id="profissao"
+                        placeholder="Ex.: Estudante / Assistente"
+                        value={profissao}
+                        onChange={(e) => setProfissao(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="data-nasc" className="text-xs font-medium text-slate-600">
+                        Data de Nascimento
+                      </Label>
+                      <Input
+                        id="data-nasc"
+                        type="date"
+                        value={dataNascimento}
+                        onChange={(e) => setDataNascimento(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="estado-civil" className="text-xs font-medium text-slate-600">
+                        Estado Civil
+                      </Label>
+                      <Input
+                        id="estado-civil"
+                        placeholder="Solteiro(a), Casado(a)..."
+                        value={estadoCivil}
+                        onChange={(e) => setEstadoCivil(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* TOGGLE / CONDICIONAL: Aluno Menor de Idade ou Dependente Financeiro */}
+                <div className="p-3 rounded-lg border border-indigo-100 bg-indigo-50/40 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label
+                        htmlFor="toggle-menor"
+                        className="text-xs font-bold text-slate-800 cursor-pointer"
+                      >
+                        Aluno menor de idade ou dependente financeiro?
+                      </Label>
+                      <p className="text-[10px] text-slate-500">
+                        Quando desmarcado (aluno maior e independente), os dados do aluno valem como
+                        os do responsável.
+                      </p>
+                    </div>
+                    <input
+                      id="toggle-menor"
+                      type="checkbox"
+                      checked={menorOuDependente}
+                      onChange={(e) => setMenorOuDependente(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    />
+                  </div>
+
+                  {menorOuDependente && (
+                    <div className="pt-2 border-t border-indigo-200/50 space-y-3 animate-fade-in">
+                      <p className="text-[11px] font-semibold text-indigo-950">
+                        Dados Pessoais do Responsável Legal / Financeiro:
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="space-y-1.5 sm:col-span-1">
+                          <Label htmlFor="nome-resp" className="text-xs font-medium text-slate-700">
+                            Nome do Responsável
+                          </Label>
+                          <Input
+                            id="nome-resp"
+                            placeholder="Nome completo do responsável"
+                            value={nomeResponsavel}
+                            onChange={(e) => setNomeResponsavel(e.target.value)}
+                            className="bg-white border-indigo-200"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="cpf-resp" className="text-xs font-medium text-slate-700">
+                            CPF do Responsável
+                          </Label>
+                          <Input
+                            id="cpf-resp"
+                            placeholder="000.000.000-00"
+                            value={cpfResponsavel}
+                            onChange={(e) => setCpfResponsavel(formatarCpfInput(e.target.value))}
+                            className="bg-white border-indigo-200"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="rg-resp" className="text-xs font-medium text-slate-700">
+                            RG do Responsável (Ficha)
+                          </Label>
+                          <Input
+                            id="rg-resp"
+                            placeholder="Órgão expedidor / UF"
+                            value={rgResponsavel}
+                            onChange={(e) => setRgResponsavel(e.target.value)}
+                            className="bg-white border-indigo-200"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1041,17 +1298,131 @@ export default function Alunos() {
                 </div>
               </div>
 
-              {/* Seção 3: Condições de Pagamento (Formulário Condicional) */}
+              {/* Seção 3: Pagamento da Matrícula (Separado do Parcelamento do Curso) */}
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between border-b pb-1">
+                  <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">
+                    3. Pagamento da Matrícula (Taxa de Adesão)
+                  </p>
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={temTaxaMatricula}
+                      onChange={(e) => setTemTaxaMatricula(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#0F4C81]"
+                    />
+                    Cobrar taxa de matrícula separada
+                  </label>
+                </div>
+
+                {temTaxaMatricula && (
+                  <div className="p-3 rounded-lg bg-amber-50/60 border border-amber-200/80 space-y-3 animate-fade-in">
+                    <div className="flex items-center gap-1.5 text-amber-900 font-semibold text-xs">
+                      <Banknote className="h-4 w-4 text-amber-700" />
+                      Lançamento Específico da Matrícula (gera conta a receber própria)
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="val-matricula"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Valor da Matrícula (R$) *
+                        </Label>
+                        <Input
+                          id="val-matricula"
+                          type="number"
+                          step="0.01"
+                          placeholder="Ex.: 150,00"
+                          value={valorMatricula}
+                          onChange={(e) => setValorMatricula(e.target.value)}
+                          className="bg-white border-amber-200"
+                          required={temTaxaMatricula}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="meio-matricula"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Forma de Pagto da Matrícula *
+                        </Label>
+                        <Select
+                          value={meioPagamentoMatricula}
+                          onValueChange={(val: MeioPagamentoAluno) =>
+                            setMeioPagamentoMatricula(val)
+                          }
+                        >
+                          <SelectTrigger id="meio-matricula" className="bg-white border-amber-200">
+                            <SelectValue placeholder="Selecione" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white">
+                            <SelectItem value="pix" className="text-xs">
+                              PIX
+                            </SelectItem>
+                            <SelectItem value="dinheiro" className="text-xs">
+                              Dinheiro (Espécie)
+                            </SelectItem>
+                            <SelectItem value="debito" className="text-xs">
+                              Cartão de Débito
+                            </SelectItem>
+                            <SelectItem value="cartao" className="text-xs">
+                              Cartão de Crédito
+                            </SelectItem>
+                            <SelectItem value="boleto" className="text-xs">
+                              Boleto Bancário
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="data-matricula"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Data do Pagamento *
+                        </Label>
+                        <Input
+                          id="data-matricula"
+                          type="date"
+                          value={dataPagamentoMatricula}
+                          onChange={(e) => setDataPagamentoMatricula(e.target.value)}
+                          className="bg-white border-amber-200"
+                          required={temTaxaMatricula}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5 flex flex-col justify-end pb-1">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-950">
+                          <input
+                            type="checkbox"
+                            checked={matriculaPaga}
+                            onChange={(e) => setMatriculaPaga(e.target.checked)}
+                            className="h-4 w-4 rounded border-amber-300 text-emerald-600 focus:ring-emerald-500"
+                          />
+                          Já recebida no ato
+                        </label>
+                        <span className="text-[10px] text-slate-500">
+                          {matriculaPaga ? 'Dá entrada imediata no caixa' : 'Fica como pendente'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Seção 4: Parcelamento do Curso (Mensalidades) */}
               <div className="space-y-3 pt-2">
                 <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] border-b pb-1">
-                  3. Condições e Meio de Pagamento
+                  4. Parcelamento do Curso / Mensalidades
                 </p>
 
                 {/* Forma de Pagamento (À vista ou Parcelado) */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Forma de Pagamento *
-                  </Label>
+                  <Label className="text-xs font-semibold text-slate-700">Forma do Curso *</Label>
                   <RadioGroup
                     value={formaPagamento}
                     onValueChange={(val) => handleTrocaFormaPagamento(val as FormaPagamentoAluno)}
@@ -1086,17 +1457,17 @@ export default function Alunos() {
                       <div>
                         <div className="text-xs">Parcelado</div>
                         <div className="text-[10px] text-slate-500 font-normal">
-                          Cartão de Crédito ou Boleto Bancário
+                          Cartão de Crédito ou Boleto Bancário (até 48x)
                         </div>
                       </div>
                     </label>
                   </RadioGroup>
                 </div>
 
-                {/* Valor Total */}
+                {/* Valor Total do Curso */}
                 <div className="space-y-1.5">
                   <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
-                    Valor Total (R$) *
+                    Valor Total do Curso (R$) *
                   </Label>
                   <Input
                     id="valor"
@@ -1206,6 +1577,25 @@ export default function Alunos() {
                         </Select>
                       </div>
 
+                      {/* Se for boleto, campo do número inicial com dígito */}
+                      {meioPagamento === 'boleto' && (
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="num-boleto-seq"
+                            className="text-xs font-semibold text-slate-700"
+                          >
+                            Nº Inicial do Boleto c/ Dígito
+                          </Label>
+                          <Input
+                            id="num-boleto-seq"
+                            placeholder="Ex: 26/102007"
+                            value={numeroInicialBoleto}
+                            onChange={(e) => setNumeroInicialBoleto(e.target.value)}
+                            className="bg-white border-blue-200"
+                          />
+                        </div>
+                      )}
+
                       {/* Número de Parcelas */}
                       <div className="space-y-1.5">
                         <Label
@@ -1219,7 +1609,7 @@ export default function Alunos() {
                             <SelectValue placeholder="Parcelas" />
                           </SelectTrigger>
                           <SelectContent className="bg-white">
-                            {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => (
+                            {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 48].map((num) => (
                               <SelectItem
                                 key={num}
                                 value={String(num)}
@@ -1362,13 +1752,46 @@ export default function Alunos() {
                 )}
               </div>
 
+              {/* Seção da Taxa de Matrícula Separada no Modal de Confirmação */}
+              {dadosModalConfirmacao.taxaMatriculaInfo && (
+                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-amber-950 text-xs flex items-center gap-1.5">
+                      <Banknote className="h-4 w-4 text-amber-700" />1 Conta a Receber Própria (Taxa
+                      de Matrícula)
+                    </span>
+                    <span className="font-extrabold text-amber-800 text-sm">
+                      {formatarMoeda(dadosModalConfirmacao.taxaMatriculaInfo.valor)}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-amber-900 bg-white p-2 rounded border border-amber-100 flex items-center justify-between">
+                    <span>
+                      Meio: <strong>{dadosModalConfirmacao.taxaMatriculaInfo.meio}</strong> &bull;
+                      Data:{' '}
+                      <strong>{formatarData(dadosModalConfirmacao.taxaMatriculaInfo.data)}</strong>
+                    </span>
+                    <Badge
+                      className={
+                        dadosModalConfirmacao.taxaMatriculaInfo.paga
+                          ? 'bg-emerald-100 text-emerald-800 border-0 text-[10px]'
+                          : 'bg-amber-100 text-amber-800 border-0 text-[10px]'
+                      }
+                    >
+                      {dadosModalConfirmacao.taxaMatriculaInfo.paga
+                        ? 'Quitada (Caixa)'
+                        : 'Pendente'}
+                    </Badge>
+                  </div>
+                </div>
+              )}
+
               {/* À VISTA: Detalhe das contas e caixa */}
               {dadosModalConfirmacao.tipo === 'a_vista' && (
                 <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-emerald-900 text-xs flex items-center gap-1.5">
-                      <Banknote className="h-4 w-4 text-emerald-600" />1 Conta a Receber (À Vista —
-                      Quitada)
+                      <Banknote className="h-4 w-4 text-emerald-600" />1 Conta a Receber (Curso À
+                      Vista — Quitada)
                     </span>
                     <span className="font-extrabold text-emerald-700 text-sm">
                       {formatarMoeda(dadosModalConfirmacao.valor)}
@@ -1393,9 +1816,9 @@ export default function Alunos() {
                   <div className="flex items-start gap-2 text-emerald-800 text-[11px] bg-emerald-100/60 p-2.5 rounded">
                     <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
                     <div>
-                      <strong>Entrada imediata no caixa:</strong> O saldo atual do caixa refletirá
-                      este recebimento de {formatarMoeda(dadosModalConfirmacao.valor)} com a
-                      descrição completa do aluno, turma, curso e meio.
+                      <strong>Entrada no caixa:</strong> O saldo atual do caixa refletirá este
+                      recebimento de {formatarMoeda(dadosModalConfirmacao.valor)} com a descrição
+                      completa do aluno, turma, curso e meio.
                     </div>
                   </div>
                 </div>

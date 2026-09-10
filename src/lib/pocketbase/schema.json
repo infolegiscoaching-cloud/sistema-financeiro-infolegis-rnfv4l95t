@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-10T02:30:21.585Z",
+  "generatedAt": "2026-09-10T15:46:06.667Z",
   "collections": [
     {
       "name": "users",
@@ -286,6 +286,12 @@
         },
         {
           "name": "tipo_lancamento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "identificador_titulo",
           "type": "text",
           "required": false,
           "system": false
@@ -1049,6 +1055,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "nomenclaturas_boletos_cursos",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": []
@@ -1306,6 +1318,85 @@
         },
         {
           "name": "documentos_lista",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "naturalidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "profissao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_nascimento",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado_civil",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "menor_ou_dependente",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "nome_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cpf_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "rg_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_matricula",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "meio_pagamento_matricula",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pix", "dinheiro", "debito", "cartao", "boleto"]
+        },
+        {
+          "name": "data_pagamento_matricula",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "matricula_paga",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "numero_inicial_boleto",
           "type": "text",
           "required": false,
           "system": false

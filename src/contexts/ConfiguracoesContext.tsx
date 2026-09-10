@@ -22,6 +22,7 @@ interface ConfiguracoesContextType {
   rawConfig: ConfiguracoesEmitente | null
   loading: boolean
   recarregar: () => Promise<void>
+  nomenclaturasBoletos: Record<string, string>
   salvarEmitente: (dados: {
     nome_fantasia: string
     razao_social: string
@@ -32,6 +33,7 @@ interface ConfiguracoesContextType {
     email?: string
     cidade_uf?: string
     cep?: string
+    nomenclaturas_boletos_cursos?: string
   }) => Promise<ConfiguracoesEmitente>
 }
 
@@ -115,6 +117,7 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     email?: string
     cidade_uf?: string
     cep?: string
+    nomenclaturas_boletos_cursos?: string
   }) => {
     const salvo = await configuracoesService.salvar(dados, rawConfig?.id)
     setRawConfig(salvo)
@@ -122,12 +125,21 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
   }
 
   const emitente = formatarDados(rawConfig)
+  let nomenclaturasBoletos: Record<string, string> = {}
+  try {
+    if (rawConfig?.nomenclaturas_boletos_cursos) {
+      nomenclaturasBoletos = JSON.parse(rawConfig.nomenclaturas_boletos_cursos)
+    }
+  } catch {
+    nomenclaturasBoletos = {}
+  }
 
   return (
     <ConfiguracoesContext.Provider
       value={{
         emitente,
         rawConfig,
+        nomenclaturasBoletos,
         loading,
         recarregar: carregar,
         salvarEmitente,
@@ -145,10 +157,11 @@ export function useConfiguracoes(): ConfiguracoesContextType {
     return {
       emitente: EMITENTE_FALLBACK,
       rawConfig: null,
+      nomenclaturasBoletos: {},
       loading: false,
       recarregar: async () => {},
       salvarEmitente: async (dados) => {
-        return await configuracoesService.salvar(dados)
+        return await configuracoesService.salvar(dados as any)
       },
     }
   }

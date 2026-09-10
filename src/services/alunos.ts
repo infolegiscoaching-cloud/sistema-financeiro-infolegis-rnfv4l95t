@@ -7,6 +7,11 @@ import type {
   StatusAluno,
   TipoPagamentoReceber,
 } from '@/types/financeiro'
+import {
+  parseNomenclaturasConfig,
+  obterPrefixoCurso,
+  formatarTituloBoletoCompleto,
+} from '@/lib/nomenclaturaBoletos'
 
 export interface AlunoInput {
   nome: string
@@ -22,6 +27,22 @@ export interface AlunoInput {
   data_vencimento?: string
   data_primeira_parcela?: string
   status?: StatusAluno
+  // Novos campos cadastrais
+  naturalidade?: string
+  profissao?: string
+  data_nascimento?: string
+  estado_civil?: string
+  menor_ou_dependente?: boolean
+  nome_responsavel?: string
+  cpf_responsavel?: string
+  rg_responsavel?: string
+  // Pagamento da taxa/matrícula separado do parcelamento do curso
+  valor_matricula?: number
+  meio_pagamento_matricula?: MeioPagamentoAluno
+  data_pagamento_matricula?: string
+  matricula_paga?: boolean
+  // Configuração personalizada do boleto
+  numero_inicial_boleto?: string
   documentos_gerados?: boolean
   data_documentos_gerados?: string
   documentos_lista?: string
@@ -251,6 +272,16 @@ export const alunosService = {
     const meioLabel = labelMeioPagamento(aluno.meio_pagamento)
     const tipoPagamentoReceber = mapearMeioParaTipoPagamento(aluno.meio_pagamento)
 
+    // Obter mapa de nomenclaturas configuradas
+    let prefixoCurso = 'BOL'
+    try {
+      const cfg = await pb.collection('configuracoes_emitente').getList(1, 1)
+      const map = parseNomenclaturasConfig(cfg.items[0]?.nomenclaturas_boletos_cursos)
+      prefixoCurso = obterPrefixoCurso(turmaCurso, map)
+    } catch {
+      prefixoCurso = obterPrefixoCurso(turmaCurso)
+    }
+
     // Sincronizar cliente PF
     const clienteId = await sincronizarCliente(aluno)
 
@@ -260,18 +291,53 @@ export const alunosService = {
     let contasCriadas = 0
     let entradaCaixa = false
 
+    // 1. LANÇAMENTO DO PAGAMENTO DA MATRÍCULA SEPARADO (se houver valor de matrícula > 0)
+    const valorMatricula = Number(aluno.valor_matricula || 0)
+    if (valorMatricula > 0) {
+      const meioMatricula = aluno.meio_pagamento_matricula || 'pix'
+      const tipoMeioMatricula = mapearMeioParaTipoPagamento(meioMatricula)
+      const dataMatriculaStr = aluno.data_pagamento_matricula
+        ? aluno.data_pagamento_matricula.slice(0, 10)
+        : new Date().toISOString().slice(0, 10)
+      const dataMatriculaIso = `${dataMatriculaStr} 12:00:00.000Z`
+      const meioMatriculaLabel = labelMeioPagamento(meioMatricula)
+
+      const statusMatricula = aluno.matricula_paga ? 'recebido' : 'pendente'
+      const contaDestino = aluno.matricula_paga ? contaCaixaId || null : null
+
+      await pb.collection('contas_receber').create({
+        descricao: `Taxa de Matrícula — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} (Meio: ${meioMatriculaLabel})`,
+        setor: 'cursos_treinamentos',
+        origem: turmaCurso,
+        curso: turmaCurso,
+        cliente: clienteId || null,
+        valor: valorMatricula,
+        data_vencimento: dataMatriculaIso,
+        status: statusMatricula,
+        data_recebimento: statusMatricula === 'recebido' ? dataMatriculaIso : null,
+        tipo_pagamento: tipoMeioMatricula,
+        conta: contaDestino,
+        conciliado: statusMatricula === 'recebido',
+        data_conciliacao: statusMatricula === 'recebido' ? dataMatriculaIso : null,
+        origem_vale: '',
+        tipo_lancamento: 'taxa_matricula',
+      })
+      contasCriadas++
+      if (statusMatricula === 'recebido') {
+        entradaCaixa = true
+      }
+    }
+
+    // 2. LANÇAMENTO DO CURSO (À VISTA OU PARCELADO)
     if (aluno.forma_pagamento === 'a_vista') {
       const dataVenc = aluno.data_vencimento
         ? aluno.data_vencimento.slice(0, 10)
         : new Date().toISOString().slice(0, 10)
       const dataIso = `${dataVenc} 12:00:00.000Z`
 
-      const descricao = `Matrícula à vista — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} | Meio: ${meioLabel}`
+      const descricao = `Curso à vista — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} | Meio: ${meioLabel}`
 
       // Gera UMA conta a receber marcada como RECEBIDA com a conta de caixa associada
-      // Nota: No painel financeiro Infolegis, qualquer conta_receber com status 'recebido'
-      // já alimenta o saldo do caixa diretamente e compõe o total faturado/recebido do setor.
-      // Definimos conta: contaCaixaId e tipo_pagamento correspondente para consistência perfeita.
       await pb.collection('contas_receber').create({
         descricao,
         setor: 'cursos_treinamentos',
@@ -287,13 +353,13 @@ export const alunosService = {
         conciliado: true,
         data_conciliacao: dataIso,
         origem_vale: '',
-        tipo_lancamento: 'matricula_a_vista',
+        tipo_lancamento: 'curso_a_vista',
       })
 
-      contasCriadas = 1
+      contasCriadas++
       entradaCaixa = true
     } else {
-      // PARCELADO:
+      // PARCELADO (mensalidades do curso):
       const numParcelas =
         aluno.numero_parcelas && aluno.numero_parcelas > 1 ? aluno.numero_parcelas : 2
       const dataPrimeira = aluno.data_primeira_parcela
@@ -307,7 +373,19 @@ export const alunosService = {
         const parcelaNum = i + 1
         const dataVencIso = `${datas[i]} 12:00:00.000Z`
         const valorParcela = valores[i]
-        const descricao = `Parcela ${parcelaNum}/${numParcelas} — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} | Meio: ${meioLabel}`
+
+        // Identificador do título do boleto se houver número inicial ou meio boleto
+        let identificadorTitulo = ''
+        if (aluno.meio_pagamento === 'boleto' && aluno.numero_inicial_boleto) {
+          identificadorTitulo = formatarTituloBoletoCompleto(
+            prefixoCurso,
+            aluno.numero_inicial_boleto,
+            i,
+          )
+        }
+
+        const sufixoTitulo = identificadorTitulo ? ` | Título: ${identificadorTitulo}` : ''
+        const descricao = `Parcela ${parcelaNum}/${numParcelas} — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} (Meio: ${meioLabel})${sufixoTitulo}`
 
         // Gera UMA conta a receber POR PARCELA, status 'pendente', SEM entrada no caixa imediata
         await pb.collection('contas_receber').create({
@@ -323,11 +401,11 @@ export const alunosService = {
           conta: null,
           conciliado: false,
           origem_vale: '',
-          tipo_lancamento: `matricula_parcelada_${parcelaNum}_${numParcelas}`,
+          tipo_lancamento: `curso_parcelado_${parcelaNum}_${numParcelas}`,
+          identificador_titulo: identificadorTitulo || undefined,
         })
         contasCriadas++
       }
-      entradaCaixa = false
     }
 
     // Atualiza status do aluno para 'matriculado' com marcação dos documentos gerados

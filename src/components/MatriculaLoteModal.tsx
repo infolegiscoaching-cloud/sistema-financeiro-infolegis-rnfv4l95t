@@ -918,7 +918,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-white">
-                          {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => (
+                          {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 48].map((num) => (
                             <SelectItem key={num} value={String(num)} className="text-xs">
                               {num}x parcelas
                             </SelectItem>

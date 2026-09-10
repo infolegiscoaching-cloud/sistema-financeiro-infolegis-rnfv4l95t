@@ -229,6 +229,7 @@ export interface ContaReceber extends RecordModel {
   data_conciliacao?: string
   origem_vale?: string
   tipo_lancamento?: string
+  identificador_titulo?: string
   expand?: {
     cliente?: Cliente
     conta?: ContaBancaria
@@ -319,6 +320,7 @@ export interface ConfiguracoesEmitente extends RecordModel {
   email?: string
   cidade_uf?: string
   cep?: string
+  nomenclaturas_boletos_cursos?: string
 }
 
 // -------------------------------------------------------------
@@ -350,6 +352,22 @@ export interface Aluno extends RecordModel {
   data_vencimento?: string
   data_primeira_parcela?: string
   status: StatusAluno
+  // Campos cadastrais ampliados
+  naturalidade?: string
+  profissao?: string
+  data_nascimento?: string
+  estado_civil?: string
+  menor_ou_dependente?: boolean
+  nome_responsavel?: string
+  cpf_responsavel?: string
+  rg_responsavel?: string
+  // Pagamento da taxa/matrícula separado do parcelamento do curso
+  valor_matricula?: number
+  meio_pagamento_matricula?: MeioPagamentoAluno
+  data_pagamento_matricula?: string
+  matricula_paga?: boolean
+  // Configuração personalizada do boleto
+  numero_inicial_boleto?: string
   documentos_gerados?: boolean
   data_documentos_gerados?: string
   documentos_lista?: string
