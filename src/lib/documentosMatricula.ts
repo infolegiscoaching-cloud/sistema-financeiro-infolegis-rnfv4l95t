@@ -3,8 +3,8 @@ import { jsPDF } from 'jspdf'
 import type { Aluno } from '@/types/financeiro'
 import type { DadosEmitenteFormatados } from '@/contexts/ConfiguracoesContext'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
-import { logoSidebarImg } from '@/components/InfolegisLogo'
 import { getAssinaturaProcessadaDataUrl } from './assinaturaCleiton'
+import { getLogoInfolegisProcessadaDataUrl } from './logoInfolegis'
 import { valorPorExtenso } from './pdfRecibo'
 
 export interface ParcelaDocumento {
@@ -226,9 +226,10 @@ export function obterParcelasDoAluno(aluno: Aluno): ParcelaDocumento[] {
 // ============================================================================
 // 1. FICHA CADASTRAL DE MATRÍCULA
 // ============================================================================
-export function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams): string {
+export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams): Promise<string> {
   const { aluno, emitente, dadosComplementares } = params
   const cursoNome = aluno.expand?.turma?.curso || 'Curso de Inglês'
+  const logoProcessada = await getLogoInfolegisProcessadaDataUrl()
 
   const meio = aluno.meio_pagamento
   const isVista = aluno.forma_pagamento === 'a_vista' && (meio === 'dinheiro' || meio === 'debito')
@@ -249,8 +250,8 @@ export function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams): stri
       <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 22px;">
         <tr>
           <td style="width: 50%; vertical-align: middle; padding: 12px 16px; border-right: 1.5px solid #000000;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="${logoSidebarImg}" alt="INFOLEGIS" style="height: 52px; max-width: 220px; object-fit: contain; display: block;" />
+            <div style="display: flex; align-items: center; justify-content: flex-start;">
+              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 54px; max-width: 230px; object-fit: contain; display: block;" />
             </div>
           </td>
           <td style="width: 50%; vertical-align: middle; text-align: right; padding: 12px 18px; font-size: 11px; line-height: 1.45; color: #000000;">
@@ -407,17 +408,18 @@ export function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams): stri
 export async function baixarPdfFichaCadastral(params: DocumentosMatriculaParams): Promise<void> {
   const nomeAluno = sanitizarNomeArquivo(params.aluno.nome)
   const nomeArquivo = `FichaCadastral-${nomeAluno}.pdf`
-  const html = gerarHtmlFichaCadastral(params)
+  const html = await gerarHtmlFichaCadastral(params)
   await processarEExportarPdfHtml(html, nomeArquivo)
 }
 
 // ============================================================================
 // 2. TERMO DE RECEBIMENTO DE BOLETOS BANCÁRIOS
 // ============================================================================
-export function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): string {
+export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): Promise<string> {
   const { aluno, emitente } = params
   const parcelas =
     params.parcelas && params.parcelas.length > 0 ? params.parcelas : obterParcelasDoAluno(aluno)
+  const logoProcessada = await getLogoInfolegisProcessadaDataUrl()
 
   const cursoNome = aluno.expand?.turma?.curso || 'Informática'
   const endAluno = aluno.endereco || 'Sidrolândia/MS, CEP 79.170-000'
@@ -442,8 +444,8 @@ export function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): string
       <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 28px;">
         <tr>
           <td style="width: 48%; vertical-align: middle; padding: 14px 18px; border-right: 1.5px solid #000000;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <img src="${logoSidebarImg}" alt="INFOLEGIS" style="height: 52px; max-width: 220px; object-fit: contain; display: block;" />
+            <div style="display: flex; align-items: center; justify-content: flex-start;">
+              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 54px; max-width: 230px; object-fit: contain; display: block;" />
             </div>
           </td>
           <td style="width: 52%; vertical-align: middle; text-align: right; padding: 12px 18px; font-size: 11.5px; line-height: 1.45; color: #000000;">
@@ -532,7 +534,7 @@ export function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): string
 export async function baixarPdfTermoBoletos(params: DocumentosMatriculaParams): Promise<void> {
   const nomeAluno = sanitizarNomeArquivo(params.aluno.nome)
   const nomeArquivo = `TermoBoletos-${nomeAluno}.pdf`
-  const html = gerarHtmlTermoBoletos(params)
+  const html = await gerarHtmlTermoBoletos(params)
   await processarEExportarPdfHtml(html, nomeArquivo)
 }
 
@@ -591,6 +593,7 @@ export async function gerarHtmlContratoAssistente(
   const { aluno, emitente, dadosComplementares } = params
   const cursoTurma = aluno.expand?.turma?.curso || 'Curso de Assistente Administrativo'
   const assinaturaProcessada = await getAssinaturaProcessadaDataUrl()
+  const logoProcessada = await getLogoInfolegisProcessadaDataUrl()
 
   const valorTotal = Number(aluno.valor) || 0
   const isParcelado = aluno.forma_pagamento === 'parcelado'
@@ -725,7 +728,18 @@ export async function gerarHtmlContratoAssistente(
       <div style="position: absolute; top: 28px; left: 50px; font-size: 11px; font-weight: bold;">1</div>
       ${rubricaHtml(1)}
 
-      <div style="text-align: center; margin-top: 14px; margin-bottom: 22px;">
+      <!-- Cabeçalho com Logo Infolegis tratada (proporcional e limpa sem fundo) -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -6px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
+        <div style="display: flex; align-items: center;">
+          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; max-width: 170px; object-fit: contain; display: block;" />
+        </div>
+        <div style="font-size: 9.5px; color: #475569; text-align: right; line-height: 1.35;">
+          <strong>INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />
+          Ensino Profissionalizante &bull; Sidrolândia - MS
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 6px; margin-bottom: 16px;">
         <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
           CONTRATO DE PRESTAÇÃO DE SERVIÇOS
         </div>
@@ -1024,6 +1038,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
   const cursoTurma = aluno.expand?.turma?.curso || 'Curso de Inglês'
   const configVariante = identificarVarianteContrato(cursoTurma)
   const assinaturaProcessada = await getAssinaturaProcessadaDataUrl()
+  const logoProcessada = await getLogoInfolegisProcessadaDataUrl()
 
   const valorTotal = Number(aluno.valor) || 0
   const isParcelado = aluno.forma_pagamento === 'parcelado'
@@ -1112,7 +1127,18 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
         <span style="font-size: 11px; font-weight: bold; color: #000000;">1</span>
       </div>
 
-      <div style="text-align: center; margin-top: 18px; margin-bottom: 24px;">
+      <!-- Cabeçalho com Logo Infolegis tratada (proporcional e limpa sem fundo) -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -6px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
+        <div style="display: flex; align-items: center;">
+          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; max-width: 170px; object-fit: contain; display: block;" />
+        </div>
+        <div style="font-size: 9.5px; color: #475569; text-align: right; line-height: 1.35;">
+          <strong>INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />
+          Ensino Profissionalizante &bull; Sidrolândia - MS
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 6px; margin-bottom: 18px;">
         <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.04em;">
           CONTRATO DE PRESTAÇÃO DE SERVIÇOS
         </div>

@@ -51,7 +51,11 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
   const { emitente } = useConfiguracoes()
 
   const [abaAtiva, setAbaAtiva] = useState<string>(abaInicial)
+  const [htmlFicha, setHtmlFicha] = useState<string>('')
+  const [htmlTermo, setHtmlTermo] = useState<string>('')
   const [htmlContrato, setHtmlContrato] = useState<string>('')
+  const [carregandoFicha, setCarregandoFicha] = useState(false)
+  const [carregandoTermo, setCarregandoTermo] = useState(false)
   const [carregandoContrato, setCarregandoContrato] = useState(false)
   const [baixando, setBaixando] = useState<string | null>(null)
 
@@ -68,19 +72,51 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
     }
   }, [abaInicial, isBoleto, aluno])
 
-  // Monta HTML da Ficha Cadastral
-  const htmlFicha = useMemo(() => {
-    if (!aluno) return ''
-    return gerarHtmlFichaCadastral({ aluno, emitente })
-  }, [aluno, emitente])
+  // Carrega assincronamente o HTML da Ficha Cadastral (inclui logo processada)
+  useEffect(() => {
+    if (!aluno || !aberto) return
+    let ativo = true
+    setCarregandoFicha(true)
 
-  // Monta HTML do Termo de Boletos (se boleto)
-  const htmlTermo = useMemo(() => {
-    if (!aluno || !isBoleto) return ''
-    return gerarHtmlTermoBoletos({ aluno, emitente })
-  }, [aluno, emitente, isBoleto])
+    gerarHtmlFichaCadastral({ aluno, emitente })
+      .then((html) => {
+        if (ativo) setHtmlFicha(html)
+      })
+      .catch((err) => {
+        console.error('Erro ao gerar HTML da ficha:', err)
+      })
+      .finally(() => {
+        if (ativo) setCarregandoFicha(false)
+      })
 
-  // Carrega assincronamente o HTML do Contrato (inclui processamento da assinatura)
+    return () => {
+      ativo = false
+    }
+  }, [aluno, emitente, aberto])
+
+  // Carrega assincronamente o HTML do Termo de Boletos (inclui logo processada)
+  useEffect(() => {
+    if (!aluno || !isBoleto || !aberto) return
+    let ativo = true
+    setCarregandoTermo(true)
+
+    gerarHtmlTermoBoletos({ aluno, emitente })
+      .then((html) => {
+        if (ativo) setHtmlTermo(html)
+      })
+      .catch((err) => {
+        console.error('Erro ao gerar HTML do termo:', err)
+      })
+      .finally(() => {
+        if (ativo) setCarregandoTermo(false)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [aluno, emitente, isBoleto, aberto])
+
+  // Carrega assincronamente o HTML do Contrato (inclui logo processada e assinatura)
   useEffect(() => {
     if (!aluno || !aberto) return
     let ativo = true
@@ -365,9 +401,16 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               </div>
 
               {/* Prévia da Ficha */}
-              <div className="bg-white shadow-md border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
-                <div dangerouslySetInnerHTML={{ __html: htmlFicha }} className="bg-white" />
-              </div>
+              {carregandoFicha ? (
+                <div className="p-12 text-center bg-white rounded-lg border border-slate-200 w-full max-w-[820px]">
+                  <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-2" />
+                  <p className="text-xs text-slate-500">Carregando Ficha Cadastral...</p>
+                </div>
+              ) : (
+                <div className="bg-white shadow-md border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
+                  <div dangerouslySetInnerHTML={{ __html: htmlFicha }} className="bg-white" />
+                </div>
+              )}
             </TabsContent>
 
             {/* ABA 2: CONTRATO DE PRESTAÇÃO DE SERVIÇOS */}
@@ -471,9 +514,16 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                 </div>
 
                 {/* Prévia do Termo */}
-                <div className="bg-white shadow-md border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
-                  <div dangerouslySetInnerHTML={{ __html: htmlTermo }} className="bg-white" />
-                </div>
+                {carregandoTermo ? (
+                  <div className="p-12 text-center bg-white rounded-lg border border-slate-200 w-full max-w-[820px]">
+                    <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-2" />
+                    <p className="text-xs text-slate-500">Carregando Termo de Boletos...</p>
+                  </div>
+                ) : (
+                  <div className="bg-white shadow-md border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
+                    <div dangerouslySetInnerHTML={{ __html: htmlTermo }} className="bg-white" />
+                  </div>
+                )}
               </TabsContent>
             )}
           </div>
