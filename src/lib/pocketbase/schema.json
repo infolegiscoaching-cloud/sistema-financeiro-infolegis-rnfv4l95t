@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-11T05:41:19.397Z",
+  "generatedAt": "2026-09-11T05:46:54.801Z",
   "collections": [
     {
       "name": "users",
@@ -1551,6 +1551,128 @@
         "CREATE INDEX idx_devedores_setor ON devedores (setor)",
         "CREATE INDEX idx_devedores_status ON devedores (status)",
         "CREATE INDEX idx_devedores_vencimento ON devedores (data_vencimento)"
+      ]
+    },
+    {
+      "name": "cobrancas_historico",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "devedor",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "devedores"
+        },
+        {
+          "name": "nome_contato",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "canal",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["WhatsApp", "E-mail", "Ligação"]
+        },
+        {
+          "name": "data_hora",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tom",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Leve e Amigável",
+            "Formal e Direto",
+            "Firme",
+            "Notificação Extrajudicial"
+          ]
+        },
+        {
+          "name": "teor_mensagem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resposta_devedor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "prometeu_pagar",
+            "pediu_prazo",
+            "negou",
+            "sem_resposta",
+            "pagou",
+            "em_negociacao",
+            "contato_agendado"
+          ]
+        },
+        {
+          "name": "proximos_passos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_proximo_contato",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_cobrado",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sucesso",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_cobrancas_devedor ON cobrancas_historico (devedor)",
+        "CREATE INDEX idx_cobrancas_canal ON cobrancas_historico (canal)",
+        "CREATE INDEX idx_cobrancas_data_hora ON cobrancas_historico (data_hora)",
+        "CREATE INDEX idx_cobrancas_resultado ON cobrancas_historico (resultado)"
       ]
     }
   ]

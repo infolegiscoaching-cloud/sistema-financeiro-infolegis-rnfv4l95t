@@ -66,9 +66,18 @@ import { useRealtime } from '@/hooks/use-realtime'
 import { devedoresService, type DevedorInput } from '@/services/devedores'
 import { contasReceberService } from '@/services/financeiro'
 import { AvisoCobrancaModal } from '@/components/AvisoCobrancaModal'
+import { CobrancaInteligenteModal } from '@/components/CobrancaInteligenteModal'
+import { FichaDevedorHistoricoModal } from '@/components/FichaDevedorHistoricoModal'
+import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
+import {
+  analisarDevedorComIA,
+  type SugestaoCobrancaIA,
+  type AlertaCobrancaDia,
+} from '@/services/iaCobranca'
 import {
   formatarMoeda,
   formatarData,
+  formatarDataHora,
   TIPOS_DEVEDOR,
   SETORES_DEVEDOR,
   STATUS_DEVEDOR,
@@ -78,8 +87,10 @@ import {
   type StatusDevedor,
   type ContaReceber,
   type Cliente,
+  type CobrancaHistoricoItem,
 } from '@/types/financeiro'
 import { cn } from '@/lib/utils'
+import { Sparkles, History, FileDown, PhoneCall, Share2 } from 'lucide-react'
 
 type FaixaAtraso = 'todas' | '1-15' | '16-30' | '31-60' | '60+'
 type OrdenacaoInadimplente = 'dias_desc' | 'dias_asc' | 'valor_desc' | 'valor_asc'
@@ -90,27 +101,36 @@ export default function Devedores() {
 
   const [devedores, setDevedores] = useState<Devedor[]>([])
   const [contasReceber, setContasReceber] = useState<ContaReceber[]>([])
+  const [historicoGlobal, setHistoricoGlobal] = useState<CobrancaHistoricoItem[]>([])
   const [loading, setLoading] = useState(true)
   const [atualizando, setAtualizando] = useState(false)
 
-  // Aba ativa: 'cadastro' (Cadastro de Devedores) ou 'inadimplentes' (Lista Automática)
+  // Aba ativa: 'cadastro', 'inadimplentes' ou 'inteligente'
   const tabParam = searchParams.get('tab')
-  const [abaAtiva, setAbaAtiva] = useState<'cadastro' | 'inadimplentes'>(
-    tabParam === 'inadimplentes' ? 'inadimplentes' : 'cadastro',
+  const [abaAtiva, setAbaAtiva] = useState<'cadastro' | 'inadimplentes' | 'inteligente'>(
+    tabParam === 'inadimplentes'
+      ? 'inadimplentes'
+      : tabParam === 'inteligente'
+        ? 'inteligente'
+        : 'cadastro',
   )
 
   useEffect(() => {
     if (tabParam === 'inadimplentes' && abaAtiva !== 'inadimplentes') {
       setAbaAtiva('inadimplentes')
-    } else if (tabParam !== 'inadimplentes' && abaAtiva === 'inadimplentes' && !tabParam) {
+    } else if (tabParam === 'inteligente' && abaAtiva !== 'inteligente') {
+      setAbaAtiva('inteligente')
+    } else if (!tabParam && abaAtiva !== 'cadastro') {
       setAbaAtiva('cadastro')
     }
   }, [tabParam, abaAtiva])
 
-  const mudarAba = (novaAba: 'cadastro' | 'inadimplentes') => {
+  const mudarAba = (novaAba: 'cadastro' | 'inadimplentes' | 'inteligente') => {
     setAbaAtiva(novaAba)
     if (novaAba === 'inadimplentes') {
       setSearchParams({ tab: 'inadimplentes' })
+    } else if (novaAba === 'inteligente') {
+      setSearchParams({ tab: 'inteligente' })
     } else {
       setSearchParams({})
     }
@@ -159,16 +179,24 @@ export default function Devedores() {
   const [avisoContaFake, setAvisoContaFake] = useState<ContaReceber | null>(null)
   const [avisoClienteFake, setAvisoClienteFake] = useState<Cliente | null>(null)
 
+  // Modais Inteligentes de Cobrança e Ficha/Histórico
+  const [modalInteligenteAberto, setModalInteligenteAberto] = useState(false)
+  const [devedorParaCobrar, setDevedorParaCobrar] = useState<Devedor | null>(null)
+  const [modalFichaAberto, setModalFichaAberto] = useState(false)
+  const [devedorParaFicha, setDevedorParaFicha] = useState<Devedor | null>(null)
+
   // Carregar dados
   const carregarDados = useCallback(async () => {
     setAtualizando(true)
     try {
-      const [listaDevedores, listaReceber] = await Promise.all([
+      const [listaDevedores, listaReceber, listaHistorico] = await Promise.all([
         devedoresService.listar({ sort: '-created' }),
         contasReceberService.listar({ filter: "status = 'pendente'" }),
+        cobrancasHistoricoService.listar({ limit: 100 }),
       ])
       setDevedores(listaDevedores)
       setContasReceber(listaReceber)
+      setHistoricoGlobal(listaHistorico)
     } catch (err) {
       console.error('Erro ao carregar dados de devedores:', err)
       toast({
@@ -189,6 +217,7 @@ export default function Devedores() {
   // Realtime updates
   useRealtime<Devedor>('devedores', () => carregarDados())
   useRealtime<ContaReceber>('contas_receber', () => carregarDados())
+  useRealtime<CobrancaHistoricoItem>('cobrancas_historico', () => carregarDados())
 
   // Formatador de CPF/CNPJ
   const formatarDocumento = (val: string, tipo: TipoDevedor) => {
@@ -407,7 +436,41 @@ export default function Devedores() {
     return diffDias > 0 ? diffDias : 0
   }
 
-  // 1) RESUMO DO TOPO
+  // 1) RESUMO DO TOPO E ALERTAS DIÁRIOS INTELIGENTES
+  // Calcula alertas do dia on-the-fly para cada devedor em atraso usando o motor de IA
+  const alertasDoDia = useMemo(() => {
+    const hojeIso = new Date().toISOString().slice(0, 10)
+    const alertas: AlertaCobrancaDia[] = []
+
+    devedores.forEach((d) => {
+      if (d.status === 'Pago/Quitado' || Number(d.valor_em_aberto || 0) <= 0) return
+      const diasAtraso = calcularDiasDeAtraso(d.data_vencimento)
+      const estaAtrasado =
+        d.status === 'Em atraso' || (d.data_vencimento && d.data_vencimento.slice(0, 10) < hojeIso)
+      if (!estaAtrasado && diasAtraso === 0) return
+
+      const histDevedor = historicoGlobal.filter((h) => h.devedor === d.id)
+      const sugestao = analisarDevedorComIA(d, histDevedor, historicoGlobal)
+      const ultimoContato = histDevedor[0]
+
+      alertas.push({
+        devedor: d,
+        diasAtraso,
+        valorEmAberto: Number(d.valor_em_aberto || 0),
+        sugestao,
+        ultimoContato,
+      })
+    })
+
+    // Ordena por score de prioridade decrescente (ordem de prioridade para a equipe agir)
+    return alertas.sort((a, b) => b.sugestao.scorePrioridade - a.sugestao.scorePrioridade)
+  }, [devedores, historicoGlobal])
+
+  // Apenas aqueles que a IA identificou como "ação recomendada para hoje"
+  const alertasHoje = useMemo(() => {
+    return alertasDoDia.filter((a) => a.sugestao.deveCobrarHoje)
+  }, [alertasDoDia])
+
   const metricas = useMemo(() => {
     const totalDevedores = devedores.length
     const valorTotalAberto = devedores.reduce((sum, d) => sum + Number(d.valor_em_aberto || 0), 0)
@@ -442,8 +505,9 @@ export default function Devedores() {
       valorEmAtraso,
       totalQuitados,
       valorQuitado,
+      totalAlertasHoje: alertasHoje.length,
     }
-  }, [devedores])
+  }, [devedores, alertasHoje])
 
   // Centros de custo distintos para filtros
   const centrosDeCustoDisponiveis = useMemo(() => {
@@ -656,59 +720,61 @@ export default function Devedores() {
     return inadimplentesFiltrados.reduce((sum, item) => sum + item.valor_em_aberto, 0)
   }, [inadimplentesFiltrados])
 
-  // Abrir aviso de cobrança para um inadimplente (reuso do modal de aviso existente)
-  const handleAbrirAvisoCobranca = (item: ItemInadimplente) => {
-    // Monta objeto ContaReceber e Cliente compatíveis com o AvisoCobrancaModal
-    const contaParaAviso: ContaReceber = {
-      id: item.id,
-      descricao: item.descricao,
-      setor:
-        item.setor === 'Cursos e Treinamentos'
-          ? 'cursos_treinamentos'
-          : item.setor === 'Marketing'
-            ? 'marketing'
-            : item.setor === 'Certificado Digital'
-              ? 'certificado_digital'
-              : 'contabil',
-      origem: item.centro_custo || 'Cobrança',
-      valor: item.valor_em_aberto,
-      data_vencimento: item.data_vencimento || new Date().toISOString(),
-      collectionId: 'contas_receber',
-      collectionName: 'contas_receber',
-      created: '',
-      updated: '',
-      expand: {
-        cliente: {
-          id: `cli_${item.id}`,
-          nome: item.nome,
-          tipo: item.tipo === 'Cliente PJ' ? 'pj' : 'pf',
-          cpf_cnpj: item.cpf_cnpj,
-          telefone: item.whatsapp || item.telefone,
-          email: item.email,
-          collectionId: 'clientes',
-          collectionName: 'clientes',
-          created: '',
-          updated: '',
-        },
-      },
+  // Abrir o fluxo completo de cobrança inteligente para qualquer devedor
+  const handleAbrirCobrancaInteligente = (item: ItemInadimplente | Devedor) => {
+    // Se for registro de devedor completo
+    if (
+      'valor_total' in item &&
+      'status' in item &&
+      !('origem' in item && item.origem === 'contas_receber')
+    ) {
+      const dev =
+        'registroOriginalDevedor' in item && item.registroOriginalDevedor
+          ? item.registroOriginalDevedor
+          : (item as Devedor)
+      setDevedorParaCobrar(dev)
+      setModalInteligenteAberto(true)
+      return
     }
 
-    const clienteParaAviso: Cliente = {
-      id: `cli_${item.id}`,
-      nome: item.nome,
-      tipo: item.tipo === 'Cliente PJ' ? 'pj' : 'pf',
-      cpf_cnpj: item.cpf_cnpj,
-      telefone: item.whatsapp || item.telefone,
-      email: item.email,
-      collectionId: 'clientes',
-      collectionName: 'clientes',
+    // Se for de contas_receber sintetizado como ItemInadimplente
+    const itemInad = item as ItemInadimplente
+    if (itemInad.registroOriginalDevedor) {
+      setDevedorParaCobrar(itemInad.registroOriginalDevedor)
+      setModalInteligenteAberto(true)
+      return
+    }
+
+    // Cria um objeto devedor temporário caso venha de conta avulsa
+    const devTemp: Devedor = {
+      id: itemInad.id.replace('cr_', ''),
+      nome: itemInad.nome,
+      tipo: itemInad.tipo,
+      cpf_cnpj: itemInad.cpf_cnpj,
+      telefone: itemInad.telefone,
+      whatsapp: itemInad.whatsapp,
+      email: itemInad.email,
+      setor: itemInad.setor,
+      centro_custo: itemInad.centro_custo,
+      descricao_divida: itemInad.descricao,
+      valor_total: itemInad.valor_total,
+      valor_em_aberto: itemInad.valor_em_aberto,
+      parcelas_em_aberto: itemInad.parcelas_em_aberto,
+      data_vencimento: itemInad.data_vencimento,
+      status: 'Em atraso',
+      collectionId: 'devedores',
+      collectionName: 'devedores',
       created: '',
       updated: '',
     }
+    setDevedorParaCobrar(devTemp)
+    setModalInteligenteAberto(true)
+  }
 
-    setAvisoContaFake(contaParaAviso)
-    setAvisoClienteFake(clienteParaAviso)
-    setAvisoModalAberto(true)
+  // Abrir a ficha do devedor com histórico cronológico
+  const handleAbrirFichaDevedor = (d: Devedor) => {
+    setDevedorParaFicha(d)
+    setModalFichaAberto(true)
   }
 
   // Cor do badge de status
@@ -815,108 +881,337 @@ export default function Devedores() {
       </div>
 
       {/* Cards de Resumo no Topo */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+          <CardContent className="p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 uppercase">
+              <span className="text-[10px] font-semibold text-slate-400 uppercase">
                 Total de Devedores
               </span>
-              <p className="text-2xl font-bold text-[#0F4C81] mt-1">{metricas.totalDevedores}</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Cadastros no sistema</p>
+              <p className="text-xl font-bold text-[#0F4C81] mt-0.5">{metricas.totalDevedores}</p>
+              <p className="text-[10px] text-slate-500">Cadastros no sistema</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
-              <Users className="h-5 w-5" />
+            <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+              <Users className="h-4 w-4" />
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+          <CardContent className="p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-amber-600 uppercase">
+              <span className="text-[10px] font-semibold text-amber-600 uppercase">
                 Total em Aberto
               </span>
-              <p className="text-2xl font-bold text-amber-600 mt-1">
+              <p className="text-xl font-bold text-amber-600 mt-0.5">
                 {formatarMoeda(metricas.valorTotalAberto)}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Saldo pendente geral</p>
+              <p className="text-[10px] text-slate-500">Saldo geral pendente</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <DollarSign className="h-5 w-5" />
+            <div className="h-9 w-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <DollarSign className="h-4 w-4" />
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+          <CardContent className="p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-rose-600 uppercase">
-                Em Atraso (Inadimplentes)
+              <span className="text-[10px] font-semibold text-rose-600 uppercase">
+                Em Atraso (Geral)
               </span>
-              <p className="text-2xl font-bold text-rose-600 mt-1">
+              <p className="text-xl font-bold text-rose-600 mt-0.5">
                 {formatarMoeda(metricas.valorEmAtraso)}
               </p>
-              <p className="text-[11px] text-rose-500 font-medium mt-0.5">
-                {metricas.totalEmAtraso} devedor(es) vencido(s)
+              <p className="text-[10px] text-rose-500 font-medium">
+                {metricas.totalEmAtraso} inadimplente(s)
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-              <AlertTriangle className="h-5 w-5" />
+            <div className="h-9 w-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card Alertas do Dia pela IA */}
+        <Card
+          onClick={() => mudarAba('inteligente')}
+          className="border-[#00A3A1]/40 bg-gradient-to-br from-teal-50/70 via-white to-blue-50/60 shadow-xs cursor-pointer hover:border-[#00A3A1] transition-all"
+        >
+          <CardContent className="p-3.5 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold text-[#0F4C81] uppercase flex items-center gap-1">
+                <Sparkles className="h-3 w-3 text-[#00A3A1]" />
+                Alertas Hoje (IA)
+              </span>
+              <p className="text-xl font-black text-[#0F4C81] mt-0.5">
+                {metricas.totalAlertasHoje} contatos
+              </p>
+              <p className="text-[10px] text-[#00A3A1] font-semibold">Priorizados para agir</p>
+            </div>
+            <div className="h-9 w-9 rounded-lg bg-[#00A3A1]/20 text-[#0F4C81] flex items-center justify-center">
+              <Sparkles className="h-4 w-4 text-[#00A3A1]" />
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+          <CardContent className="p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-emerald-600 uppercase">
-                Total Quitado / Pago
+              <span className="text-[10px] font-semibold text-emerald-600 uppercase">
+                Total Quitado
               </span>
-              <p className="text-2xl font-bold text-emerald-600 mt-1">
+              <p className="text-xl font-bold text-emerald-600 mt-0.5">
                 {formatarMoeda(metricas.valorQuitado)}
               </p>
-              <p className="text-[11px] text-emerald-600 font-medium mt-0.5">
-                {metricas.totalQuitados} dívida(s) regularizada(s)
+              <p className="text-[10px] text-emerald-600 font-medium">
+                {metricas.totalQuitados} regularizado(s)
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5" />
+            <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="h-4 w-4" />
             </div>
           </CardContent>
         </Card>
       </div>
-
-      {/* Tabs de Alternância: Cadastro de Devedores vs. Lista de Inadimplentes */}
+      {/* Tabs de Alternância: Cadastro, Inadimplentes e Cobrança Inteligente */}
       <Tabs
         value={abaAtiva}
-        onValueChange={(v) => mudarAba(v as 'cadastro' | 'inadimplentes')}
+        onValueChange={(v) => mudarAba(v as 'cadastro' | 'inadimplentes' | 'inteligente')}
         className="w-full"
       >
-        <div className="flex items-center justify-between border-b border-[#E5E9F0] pb-2">
-          <TabsList className="bg-slate-100 p-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E9F0] pb-2">
+          <TabsList className="bg-slate-100 p-1 flex-wrap">
             <TabsTrigger
-              value="cadastro"
-              className="text-xs font-semibold data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white"
+              value="inteligente"
+              className="text-xs font-semibold data-[state=active]:bg-[#00A3A1] data-[state=active]:text-white"
             >
-              <Users className="h-3.5 w-3.5 mr-1.5" />
-              1. Cadastro de Devedores ({devedores.length})
+              <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+              Cobrança Inteligente & Alertas ({alertasHoje.length})
             </TabsTrigger>
             <TabsTrigger
               value="inadimplentes"
               className="text-xs font-semibold data-[state=active]:bg-rose-600 data-[state=active]:text-white"
             >
               <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
-              2. Lista Automática de Inadimplentes ({listaInadimplentesAutomatica.length})
+              Lista de Inadimplentes ({listaInadimplentesAutomatica.length})
+            </TabsTrigger>
+            <TabsTrigger
+              value="cadastro"
+              className="text-xs font-semibold data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white"
+            >
+              <Users className="h-3.5 w-3.5 mr-1.5" />
+              Cadastro de Devedores ({devedores.length})
             </TabsTrigger>
           </TabsList>
 
-          <span className="text-xs text-slate-400 hidden sm:inline">
-            {abaAtiva === 'cadastro'
-              ? 'CRUD e controle de carteira de devedores'
-              : 'Monitoramento automático com dias de atraso e aviso'}
+          <span className="text-xs text-slate-400 hidden md:inline">
+            {abaAtiva === 'inteligente'
+              ? 'Alertas diários priorizados pela IA com sugestão de canal e tom'
+              : abaAtiva === 'inadimplentes'
+                ? 'Monitoramento automático com cálculo de atraso e ação de cobrança'
+                : 'CRUD completo e histórico na ficha de cada devedor'}
           </span>
         </div>
+
+        {/* ========================================================
+            ABA 0: COBRANÇA INTELIGENTE COM IA & ALERTAS DIÁRIOS
+            ======================================================== */}
+        {abaAtiva === 'inteligente' && (
+          <div className="space-y-4 mt-4">
+            {/* Banner explicativo do Motor de IA */}
+            <Card className="border-[#00A3A1]/30 bg-gradient-to-r from-teal-50/80 via-white to-blue-50/60 shadow-xs">
+              <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="p-1 rounded-md bg-[#0F4C81] text-white">
+                      <Sparkles className="h-4 w-4 text-[#00A3A1]" />
+                    </span>
+                    <h3 className="font-bold text-slate-800 text-sm sm:text-base">
+                      Motor de Cobrança com Inteligência Adaptativa
+                    </h3>
+                    <Badge className="bg-[#00A3A1] text-white text-[10px] font-bold">
+                      Alertas Diários
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
+                    A IA analisa continuamente o histórico de cada devedor (dias de atraso, contatos
+                    anteriores, respostas registradas e canais mais efetivos) e monta uma lista
+                    priorizada de devedores que <strong>precisam de contato no dia de hoje</strong>.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-center shadow-2xs">
+                    <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                      Prioridade Alta
+                    </span>
+                    <span className="text-base font-black text-rose-600">
+                      {alertasDoDia.filter((a) => a.sugestao.prioridade === 'alta').length}
+                    </span>
+                  </div>
+                  <div className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-center shadow-2xs">
+                    <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                      Hoje
+                    </span>
+                    <span className="text-base font-black text-[#0F4C81]">
+                      {alertasHoje.length}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Lista Priorizada de Contatos do Dia */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-[#0F4C81]" />
+                  Fila Priorizada de Cobrança (Ordem Sugerida pela IA)
+                </h4>
+                <span className="text-xs text-slate-500">
+                  Total de {alertasDoDia.length} devedor(es) com análise de próximo passo
+                </span>
+              </div>
+
+              {alertasDoDia.length === 0 ? (
+                <Card className="border-[#E5E9F0] bg-white">
+                  <CardContent className="py-12 text-center text-slate-400 text-xs">
+                    <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
+                    Parabéns! Nenhum devedor com pendência de contato prioritário no momento.
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 gap-3">
+                  {alertasDoDia.map((alerta, idx) => {
+                    const dev = alerta.devedor
+                    const sug = alerta.sugestao
+
+                    return (
+                      <Card
+                        key={dev.id}
+                        className={cn(
+                          'border bg-white shadow-xs transition-all hover:shadow-md',
+                          sug.prioridade === 'alta'
+                            ? 'border-l-4 border-l-rose-500 border-slate-200'
+                            : sug.prioridade === 'media'
+                              ? 'border-l-4 border-l-amber-500 border-slate-200'
+                              : 'border-l-4 border-l-blue-500 border-slate-200',
+                        )}
+                      >
+                        <CardContent className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                          {/* Coluna 1: Dados do devedor e atraso */}
+                          <div className="space-y-1.5 flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-bold text-slate-400">
+                                #{idx + 1}
+                              </span>
+                              <span
+                                className="font-bold text-sm text-slate-800 hover:text-[#0F4C81] cursor-pointer"
+                                onClick={() => handleAbrirFichaDevedor(dev)}
+                              >
+                                {dev.nome}
+                              </span>
+                              <Badge variant="outline" className="text-[10px]">
+                                {dev.tipo}
+                              </Badge>
+                              <Badge className="bg-slate-100 text-slate-700 text-[10px] font-medium border-slate-200">
+                                {dev.setor}
+                              </Badge>
+
+                              <Badge
+                                className={cn(
+                                  'text-[10px] font-extrabold',
+                                  sug.prioridade === 'alta'
+                                    ? 'bg-rose-500 text-white'
+                                    : sug.prioridade === 'media'
+                                      ? 'bg-amber-500 text-white'
+                                      : 'bg-blue-600 text-white',
+                                )}
+                              >
+                                Prioridade {sug.prioridade.toUpperCase()} ({sug.scorePrioridade}{' '}
+                                pts)
+                              </Badge>
+
+                              {sug.deveCobrarHoje && (
+                                <Badge className="bg-emerald-600 text-white font-bold text-[10px] animate-pulse">
+                                  Contatar Hoje
+                                </Badge>
+                              )}
+                            </div>
+
+                            <p className="text-xs text-slate-500">
+                              {dev.descricao_divida ? `${dev.descricao_divida} • ` : ''}
+                              Vencimento:{' '}
+                              {dev.data_vencimento ? formatarData(dev.data_vencimento) : '-'} (
+                              <strong className="text-rose-600">
+                                {alerta.diasAtraso} dias de atraso
+                              </strong>
+                              )
+                              {dev.telefone || dev.whatsapp
+                                ? ` • Tel: ${dev.whatsapp || dev.telefone}`
+                                : ''}
+                            </p>
+
+                            {/* Sugestão da IA em destaque */}
+                            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700">
+                              <div className="flex items-center gap-1.5">
+                                <Sparkles className="h-3.5 w-3.5 text-[#00A3A1] shrink-0" />
+                                <span className="font-semibold">Próximo Passo Sugerido:</span>
+                                <span>{sug.proximoPassoTexto}</span>
+                              </div>
+                              <span className="text-slate-300 hidden sm:inline">|</span>
+                              <div className="text-[11px] text-slate-500">
+                                {sug.motivoJustificativa}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Coluna 2: Valor e Ações */}
+                          <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-center gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                            <div className="lg:text-right">
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                                Valor em Aberto
+                              </span>
+                              <span className="text-lg font-black text-rose-600">
+                                {formatarMoeda(alerta.valorEmAberto)}
+                              </span>
+                              <span className="text-[10px] text-slate-400 block">
+                                {sug.historicoContatosTotal} contato(s) registrado(s)
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleAbrirFichaDevedor(dev)}
+                                className="h-8 text-xs border-slate-200 text-slate-700 hover:bg-slate-50"
+                                title="Ver histórico completo de contatos na ficha"
+                              >
+                                <History className="h-3.5 w-3.5 mr-1 text-slate-500" />
+                                Histórico
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                onClick={() => handleAbrirCobrancaInteligente(dev)}
+                                className="h-8 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs"
+                              >
+                                <MessageSquare className="h-3.5 w-3.5 mr-1 text-[#00A3A1]" />
+                                Cobrar Agora
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ========================================================
             ABA 1: CADASTRO DE DEVEDORES (CRUD COMPLETO)
@@ -1075,6 +1370,28 @@ export default function Devedores() {
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleAbrirFichaDevedor(d)}
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-medium"
+                                title="Ficha do Devedor: Linha do tempo e histórico cronológico completo"
+                              >
+                                <History className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
+                                Histórico
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleAbrirCobrancaInteligente(d)}
+                                className="h-7 px-2 text-[11px] text-emerald-700 hover:bg-emerald-50 font-semibold"
+                                title="Cobrança Inteligente: 3 tons, PDF e sugestão de IA"
+                              >
+                                <MessageSquare className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                                Cobrar
+                              </Button>
+
                               {d.valor_em_aberto > 0 && (
                                 <Button
                                   variant="ghost"
@@ -1333,12 +1650,27 @@ export default function Devedores() {
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
+                              {item.registroOriginalDevedor && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    handleAbrirFichaDevedor(item.registroOriginalDevedor!)
+                                  }
+                                  className="text-xs h-7 px-2 text-slate-600 border-slate-200 hover:bg-slate-50"
+                                  title="Ver linha do tempo de contatos anteriores"
+                                >
+                                  <History className="h-3 w-3 mr-1 text-slate-500" />
+                                  Histórico
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
-                                onClick={() => handleAbrirAvisoCobranca(item)}
+                                onClick={() => handleAbrirCobrancaInteligente(item)}
                                 className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-2.5 font-semibold shadow-xs"
+                                title="Abrir painel inteligente de cobrança com os 3 tons, PDF de notificação e registro da resposta"
                               >
-                                <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
+                                <Sparkles className="h-3 w-3 mr-1 text-[#00A3A1]" />
                                 Cobrar
                               </Button>
                             </div>
@@ -1646,6 +1978,23 @@ export default function Devedores() {
         onOpenChange={setAvisoModalAberto}
         contaPrincipal={avisoContaFake}
         cliente={avisoClienteFake}
+      />
+
+      {/* Modal Inteligente de Cobrança (3 Tons, Notificação Extrajudicial em PDF, IA e Resposta) */}
+      <CobrancaInteligenteModal
+        open={modalInteligenteAberto}
+        onOpenChange={setModalInteligenteAberto}
+        devedor={devedorParaCobrar}
+        historicoGlobal={historicoGlobal}
+        onHistoricoAtualizado={carregarDados}
+      />
+
+      {/* Modal da Ficha do Devedor com Linha do Tempo Cronológica Completa */}
+      <FichaDevedorHistoricoModal
+        open={modalFichaAberto}
+        onOpenChange={setModalFichaAberto}
+        devedor={devedorParaFicha}
+        onAtualizado={carregarDados}
       />
     </div>
   )

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { useState, useEffect, useMemo } from 'react'
+import { Outlet, NavLink, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import {
@@ -26,10 +26,19 @@ import {
   Wallet,
   FileText,
   Settings,
+  Sparkles,
+  Clock,
+  ArrowRight,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { InfolegisChatAssistant } from '@/components/InfolegisChatAssistant'
+import { devedoresService } from '@/services/devedores'
+import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
+import { analisarDevedorComIA } from '@/services/iaCobranca'
+import { useRealtime } from '@/hooks/use-realtime'
+import { formatarMoeda, type Devedor, type CobrancaHistoricoItem } from '@/types/financeiro'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -175,6 +184,46 @@ export default function Layout() {
     const current = navItems.find((item) => item.path === location.pathname)
     return current ? current.name : 'Painel Financeiro'
   }
+
+  // Carrega devedores e histórico para o Sino de Notificações / Alertas Diários
+  const [devedores, setDevedores] = useState<Devedor[]>([])
+  const [historicoCobrancas, setHistoricoCobrancas] = useState<CobrancaHistoricoItem[]>([])
+
+  const carregarAlertasHeader = async () => {
+    try {
+      const [devs, hist] = await Promise.all([
+        devedoresService.listar(),
+        cobrancasHistoricoService.listar({ limit: 100 }),
+      ])
+      setDevedores(devs)
+      setHistoricoCobrancas(hist)
+    } catch {
+      // silencioso no header
+    }
+  }
+
+  useEffect(() => {
+    carregarAlertasHeader()
+  }, [])
+
+  useRealtime<Devedor>('devedores', () => carregarAlertasHeader())
+  useRealtime<CobrancaHistoricoItem>('cobrancas_historico', () => carregarAlertasHeader())
+
+  const devedoresParaCobrarHoje = useMemo(() => {
+    const hojeIso = new Date().toISOString().slice(0, 10)
+    return devedores
+      .filter((d) => {
+        if (d.status === 'Pago/Quitado' || Number(d.valor_em_aberto || 0) <= 0) return false
+        const estaAtrasado =
+          d.status === 'Em atraso' ||
+          (d.data_vencimento && d.data_vencimento.slice(0, 10) < hojeIso)
+        if (!estaAtrasado) return false
+        const histDev = historicoCobrancas.filter((h) => h.devedor === d.id)
+        const sugestao = analisarDevedorComIA(d, histDev, historicoCobrancas)
+        return sugestao.deveCobrarHoje
+      })
+      .slice(0, 5)
+  }, [devedores, historicoCobrancas])
 
   const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'U'
   const userName = user?.name || 'Administrador'
@@ -373,7 +422,7 @@ export default function Layout() {
                 </Select>
               </div>
 
-              {/* Sino de Notificações */}
+              {/* Sino de Notificações com Alertas Diários de Cobrança Inteligente */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -383,25 +432,82 @@ export default function Layout() {
                     aria-label="Notificações"
                   >
                     <Bell className="h-4 w-4" />
-                    <span className="absolute top-2 right-2 h-2 w-2 bg-[#00A3A1] rounded-full ring-2 ring-white" />
+                    {devedoresParaCobrarHoje.length > 0 ? (
+                      <span className="absolute -top-1 -right-1 h-5 w-5 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white animate-pulse">
+                        {devedoresParaCobrarHoje.length}
+                      </span>
+                    ) : (
+                      <span className="absolute top-2 right-2 h-2 w-2 bg-[#00A3A1] rounded-full ring-2 ring-white" />
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72 bg-white border-[#E5E9F0] p-2">
-                  <DropdownMenuLabel className="text-xs font-semibold text-slate-700">
-                    Notificações do Sistema
-                  </DropdownMenuLabel>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-80 bg-white border-[#E5E9F0] p-2 shadow-lg"
+                >
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <DropdownMenuLabel className="text-xs font-bold text-slate-800 p-0 flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-[#00A3A1]" />
+                      Cobrança Inteligente & Alertas
+                    </DropdownMenuLabel>
+                    {devedoresParaCobrarHoje.length > 0 && (
+                      <Badge className="bg-rose-500 text-white text-[9px] px-1.5 py-0 font-bold">
+                        {devedoresParaCobrarHoje.length} hoje
+                      </Badge>
+                    )}
+                  </div>
                   <DropdownMenuSeparator />
-                  <div className="py-2 px-1 text-xs text-slate-500 space-y-2">
-                    <div className="p-2 rounded bg-slate-50 border border-slate-100">
-                      <p className="font-semibold text-slate-700">Sincronização em tempo real</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Todas as contas do mês sincronizadas via PocketBase.
+
+                  {devedoresParaCobrarHoje.length > 0 ? (
+                    <div className="py-1 px-1 space-y-2">
+                      <p className="text-[11px] text-slate-500 font-medium px-1">
+                        Devedores que precisam de contato hoje por ordem de prioridade:
+                      </p>
+                      <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                        {devedoresParaCobrarHoje.map((d) => (
+                          <Link
+                            key={d.id}
+                            to="/devedores?tab=inteligente"
+                            className="block p-2 rounded-md bg-slate-50 hover:bg-teal-50/60 border border-slate-200 transition-colors"
+                          >
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-bold text-slate-800 truncate">{d.nome}</span>
+                              <span className="font-bold text-rose-600 ml-2 shrink-0">
+                                {formatarMoeda(d.valor_em_aberto)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-[10px] text-slate-500 mt-0.5">
+                              <span>
+                                {d.setor} &bull; {d.tipo}
+                              </span>
+                              <span className="text-[#00A3A1] font-semibold">
+                                Agir agora &rarr;
+                              </span>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+
+                      <div className="pt-1 border-t border-slate-100">
+                        <Link
+                          to="/devedores?tab=inteligente"
+                          className="text-xs text-[#0F4C81] hover:underline font-bold flex items-center justify-center gap-1 py-1"
+                        >
+                          Ver fila inteligente completa
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-4 px-2 text-center text-xs text-slate-500 space-y-1">
+                      <p className="font-semibold text-slate-700">Tudo em dia!</p>
+                      <p className="text-[11px] text-slate-400">
+                        Nenhum devedor com pendência de cobrança prioritária para hoje.
                       </p>
                     </div>
-                  </div>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
-
               {/* Avatar Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

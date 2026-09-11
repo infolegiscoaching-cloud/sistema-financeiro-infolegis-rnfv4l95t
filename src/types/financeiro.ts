@@ -430,11 +430,63 @@ export interface Aluno extends RecordModel {
   }
 }
 
+// -------------------------------------------------------------
+// Histórico de Cobrança e Inteligência
+// -------------------------------------------------------------
+export type CanalCobranca = 'WhatsApp' | 'E-mail' | 'Ligação'
+export type TomCobranca =
+  | 'Leve e Amigável'
+  | 'Formal e Direto'
+  | 'Firme'
+  | 'Notificação Extrajudicial'
+export type ResultadoCobranca =
+  | 'prometeu_pagar'
+  | 'pediu_prazo'
+  | 'negou'
+  | 'sem_resposta'
+  | 'pagou'
+  | 'em_negociacao'
+  | 'contato_agendado'
+
+export interface CobrancaHistoricoItem extends RecordModel {
+  devedor?: string
+  nome_contato: string
+  canal: CanalCobranca
+  data_hora: string
+  tom: TomCobranca
+  teor_mensagem?: string
+  resposta_devedor?: string
+  resultado?: ResultadoCobranca
+  proximos_passos?: string
+  data_proximo_contato?: string
+  valor_cobrado?: number
+  sucesso?: boolean
+  expand?: {
+    devedor?: Devedor
+  }
+}
+
 export function formatarData(dataStr: string): string {
   if (!dataStr) return '-'
   try {
     const d = new Date(dataStr)
     return d.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+  } catch {
+    return dataStr
+  }
+}
+
+export function formatarDataHora(dataStr: string): string {
+  if (!dataStr) return '-'
+  try {
+    const d = new Date(dataStr)
+    return d.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
   } catch {
     return dataStr
   }
