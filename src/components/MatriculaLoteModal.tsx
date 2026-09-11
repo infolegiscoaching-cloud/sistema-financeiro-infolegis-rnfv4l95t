@@ -94,6 +94,9 @@ function normalizarNome(str?: string): string {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
+// Lista de parcelas sequenciais de 2x até 48x (2, 3, 4, ..., 48)
+const OPCOES_PARCELAS = Array.from({ length: 47 }, (_, i) => i + 2)
+
 // Heurísticas de detecção inteligente de campos caso a planilha venha fora de ordem
 function isCpfProvavel(token: string): boolean {
   const digits = token.replace(/\D/g, '')
@@ -150,6 +153,7 @@ export function MatriculaLoteModal({
   const [dataVencimento, setDataVencimento] = useState<string>('')
   const [numeroParcelas, setNumeroParcelas] = useState<string>('3')
   const [dataPrimeiraParcela, setDataPrimeiraParcela] = useState<string>('')
+  const [dataIngressoLote, setDataIngressoLote] = useState<string>('')
 
   // Texto colado da planilha
   const [textoColado, setTextoColado] = useState<string>('')
@@ -583,6 +587,7 @@ export function MatriculaLoteModal({
         numero_parcelas: formaPagamento === 'parcelado' ? parseInt(numeroParcelas, 10) : 1,
         data_vencimento: formaPagamento === 'a_vista' ? dataVencimento : undefined,
         data_primeira_parcela: formaPagamento === 'parcelado' ? dataPrimeiraParcela : undefined,
+        data_ingresso: dataIngressoLote ? `${dataIngressoLote} 12:00:00.000Z` : undefined,
       }
 
       try {
@@ -767,7 +772,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {/* Turma Destino */}
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="turma-lote" className="text-xs font-semibold text-slate-700">
@@ -792,6 +797,23 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                {/* Data de Ingresso no Curso */}
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="data-ingresso-lote"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    Data de Ingresso no Curso
+                  </Label>
+                  <Input
+                    id="data-ingresso-lote"
+                    type="date"
+                    value={dataIngressoLote}
+                    onChange={(e) => setDataIngressoLote(e.target.value)}
+                    className="bg-white border-[#E5E9F0]"
+                  />
                 </div>
 
                 {/* Forma de Pagamento */}
@@ -917,8 +939,8 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                         <SelectTrigger id="parc-lote" className="bg-white border-blue-200">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-white">
-                          {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 48].map((num) => (
+                        <SelectContent className="bg-white max-h-56">
+                          {OPCOES_PARCELAS.map((num) => (
                             <SelectItem key={num} value={String(num)} className="text-xs">
                               {num}x parcelas
                             </SelectItem>

@@ -492,6 +492,9 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
         </div>
         <div style="font-size: 10.5px; font-weight: bold; margin-top: 2px;">
           Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px; padding-right: 12px;">${cursoNome}</span>
+          <span style="display: inline-block; margin-left: 14px; font-size: 10.5px; font-weight: bold;">
+            Data de Ingresso no Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px;">${aluno.data_ingresso ? formatarData(aluno.data_ingresso) : '........................................'}</span>
+          </span>
         </div>
       </div>
 

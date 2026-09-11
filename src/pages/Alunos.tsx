@@ -69,6 +69,9 @@ import { FileText, Download } from 'lucide-react'
 import type { Aluno, Turma, FormaPagamentoAluno, MeioPagamentoAluno } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
 
+// Lista de parcelas sequenciais de 2x até 48x (2, 3, 4, ..., 48)
+const OPCOES_PARCELAS = Array.from({ length: 47 }, (_, i) => i + 2)
+
 // Máscaras de CPF e Telefone para formulário
 function formatarCpfInput(valor: string): string {
   const digits = valor.replace(/\D/g, '').slice(0, 11)
@@ -147,6 +150,7 @@ export default function Alunos() {
   const [numeroInicialBoleto, setNumeroInicialBoleto] = useState('')
 
   // Vínculo à turma e parcelamento do curso
+  const [dataIngresso, setDataIngresso] = useState('')
   const [turmaId, setTurmaId] = useState('')
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamentoAluno>('a_vista')
   const [meioPagamento, setMeioPagamento] = useState<MeioPagamentoAluno>('pix')
@@ -301,6 +305,7 @@ export default function Alunos() {
     setDataPagamentoMatricula(today)
     setMatriculaPaga(true)
     setNumeroInicialBoleto('')
+    setDataIngresso('')
     setTurmaId(turmas.length > 0 ? turmas[0].id : '')
     setFormaPagamento('a_vista')
     setMeioPagamento('pix')
@@ -339,6 +344,7 @@ export default function Alunos() {
     setMatriculaPaga(a.matricula_paga !== false)
     setNumeroInicialBoleto(a.numero_inicial_boleto || '')
 
+    setDataIngresso(a.data_ingresso ? a.data_ingresso.slice(0, 10) : '')
     setTurmaId(a.turma)
     setFormaPagamento(a.forma_pagamento)
     setMeioPagamento(a.meio_pagamento)
@@ -471,6 +477,7 @@ export default function Alunos() {
           meioPagamento === 'boleto' && numeroInicialBoleto.trim()
             ? numeroInicialBoleto.trim()
             : undefined,
+        data_ingresso: dataIngresso ? `${dataIngresso} 12:00:00.000Z` : undefined,
         turma: turmaId,
         forma_pagamento: formaPagamento,
         meio_pagamento: meioPagamento,
@@ -1277,24 +1284,39 @@ export default function Alunos() {
                   </Link>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="turma" className="text-xs font-semibold text-slate-700">
-                    Vincular à Turma *
-                  </Label>
-                  <Select value={turmaId} onValueChange={setTurmaId}>
-                    <SelectTrigger id="turma" className="bg-slate-50 border-[#E5E9F0]">
-                      <SelectValue placeholder="Selecione a turma correspondente" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white max-h-56">
-                      {turmas.map((t) => (
-                        <SelectItem key={t.id} value={t.id} className="text-xs">
-                          {t.nome} &bull; {t.tipo === 'treinamento' ? 'Treinamento' : 'Curso'}:{' '}
-                          {t.curso}
-                          {t.ativa === false ? ' (Inativa)' : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="turma" className="text-xs font-semibold text-slate-700">
+                      Vincular à Turma *
+                    </Label>
+                    <Select value={turmaId} onValueChange={setTurmaId}>
+                      <SelectTrigger id="turma" className="bg-slate-50 border-[#E5E9F0]">
+                        <SelectValue placeholder="Selecione a turma correspondente" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white max-h-56">
+                        {turmas.map((t) => (
+                          <SelectItem key={t.id} value={t.id} className="text-xs">
+                            {t.nome} &bull; {t.tipo === 'treinamento' ? 'Treinamento' : 'Curso'}:{' '}
+                            {t.curso}
+                            {t.ativa === false ? ' (Inativa)' : ''}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="data-ingresso" className="text-xs font-semibold text-slate-700">
+                      Data de Ingresso no Curso
+                    </Label>
+                    <Input
+                      id="data-ingresso"
+                      type="date"
+                      value={dataIngresso}
+                      onChange={(e) => setDataIngresso(e.target.value)}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1608,8 +1630,8 @@ export default function Alunos() {
                           <SelectTrigger id="num-parcelas" className="bg-white border-blue-200">
                             <SelectValue placeholder="Parcelas" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white">
-                            {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 48].map((num) => (
+                          <SelectContent className="bg-white max-h-56">
+                            {OPCOES_PARCELAS.map((num) => (
                               <SelectItem
                                 key={num}
                                 value={String(num)}
