@@ -310,6 +310,59 @@ export interface ClassificacaoAprendida extends RecordModel {
 // -------------------------------------------------------------
 // Configurações do Emitente
 // -------------------------------------------------------------
+// -------------------------------------------------------------
+// Módulo de Devedores e Inadimplência Geral (Base de Cobrança)
+// -------------------------------------------------------------
+export type TipoDevedor = 'Aluno' | 'Cliente PF' | 'Cliente PJ' | 'Fornecedor' | 'Outro'
+export type SetorDevedor =
+  | 'Contábil'
+  | 'Marketing'
+  | 'Cursos e Treinamentos'
+  | 'Certificado Digital'
+export type StatusDevedor = 'Em aberto' | 'Em atraso' | 'Negociando' | 'Pago/Quitado'
+
+export const TIPOS_DEVEDOR: TipoDevedor[] = [
+  'Aluno',
+  'Cliente PF',
+  'Cliente PJ',
+  'Fornecedor',
+  'Outro',
+]
+
+export const SETORES_DEVEDOR: SetorDevedor[] = [
+  'Contábil',
+  'Marketing',
+  'Cursos e Treinamentos',
+  'Certificado Digital',
+]
+
+export const STATUS_DEVEDOR: StatusDevedor[] = [
+  'Em aberto',
+  'Em atraso',
+  'Negociando',
+  'Pago/Quitado',
+]
+
+export interface Devedor extends RecordModel {
+  nome: string
+  tipo: TipoDevedor
+  cpf_cnpj?: string
+  telefone?: string
+  whatsapp?: string
+  email?: string
+  setor: SetorDevedor
+  centro_custo?: string
+  descricao_divida?: string
+  valor_total: number
+  valor_em_aberto: number
+  parcelas_em_aberto?: number
+  data_vencimento?: string
+  status: StatusDevedor
+  observacao?: string
+  origem_referencia_id?: string
+  origem_tipo?: string
+}
+
 export interface ConfiguracoesEmitente extends RecordModel {
   nome_fantasia: string
   razao_social: string

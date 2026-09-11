@@ -330,12 +330,21 @@ export default function Turmas() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Link to="/relatorio-turma">
+            <Button
+              variant="outline"
+              className="text-xs sm:text-sm h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50 shadow-xs"
+            >
+              <GraduationCap className="h-4 w-4 mr-1.5 text-[#00A3A1]" />
+              Relat. por Turma
+            </Button>
+          </Link>
           <Link to="/alunos">
             <Button
               variant="outline"
               className="text-xs sm:text-sm h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50 shadow-xs"
             >
-              <Users className="h-4 w-4 mr-1.5 text-[#00A3A1]" />
+              <Users className="h-4 w-4 mr-1.5 text-[#0F4C81]" />
               Ver Alunos
             </Button>
           </Link>

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-11T01:57:54.586Z",
+  "generatedAt": "2026-09-11T05:41:19.397Z",
   "collections": [
     {
       "name": "users",
@@ -1412,6 +1412,145 @@
         "CREATE INDEX idx_alunos_nome ON alunos (nome)",
         "CREATE INDEX idx_alunos_turma ON alunos (turma)",
         "CREATE INDEX idx_alunos_status ON alunos (status)"
+      ]
+    },
+    {
+      "name": "devedores",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Aluno", "Cliente PF", "Cliente PJ", "Fornecedor", "Outro"]
+        },
+        {
+          "name": "cpf_cnpj",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "whatsapp",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "setor",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Contábil", "Marketing", "Cursos e Treinamentos", "Certificado Digital"]
+        },
+        {
+          "name": "centro_custo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descricao_divida",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_total",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_em_aberto",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parcelas_em_aberto",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_vencimento",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Em aberto", "Em atraso", "Negociando", "Pago/Quitado"]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem_referencia_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem_tipo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_devedores_nome ON devedores (nome)",
+        "CREATE INDEX idx_devedores_tipo ON devedores (tipo)",
+        "CREATE INDEX idx_devedores_setor ON devedores (setor)",
+        "CREATE INDEX idx_devedores_status ON devedores (status)",
+        "CREATE INDEX idx_devedores_vencimento ON devedores (data_vencimento)"
       ]
     }
   ]

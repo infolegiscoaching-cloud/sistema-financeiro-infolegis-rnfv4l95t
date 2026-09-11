@@ -27,6 +27,8 @@ import Recibos from '@/pages/Recibos'
 import Relatorios from '@/pages/Relatorios'
 import Conciliacao from '@/pages/Conciliacao'
 import Configuracoes from '@/pages/Configuracoes'
+import Devedores from '@/pages/Devedores'
+import RelatorioTurma from '@/pages/RelatorioTurma'
 import Login from '@/pages/Login'
 import Cadastro from '@/pages/Cadastro'
 import NotFound from '@/pages/NotFound'
@@ -56,6 +58,12 @@ const App = () => (
                     path="/recebimentos-atrasados"
                     element={<Navigate to="/cobrancas" replace />}
                   />
+                  <Route path="/devedores" element={<Devedores />} />
+                  <Route
+                    path="/inadimplentes"
+                    element={<Navigate to="/devedores?tab=inadimplentes" replace />}
+                  />
+                  <Route path="/relatorio-turma" element={<RelatorioTurma />} />
                   <Route path="/turmas" element={<Turmas />} />
                   <Route path="/alunos" element={<Alunos />} />
                   <Route path="/contas" element={<Contas />} />

@@ -76,6 +76,16 @@ const navItems = [
     icon: AlertTriangle,
   },
   {
+    name: 'Devedores',
+    path: '/devedores',
+    icon: UserCheck,
+  },
+  {
+    name: 'Relat. por Turma',
+    path: '/relatorio-turma',
+    icon: GraduationCap,
+  },
+  {
     name: 'Turmas (Cursos)',
     path: '/turmas',
     icon: GraduationCap,

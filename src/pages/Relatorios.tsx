@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import {
   BarChart as BarChartIcon,
   PieChart as PieChartIcon,
@@ -711,6 +712,18 @@ export default function Relatorios() {
 
           {/* Botões de Exportação e Badge do Intervalo */}
           <div className="flex flex-wrap items-center gap-2">
+            <Link to="/relatorio-turma">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs font-semibold bg-white hover:bg-teal-50 text-[#00A3A1] border-teal-200 hover:border-teal-300 shadow-2xs"
+              >
+                <GraduationCap className="h-3.5 w-3.5 mr-1.5 text-[#00A3A1]" />
+                Relat. por Turma
+              </Button>
+            </Link>
+
             <Button
               type="button"
               variant="outline"
