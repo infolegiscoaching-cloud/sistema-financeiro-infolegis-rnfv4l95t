@@ -357,6 +357,7 @@ export interface Aluno extends RecordModel {
   profissao?: string
   data_nascimento?: string
   estado_civil?: string
+  data_ingresso?: string
   menor_ou_dependente?: boolean
   nome_responsavel?: string
   cpf_responsavel?: string

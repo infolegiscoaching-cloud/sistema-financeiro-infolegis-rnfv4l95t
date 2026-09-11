@@ -32,6 +32,7 @@ export interface AlunoInput {
   profissao?: string
   data_nascimento?: string
   estado_civil?: string
+  data_ingresso?: string
   menor_ou_dependente?: boolean
   nome_responsavel?: string
   cpf_responsavel?: string
@@ -207,6 +208,7 @@ export const alunosService = {
         data.forma_pagamento === 'parcelado' && data.data_primeira_parcela
           ? `${data.data_primeira_parcela.slice(0, 10)} 12:00:00.000Z`
           : null,
+      data_ingresso: data.data_ingresso ? `${data.data_ingresso.slice(0, 10)} 12:00:00.000Z` : null,
     }
 
     return await pb.collection('alunos').create<Aluno>(payload, {
@@ -227,6 +229,12 @@ export const alunosService = {
         payload.data_primeira_parcela = `${data.data_primeira_parcela.slice(0, 10)} 12:00:00.000Z`
       }
       payload.data_vencimento = null
+    }
+
+    if (data.data_ingresso !== undefined) {
+      payload.data_ingresso = data.data_ingresso
+        ? `${data.data_ingresso.slice(0, 10)} 12:00:00.000Z`
+        : null
     }
 
     return await pb.collection('alunos').update<Aluno>(id, payload, {

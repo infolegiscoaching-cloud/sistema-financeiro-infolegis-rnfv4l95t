@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-10T15:55:28.154Z",
+  "generatedAt": "2026-09-11T01:37:14.698Z",
   "collections": [
     {
       "name": "users",
@@ -1398,6 +1398,12 @@
         {
           "name": "numero_inicial_boleto",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_ingresso",
+          "type": "date",
           "required": false,
           "system": false
         }
