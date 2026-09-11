@@ -250,6 +250,9 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
             @media print {
               html, body { margin: 0; padding: 0; background: #fff; }
               .doc-page {
+                width: 210mm !important;
+                max-width: 210mm !important;
+                max-height: 297mm !important;
                 page-break-after: always;
                 page-break-inside: avoid;
                 break-inside: avoid;

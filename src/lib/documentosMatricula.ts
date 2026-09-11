@@ -168,7 +168,7 @@ async function processarEExportarPdfHtml(htmlConteudo: string, nomeArquivo: stri
   container.style.position = 'fixed'
   container.style.left = '-9999px'
   container.style.top = '0'
-  container.style.width = '820px'
+  container.style.width = '210mm'
   container.style.backgroundColor = '#ffffff'
   container.style.zIndex = '-9999'
   container.style.fontFamily =
@@ -465,7 +465,7 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   `
 
   return `
-    <div class="doc-page" style="box-sizing: border-box; width: 780px; max-height: 1100px; padding: 20px 32px 14px 32px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.25;">
+    <div class="doc-page" style="box-sizing: border-box; width: 210mm; max-width: 210mm; max-height: 297mm; padding: 20px 32px 14px 32px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.25; page-break-after: always; break-inside: avoid;">
       
       <!-- Cabeçalho com moldura preta e duas colunas exatamente como no modelo anexo -->
       <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 8px;">
@@ -592,7 +592,7 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
     : new Date().getFullYear()
 
   return `
-    <div class="doc-page" style="box-sizing: border-box; width: 780px; max-height: 1100px; padding: 30px 44px 24px 44px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; line-height: 1.45;">
+    <div class="doc-page" style="box-sizing: border-box; width: 210mm; max-width: 210mm; max-height: 297mm; padding: 30px 44px 24px 44px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; line-height: 1.45; page-break-after: always; break-inside: avoid;">
       
       <!-- Cabeçalho idêntico com moldura preta e duas colunas fiéis ao modelo Rosinei -->
       <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 22px;">
@@ -813,16 +813,18 @@ export async function gerarHtmlContratoAssistente(
   const cpfAluno = aluno.cpf || '____________________'
   const rgAluno = dadosComplementares?.rg || '________________'
   const orgaoExpAluno = dadosComplementares?.orgaoExpedidor || 'SEJUSP MS'
-  const estCivilAluno = dadosComplementares?.estadoCivil || 'casada(o)'
-  const profAluno = dadosComplementares?.profissao || 'assistente administrativa(o)'
-  const nacAluno = dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
+  const estCivilAluno = aluno.estado_civil || dadosComplementares?.estadoCivil || '…………………………………'
+  const profAluno = aluno.profissao || dadosComplementares?.profissao || '…………………………………'
+  const nacAluno =
+    aluno.naturalidade || dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
   const endAluno = aluno.endereco || 'Rua Sergipe, 919 – Centro, Sidrolândia – MS, CEP 79170-000'
   const contatoAluno = aluno.telefone || '(67) 99951-8883'
 
   const estiloPagina = `
     box-sizing: border-box;
-    width: 780px;
-    max-height: 1100px;
+    width: 210mm;
+    max-width: 210mm;
+    max-height: 297mm;
     padding: 38px 50px 42px 50px;
     background-color: #ffffff;
     color: #000000;
@@ -830,6 +832,8 @@ export async function gerarHtmlContratoAssistente(
     font-size: 11px;
     line-height: 1.5;
     position: relative;
+    page-break-after: always;
+    break-inside: avoid;
   `
 
   // Construção dinâmica da Cláusula 3.1
@@ -920,7 +924,11 @@ export async function gerarHtmlContratoAssistente(
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno a partir do ingresso dele no curso, totalizando 32 horas/aula, sendo que os encontros serão quinzenais, aos sábados, no periodo vespertino com inicio às 14 horas e encerramento às 18 horas na sede da <strong>CONTRATADA</strong>.
+        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno ${
+          aluno.data_ingresso
+            ? `a partir do seu ingresso no curso em ${formatarData(aluno.data_ingresso)}, data de ingresso definida na matrícula`
+            : 'a partir da data de ingresso definida na matrícula'
+        }, totalizando 32 horas/aula, sendo que os encontros serão quinzenais, aos sábados, no periodo vespertino com inicio às 14 horas e encerramento às 18 horas na sede da <strong>CONTRATADA</strong>.
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
@@ -1255,14 +1263,16 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
   const cpfAluno = aluno.cpf || '____________________'
   const endAluno = aluno.endereco || 'Sidrolândia – MS, CEP 79170-000'
   const contatoAluno = aluno.telefone || '____________________'
-  const estCivilAluno = dadosComplementares?.estadoCivil || 'casada(o)'
-  const profAluno = dadosComplementares?.profissao || 'Engenheira Agrônoma'
-  const nacAluno = dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
+  const estCivilAluno = aluno.estado_civil || dadosComplementares?.estadoCivil || '…………………………………'
+  const profAluno = aluno.profissao || dadosComplementares?.profissao || '…………………………………'
+  const nacAluno =
+    aluno.naturalidade || dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
 
   const estiloPagina = `
     box-sizing: border-box;
-    width: 780px;
-    max-height: 1100px;
+    width: 210mm;
+    max-width: 210mm;
+    max-height: 297mm;
     padding: 38px 48px 42px 48px;
     background-color: #ffffff;
     color: #000000;
@@ -1270,6 +1280,8 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     font-size: 11px;
     line-height: 1.48;
     position: relative;
+    page-break-after: always;
+    break-inside: avoid;
   `
 
   return `
@@ -1319,7 +1331,11 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno a partir do ingresso dele no curso, tendo sua renovação automática após o encerramento por mais seis meses, desde que não haja desistência de algumas das partes, ${configVariante.detalhesExecucao}
+        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno ${
+          aluno.data_ingresso
+            ? `a partir do seu ingresso no curso em ${formatarData(aluno.data_ingresso)}, data de ingresso definida na matrícula`
+            : 'a partir da data de ingresso definida na matrícula'
+        }, tendo sua renovação automática após o encerramento por mais seis meses, desde que não haja desistência de algumas das partes, ${configVariante.detalhesExecucao}
       </p>
 
       <p style="text-align: justify; margin-bottom: 10px;">
