@@ -245,28 +245,50 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
           <style>
             @page {
               size: A4 portrait;
-              margin: 8mm 10mm;
+              margin: 0;
             }
             @media print {
-              html, body { margin: 0; padding: 0; background: #fff; }
+              html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
               .doc-page {
                 width: 210mm !important;
                 max-width: 210mm !important;
+                min-height: 297mm !important;
+                height: 297mm !important;
                 max-height: 297mm !important;
                 page-break-after: always;
                 page-break-inside: avoid;
                 break-inside: avoid;
-                margin: 0 auto;
-                box-sizing: border-box;
+                margin: 0 !important;
+                box-sizing: border-box !important;
                 box-shadow: none !important;
                 border: none !important;
+                overflow: hidden !important;
               }
-              .doc-page:last-child { page-break-after: auto; }
+              .doc-page:last-child {
+                page-break-after: auto;
+              }
             }
-            body { font-family: Arial, Helvetica, sans-serif; background: #f1f5f9; display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
-            .doc-page { background: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 20px; }
-          </style>
-        </head>
+            body {
+              font-family: Calibri, Arial, Helvetica, sans-serif;
+              background: #f1f5f9;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              padding: 20px 0;
+              margin: 0;
+            }
+            .doc-page {
+              background: #fff;
+              box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+              margin-bottom: 20px;
+            }
+          </style>        </head>
         <body>
           ${html}
           <script>

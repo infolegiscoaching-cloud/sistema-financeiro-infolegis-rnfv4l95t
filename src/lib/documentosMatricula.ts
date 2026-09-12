@@ -101,8 +101,6 @@ export async function renderizarPaginasEmPdf(
 
   const pdfWidth = 210
   const pdfHeight = 297
-  const margin = 10
-  const contentWidth = pdfWidth - margin * 2
 
   for (let i = 0; i < paginas.length; i++) {
     const el = paginas[i]
@@ -130,30 +128,13 @@ export async function renderizarPaginasEmPdf(
     })
 
     const imgData = canvas.toDataURL('image/jpeg', 0.98)
-    const imgWidth = contentWidth
-    const imgHeight = (canvas.height * imgWidth) / canvas.width
-
     if (i > 0) {
       pdf.addPage()
     }
 
-    // Se o conteúdo renderizado for menor ou igual à altura da página com margens (277mm),
-    // centraliza suavemente na folha A4; caso preencha, aplica a margem superior padrão
-    const maxContentHeight = pdfHeight - margin * 2 // 277mm
-    let yPosition = margin
-    if (imgHeight < maxContentHeight - 8) {
-      yPosition = margin + (maxContentHeight - imgHeight) / 2
-    }
-    pdf.addImage(
-      imgData,
-      'JPEG',
-      margin,
-      yPosition,
-      imgWidth,
-      Math.min(imgHeight, maxContentHeight),
-      undefined,
-      'FAST',
-    )
+    // Renderiza ocupando a folha A4 de 210mm x 297mm inteira, preservando o alinhamento
+    // vertical no topo e as margens/paddings configurados no próprio container CSS da página.
+    pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST')
   }
 
   pdf.save(nomeArquivo)
@@ -323,59 +304,59 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
     // Exibe bloco do responsável e bloco do aluno
     blocoDadosPessoaisHtml = `
       <!-- Seção: DADOS PESSOAIS DO RESPONSÁVEL -->
-      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em;">
         DADOS PESSOAIS DO(A) RESPONSÁVEL FINANCEIRO(A)
       </div>
-      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 3px 6px; border-right: 1px solid #000000;">
+          <td style="width: 58%; padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome do Responsável:</strong> ${nomeResponsavel || aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 3px 6px;">
+          <td style="width: 42%; padding: 2.5px 4px; text-align: center;">
             <strong>CPF do Responsável:</strong> ${cpfResponsavel || aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 3px 6px;">
+          <td colspan="2" style="padding: 2.5px 4px; text-align: center;">
             <strong>Endereço:</strong> ${aluno.endereco || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 3px 6px; border-right: 1px solid #000000;">
-            <strong>Contato / Telefone:</strong> ${aluno.telefone || ''}
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+            <strong>Contato:</strong> ${aluno.telefone || ''}
           </td>
-          <td style="padding: 3px 6px;">
+          <td style="padding: 2.5px 4px; text-align: center;">
             <strong>E-mail:</strong> ${aluno.email || ''}
           </td>
         </tr>
       </table>
 
       <!-- Seção: DADOS PESSOAIS DO ALUNO -->
-      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 4px; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em;">
         DADOS PESSOAIS DO(A) ALUNO(A) (MENOR OU DEPENDENTE)
       </div>
-      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 3px 6px; border-right: 1px solid #000000;">
+          <td style="width: 58%; padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome completo:</strong> ${aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 3px 6px;">
+          <td style="width: 42%; padding: 2.5px 4px; text-align: center;">
             <strong>CPF:</strong> ${aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 3px 6px; border-right: 1px solid #000000;">
-            <strong>Data de nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+            <strong>Nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
           </td>
-          <td style="padding: 3px 6px;">
+          <td style="padding: 2.5px 4px; text-align: center;">
             <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 3px 6px; border-right: 1px solid #000000;">
-            <strong>Profissão / Escolaridade:</strong> ${profissaoAluno || ''}
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+            <strong>Profissão:</strong> ${profissaoAluno || ''}
           </td>
-          <td style="padding: 3px 6px;">
+          <td style="padding: 2.5px 4px; text-align: center;">
             <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
           </td>
         </tr>
@@ -385,44 +366,44 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
     // Aluno maior e independente: dados pessoais do aluno valem como do responsável (sem repetir bloco)
     blocoDadosPessoaisHtml = `
       <!-- Seção Única: DADOS PESSOAIS DO(A) ALUNO(A) / RESPONSÁVEL -->
-      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em;">
         DADOS PESSOAIS DO(A) ALUNO(A) / RESPONSÁVEL LEGAL
       </div>
-      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 3.5px 6px; border-right: 1px solid #000000;">
+          <td style="width: 58%; padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome completo:</strong> ${aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 3.5px 6px;">
+          <td style="width: 42%; padding: 2.5px 4px; text-align: center;">
             <strong>CPF:</strong> ${aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 3.5px 6px;">
+          <td colspan="2" style="padding: 2.5px 4px; text-align: center;">
             <strong>Endereço:</strong> ${aluno.endereco || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
-            <strong>Contato / Telefone:</strong> ${aluno.telefone || ''}
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+            <strong>Contato:</strong> ${aluno.telefone || ''}
           </td>
-          <td style="padding: 3.5px 6px;">
+          <td style="padding: 2.5px 4px; text-align: center;">
             <strong>E-mail:</strong> ${aluno.email || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
             <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
           </td>
-          <td style="padding: 3.5px 6px;">
+          <td style="padding: 2.5px 4px; text-align: center;">
             <strong>Profissão:</strong> ${profissaoAluno || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
-            <strong>Data de nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+            <strong>Nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
           </td>
-          <td style="padding: 3.5px 6px;">
+          <td style="padding: 2.5px 4px; text-align: center;">
             <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
           </td>
         </tr>
@@ -433,30 +414,30 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   // Tabela separada de parcelamento do curso
   const tabelaParcelamentoCursoHtml = `
     <!-- Seção Separada: PARCELAMENTO DO CURSO / MENSALIDADES -->
-    <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase;">
+    <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase;">
       PARCELAMENTO DO CURSO / MENSALIDADES
     </div>
-    <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-bottom: 6px; font-size: 9.5px; text-align: center;">
+    <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
       <thead>
         <tr style="background-color: #f1f5f9; border-bottom: 1px solid #000000;">
-          <th style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold; width: 28%;">Plano</th>
-          <th style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold; width: 24%;">Nº Parcelas</th>
-          <th style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold; width: 24%;">Valor Parcela</th>
-          <th style="padding: 3.5px 6px; font-weight: bold; width: 24%;">Valor Total</th>
+          <th style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; width: 28%; text-align: center;">Plano</th>
+          <th style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Nº Parcelas</th>
+          <th style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Valor Parcela</th>
+          <th style="padding: 2.5px 4px; font-weight: bold; width: 24%; text-align: center;">Valor Total</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td style="padding: 3.5px 6px; border-right: 1px solid #000000;">
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
             ${isParceladoCurso ? `Parcelado (${labelMeioCurso})` : `À Vista (${labelMeioCurso})`}
           </td>
-          <td style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold;">
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
             ${numParcelasCurso}x
           </td>
-          <td style="padding: 3.5px 6px; border-right: 1px solid #000000; font-weight: bold;">
+          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
             ${formatarMoeda(valorParcelaCurso)}
           </td>
-          <td style="padding: 3.5px 6px; font-weight: bold;">
+          <td style="padding: 2.5px 4px; font-weight: bold; text-align: center;">
             ${formatarMoeda(valorTotalCurso)}
           </td>
         </tr>
@@ -465,95 +446,100 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   `
 
   return `
-    <div class="doc-page" style="box-sizing: border-box; width: 210mm; max-width: 210mm; max-height: 297mm; padding: 20px 32px 14px 32px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.25; page-break-after: always; break-inside: avoid;">
+    <div class="doc-page doc-page-ficha" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.25; text-align: center; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
       
-      <!-- Cabeçalho com moldura preta e duas colunas exatamente como no modelo anexo -->
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 8px;">
-        <tr>
-          <td style="width: 50%; vertical-align: middle; padding: 8px 14px; border-right: 1.5px solid #000000;">
-            <div style="display: flex; align-items: center; justify-content: flex-start; min-height: 60px;">
-              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 60px; width: auto; max-width: 290px; object-fit: contain; display: block;" />
-            </div>
-          </td>
-          <td style="width: 50%; vertical-align: middle; text-align: right; padding: 6px 14px; font-size: 10px; line-height: 1.35; color: #000000;">
-            <div style="font-weight: 500;">${endEmitenteLinha}</div>
-            <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
-            <div style="font-weight: 500;">${cepEmitenteLinha}</div>
-            <div style="font-weight: 500;">${telEmitenteLinha}</div>
-            <div style="font-weight: 500;">${emailEmitenteLinha}</div>
-          </td>
-        </tr>
-      </table>
+      <!-- Conteúdo central com recuos do Word: recuo esquerdo 3,26cm e recuo direito 3,3cm -->
+      <div style="box-sizing: border-box; margin-left: 3.26cm; margin-right: 3.3cm; text-align: center;">
 
-      <!-- Título Central -->
-      <div style="text-align: center; margin-bottom: 6px;">
-        <div style="font-size: 12.5px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
-          FICHA CADASTRAL
+        <!-- Cabeçalho institucional Infolegis -->
+        <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-top: 0.45pt; margin-bottom: 6px;">
+          <tr>
+            <td style="width: 50%; vertical-align: middle; padding: 6px 10px; border-right: 1.5px solid #000000; text-align: center;">
+              <div style="display: flex; align-items: center; justify-content: center; min-height: 48px;">
+                <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 46px; width: auto; max-width: 170px; object-fit: contain; display: block;" />
+              </div>
+            </td>
+            <td style="width: 50%; vertical-align: middle; text-align: right; padding: 4px 8px; font-size: 8pt; line-height: 1.25; color: #000000; font-family: Calibri, sans-serif;">
+              <div style="font-weight: 500;">${endEmitenteLinha}</div>
+              <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
+              <div style="font-weight: 500;">${cepEmitenteLinha}</div>
+              <div style="font-weight: 500;">${telEmitenteLinha}</div>
+              <div style="font-weight: 500;">${emailEmitenteLinha}</div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- Título Centralizado - Calibri 12pt -->
+        <div style="text-align: center; margin-top: 0.45pt; margin-bottom: 5px;">
+          <div style="font-size: 12pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
+            FICHA CADASTRAL
+          </div>
+          <div style="font-size: 10pt; font-weight: bold; margin-top: 0.45pt;">
+            Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px; padding-right: 8px;">${cursoNome}</span>
+            <span style="display: inline-block; margin-left: 8px; font-size: 10pt; font-weight: bold;">
+              Ingresso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px;">${aluno.data_ingresso ? formatarData(aluno.data_ingresso) : '........................................'}</span>
+            </span>
+          </div>
         </div>
-        <div style="font-size: 10.5px; font-weight: bold; margin-top: 2px;">
-          Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px; padding-right: 12px;">${cursoNome}</span>
-          <span style="display: inline-block; margin-left: 14px; font-size: 10.5px; font-weight: bold;">
-            Data de Ingresso no Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px;">${aluno.data_ingresso ? formatarData(aluno.data_ingresso) : '........................................'}</span>
+
+        <!-- Blocos de Dados Pessoais (comportamento condicional para menor/dependente vs maior independente) -->
+        ${blocoDadosPessoaisHtml}
+
+        <!-- Seção: FORMAS DE PAGAMENTO DA MATRÍCULA -->
+        <div style="font-size: 10pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase;">
+          PAGAMENTO DA MATRÍCULA${valorTaxaMatricula > 0 ? ` — ${formatarMoeda(valorTaxaMatricula)}` : ''}
+        </div>
+
+        <div style="border: 1.2px solid #000000; padding: 3px 6px; text-align: center; margin-top: 0.45pt; margin-bottom: 3px; font-size: 9pt;">
+          <span style="display: inline-block; margin: 0 5px;">
+            À vista <strong>(${isMatriculaVista ? ' X ' : '   '})</strong>
+          </span>
+          <span style="display: inline-block; margin: 0 5px;">
+            Pix <strong>(${isMatriculaPix ? ' X ' : '   '})</strong>
+          </span>
+          <span style="display: inline-block; margin: 0 5px;">
+            Boleto <strong>(${isMatriculaBoleto ? ' X ' : '   '})</strong>
+          </span>
+          <span style="display: inline-block; margin: 0 5px;">
+            Cartão <strong>(${isMatriculaCartao ? ' X ' : '   '})</strong>
           </span>
         </div>
-      </div>
 
-      <!-- Blocos de Dados Pessoais (comportamento condicional para menor/dependente vs maior independente) -->
-      ${blocoDadosPessoaisHtml}
-
-      <!-- Seção: FORMAS DE PAGAMENTO DA MATRÍCULA -->
-      <div style="font-size: 10px; font-weight: bold; text-align: center; margin-top: 6px; margin-bottom: 3px; text-transform: uppercase;">
-        PAGAMENTO DA MATRÍCULA${valorTaxaMatricula > 0 ? ` — ${formatarMoeda(valorTaxaMatricula)}` : ''}
-      </div>
-
-      <div style="border: 1.2px solid #000000; padding: 4.5px 10px; text-align: center; margin-bottom: 4px; font-size: 10px;">
-        <span style="display: inline-block; margin: 0 10px;">
-          À vista <strong>(${isMatriculaVista ? ' X ' : '   '})</strong>
-        </span>
-        <span style="display: inline-block; margin: 0 10px;">
-          Pix <strong>(${isMatriculaPix ? ' X ' : '   '})</strong>
-        </span>
-        <span style="display: inline-block; margin: 0 10px;">
-          Boleto Bancário <strong>(${isMatriculaBoleto ? ' X ' : '   '})</strong>
-        </span>
-        <span style="display: inline-block; margin: 0 10px;">
-          Cartão de Crédito <strong>(${isMatriculaCartao ? ' X ' : '   '})</strong>
-        </span>
-      </div>
-
-      <div style="font-size: 9px; font-style: italic; text-align: center; margin-bottom: 6px; color: #111827;">
-        A matrícula somente será efetivada com o comprovante de pagamento.
-      </div>
-
-      <!-- Tabela Separada do Parcelamento do Curso / Mensalidades -->
-      ${tabelaParcelamentoCursoHtml}
-
-      <!-- Textos Legais, LGPD e Advertências (fiel ao modelo oficial) -->
-      <div style="font-size: 7.8px; line-height: 1.2; text-align: justify; color: #000000; margin-bottom: 4px;">
-        <strong>A PRESENTE INFORMAÇÃO É ESTRITAMENTE CONFIDENCIAL E PARA USO EXCLUSIVO, DESTINA-SE AO CADASTRO DE MATRICULA. OBS: O DECLARANTE QUE PRESTAR DECLARAÇÕES FALSAS INCORRETAS PENAS NO ART. 171 DO CÓDIGO PENAL E DEMAIS DISPOSIÇÕES LEGAIS</strong>
-      </div>
-
-      <div style="font-size: 8.5px; font-weight: bold; margin-top: 3px; margin-bottom: 2px;">
-        DA PROTEÇÃO DE DADOS PESSOAIS:
-      </div>
-
-      <div style="font-size: 7.8px; line-height: 1.2; text-align: justify; color: #000000; margin-bottom: 3px;">
-        <em>“Ao assinar este documento, manifesto de forma livre, informada e inequívoca meu consentimento no tratamento dos meus dados pessoais para a finalidade específica de realização de eventual negócio jurídico de prestação de serviços educacionais, em conformidade com a Lei nº 13.709 – Lei Geral de Proteção de Dados Pessoais (LGPD), bem como o seu compartilhamento com terceiros para que seja possível o cumprimento de eventual contrato de prestação de serviços a ser firmado.”</em>
-      </div>
-
-      <div style="font-size: 7.8px; line-height: 1.2; text-align: justify; color: #000000; margin-bottom: 10px;">
-        Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
-      </div>
-
-      <!-- Assinatura -->
-      <div style="margin-top: 8px; text-align: center;">
-        <div style="border-top: 1.2px solid #000000; width: 320px; margin: 0 auto 4px auto;"></div>
-        <div style="font-size: 9.5px; font-weight: bold; color: #000000;">
-          Assinatura do aluno OU responsável
+        <div style="font-size: 8pt; font-style: italic; text-align: center; margin-top: 0.45pt; margin-bottom: 4px; color: #111827;">
+          A matrícula somente será efetivada com o comprovante de pagamento.
         </div>
-        <div style="font-size: 8px; font-weight: bold; margin-top: 3px; letter-spacing: 0.02em;">
-          DECLARO QUE LI E ESTOU DE ACORDO COM AS INFORMAÇÕES ACIMAS DESCRITAS.
+
+        <!-- Tabela Separada do Parcelamento do Curso / Mensalidades -->
+        ${tabelaParcelamentoCursoHtml}
+
+        <!-- Textos Legais, LGPD e Advertências (fiel ao modelo oficial) -->
+        <div style="font-size: 6.8pt; line-height: 1.15; text-align: center; color: #000000; margin-top: 0.45pt; margin-bottom: 3px;">
+          <strong>A PRESENTE INFORMAÇÃO É ESTRITAMENTE CONFIDENCIAL E PARA USO EXCLUSIVO, DESTINA-SE AO CADASTRO DE MATRICULA. OBS: O DECLARANTE QUE PRESTAR DECLARAÇÕES FALSAS INCORRETAS PENAS NO ART. 171 DO CÓDIGO PENAL E DEMAIS DISPOSIÇÕES LEGAIS</strong>
         </div>
+
+        <div style="font-size: 7.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px;">
+          DA PROTEÇÃO DE DADOS PESSOAIS:
+        </div>
+
+        <div style="font-size: 6.8pt; line-height: 1.15; text-align: center; color: #000000; margin-top: 0.45pt; margin-bottom: 2px;">
+          <em>“Ao assinar este documento, manifesto de forma livre, informada e inequívoca meu consentimento no tratamento dos meus dados pessoais para a finalidade específica de realização de eventual negócio jurídico de prestação de serviços educacionais, em conformidade com a Lei nº 13.709 – Lei Geral de Proteção de Dados Pessoais (LGPD), bem como o seu compartilhamento com terceiros para que seja possível o cumprimento de eventual contrato de prestação de serviços a ser firmado.”</em>
+        </div>
+
+        <div style="font-size: 6.8pt; line-height: 1.15; text-align: center; color: #000000; margin-top: 0.45pt; margin-bottom: 6px;">
+          Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
+        </div>
+
+        <!-- Assinatura Centralizada -->
+        <div style="margin-top: 0.45pt; text-align: center;">
+          <div style="border-top: 1.2px solid #000000; width: 260px; margin: 6px auto 3px auto;"></div>
+          <div style="font-size: 8.5pt; font-weight: bold; color: #000000; text-align: center;">
+            Assinatura do aluno OU responsável
+          </div>
+          <div style="font-size: 7.2pt; font-weight: bold; margin-top: 0.45pt; letter-spacing: 0.02em; text-align: center;">
+            DECLARO QUE LI E ESTOU DE ACORDO COM AS INFORMAÇÕES ACIMAS DESCRITAS.
+          </div>
+        </div>
+
       </div>
 
     </div>
@@ -595,93 +581,95 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
     : new Date().getFullYear()
 
   return `
-    <div class="doc-page" style="box-sizing: border-box; width: 210mm; max-width: 210mm; max-height: 297mm; padding: 30px 44px 24px 44px; background-color: #ffffff; color: #000000; font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; line-height: 1.45; page-break-after: always; break-inside: avoid;">
+    <div class="doc-page doc-page-termo" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1.27cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.35; text-align: justify; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
       
-      <!-- Cabeçalho idêntico com moldura preta e duas colunas fiéis ao modelo Rosinei -->
-      <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-bottom: 22px;">
-        <tr>
-          <td style="width: 48%; vertical-align: middle; padding: 12px 18px; border-right: 1.5px solid #000000;">
-            <div style="display: flex; align-items: center; justify-content: flex-start; min-height: 64px;">
-              <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 64px; width: auto; max-width: 280px; object-fit: contain; display: block;" />
-            </div>
-          </td>
-          <td style="width: 52%; vertical-align: middle; text-align: right; padding: 10px 18px; font-size: 11px; line-height: 1.4; color: #000000;">
-            <div style="font-weight: 500;">${endEmitenteLinha}</div>
-            <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
-            <div style="font-weight: 500;">${cepEmitenteLinha}</div>
-            <div style="font-weight: 500;">${telEmitenteLinha}</div>
-            <div style="font-weight: 500;">${emailEmitenteLinha}</div>
-          </td>
-        </tr>
-      </table>
+      <!-- Container interno com recuo esquerdo de 2cm e recuo direito de 1,5cm -->
+      <div style="box-sizing: border-box; margin-left: 2cm; margin-right: 1.5cm;">
 
-      <!-- Título Centralizado -->
-      <div style="text-align: center; margin-bottom: 26px;">
-        <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
-          TERMO DE RECEBIMENTO DE BOLETOS
-        </div>
-        <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px;">
-          BANCÁRIOS
-        </div>
-      </div>
-
-      <!-- Texto Declaratório fiel ao modelo Rosinei -->
-      <p style="text-align: justify; font-size: 11.5px; line-height: 1.65; margin-bottom: 24px;">
-        Eu, <strong>${aluno.nome.toUpperCase()}</strong>, inscrita no CPF sob nº <strong>${aluno.cpf || '_________________'}</strong>, residente e domiciliada na ${endAluno}, DECLARO que recebi de <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${emitente.cnpj || '22.587.394/0001-69'}</strong>, nesta data, os boletos bancários emitidos sob os nº <strong>${primeiraParc} a ${ultimaParc}</strong> correspondente a parcela do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:
-      </p>
-
-      <!-- Tabela de Parcelas fiel ao anexo -->
-      <div style="margin: 0 auto 32px auto; width: 90%;">
-        <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; font-size: 11.5px; text-align: center;">
-          <thead>
-            <tr style="border-bottom: 1.5px solid #000000;">
-              <th style="padding: 7px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 44%;">
-                Número do Titulo
-              </th>
-              <th style="padding: 7px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 28%;">
-                Valor
-              </th>
-              <th style="padding: 7px 10px; font-weight: bold; text-align: center; width: 28%;">
-                Vencimento
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            ${parcelas
-              .map(
-                (p) => `
-              <tr style="border-bottom: 1px solid #000000;">
-                <td style="padding: 6px 10px; border-right: 1.5px solid #000000; font-size: 11.5px; text-align: center;">
-                  ${p.numeroTitulo}
-                </td>
-                <td style="padding: 6px 10px; border-right: 1.5px solid #000000; text-align: center;">
-                  ${formatarMoeda(p.valor)}
-                </td>
-                <td style="padding: 6px 10px; text-align: center;">
-                  ${formatarData(p.vencimento)}
-                </td>
-              </tr>
-            `,
-              )
-              .join('')}
-          </tbody>
+        <!-- Cabeçalho institucional com moldura preta e duas colunas fiéis ao modelo -->
+        <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-top: 2pt; margin-bottom: 2pt;">
+          <tr>
+            <td style="width: 48%; vertical-align: middle; padding: 8px 12px; border-right: 1.5px solid #000000;">
+              <div style="display: flex; align-items: center; justify-content: flex-start; min-height: 52px;">
+                <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 50px; width: auto; max-width: 220px; object-fit: contain; display: block;" />
+              </div>
+            </td>
+            <td style="width: 52%; vertical-align: middle; text-align: right; padding: 6px 12px; font-size: 9.5pt; line-height: 1.3; color: #000000; font-family: Calibri, sans-serif;">
+              <div style="font-weight: 500;">${endEmitenteLinha}</div>
+              <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
+              <div style="font-weight: 500;">${cepEmitenteLinha}</div>
+              <div style="font-weight: 500;">${telEmitenteLinha}</div>
+              <div style="font-weight: 500;">${emailEmitenteLinha}</div>
+            </td>
+          </tr>
         </table>
-      </div>
 
-      <!-- Datação Sidrolândia fiel ao modelo -->
-      <div style="margin-top: 36px; margin-bottom: 50px; font-size: 11.5px;">
-        Sidrolândia – MS, _____de __________ de ${anoVenc}.
-      </div>
+        <!-- Título Centralizado com tamanho 14pt em Calibri -->
+        <div style="text-align: center; margin-top: 2pt; margin-bottom: 2pt; padding-top: 18px; padding-bottom: 14px;">
+          <div style="font-family: Calibri, sans-serif; font-size: 14pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.25;">
+            TERMO DE RECEBIMENTO DE BOLETOS BANCÁRIOS
+          </div>
+        </div>
 
-      <!-- Linha de Assinatura do Aluno com CPF -->
-      <div style="text-align: center; margin-top: 48px;">
-        <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 6px auto;"></div>
-        <div style="font-size: 11.5px; font-weight: bold; text-transform: uppercase;">
-          ${aluno.nome}
+        <!-- Texto Declaratório: alinhamento justificado, fonte Calibri 12pt, recuo especial de 1ª linha de 3cm, espaçamento antes e depois de 2pt -->
+        <p style="text-align: justify; font-family: Calibri, sans-serif; font-size: 12pt; line-height: 1.45; text-indent: 3cm; margin-top: 2pt; margin-bottom: 2pt;">
+          Eu, <strong>${aluno.nome.toUpperCase()}</strong>, inscrita(o) no CPF sob nº <strong>${aluno.cpf || '_________________'}</strong>, residente e domiciliada(o) na ${endAluno}, DECLARO que recebi de <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${emitente.cnpj || '22.587.394/0001-69'}</strong>, nesta data, os boletos bancários emitidos sob os nº <strong>${primeiraParc} a ${ultimaParc}</strong> correspondente a parcela do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:
+        </p>
+
+        <!-- Tabela de Parcelas fiel ao anexo -->
+        <div style="margin-top: 14px; margin-bottom: 14px; width: 100%;">
+          <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; font-family: Calibri, sans-serif; font-size: 11pt; text-align: center;">
+            <thead>
+              <tr style="border-bottom: 1.5px solid #000000; background-color: #f8fafc;">
+                <th style="padding: 6px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 44%;">
+                  Número do Título
+                </th>
+                <th style="padding: 6px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 28%;">
+                  Valor
+                </th>
+                <th style="padding: 6px 10px; font-weight: bold; text-align: center; width: 28%;">
+                  Vencimento
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              ${parcelas
+                .map(
+                  (p) => `
+                <tr style="border-bottom: 1px solid #000000;">
+                  <td style="padding: 5px 8px; border-right: 1.5px solid #000000; font-size: 11pt; text-align: center;">
+                    ${p.numeroTitulo}
+                  </td>
+                  <td style="padding: 5px 8px; border-right: 1.5px solid #000000; text-align: center;">
+                    ${formatarMoeda(p.valor)}
+                  </td>
+                  <td style="padding: 5px 8px; text-align: center;">
+                    ${formatarData(p.vencimento)}
+                  </td>
+                </tr>
+              `,
+                )
+                .join('')}
+            </tbody>
+          </table>
         </div>
-        <div style="font-size: 11px; margin-top: 3px;">
-          CPF nº ${aluno.cpf || '_________________'}
+
+        <!-- Datação Sidrolândia com recuo especial de primeira linha de 3cm -->
+        <div style="margin-top: 24px; margin-bottom: 36px; font-family: Calibri, sans-serif; font-size: 12pt; text-indent: 3cm;">
+          Sidrolândia – MS, _____ de _______________ de ${anoVenc}.
         </div>
+
+        <!-- Linha de Assinatura do Aluno com CPF -->
+        <div style="text-align: center; margin-top: 36px;">
+          <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 6px auto;"></div>
+          <div style="font-family: Calibri, sans-serif; font-size: 12pt; font-weight: bold; text-transform: uppercase;">
+            ${aluno.nome}
+          </div>
+          <div style="font-family: Calibri, sans-serif; font-size: 11pt; margin-top: 2px;">
+            CPF nº ${aluno.cpf || '_________________'}
+          </div>
+        </div>
+
       </div>
 
     </div>
@@ -827,16 +815,24 @@ export async function gerarHtmlContratoAssistente(
     box-sizing: border-box;
     width: 210mm;
     max-width: 210mm;
+    min-height: 297mm;
+    height: 297mm;
     max-height: 297mm;
-    padding: 38px 50px 42px 50px;
+    padding-top: 2cm;
+    padding-bottom: 2cm;
+    padding-left: 3cm;
+    padding-right: 2cm;
     background-color: #ffffff;
     color: #000000;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 11px;
-    line-height: 1.5;
+    font-family: Arial, Helvetica, "Nimbus Sans L", sans-serif;
+    font-size: 12pt;
+    line-height: 1.35;
+    text-align: justify;
     position: relative;
     page-break-after: always;
+    page-break-inside: avoid;
     break-inside: avoid;
+    overflow: hidden;
   `
 
   // Construção dinâmica da Cláusula 3.1
@@ -875,58 +871,71 @@ export async function gerarHtmlContratoAssistente(
     }
   }
 
-  // Rodapé com rubrica do Sr. Cleiton da Silva Frutuoso no canto inferior direito
-  const rubricaHtml = (numPag: number) => `
-    <div style="position: absolute; bottom: 28px; right: 48px; display: flex; align-items: center; gap: 10px;">
-      <img src="${assinaturaProcessada}" alt="Rubrica" style="height: 28px; max-width: 90px; object-fit: contain; display: block;" />
-      <span style="font-size: 11px; font-weight: bold; color: #000000;">${numPag}</span>
+  // Cabeçalho institucional padronizado (1,27cm do topo da folha)
+  const cabecalhoHtml = `
+    <div style="position: absolute; top: 1.27cm; left: 3cm; right: 2cm; height: 1.2cm; display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; z-index: 10;">
+      <div style="display: flex; align-items: center;">
+        <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; width: auto; max-width: 190px; object-fit: contain; display: block;" />
+      </div>
+      <div style="font-size: 8.5pt; color: #475569; text-align: right; line-height: 1.3;">
+        <strong style="color: #0f172a;">INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />
+        Ensino Profissionalizante &bull; Sidrolândia - MS
+      </div>
+    </div>
+  `
+
+  // Rodapé do contrato: numeração na esquerda / centro e assinatura/rubrica da CONTRATADA no canto direito inferior (1,27cm da borda inferior)
+  const rodapeHtml = (numPag: number, isUltimaPagina: boolean = false) => `
+    <div style="position: absolute; bottom: 1.27cm; left: 3cm; right: 2cm; height: 1.3cm; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 4px; z-index: 10;">
+      <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
+        Página ${numPag} de 5
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 34px; max-width: 120px; object-fit: contain; display: block;" />
+        </div>
+        <div style="font-size: 8pt; font-weight: bold; color: #000000; text-transform: uppercase; margin-top: 1px;">
+          CONTRATADA — INFOLEGIS
+        </div>
+      </div>
     </div>
   `
 
   return `
     <!-- PÁGINA 1 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 28px; left: 50px; font-size: 11px; font-weight: bold;">1</div>
-      ${rubricaHtml(1)}
+      ${cabecalhoHtml}
+      ${rodapeHtml(1)}
 
-      <!-- Cabeçalho com Logo Infolegis tratada (proporcional e limpa sem fundo) -->
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -4px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
-        <div style="display: flex; align-items: center;">
-          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 48px; width: auto; max-width: 210px; object-fit: contain; display: block;" />
-        </div>
-        <div style="font-size: 9.5px; color: #475569; text-align: right; line-height: 1.35;">
-          <strong>INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />
-          Ensino Profissionalizante &bull; Sidrolândia - MS
-        </div>
-      </div>
+      <div style="margin-top: 0.9cm;"></div>
 
-      <div style="text-align: center; margin-top: 6px; margin-bottom: 16px;">
-        <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
+      <div style="text-align: center; margin-top: 4px; margin-bottom: 14px;">
+        <div style="font-size: 13pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
           CONTRATO DE PRESTAÇÃO DE SERVIÇOS
         </div>
       </div>
 
-      <p style="text-align: justify; margin-bottom: 14px;">
+      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
         <strong>CONTRATANTE – ${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 16px;">
+      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
         <strong>CONTRATADA - INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${cnpjInfolegis}</strong>, com sede na ${endInfolegis}, representado neste ato por seu representante legal, <strong>Sr. ${repNome}</strong>, brasileiro, casado, contador, portador da Cédula de Identidade RG nº. ${repRg}, inscrito no CPF nº. ${repCpf}, residente e domiciliado na ${repEndereco}.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 18px;">
+      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
         As partes acima identificadas têm, entre si, justo e acertado o presente Contrato de Prestação de Serviços na área de ensino (Curso Livre), que se regerá pelas cláusulas seguintes e pelas condições de preço, forma e termo de pagamento descritas no presente, na qual a <strong>CONTRATADA</strong> compromete-se a ministrar.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 12px; margin-bottom: 6px;">
         CLAÚSULA PRIMEIRA - DO OBJETO DO CONTRATO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>1.1-</strong> O presente contrato tem como OBJETO, a prestação, pela <strong>CONTRATADA</strong>, de serviços na área de ensino (Curso Livre), específico o <strong>${cursoTurma}</strong>, a ser realizado na Rua Mato Grosso, nº 199, bairro Porto Seguro, CEP 79170-000, em Sidrolândia - MS.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno ${
           aluno.data_ingresso
             ? `a partir do seu ingresso no curso em ${formatarData(aluno.data_ingresso)}, data de ingresso definida na matrícula`
@@ -934,255 +943,239 @@ export async function gerarHtmlContratoAssistente(
         }, totalizando 32 horas/aula, sendo que os encontros serão quinzenais, aos sábados, no periodo vespertino com inicio às 14 horas e encerramento às 18 horas na sede da <strong>CONTRATADA</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>1.3 -</strong> Os dias e horários estipulados poderão ser alterados pela <strong>CONTRATADA</strong>, caso julgue ser necessário, considerando-se, por exemplo, a existência de feriados municipais, estaduais ou federais.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 16px;">
+      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
         <strong>1.4 -</strong> Fica estabelecido que o calendário de aulas será divulgado pela <strong>CONTRATADA</strong> por meio do e-mail informado pela <strong>CONTRATANTE</strong> ou outro meio de comunicação apresentado.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 12px; margin-bottom: 6px;">
         CLÁUSULA SEGUNDA - DAS OBRIGAÇÕES
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>2.1 -</strong> A validade deste instrumento está condicionada à efetivação da matrícula do aluno juntamente com a assinatura deste contrato.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>2.2 -</strong> A distribuição de material didático não faz parte do objeto deste Contrato, representando, portanto, mera liberalidade da <strong>CONTRATADA</strong> disponibilização de material, esta se dará por meio fisico e entregue ao aluno.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>2.3 -</strong> O controle de frequência da <strong>CONTRATANTE</strong> será efetuado através de lista de presença ou outro meio, a critério da <strong>CONTRATADA</strong>.
       </p>
     </div>
 
     <!-- PÁGINA 2 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 28px; left: 50px; font-size: 11px; font-weight: bold;">2</div>
-      ${rubricaHtml(2)}
+      ${cabecalhoHtml}
+      ${rodapeHtml(2)}
 
-      <p style="text-align: justify; margin-top: 14px; margin-bottom: 10px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
         <strong>2.4 -</strong> Fica estabelecido que a <strong>CONTRATANTE</strong> só poderá ter acesso à sala de aula no turno de realização do curso objeto deste contrato e/ou programação definida pela coordenação pedagógica da <strong>CONTRATADA</strong>, sendo vedado a <strong>CONTRATANTE</strong> o acesso em um turno oposto ao curso contratado, exceto se houver autorização escrita neste sentido.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 18px;">
+      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
         <strong>2.5 -</strong> É obrigatório à <strong>CONTRATADA</strong> fornecer, gratuitamente, ao aluno, certificados de assiduidade e conclusão, lembrando que para a conclusão do curso e a emissão do certificado, é necessário que haja a frequência minina de 75%(setenta e cinco por cento) das horas aulas.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
         CLÁUSULA TERCEIRA – DO PREÇO E FORMA DE PAGAMENTO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 18px;">
+      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
         ${textoClausula3}
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
         CLÁUSULA QUARTA – DO INADIMPLEMENTO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 18px;">
+      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
         <strong>4.1 -</strong> Em caso de inadimplemento de uma das parcelas, possibilitará o vencimento antecipado das demais e poderá a <strong>CONTRATADA</strong> cobrar multa de 3% (Três por cento) sobre a parcela devida, juros de mora de 1% (hum por cento) ao mês ou fração de mês e atualização monetária com base no IGP-M/FGV, bem como poderá adotar todas as providências legais de cobrança cabíveis, inclusive inscrever o nome da <strong>CONTRATANTE</strong> em cadastro ou serviços legalmente constituídos e destinados à proteção da cobrança do crédito advindo deste contrato, valendo o presente contrato como título executivo extrajudicial, nos termos do art. 585, II, do CPC, reconhecendo, a <strong>CONTRATANTE</strong>, desde já, este título, como líquido, certo e exigível, ou, ainda, qualquer tipo de cobrança prevista na legislação brasileira, independentemente de prévia notificação, podendo tais providências serem tomadas isolada, gradativa ou cumulativamente.Todas as despesas da <strong>CONTRATADA</strong> decorrentes das cobranças previstas neste item poderão ser cobradas da <strong>CONTRATANTE</strong> a título de reembolso.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
         CLÁUSULA QUINTA - DO CANCELAMENTO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.1 -</strong> Em caso de cancelamento do contrato por solicitação da <strong>CONTRATANTE</strong>, fica estipulado que, em razão dos compromissos assumidos pela <strong>CONTRATADA</strong> com o corpo docente e despesas operacionais realizadas, imprescindíveis à prestação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong>, a <strong>CONTRATANTE</strong> se obriga a pagar o valor integral descrito na <strong>CLÁUSULA TERCEIRA</strong>. Tendo em vista que a vaga não poderá ser preenchida por outro aluno, devido ao andamento do curso.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.2 –</strong> O cancelamento do contrato deverá ser formulado pela <strong>CONTRATANTE</strong> através do e-mail <strong>infolegis.cursos@gmail.com</strong> ou presencialmente na sede da <strong>CONTRATADA</strong>. Para a efetivação do cancelamento da matrícula/ contrato é
       </p>
     </div>
 
     <!-- PÁGINA 3 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 28px; left: 50px; font-size: 11px; font-weight: bold;">3</div>
-      ${rubricaHtml(3)}
+      ${cabecalhoHtml}
+      ${rodapeHtml(3)}
 
-      <p style="text-align: justify; margin-top: 14px; margin-bottom: 10px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
         necessária a quitação de débitos porventura existentes até a data solicitação. A prestação dos serviços será interrompida no ato da solicitação do cancelamento.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.3 -</strong> Fica estabelecido que na hipótese da <strong>CONTRATADA</strong> cancelar o curso por não atingir o número mínimo de alunos necessários, os valores eventualmente recebidos serão devolvidos aa <strong>CONTRATANTE</strong> na mesma forma do recebimento;
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
         CLÁUSULA SEXTA - DA RESCISÃO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>6.1 -</strong> O presente instrumento poderá ser rescindido por qualquer das partes, com aviso prévio de no minimo 07 (sete) dias úteis, devendo todas as parcelas estarem pagas até o dia da rescisão.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 16px;">
+      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
         <strong>6.2 -</strong> A <strong>CONTRATADA</strong> poderá rescindir o contrato, após deliberação interna, por indisciplina do aluno representado neste contrato, e por inadimplência da <strong>CONTRATANTE</strong>, o qual será previamente avisado do débito e da possível rescisão.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
         CLÁUSULA SÉTIMA - DO PRAZO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 16px;">
+      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
         <strong>7.1 -</strong> O presente contrato terá o prazo a partir da efetivação da matrícula do aluno.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
         CLÁUSULA OITAVA - DA PROTEÇÃO DE DADOS PESSOAIS
       </div>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.1 -</strong> A <strong>CONTRATADA</strong>, livre de quaisquer ônus para a <strong>CONTRATANTE</strong>, poderá utilizar a imagem desta para fins exclusivos de divulgação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong> e de suas atividades profissionais, podendo, para tanto, reproduzi-la ou divulgá-la na internet, em jornais e/ou em quaisquer outros meios de comunicação públicos ou privados.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.2 –</strong> Caso a <strong>CONTRATANTE</strong> não concorde com a referida utilização de imagem, deverá manifestar sua discordância, por escrito, na ocasião da matrícula.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.3 -</strong> A <strong>CONTRATANTE</strong>, ora titular de dados pessoais, autoriza a <strong>CONTRATADA</strong> ora controlador, a realizar o tratamento de dados pessoais e dados pessoais sensíveis constantes neste contrato, de acordo com os <strong>artigos 7° e 11 da Lei n° 13.709/2018 (LEI GERAL DE PROTEÇÃO DE DADOS)</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.4 –</strong> A <strong>CONTRATANTE</strong> autoriza também a <strong>CONTRATADA</strong> a realizar o tratamento de dados pessoais relacionados à divulgação de sua imagem e/ou voz, em áudio e vídeo, para finalidade de campanha de marketing deinteresse da <strong>CONTRATADA</strong>, ocorrendo a divulgação no seu site e demais mídias, online e off-line, já existentes ou que venham a existir, adotando todas as medidas de proteção de dados, visando a preservação do direito à intimidade da <strong>CONTRATANTE</strong>, coibindo o uso com finalidade distinta da prevista neste contrato.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.5 -</strong> A autorização para uso de imagem e/ou voz ora pactuada é feita de forma inteiramente gratuita, nada havendo a ser pleiteado ou recebido da <strong>CONTRATADA</strong> a qualquer título, ficando desde já ajustado que a <strong>CONTRATANTE</strong> concorda que nada tem a reclamar com relação à autorização ora concedida, em Juízo ou fora dele.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.6 -</strong> Nenhuma das utilizações previstas no caput desta cláusula, ou ainda qualquer
       </p>
     </div>
 
     <!-- PÁGINA 4 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 28px; left: 50px; font-size: 11px; font-weight: bold;">4</div>
-      ${rubricaHtml(4)}
+      ${cabecalhoHtml}
+      ${rodapeHtml(4)}
 
-      <p style="text-align: justify; margin-top: 14px; margin-bottom: 8px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
         outra que pretenda a <strong>CONTRATADA</strong> dar às imagens e/ou vozes, cuja utilização foi autorizada através deste contrato, têm limitação temporal ou quantitativa, sem que seja devida aa <strong>CONTRATANTE</strong> qualquer remuneração.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.7 -</strong> A <strong>CONTRATANTE</strong> autoriza que a <strong>CONTRATADA</strong> utilize os dados pessoais mencionados neste contrato, tendo como base legal, precipuamente, o contido no <strong>artigo 7º, inciso V, da LGPD</strong>, correspondente à necessidade de se realizar o tratamento do dado pessoal para garantir a boa execução do contrato e para as finalidades a seguir discriminadas: para o cumprimento de obrigação legal ou regulatória pelo controlador; quando necessário para a execução de contrato ou de procedimentos preliminares relacionados ao contrato do qual seja parte o titular, a pedido do titular dos dados; para o exercício regular de direitos em processo judicial, administrativo ou arbitral; para a proteção da vida ou da incolumidade física do titular ou de terceiros; quando necessário para atender aos interesses legítimos do controlador ou de terceiros, exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.8 -</strong> Caso seja necessário o compartilhamento de dados com terceiros que não tenham sido relacionados nesse contrato ou qualquer alteração contratual posterior, será ajustado novo termo de consentimento para este fim (<strong>§6° do artigo 8° e § 2° do artigo 9° da Lei n° 13.709/2018</strong>).
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.9 -</strong> Em caso de alteração na finalidade que esteja em desacordo com o consentimento original, a <strong>CONTRATADA</strong> deverá comunicar a <strong>CONTRATANTE</strong>, que poderá revogar o consentimento, conforme previsto na <strong>Cláusula 8.1</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.10 -</strong> A <strong>CONTRATANTE</strong> se compromete a não inspecionar ou aprovar a arte final ou qualquer materialrelacionado ao uso de sua imagem e/ou voz ora concedido, ficando acordado que a <strong>CONTRATADA</strong> se obriga a não utilizar os direitos de sua personalidade de forma pejorativa ou distorcida.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.11 -</strong> A <strong>CONTRATADA</strong> fica autorizado a compartilhar os dados pessoais da <strong>CONTRATANTE</strong> com outros agentes de tratamento de dados, caso seja necessário para as finalidades previstas neste instrumento, desde que sejam respeitados os princípios da boa fé, finalidade, adequação, necessidade, livre acesso, qualidade dos dados,transparência, segurança, prevenção, não discriminação, responsabilização e prestação de contas.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.12 -</strong> Fica a <strong>CONTRATADA</strong> responsabilizado por manter medidas de segurança, técnicas e administrativas suficientes a proteger os dados pessoais do Titular e à Autoridade Nacional de Proteção de Dados (ANPD), comunicando aa <strong>CONTRATANTE</strong>, caso ocorra algum incidente de segurança que possa acarretar risco ou dano relevante,conforme <strong>artigo 48 da Lei n° 13.709/2018</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.13 –</strong> A <strong>CONTRATADA</strong> é permitido manter e utilizar os dados pessoais da <strong>CONTRATANTE</strong> durante todo o período contratualmente firmado para as finalidades relacionadas nesse termo e ainda após o término da contratação para cumprimento de obrigação legal ou impostas por órgãos de fiscalização, nos termos do <strong>artigo 16 da Lei n° 13.709/2018</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.14 -</strong> A <strong>CONTRATANTE</strong> poderá revogar seu consentimento, a qualquer tempo, por e-mail ou por carta escrita, conforme o <strong>artigo 8°, § 5°, da Lei n° 13.709/2018</strong>.
       </p>
     </div>
 
     <!-- PÁGINA 5 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 28px; left: 50px; font-size: 11px; font-weight: bold;">5</div>
-      ${rubricaHtml(5)}
+      ${cabecalhoHtml}
+      ${rodapeHtml(5, true)}
 
-      <p style="text-align: justify; margin-top: 14px; margin-bottom: 12px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.15 -</strong> A <strong>CONTRATANTE</strong> fica ciente de que a <strong>CONTRATADA</strong> deverá permanecer com os seus dados pelo periodo minimo necessário para o resguardo quanto a eventuais ações judiciais, mesmo após o encerramento do vinculo contratual.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA NONA - CONDIÇÕES GERAIS
       </div>
 
-      <p style="text-align: justify; margin-bottom: 14px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>9.1 -</strong> As partes declaram para todos os fins de direito admitidos, que tiveram prévio conhecimento das cláusulas deste Termo, por período e modo suficientes para o pleno conhecimento das estipulações previstas, as quais reputam claras e desprovidas de ambiguidade, dubiedade ou contradição, estando cientes dos direitos e obrigações previstas neste Termo.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA DÉCIMA - FORO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 14px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>10.1 -</strong> Fica eleito o Foro da Comarca de Sidrolândia – MS como único competente para dirimir eventuais conflitos concernentes ao presente Contrato, não obstante a idoneidade e a boa intenção de ambas as partes, independentemente do domicilio da <strong>CONTRATANTE</strong>;
       </p>
 
-      <p style="text-align: justify; margin-bottom: 24px;">
+      <p style="text-align: justify; margin-bottom: 14px; font-size: 12pt;">
         E, por assim haverem concebido o presente instrumento em 02 (duas) vias de igual teor e conteúdo, as partes o firmam sob os olhares de duas testemunhas presentes, para que produzam os jurídicos e legais efeitos.
       </p>
 
       <!-- Fecho Datação -->
-      <div style="margin-bottom: 30px; font-size: 11.2px;">
+      <div style="margin-bottom: 18px; font-size: 12pt;">
         Sidrolândia – MS, _____ de ______________ ${anoVenc}.
       </div>
 
       <!-- Assinaturas -->
-      <div style="margin-top: 24px; text-align: center;">
+      <div style="margin-top: 14px; text-align: center;">
         <!-- Assinatura Contratante -->
-        <div style="margin-bottom: 28px;">
-          <div style="border-top: 1.2px solid #000000; width: 380px; margin: 0 auto 5px auto;"></div>
-          <div style="font-weight: bold; font-size: 11.5px; text-transform: uppercase;">
+        <div style="margin-bottom: 14px;">
+          <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
+          <div style="font-weight: bold; font-size: 12pt; text-transform: uppercase;">
             ${nomeAluno}
           </div>
-          <div style="font-size: 11px;">
+          <div style="font-size: 10.5pt;">
             CPF nº. ${cpfAluno}
           </div>
-          <div style="font-size: 10px; font-weight: bold; letter-spacing: 0.04em;">
+          <div style="font-size: 9.5pt; font-weight: bold; letter-spacing: 0.04em;">
             CONTRATANTE
-          </div>
-        </div>
-
-        <!-- Assinatura Contratada com a Nova Assinatura do Cleiton -->
-        <div style="margin-bottom: 30px; position: relative;">
-          <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -12px;">
-            ${
-              assinaturaProcessada
-                ? `<img src="${assinaturaProcessada}" alt="Assinatura Cleiton" style="max-height: 62px; max-width: 240px; object-fit: contain; display: block;" />`
-                : ''
-            }
-          </div>
-          <div style="border-top: 1.2px solid #000000; width: 380px; margin: 0 auto 5px auto; position: relative; z-index: 2;"></div>
-          <div style="font-weight: bold; font-size: 11.5px;">
-            INFOLEGIS
-          </div>
-          <div style="font-size: 10.5px;">
-            ${repCargo} — ${repNome}
-          </div>
-          <div style="font-size: 10.5px; font-weight: 500;">
-            CNPJ nº. ${cnpjInfolegis}
-          </div>
-          <div style="font-size: 10px; font-weight: bold; letter-spacing: 0.04em;">
-            CONTRATADA
           </div>
         </div>
       </div>
 
       <!-- Testemunhas fiéis ao anexo -->
-      <div style="margin-top: 24px; font-size: 10.5px;">
-        <div style="margin-bottom: 14px;">
+      <div style="margin-top: 14px; font-size: 10pt; text-align: left;">
+        <div style="margin-bottom: 8px;">
           <strong>TESTEMUNHA¹:</strong> __________________________________________________<br />
           <strong>CPF:</strong>
         </div>
@@ -1275,37 +1268,63 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     box-sizing: border-box;
     width: 210mm;
     max-width: 210mm;
+    min-height: 297mm;
+    height: 297mm;
     max-height: 297mm;
-    padding: 38px 48px 42px 48px;
+    padding-top: 2cm;
+    padding-bottom: 2cm;
+    padding-left: 3cm;
+    padding-right: 2cm;
     background-color: #ffffff;
     color: #000000;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 11px;
-    line-height: 1.48;
+    font-family: Arial, Helvetica, "Nimbus Sans L", sans-serif;
+    font-size: 12pt;
+    line-height: 1.35;
+    text-align: justify;
     position: relative;
     page-break-after: always;
+    page-break-inside: avoid;
     break-inside: avoid;
+    overflow: hidden;
+  `
+
+  // Cabeçalho institucional padronizado (1,27cm do topo da folha)
+  const cabecalhoGeralHtml = `
+    <div style="position: absolute; top: 1.27cm; left: 3cm; right: 2cm; height: 1.2cm; display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; z-index: 10;">
+      <div style="display: flex; align-items: center;">
+        <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; width: auto; max-width: 190px; object-fit: contain; display: block;" />
+      </div>
+      <div style="font-size: 8.5pt; color: #475569; text-align: right; line-height: 1.3;">
+        <strong style="color: #0f172a;">INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />
+        Ensino Profissionalizante &bull; Sidrolândia - MS
+      </div>
+    </div>
+  `
+
+  // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito (1,27cm do rodapé)
+  const rodapeGeralHtml = (numPag: number, isUltimaPagina: boolean = false) => `
+    <div style="position: absolute; bottom: 1.27cm; left: 3cm; right: 2cm; height: 1.3cm; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 4px; z-index: 10;">
+      <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
+        Página ${numPag} de 6
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 34px; max-width: 120px; object-fit: contain; display: block;" />
+        </div>
+        <div style="font-size: 8pt; font-weight: bold; color: #000000; text-transform: uppercase; margin-top: 1px;">
+          CONTRATADA — INFOLEGIS
+        </div>
+      </div>
+    </div>
   `
 
   return `
     <!-- PÁGINA 1 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 32px; left: 48px; font-size: 11px; font-weight: bold;">1</div>
-      <div style="position: absolute; bottom: 28px; right: 48px; display: flex; align-items: center; gap: 10px;">
-        <img src="${assinaturaProcessada}" alt="Rubrica" style="height: 28px; max-width: 90px; object-fit: contain; display: block;" />
-        <span style="font-size: 11px; font-weight: bold; color: #000000;">1</span>
-      </div>
+      ${cabecalhoGeralHtml}
+      ${rodapeGeralHtml(1)}
 
-      <!-- Cabeçalho com Logo Infolegis tratada (proporcional e limpa sem fundo) -->
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: -4px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">
-        <div style="display: flex; align-items: center;">
-          <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 48px; width: auto; max-width: 210px; object-fit: contain; display: block;" />
-        </div>
-        <div style="font-size: 9.5px; color: #475569; text-align: right; line-height: 1.35;">
-          <strong>INFOLEGIS Cursos</strong> &bull; CNPJ: ${cnpjInfolegis}<br />
-          Ensino Profissionalizante &bull; Sidrolândia - MS
-        </div>
-      </div>
+      <div style="margin-top: 0.9cm;"></div>
 
       <div style="text-align: center; margin-top: 6px; margin-bottom: 18px;">
         <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.04em;">
@@ -1368,269 +1387,239 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
 
     <!-- PÁGINA 2 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 32px; left: 48px; font-size: 11px; font-weight: bold;">2</div>
-      <div style="position: absolute; bottom: 28px; right: 48px; display: flex; align-items: center; gap: 10px;">
-        <img src="${assinaturaProcessada}" alt="Rubrica" style="height: 28px; max-width: 90px; object-fit: contain; display: block;" />
-        <span style="font-size: 11px; font-weight: bold; color: #000000;">2</span>
-      </div>
+      ${cabecalhoGeralHtml}
+      ${rodapeGeralHtml(2)}
 
-      <p style="text-align: justify; margin-top: 18px; margin-bottom: 10px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
         <strong>2.4 -</strong> Fica estabelecido que a <strong>CONTRATANTE</strong> só poderá ter acesso à sala de aula no turno de realização do curso objeto deste contrato e/ou programação definida pela coordenação pedagógica da <strong>CONTRATADA</strong>, sendo vedado a <strong>CONTRATANTE</strong> o acesso em um turno oposto ao curso contratado, exceto se houver autorização escrita neste sentido.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 18px;">
+      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
         <strong>2.5 -</strong> É obrigatório à <strong>CONTRATADA</strong> fornecer, gratuitamente, ao aluno, certificados de assiduidade e conclusão, lembrando que para a conclusão do curso e a emissão do certificado, é necessário que haja a aprovação mínima de 70% (setenta por cento) das avaliações.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA TERCEIRA – DO PREÇO E FORMA DE PAGAMENTO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 18px;">
+      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
         <strong>3.1 -</strong> Em contraprestação aos serviços objeto deste contrato, a <strong>CONTRATANTE</strong> aceitou e optou por pagar o valor de <strong>${formatarMoeda(valorTotal)} (${valorPorExtenso(valorTotal)})</strong>, recebendo ${descPct}% de desconto por pagamento em dia, ficando em <strong>${formatarMoeda(valorComDesconto)} (${valorPorExtenso(valorComDesconto)})</strong>, em proposto para o <strong>${configVariante.tituloObjeto}</strong>, correspondente ao período letivo contratado. Dentre as opções ofertadas para a quitação, preferiu efetuar o pagamento da seguinte forma: <strong>${String(numParcelas).padStart(2, '0')} (${numParcelas === 1 ? 'Uma' : numParcelas === 2 ? 'Duas' : numParcelas === 3 ? 'Três' : numParcelas === 4 ? 'Quatro' : numParcelas === 6 ? 'Seis' : `${numParcelas}`}) parcelas</strong>, iguais e sucessivas no valor de <strong>${formatarMoeda(valorParcelaBase)} (${valorPorExtenso(valorParcelaBase)})</strong>, ficando <strong>${formatarMoeda(parcelaComDesconto)} (${valorPorExtenso(parcelaComDesconto)})</strong> com o pagamento em dia, iniciando em <strong>${dataPrimeiraFormatada}</strong>, por meio de <strong>${meioLabel}</strong>.
         Referente ao material didático no valor de <strong>${formatarMoeda(valorMaterial)} (${valorPorExtenso(valorMaterial)})</strong>, a mesma optou em realizar o pagamento em <strong>06 (Seis) parcelas</strong>, iguais e sucessivas no valor de <strong>${formatarMoeda(valParcMaterial)} (${valorPorExtenso(valParcMaterial)})</strong>, iniciando em <strong>${dataPrimeiraFormatada}</strong>, por meio de ${meioLabel}. A matrícula no valor de <strong>${formatarMoeda(valorMatricula)} (${valorPorExtenso(valorMatricula)})</strong> foi quitada via <strong>${formaMatriculaTaxa}</strong>, na data de <strong>${dataMatriculaTaxaFormatada}</strong>.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA QUARTA – DO INADIMPLEMENTO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 18px;">
+      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
         <strong>4.1 -</strong> Em caso de inadimplemento de uma das parcelas, possibilitará o vencimento antecipado das demais e poderá a <strong>CONTRATADA</strong> cobrar multa de 3% (três por cento) sobre a parcela devida, juros de mora de 1% (hum por cento) ao mês ou fração de mês e atualização monetária com base no IGP-M/FGV, bem como poderá adotar todas as providências legais de cobrança cabíveis, inclusive inscrever o nome da <strong>CONTRATANTE</strong> em cadastro ou serviços legalmente constituídos e destinados à proteção da cobrança do crédito advindo deste contrato, valendo o presente contrato como título executivo extrajudicial, nos termos do art. 585, II, do CPC, reconhecendo, <strong>A CONTRATANTE</strong>, desde já, este título, como líquido, certo e exigível, ou, ainda, qualquer tipo de cobrança prevista na legislação brasileira, independentemente de prévia notificação, podendo tais providências serem tomadas isolada, gradativa ou cumulativamente. Todas as despesas da <strong>CONTRATADA</strong> decorrentes das cobranças previstas neste item poderão ser cobradas da <strong>CONTRATANTE</strong> a título de reembolso.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA QUINTA - DO CANCELAMENTO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.1 -</strong> Em caso de cancelamento do contrato por solicitação da <strong>CONTRATANTE</strong>, fica estipulado que, em razão dos compromissos assumidos pela <strong>CONTRATADA</strong> com o corpo docente e despesas operacionais realizadas, imprescindíveis à prestação dos serviços mencionados na cláusula primeira, <strong>A CONTRATANTE</strong> se obriga a pagar
       </p>
     </div>
 
     <!-- PÁGINA 3 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 32px; left: 48px; font-size: 11px; font-weight: bold;">3</div>
-      <div style="position: absolute; bottom: 28px; right: 48px; display: flex; align-items: center; gap: 10px;">
-        <img src="${assinaturaProcessada}" alt="Rubrica" style="height: 28px; max-width: 90px; object-fit: contain; display: block;" />
-        <span style="font-size: 11px; font-weight: bold; color: #000000;">3</span>
-      </div>
+      ${cabecalhoGeralHtml}
+      ${rodapeGeralHtml(3)}
 
-      <p style="text-align: justify; margin-top: 18px; margin-bottom: 10px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
         ou a <strong>CONTRATADA</strong> a reter <strong>30% (trinta por cento)</strong> do valor objeto do contrato, bem como as aulas ocorridas até o momento da solicitação, a fim de preservar o equilíbrio econômico-financeiro do contrato.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.2 –</strong> O cancelamento do contrato deverá ser formulado pela <strong>CONTRATANTE</strong> através do e-mail <strong>infolegis.cursos@gmail.com</strong> ou presencialmente na sede da <strong>CONTRATADA</strong> mediante ao preenchimento do Formulário de Requerimento, durante o período de prestação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong>. Para a efetivação do cancelamento da matrícula/contrato é necessária a quitação de débitos porventura existentes até a data da solicitação. A prestação dos serviços será interrompida no ato da solicitação do cancelamento. O prazo para resposta dos cálculos de cancelamento por parte da <strong>CONTRATADA</strong> ocorrerá dentro do prazo de 07 (sete) dias úteis. O prazo de resposta por parte da <strong>CONTRATANTE</strong>, para a conclusão, é de até 07 (sete) dias úteis, a contar da data de resposta através de e-mail por parte da <strong>CONTRATADA</strong>;
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.3 -</strong> Para o cálculo do valor a ser ressarcido em forma de cartão de crédito o <strong>CONTRATANTE</strong> perante a <strong>CONTRATADA</strong>, serão descontados o valor correspondente às aulas ministradas até o momento da comunicação, considerando ainda o percentual de 5% (cinco por cento) a título de despesas administrativas caso o pagamento seja feito via cartão de crédito ou débito bem como 2% (dois por cento) caso o pagamento seja feito em boleto bancário estabelecido pela <strong>CONTRATADA</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.4 -</strong> Fica estabelecido que na hipótese da <strong>CONTRATADA</strong> cancelar o curso por não atingir o número mínimo de alunos necessários, os valores eventualmente recebidos serão devolvidos <strong>A CONTRATANTE</strong> na mesma forma do recebimento;
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.5 -</strong> Considerando que a <strong>CONTRATADA</strong> se obriga a garantir vaga no curso para a <strong>CONTRATANTE</strong>, fica estabelecido que o não comparecimento às aulas, em nenhuma hipótese, o exonera da obrigação de honrar o pagamento das mensalidades assumidas no ato da matrícula e/ou parcelas em aberto, não assistindo as aulas <strong>A CONTRATANTE</strong> terá o direito de reposição de aulas assim que efetuar o pagamento da mesma junto ao setor financeiro, uma vez que <strong>A CONTRATANTE</strong>, terá custos para promover essa aula uma vez já ministrada.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 16px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>5.6 -</strong> A devolução à <strong>CONTRATANTE</strong>, dos valores residuais previstos nas <strong>CLÁUSULAS 5.1 a 5.3</strong>, ocorrerá no prazo de 07 (sete) dias úteis, a contar da data em que <strong>A CONTRATANTE</strong> responder ao e-mail de cancelamento solicitado, e se dará através de cheque nominal, estorno no cartão, dinheiro ou Carta de Crédito. O referido prazo se aplica também no caso de devolução de cheques pós datados em poder da <strong>CONTRATADA</strong>.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA SEXTA - DA RESCISÃO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>6.1 -</strong> O presente instrumento poderá ser rescindido por qualquer das partes, com aviso prévio de no mínimo 07 (sete) dias úteis, devendo todas as parcelas estarem pagas até o dia da rescisão.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>6.2 -</strong> A <strong>CONTRATADA</strong> poderá rescindir o contrato, após deliberação interna, por indisciplina do aluno representado neste contrato, e por inadimplência da
       </p>
     </div>
 
     <!-- PÁGINA 4 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 32px; left: 48px; font-size: 11px; font-weight: bold;">4</div>
-      <div style="position: absolute; bottom: 28px; right: 48px; display: flex; align-items: center; gap: 10px;">
-        <img src="${assinaturaProcessada}" alt="Rubrica" style="height: 28px; max-width: 90px; object-fit: contain; display: block;" />
-        <span style="font-size: 11px; font-weight: bold; color: #000000;">4</span>
-      </div>
+      ${cabecalhoGeralHtml}
+      ${rodapeGeralHtml(4)}
 
-      <p style="text-align: justify; margin-top: 18px; margin-bottom: 14px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
         <strong>CONTRATANTE</strong>, o qual será previamente avisado do débito e da possível rescisão.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA SÉTIMA - DO PRAZO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 16px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>7.1 -</strong> O presente contrato terá o prazo a partir da efetivação da matrícula do aluno.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA OITAVA - DA PROTEÇÃO DE DADOS PESSOAIS
       </div>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.1 -</strong> A <strong>CONTRATADA</strong>, livre de quaisquer ônus para <strong>A CONTRATANTE</strong>, poderá utilizar a imagem desta para fins exclusivos de divulgação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong> e de suas atividades profissionais, podendo, para tanto, reproduzi-la ou divulgá-la na internet, em jornais e/ou em quaisquer outros meios de comunicação públicos ou privados.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.2 –</strong> Caso <strong>A CONTRATANTE</strong> não concorde com a referida utilização de imagem, deverá manifestar sua discordância, por escrito, na ocasião da matrícula.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.3 -</strong> A <strong>CONTRATANTE</strong>, ora titular de dados pessoais, autoriza a <strong>CONTRATADA</strong> ora controlador, a realizar o tratamento de dados pessoais e dados pessoais sensíveis constantes neste contrato, de acordo com os <strong>artigos 7° e 11 da Lei n° 13.709/2018 (LEI GERAL DE PROTEÇÃO DE DADOS)</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.4 –</strong> A <strong>CONTRATANTE</strong> autoriza também a <strong>CONTRATADA</strong> a realizar o tratamento de dados pessoais relacionados à divulgação de sua imagem e/ou voz, em áudio e vídeo, para finalidade de campanha de marketing de interesse da <strong>CONTRATADA</strong>, ocorrendo a divulgação no seu site e demais mídias, online e off-line, já existentes ou que venham a existir, adotando todas as medidas de proteção de dados, visando a preservação do direito à intimidade da <strong>CONTRATANTE</strong>, coibindo o uso com finalidade distinta da prevista neste contrato.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.5 -</strong> A autorização para uso de imagem e/ou voz ora pactuada é feita de forma inteiramente gratuita, nada havendo a ser pleiteado ou recebido da <strong>CONTRATADA</strong> a qualquer título, ficando desde já ajustado que <strong>A CONTRATANTE</strong> concorda que nada tem a reclamar com relação à autorização ora concedida, em Juízo ou fora dele.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.6 -</strong> Nenhuma das utilizações previstas no caput desta cláusula, ou ainda qualquer outra que pretenda a <strong>CONTRATADA</strong> dar às imagens e/ou vozes, cuja utilização foi autorizada através deste contrato, têm limitação temporal ou quantitativa, sem que seja devida <strong>A CONTRATANTE</strong> qualquer remuneração.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.7 -</strong> A <strong>CONTRATANTE</strong> autoriza que a <strong>CONTRATADA</strong> utilize os dados pessoais mencionados neste contrato, tendo como base legal, precipuamente, o contido no <strong>artigo 7º, inciso V, da LGPD</strong>, correspondente à necessidade de se realizar o tratamento do dado pessoal para garantir a boa execução do contrato e para as finalidades a seguir discriminadas: para o cumprimento de obrigação legal ou regulatória pelo controlador; quando necessário para a execução de contrato ou de procedimentos preliminares relacionados ao contrato do qual seja parte o titular, a pedido do titular dos dados; para o exercício regular de direitos em processo judicial, administrativo ou arbitral; para a proteção da vida ou da incolumidade física do titular ou de terceiros; quando necessário para atender aos interesses legítimos do
       </p>
     </div>
 
     <!-- PÁGINA 5 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 32px; left: 48px; font-size: 11px; font-weight: bold;">5</div>
-      <div style="position: absolute; bottom: 28px; right: 48px; display: flex; align-items: center; gap: 10px;">
-        <img src="${assinaturaProcessada}" alt="Rubrica" style="height: 28px; max-width: 90px; object-fit: contain; display: block;" />
-        <span style="font-size: 11px; font-weight: bold; color: #000000;">5</span>
-      </div>
+      ${cabecalhoGeralHtml}
+      ${rodapeGeralHtml(5)}
 
-      <p style="text-align: justify; margin-top: 18px; margin-bottom: 8px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <p style="text-align: justify; margin-top: 4px; margin-bottom: 6px; font-size: 12pt;">
         controlador ou de terceiros, exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.8 -</strong> Caso seja necessário o compartilhamento de dados com terceiros que não tenham sido relacionados nesse contrato ou qualquer alteração contratual posterior, será ajustado novo termo de consentimento para este fim (<strong>§6° do artigo 8° e § 2° do artigo 9° da Lei n° 13.709/2018</strong>).
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.9 -</strong> Em caso de alteração na finalidade que esteja em desacordo com o consentimento original, a <strong>CONTRATADA</strong> deverá comunicar <strong>A CONTRATANTE</strong>, que poderá revogar o consentimento, conforme previsto na <strong>Cláusula 8.1</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.10 -</strong> A <strong>CONTRATANTE</strong> se compromete a não inspecionar ou aprovar a arte final ou qualquer material relacionado ao uso de sua imagem e/ou voz ora concedido, ficando acordado que a <strong>CONTRATADA</strong> se obriga a não utilizar os direitos de sua personalidade de forma pejorativa ou distorcida.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.11 -</strong> A <strong>CONTRATADA</strong> fica autorizado a compartilhar os dados pessoais da <strong>CONTRATANTE</strong> com outros agentes de tratamento de dados, caso seja necessário para as finalidades previstas neste instrumento, desde que sejam respeitados os princípios da boa fé, finalidade, adequação, necessidade, livre acesso, qualidade dos dados, transparência, segurança, prevenção, não discriminação, responsabilização e prestação de contas.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.12 -</strong> Fica a <strong>CONTRATADA</strong> responsabilizado por manter medidas de segurança, técnicas e administrativas suficientes a proteger os dados pessoais do Titular e à Autoridade Nacional de Proteção de Dados (ANPD), comunicando <strong>A CONTRATANTE</strong>, caso ocorra algum incidente de segurança que possa acarretar risco ou dano relevante, conforme <strong>artigo 48 da Lei n° 13.709/2018</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.13 –</strong> A <strong>CONTRATADA</strong> é permitido manter e utilizar os dados pessoais da <strong>CONTRATANTE</strong> durante todo o período contratualmente firmado para as finalidades relacionadas nesse termo e ainda após o término da contratação para cumprimento de obrigação legal ou impostas por órgãos de fiscalização, nos termos do <strong>artigo 16 da Lei n° 13.709/2018</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 8px;">
+      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
         <strong>8.14 -</strong> A <strong>CONTRATANTE</strong> poderá revogar seu consentimento, a qualquer tempo, por e-mail ou por carta escrita, conforme o <strong>artigo 8°, § 5°, da Lei n° 13.709/2018</strong>.
       </p>
 
-      <p style="text-align: justify; margin-bottom: 14px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>8.15 -</strong> A <strong>CONTRATANTE</strong> fica ciente de que a <strong>CONTRATADA</strong> deverá permanecer com os seus dados pelo período mínimo necessário para o resguardo quanto a eventuais ações judiciais, mesmo após o encerramento do vínculo contratual.
       </p>
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
         CLÁUSULA NONA - CONDIÇÕES GERAIS
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px;">
+      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
         <strong>9.1 -</strong> As partes declaram para todos os fins de direito admitidos, que tiveram prévio conhecimento das cláusulas deste Termo, por período e modo suficientes para o pleno conhecimento das estipulações previstas, as quais reputam claras e desprovidas de ambiguidade, dubiedade ou contradição, estando cientes dos direitos e obrigações previstas neste Termo.
       </p>
     </div>
 
     <!-- PÁGINA 6 -->
     <div class="doc-page" style="${estiloPagina}">
-      <div style="position: absolute; top: 32px; left: 48px; font-size: 11px; font-weight: bold;">6</div>
-      <div style="position: absolute; bottom: 28px; right: 48px; display: flex; align-items: center; gap: 10px;">
-        <img src="${assinaturaProcessada}" alt="Rubrica" style="height: 28px; max-width: 90px; object-fit: contain; display: block;" />
-        <span style="font-size: 11px; font-weight: bold; color: #000000;">6</span>
-      </div>
+      ${cabecalhoGeralHtml}
+      ${rodapeGeralHtml(6, true)}
 
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
+      <div style="margin-top: 0.9cm;"></div>
+
+      <div style="font-size: 12pt; font-weight: bold; margin-top: 6px; margin-bottom: 6px;">
         CLÁUSULA DÉCIMA - FORO
       </div>
 
-      <p style="text-align: justify; margin-bottom: 14px;">
+      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
         <strong>10.1 -</strong> Fica eleito o Foro da Comarca de Sidrolândia – MS como único competente para dirimir eventuais conflitos concernentes ao presente Contrato, não obstante a idoneidade e a boa intenção de ambas as partes, independentemente do domicílio da <strong>CONTRATANTE</strong>;
       </p>
 
-      <p style="text-align: justify; margin-bottom: 24px;">
+      <p style="text-align: justify; margin-bottom: 14px; font-size: 12pt;">
         E, por assim haverem concebido o presente instrumento em 02 (duas) vias de igual teor e conteúdo, as partes o firmam sob os olhares de duas testemunhas presentes, para que produzam os jurídicos e legais efeitos.
       </p>
 
       <!-- Data Sidrolândia -->
-      <div style="margin-bottom: 34px; font-size: 11px;">
+      <div style="margin-bottom: 18px; font-size: 12pt;">
         Sidrolândia – MS, <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de 2026.
       </div>
 
       <!-- Bloco de Assinaturas das Partes -->
-      <div style="margin-top: 24px; text-align: center;">
+      <div style="margin-top: 14px; text-align: center;">
         
         <!-- CONTRATANTE -->
-        <div style="margin-bottom: 32px;">
-          <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 5px auto;"></div>
-          <div style="font-weight: bold; font-size: 11.5px; text-transform: uppercase;">
+        <div style="margin-bottom: 14px;">
+          <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
+          <div style="font-weight: bold; font-size: 12pt; text-transform: uppercase;">
             ${nomeAluno}
           </div>
-          <div style="font-size: 11px;">
+          <div style="font-size: 10.5pt;">
             ${cpfAluno}
           </div>
-          <div style="font-size: 10px; font-weight: bold; letter-spacing: 0.04em;">
+          <div style="font-size: 9.5pt; font-weight: bold; letter-spacing: 0.04em;">
             CONTRATANTE
-          </div>
-        </div>
-
-        <!-- CONTRATADA INFOLEGIS (Cleiton Frutuoso com Assinatura Processada) -->
-        <div style="margin-bottom: 36px; position: relative;">
-          <!-- Imagem da assinatura sobre a linha -->
-          <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -14px;">
-            ${
-              assinaturaProcessada
-                ? `<img src="${assinaturaProcessada}" alt="Assinatura Cleiton" style="max-height: 64px; max-width: 240px; object-fit: contain; display: block; mix-blend-mode: multiply;" />`
-                : ''
-            }
-          </div>
-          <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 5px auto; position: relative; z-index: 2;"></div>
-          <div style="font-weight: bold; font-size: 11.5px; text-transform: uppercase;">
-            ${repNome}
-          </div>
-          <div style="font-size: 10px; color: #333333; margin-bottom: 2px;">
-            ${repCargo}
-          </div>
-          <div style="font-size: 11px; font-weight: bold;">
-            INFOLEGIS &bull; ${cnpjInfolegis}
-          </div>
-          <div style="font-size: 10px; font-weight: bold; letter-spacing: 0.04em;">
-            CONTRATADA
           </div>
         </div>
 
       </div>
 
       <!-- Testemunhas -->
-      <div style="margin-top: 30px; font-size: 10.5px;">
-        <div style="margin-bottom: 16px;">
+      <div style="margin-top: 14px; font-size: 10pt; text-align: left;">
+        <div style="margin-bottom: 8px;">
           <strong>TESTEMUNHA 1:</strong> __________________________________________________<br />
           <strong>CPF:</strong>
         </div>
