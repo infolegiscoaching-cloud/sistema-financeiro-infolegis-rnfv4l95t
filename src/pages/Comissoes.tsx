@@ -792,14 +792,14 @@ export default function Comissoes() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Data</th>
-                <th className="py-3 px-4 text-left">Colaborador</th>
-                <th className="py-3 px-4 text-left">Tipo de Comissão</th>
-                <th className="py-3 px-4 text-right">Valor Venda</th>
-                <th className="py-3 px-4 text-center">% Comis.</th>
-                <th className="py-3 px-4 text-right">Valor Comissão</th>
-                <th className="py-3 px-4 text-left">Observações</th>
-                <th className="py-3 px-4 text-right">Ações</th>
+                <th className="py-2.5 px-3 text-left w-24">Data</th>
+                <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[180px]">Colaborador</th>
+                <th className="py-2.5 px-3 text-left w-28">Tipo</th>
+                <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Valor Venda</th>
+                <th className="py-2.5 px-3 text-center w-20 whitespace-nowrap">%</th>
+                <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Comissão</th>
+                <th className="py-2.5 px-3 text-left min-w-[120px]">Observações</th>
+                <th className="py-2.5 px-3 text-right w-36">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E9F0]">
@@ -815,58 +815,58 @@ export default function Comissoes() {
                   const colab = item.expand?.colaborador || colaboradoresMap.get(item.colaborador)
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">
                         {formatarData(item.data)}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-2.5 px-3 break-words">
                         <div className="flex items-center gap-2">
                           <div className="h-7 w-7 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
                             {colab?.nome ? colab.nome.charAt(0) : '?'}
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-800">
+                            <p className="font-semibold text-slate-800 leading-snug">
                               {colab ? colab.nome : 'Colaborador não encontrado'}
                             </p>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-400 block">
                               {colab?.cargo || 'Setor não informado'}
                             </span>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">{getTipoBadge(item.tipo)}</td>
-                      <td className="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">{getTipoBadge(item.tipo)}</td>
+                      <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap text-xs">
                         {formatarMoeda(item.valor_venda)}
                       </td>
-                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         {item.percentual !== null &&
                         item.percentual !== undefined &&
                         item.percentual > 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
                             {item.percentual}%
                           </span>
                         ) : (
-                          <span className="text-slate-400 italic text-[11px]">Fixo / Direto</span>
+                          <span className="text-slate-400 italic text-[11px]">Fixo</span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-bold text-[#00A3A1] whitespace-nowrap text-sm">
+                      <td className="py-2.5 px-3 text-right font-bold text-[#00A3A1] whitespace-nowrap text-xs sm:text-sm">
                         {formatarMoeda(item.valor_comissao)}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-500 max-w-xs truncate">
+                      <td className="py-2.5 px-3 text-slate-500 break-words">
                         {item.observacao ? (
-                          <span title={item.observacao} className="truncate block">
+                          <span title={item.observacao} className="leading-snug block">
                             {item.observacao}
                           </span>
                         ) : (
                           <span className="text-slate-300 italic">-</span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleVerReciboComissao(item)}
-                            className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
+                            className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
                             title="Ver e Imprimir Recibo desta comissão"
                           >
                             Recibo
@@ -875,7 +875,7 @@ export default function Comissoes() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(item)}
-                            className="h-8 w-8 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10"
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                             title="Editar comissão"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -884,7 +884,7 @@ export default function Comissoes() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setItemParaExcluir(item)}
-                            className="h-8 w-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir comissão"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

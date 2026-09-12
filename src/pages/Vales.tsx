@@ -684,15 +684,15 @@ export default function Vales() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Data</th>
-                <th className="py-3 px-4 text-left">Colaborador</th>
-                <th className="py-3 px-4 text-left">Setor</th>
-                <th className="py-3 px-4 text-center">Tipo</th>
-                <th className="py-3 px-4 text-left">Origem do Caixa</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Valor (R$)</th>
-                <th className="py-3 px-4 text-left">Observação</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-2.5 px-3 text-left w-24">Data</th>
+                <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[180px]">Colaborador</th>
+                <th className="py-2.5 px-3 text-left w-24">Setor</th>
+                <th className="py-2.5 px-3 text-center w-24">Tipo</th>
+                <th className="py-2.5 px-3 text-left w-28">Origem Caixa</th>
+                <th className="py-2.5 px-3 text-center w-24">Status</th>
+                <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Valor (R$)</th>
+                <th className="py-2.5 px-3 text-left min-w-[120px]">Observação</th>
+                <th className="py-2.5 px-3 text-center w-28">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -712,21 +712,21 @@ export default function Vales() {
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Data */}
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
                         {formatarData(item.data)}
                       </td>
 
                       {/* Colaborador */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-3 break-words">
                         <div className="flex items-center gap-2">
                           <div className="h-7 w-7 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
                             {colab?.nome ? colab.nome.charAt(0) : '?'}
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-800">
+                            <p className="font-semibold text-slate-800 leading-snug">
                               {colab ? colab.nome : 'Colaborador não identificado'}
                             </p>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-400 block">
                               {colab?.cargo || 'Cargo não informado'}
                             </span>
                           </div>
@@ -734,20 +734,20 @@ export default function Vales() {
                       </td>
 
                       {/* Setor */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
                           {colab?.setor || '-'}
                         </span>
                       </td>
 
                       {/* Tipo */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <Badge
                           variant="outline"
                           className={
                             item.tipo === 'Adiantamento'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200 text-[10px]'
-                              : 'bg-purple-50 text-purple-700 border-purple-200 text-[10px]'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200 text-[10px] py-0'
+                              : 'bg-purple-50 text-purple-700 border-purple-200 text-[10px] py-0'
                           }
                         >
                           {item.tipo}
@@ -755,21 +755,21 @@ export default function Vales() {
                       </td>
 
                       {/* Conta de Origem no Caixa */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <span
                             className={`h-2 w-2 rounded-full shrink-0 ${
                               contaObj?.tipo === 'caixa' ? 'bg-[#00A3A1]' : 'bg-[#0F4C81]'
                             }`}
                           />
-                          <span className="text-[11px] font-medium text-slate-700 truncate max-w-[150px]">
-                            {contaObj?.nome || 'Caixa da Empresa'}
+                          <span className="text-[11px] font-medium text-slate-700 truncate max-w-[120px]">
+                            {contaObj?.nome || 'Caixa'}
                           </span>
                         </div>
                       </td>
 
                       {/* Status */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleAlternarStatus(item)}
@@ -777,7 +777,7 @@ export default function Vales() {
                           title="Clique para alternar entre Pendente e Descontado (gera/reverte estorno no caixa)"
                         >
                           <Badge
-                            className={`text-[10px] font-semibold cursor-pointer py-0.5 px-2 border ${
+                            className={`text-[10px] font-semibold cursor-pointer py-0 px-2 border ${
                               isPendente
                                 ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                                 : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
@@ -797,27 +797,29 @@ export default function Vales() {
                       </td>
 
                       {/* Valor */}
-                      <td className="py-3 px-4 text-right font-bold text-slate-900 whitespace-nowrap text-sm">
+                      <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap text-xs sm:text-sm">
                         {formatarMoeda(item.valor)}
                       </td>
 
                       {/* Observação */}
-                      <td className="py-3 px-4 text-slate-500 max-w-xs truncate">
+                      <td className="py-2.5 px-3 text-slate-500 break-words">
                         {item.observacao ? (
-                          <span title={item.observacao}>{item.observacao}</span>
+                          <span title={item.observacao} className="leading-snug block">
+                            {item.observacao}
+                          </span>
                         ) : (
                           <span className="text-slate-300 italic">-</span>
                         )}
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleAlternarStatus(item)}
-                            className="h-7 w-7 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded shrink-0"
                             title={isPendente ? 'Marcar como Descontado' : 'Reverter para Pendente'}
                           >
                             {isPendente ? (
@@ -830,7 +832,7 @@ export default function Vales() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(item)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                             title="Editar lançamento"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -839,7 +841,7 @@ export default function Vales() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setItemParaExcluir(item)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir lançamento"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

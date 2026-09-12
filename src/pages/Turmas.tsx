@@ -471,13 +471,13 @@ export default function Turmas() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Turma</th>
-                <th className="py-3 px-4 text-left">Tipo</th>
-                <th className="py-3 px-4 text-left">Curso / Treinamento</th>
-                <th className="py-3 px-4 text-center">Alunos (Matriculados / Total)</th>
-                <th className="py-3 px-4 text-center">Situação</th>
-                <th className="py-3 px-4 text-left">Data de Criação</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-2.5 px-3 text-left min-w-[150px]">Turma</th>
+                <th className="py-2.5 px-3 text-left w-28">Tipo</th>
+                <th className="py-2.5 px-3 text-left min-w-[140px]">Curso / Treinamento</th>
+                <th className="py-2.5 px-3 text-center w-36">Alunos</th>
+                <th className="py-2.5 px-3 text-center w-24">Situação</th>
+                <th className="py-2.5 px-3 text-left w-28">Criação</th>
+                <th className="py-2.5 px-3 text-center w-28">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -496,7 +496,7 @@ export default function Turmas() {
                   return (
                     <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Nome da Turma */}
-                      <td className="py-3 px-4 font-semibold text-slate-900">
+                      <td className="py-2.5 px-3 font-semibold text-slate-900 break-words">
                         <div className="flex items-center gap-2">
                           <div className="h-7 w-7 rounded-md bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
                             {t.tipo === 'treinamento' ? (
@@ -505,39 +505,39 @@ export default function Turmas() {
                               <BookOpen className="h-3.5 w-3.5" />
                             )}
                           </div>
-                          <span>{t.nome}</span>
+                          <span className="leading-snug">{t.nome}</span>
                         </div>
                       </td>
 
                       {/* Tipo */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         {t.tipo === 'treinamento' ? (
-                          <Badge className="bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-semibold">
+                          <Badge className="bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-semibold py-0">
                             Treinamento
                           </Badge>
                         ) : (
-                          <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
+                          <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold py-0">
                             Curso
                           </Badge>
                         )}
                       </td>
 
                       {/* Curso / Treinamento */}
-                      <td className="py-3 px-4 font-medium text-slate-700">
+                      <td className="py-2.5 px-3 font-medium text-slate-700 break-words">
                         <span className="inline-flex items-center gap-1 bg-[#EA580C]/10 text-[#EA580C] px-2 py-0.5 rounded text-[11px] font-semibold">
                           🎓 {t.curso}
                         </span>
                       </td>
 
                       {/* Alunos */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
-                          <Users className="h-3 w-3 text-slate-500" />
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
+                          <Users className="h-3 w-3 text-slate-500 shrink-0" />
                           <span className="font-bold text-emerald-600">{cont.matriculados}</span>
                           <span className="text-slate-400">/</span>
                           <span>{cont.total}</span>
                           {cont.pendentes > 0 && (
-                            <span className="text-[10px] text-amber-600 font-semibold ml-1 bg-amber-50 px-1.5 rounded">
+                            <span className="text-[10px] text-amber-600 font-semibold ml-0.5 bg-amber-50 px-1 rounded">
                               {cont.pendentes} pend.
                             </span>
                           )}
@@ -545,7 +545,7 @@ export default function Turmas() {
                       </td>
 
                       {/* Situação */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleAlternarStatus(t)}
@@ -553,12 +553,12 @@ export default function Turmas() {
                           title="Clique para alternar o status da turma"
                         >
                           {isAtiva ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-0 text-[10px] font-semibold gap-1 cursor-pointer">
+                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-0 text-[10px] font-semibold gap-1 cursor-pointer py-0 px-2">
                               <CheckCircle2 className="h-3 w-3" />
                               Ativa
                             </Badge>
                           ) : (
-                            <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-200 border-0 text-[10px] font-semibold gap-1 cursor-pointer">
+                            <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-200 border-0 text-[10px] font-semibold gap-1 cursor-pointer py-0 px-2">
                               <XCircle className="h-3 w-3" />
                               Inativa
                             </Badge>
@@ -567,18 +567,18 @@ export default function Turmas() {
                       </td>
 
                       {/* Data de Criação */}
-                      <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-slate-500 whitespace-nowrap">
                         {formatarData(t.created)}
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           <Link to={`/alunos?turma=${t.id}`} title="Ver alunos desta turma">
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7 text-slate-500 hover:text-[#00A3A1] hover:bg-[#00A3A1]/10 rounded"
+                              className="h-7 w-7 text-slate-500 hover:text-[#00A3A1] hover:bg-[#00A3A1]/10 rounded shrink-0"
                             >
                               <ArrowRight className="h-3.5 w-3.5" />
                             </Button>
@@ -587,7 +587,7 @@ export default function Turmas() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(t)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                             title="Editar turma"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -596,7 +596,7 @@ export default function Turmas() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setTurmaParaExcluir(t)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir turma"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

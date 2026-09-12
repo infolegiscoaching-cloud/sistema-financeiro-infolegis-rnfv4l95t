@@ -817,13 +817,13 @@ export default function Alunos() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Aluno</th>
-                <th className="py-3 px-4 text-left">Contato & Documento</th>
-                <th className="py-3 px-4 text-left">Turma & Curso</th>
-                <th className="py-3 px-4 text-left">Pagamento</th>
-                <th className="py-3 px-4 text-right">Valor Total</th>
-                <th className="py-3 px-4 text-center">Situação</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-2.5 px-3 text-left min-w-[150px]">Aluno</th>
+                <th className="py-2.5 px-3 text-left w-36">Contato & Documento</th>
+                <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[200px]">Turma & Curso</th>
+                <th className="py-2.5 px-3 text-left w-36">Pagamento</th>
+                <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Valor Total</th>
+                <th className="py-2.5 px-3 text-center w-24">Situação</th>
+                <th className="py-2.5 px-3 text-center w-48">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -843,11 +843,13 @@ export default function Alunos() {
                   return (
                     <tr key={a.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Nome do Aluno */}
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900 text-sm">{a.nome}</div>
+                      <td className="py-2.5 px-3 break-words">
+                        <div className="font-semibold text-slate-900 text-sm leading-snug">
+                          {a.nome}
+                        </div>
                         {a.endereco && (
                           <div
-                            className="text-[11px] text-slate-400 truncate max-w-[220px]"
+                            className="text-[11px] text-slate-400 break-words block"
                             title={a.endereco}
                           >
                             {a.endereco}
@@ -856,7 +858,7 @@ export default function Alunos() {
                       </td>
 
                       {/* Contato & CPF */}
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="py-2.5 px-3 text-slate-600">
                         {a.cpf && (
                           <div className="font-mono text-[11px] font-medium text-slate-700">
                             CPF: {a.cpf}
@@ -864,7 +866,7 @@ export default function Alunos() {
                         )}
                         {a.telefone && <div className="text-[11px]">{a.telefone}</div>}
                         {a.email && (
-                          <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                          <div className="text-[11px] text-slate-400 truncate max-w-[140px]">
                             {a.email}
                           </div>
                         )}
@@ -874,10 +876,12 @@ export default function Alunos() {
                       </td>
 
                       {/* Turma & Curso */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-3 break-words">
                         {turmaObj ? (
                           <div>
-                            <div className="font-semibold text-slate-800">{turmaObj.nome}</div>
+                            <div className="font-semibold text-slate-800 leading-snug">
+                              {turmaObj.nome}
+                            </div>
                             <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#EA580C] bg-[#EA580C]/10 px-1.5 py-0.5 rounded mt-0.5">
                               🎓 {turmaObj.curso}
                             </div>
@@ -888,21 +892,21 @@ export default function Alunos() {
                       </td>
 
                       {/* Pagamento */}
-                      <td className="py-3 px-4">
-                        <div className="flex flex-col gap-1 items-start">
-                          <div className="flex items-center gap-1">
+                      <td className="py-2.5 px-3">
+                        <div className="flex flex-col gap-0.5 items-start">
+                          <div className="flex items-center gap-1 flex-wrap">
                             {a.forma_pagamento === 'a_vista' ? (
-                              <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                              <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold py-0">
                                 À Vista
                               </Badge>
                             ) : (
-                              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold">
-                                Parcelado ({a.numero_parcelas || 1}x)
+                              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold py-0">
+                                Parc. ({a.numero_parcelas || 1}x)
                               </Badge>
                             )}
                             <Badge
                               variant="outline"
-                              className="text-[10px] font-normal border-slate-200 text-slate-600"
+                              className="text-[10px] font-normal border-slate-200 text-slate-600 py-0"
                             >
                               {meioLabel}
                             </Badge>
@@ -918,8 +922,8 @@ export default function Alunos() {
                       </td>
 
                       {/* Valor Total */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="font-bold text-slate-900 text-sm">
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="font-bold text-slate-900 text-xs sm:text-sm">
                           {formatarMoeda(a.valor)}
                         </div>
                         {a.forma_pagamento === 'parcelado' &&
@@ -932,14 +936,14 @@ export default function Alunos() {
                       </td>
 
                       {/* Situação */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         {isMatriculado ? (
-                          <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] font-semibold gap-1">
+                          <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
                             <CheckCircle2 className="h-3 w-3" />
                             Matriculado
                           </Badge>
                         ) : (
-                          <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px] font-semibold gap-1">
+                          <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
                             <Clock className="h-3 w-3" />
                             Pendente
                           </Badge>
@@ -947,18 +951,18 @@ export default function Alunos() {
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1">
                           {/* Botão Confirmar Matrícula (apenas se pendente) */}
                           {!isMatriculado ? (
                             <Button
                               size="sm"
                               onClick={() => setAlunoParaConfirmar(a)}
-                              className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs gap-1"
+                              className="h-7 px-2 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs gap-1 shrink-0"
                               title="Confirmar matrícula e gerar lançamentos financeiros"
                             >
                               <Check className="h-3.5 w-3.5" />
-                              Confirmar Matrícula
+                              <span className="hidden sm:inline">Confirmar</span>
                             </Button>
                           ) : (
                             <div className="flex items-center gap-1">
@@ -969,11 +973,11 @@ export default function Alunos() {
                                   setAlunoDocumentos(a)
                                   setModalDocumentosAberto(true)
                                 }}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/40 hover:bg-[#0F4C81]/5 font-semibold shadow-2xs gap-1"
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/40 hover:bg-[#0F4C81]/5 font-semibold shadow-2xs gap-1 shrink-0"
                                 title="Visualizar e baixar Ficha Cadastral, Contrato e Termo em PDF"
                               >
                                 <FileText className="h-3.5 w-3.5 text-[#0F4C81]" />
-                                Documentos
+                                Docs
                                 {a.documentos_gerados && (
                                   <span
                                     className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5"
@@ -988,7 +992,7 @@ export default function Alunos() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 px-1.5 text-[11px] text-slate-600 hover:text-[#0F4C81]"
+                                  className="h-7 px-1.5 text-[11px] text-slate-600 hover:text-[#0F4C81] shrink-0"
                                 >
                                   <Receipt className="h-3.5 w-3.5" />
                                 </Button>
@@ -1005,7 +1009,7 @@ export default function Alunos() {
                                 setAlunoDocumentos(a)
                                 setModalDocumentosAberto(true)
                               }}
-                              className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                              className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                               title="Pré-visualizar documentos (Ficha e Contrato)"
                             >
                               <FileText className="h-3.5 w-3.5" />
@@ -1016,7 +1020,7 @@ export default function Alunos() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(a)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                             title="Editar cadastro do aluno"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1025,7 +1029,7 @@ export default function Alunos() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setAlunoParaExcluir(a)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir cadastro do aluno"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

@@ -390,11 +390,11 @@ export default function Colaboradores() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Colaborador</th>
-                <th className="py-3 px-4 text-left">Cargo / Função</th>
-                <th className="py-3 px-4 text-left">Setor</th>
-                <th className="py-3 px-4 text-left">Observações</th>
-                <th className="py-3 px-4 text-right">Ações</th>
+                <th className="py-2.5 px-3 text-left min-w-[160px]">Colaborador</th>
+                <th className="py-2.5 px-3 text-left min-w-[140px]">Cargo / Função</th>
+                <th className="py-2.5 px-3 text-left w-32">Setor</th>
+                <th className="py-2.5 px-3 text-left min-w-[150px]">Observações</th>
+                <th className="py-2.5 px-3 text-right w-24">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E9F0]">
@@ -408,13 +408,13 @@ export default function Colaboradores() {
               ) : (
                 colaboradoresFiltrados.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-3 break-words">
                       <div className="flex items-center gap-2.5">
                         <div className="h-8 w-8 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-xs uppercase shrink-0">
                           {item.nome.charAt(0)}
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-800 text-xs sm:text-sm">
+                          <p className="font-semibold text-slate-800 text-xs sm:text-sm leading-snug">
                             {item.nome}
                           </p>
                           <span className="text-[11px] text-slate-400 sm:hidden block">
@@ -423,29 +423,29 @@ export default function Colaboradores() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-medium text-slate-700">
+                    <td className="py-2.5 px-3 font-medium text-slate-700 break-words">
                       <div className="flex items-center gap-1.5">
-                        <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                        <span>{item.cargo}</span>
+                        <Briefcase className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span className="leading-snug">{item.cargo}</span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4">{getSetorBadge(item.setor)}</td>
-                    <td className="py-3.5 px-4 text-slate-500 max-w-xs truncate">
+                    <td className="py-2.5 px-3 whitespace-nowrap">{getSetorBadge(item.setor)}</td>
+                    <td className="py-2.5 px-3 text-slate-500 break-words">
                       {item.observacao ? (
-                        <span title={item.observacao} className="truncate block">
+                        <span title={item.observacao} className="leading-snug block">
                           {item.observacao}
                         </span>
                       ) : (
                         <span className="text-slate-300 italic">-</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEditar(item)}
-                          className="h-8 w-8 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10"
+                          className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                           title="Editar colaborador"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -454,7 +454,7 @@ export default function Colaboradores() {
                           variant="ghost"
                           size="icon"
                           onClick={() => setItemParaExcluir(item)}
-                          className="h-8 w-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
+                          className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                           title="Excluir colaborador"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

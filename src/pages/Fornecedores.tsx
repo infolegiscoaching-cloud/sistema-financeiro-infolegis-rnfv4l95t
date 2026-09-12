@@ -394,12 +394,12 @@ export default function Fornecedores() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Tipo</th>
-                <th className="py-3 px-4 text-left">Nome / Razão Social</th>
-                <th className="py-3 px-4 text-left">CPF / CNPJ</th>
-                <th className="py-3 px-4 text-left">Contato (Telefone & E-mail)</th>
-                <th className="py-3 px-4 text-left">Endereço</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-2.5 px-3 text-left w-28">Tipo</th>
+                <th className="py-2.5 px-3 text-left min-w-[160px]">Nome / Razão Social</th>
+                <th className="py-2.5 px-3 text-left w-36">CPF / CNPJ</th>
+                <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[200px]">Contato</th>
+                <th className="py-2.5 px-3 text-left min-w-[150px]">Endereço</th>
+                <th className="py-2.5 px-3 text-center w-24">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -416,7 +416,7 @@ export default function Fornecedores() {
                   return (
                     <tr key={f.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Tipo */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <Badge
                           variant="outline"
                           className={
@@ -433,20 +433,20 @@ export default function Fornecedores() {
                           ) : (
                             <>
                               <User className="h-3 w-3 mr-1" />
-                              Pessoa Física
+                              PF
                             </>
                           )}
                         </Badge>
                       </td>
 
                       {/* Nome / Razão Social */}
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900 text-xs sm:text-sm">
+                      <td className="py-2.5 px-3 break-words">
+                        <div className="font-semibold text-slate-900 text-xs sm:text-sm leading-snug">
                           {f.nome}
                         </div>
                         {f.observacao && (
                           <p
-                            className="text-[11px] text-slate-400 mt-0.5 truncate max-w-xs"
+                            className="text-[11px] text-slate-400 mt-0.5 block break-words"
                             title={f.observacao}
                           >
                             <span className="font-medium text-slate-500">Obs:</span> {f.observacao}
@@ -455,9 +455,9 @@ export default function Fornecedores() {
                       </td>
 
                       {/* CPF / CNPJ */}
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
                         {f.cpf_cnpj ? (
-                          <span className="font-mono bg-slate-50 px-2 py-1 rounded border border-slate-100 text-[11px]">
+                          <span className="font-mono bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100 text-[11px]">
                             {f.cpf_cnpj}
                           </span>
                         ) : (
@@ -466,8 +466,8 @@ export default function Fornecedores() {
                       </td>
 
                       {/* Contato */}
-                      <td className="py-3 px-4">
-                        <div className="space-y-1">
+                      <td className="py-2.5 px-3 break-words">
+                        <div className="space-y-0.5">
                           {f.telefone ? (
                             <div className="flex items-center gap-1.5 text-slate-700">
                               <Phone className="h-3 w-3 text-slate-400 shrink-0" />
@@ -477,7 +477,7 @@ export default function Fornecedores() {
                           {f.email ? (
                             <div className="flex items-center gap-1.5 text-slate-600">
                               <Mail className="h-3 w-3 text-slate-400 shrink-0" />
-                              <span className="text-[11px] truncate max-w-[200px]">{f.email}</span>
+                              <span className="text-[11px] break-all">{f.email}</span>
                             </div>
                           ) : null}
                           {!f.telefone && !f.email && (
@@ -487,11 +487,11 @@ export default function Fornecedores() {
                       </td>
 
                       {/* Endereço */}
-                      <td className="py-3 px-4 max-w-xs">
+                      <td className="py-2.5 px-3 break-words">
                         {f.endereco ? (
                           <div className="flex items-start gap-1.5 text-slate-600 text-[11px]">
                             <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
-                            <span className="line-clamp-2" title={f.endereco}>
+                            <span className="leading-snug" title={f.endereco}>
                               {f.endereco}
                             </span>
                           </div>
@@ -501,13 +501,13 @@ export default function Fornecedores() {
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(f)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                             title="Editar fornecedor"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -516,7 +516,7 @@ export default function Fornecedores() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setItemParaExcluir(f)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir fornecedor"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

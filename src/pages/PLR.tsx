@@ -1094,13 +1094,13 @@ export default function PLR() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/75 border-b border-[#E5E9F0] text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
-                <th className="py-3 px-4">Colaborador / Cargo</th>
-                <th className="py-3 px-4">Setor</th>
-                <th className="py-3 px-4 text-right">Percentual</th>
-                <th className="py-3 px-4 text-right">Valor Efetivo</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4">Observações</th>
-                <th className="py-3 px-4 text-right">Ações</th>
+                <th className="py-2.5 px-3 min-w-[150px]">Colaborador / Cargo</th>
+                <th className="py-2.5 px-3 w-28">Setor</th>
+                <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Percentual</th>
+                <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor Efetivo</th>
+                <th className="py-2.5 px-3 text-center w-24">Status</th>
+                <th className="py-2.5 px-3 min-w-[120px]">Observações</th>
+                <th className="py-2.5 px-3 text-right w-36">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1123,16 +1123,16 @@ export default function PLR() {
                   return (
                     <tr key={d.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Colaborador */}
-                      <td className="py-3.5 px-4 font-medium text-slate-900">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-8 w-8 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-xs shrink-0">
+                      <td className="py-2.5 px-3 font-medium text-slate-900 break-words">
+                        <div className="flex items-center gap-2">
+                          <div className="h-7 w-7 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-xs shrink-0">
                             {colab?.nome ? colab.nome.charAt(0).toUpperCase() : 'C'}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900">
+                            <div className="font-bold text-slate-900 leading-snug">
                               {colab?.nome || 'Colaborador não identificado'}
                             </div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-[11px] text-slate-400 block">
                               {colab?.cargo || 'Cargo não informado'}
                             </div>
                           </div>
@@ -1140,11 +1140,11 @@ export default function PLR() {
                       </td>
 
                       {/* Setor */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         {colab?.setor ? (
                           <Badge
                             variant="secondary"
-                            className="text-[10px] font-semibold bg-slate-100 text-slate-700"
+                            className="text-[10px] font-semibold bg-slate-100 text-slate-700 py-0"
                           >
                             {colab.setor}
                           </Badge>
@@ -1154,7 +1154,7 @@ export default function PLR() {
                       </td>
 
                       {/* Percentual */}
-                      <td className="py-3.5 px-4 text-right font-medium text-slate-700">
+                      <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap text-xs">
                         {d.percentual !== null && d.percentual !== undefined && d.percentual > 0 ? (
                           <span className="font-semibold text-[#0F4C81]">
                             {Number(d.percentual).toFixed(2)}%
@@ -1165,14 +1165,14 @@ export default function PLR() {
                       </td>
 
                       {/* Valor */}
-                      <td className="py-3.5 px-4 text-right">
-                        <span className="font-bold text-slate-900 text-sm">
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <span className="font-bold text-slate-900 text-xs sm:text-sm">
                           {formatarMoeda(d.valor)}
                         </span>
                       </td>
 
                       {/* Status */}
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleAlternarStatus(d)}
@@ -1180,7 +1180,7 @@ export default function PLR() {
                           title="Clique para alternar entre Pendente e Pago"
                         >
                           <Badge
-                            className={`text-[10px] font-semibold cursor-pointer py-0.5 px-2.5 border ${
+                            className={`text-[10px] font-semibold cursor-pointer py-0 px-2 border ${
                               isPago
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                                 : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
@@ -1200,41 +1200,45 @@ export default function PLR() {
                       </td>
 
                       {/* Observações */}
-                      <td className="py-3.5 px-4 text-slate-500 max-w-xs truncate">
-                        {d.observacao || (
+                      <td className="py-2.5 px-3 text-slate-500 break-words">
+                        {d.observacao ? (
+                          <span className="leading-snug block">{d.observacao}</span>
+                        ) : (
                           <span className="text-slate-400 italic">Sem observações</span>
                         )}
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleVerReciboPLR(d)}
-                          className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
-                          title="Ver e Imprimir Recibo desta distribuição de PLR"
-                        >
-                          Recibo
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEditarDistribuicao(d)}
-                          className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100"
-                          title="Editar distribuição"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setDistribuicaoParaExcluir(d)}
-                          className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                          title="Excluir distribuição"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleVerReciboPLR(d)}
+                            className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
+                            title="Ver e Imprimir Recibo desta distribuição de PLR"
+                          >
+                            Recibo
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEditarDistribuicao(d)}
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 rounded shrink-0"
+                            title="Editar distribuição"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setDistribuicaoParaExcluir(d)}
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
+                            title="Excluir distribuição"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   )

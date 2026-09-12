@@ -1002,13 +1002,15 @@ export default function ContasEmAtraso() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="py-3 px-4 text-left">Status / Urgência</th>
-                <th className="py-3 px-4 text-left">Cliente / Empresa</th>
-                <th className="py-3 px-4 text-left">Descrição do Título</th>
-                <th className="py-3 px-4 text-left">Setor</th>
-                <th className="py-3 px-4 text-left">Vencimento</th>
-                <th className="py-3 px-4 text-right">Valor</th>
-                <th className="py-3 px-4 text-center">Ações de Cobrança</th>
+                <th className="py-2.5 px-3 text-left w-36">Status / Urgência</th>
+                <th className="py-2.5 px-3 text-left min-w-[130px] max-w-[180px]">
+                  Cliente / Empresa
+                </th>
+                <th className="py-2.5 px-3 text-left min-w-[170px]">Descrição do Título</th>
+                <th className="py-2.5 px-3 text-left w-28">Setor</th>
+                <th className="py-2.5 px-3 text-left w-28">Vencimento</th>
+                <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Valor</th>
+                <th className="py-2.5 px-3 text-center w-36">Ações de Cobrança</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1038,9 +1040,9 @@ export default function ContasEmAtraso() {
                       className={cn('hover:bg-slate-50/80 transition-colors', urg.rowBorderClass)}
                     >
                       {/* Urgência / Status */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex flex-col gap-1 items-start">
-                          <Badge className={cn('text-[10px] px-2 py-0.5 rounded', urg.badgeClass)}>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="flex flex-col gap-0.5 items-start">
+                          <Badge className={cn('text-[10px] px-1.5 py-0 rounded', urg.badgeClass)}>
                             {urg.nivel === 'vencida' && (
                               <AlertTriangle className="h-3 w-3 mr-1 shrink-0" />
                             )}
@@ -1066,9 +1068,9 @@ export default function ContasEmAtraso() {
                       </td>
 
                       {/* Cliente / Empresa */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-2.5 px-3 break-words">
                         {clienteVinculado ? (
-                          <div className="space-y-0.5 max-w-[200px]">
+                          <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5">
                               <span
                                 className={`inline-flex items-center justify-center h-4 w-4 rounded-full text-[9px] font-bold shrink-0 ${
@@ -1085,7 +1087,7 @@ export default function ContasEmAtraso() {
                                 {clienteVinculado.tipo === 'pj' ? 'PJ' : 'PF'}
                               </span>
                               <span
-                                className="font-bold text-slate-800 text-xs truncate"
+                                className="font-bold text-slate-800 text-xs break-words"
                                 title={clienteVinculado.nome}
                               >
                                 {clienteVinculado.nome}
@@ -1110,7 +1112,7 @@ export default function ContasEmAtraso() {
                       </td>
 
                       {/* Descrição do Título */}
-                      <td className="py-3.5 px-4 text-slate-900 font-medium">
+                      <td className="py-2.5 px-3 text-slate-900 font-medium break-words">
                         <div className="space-y-0.5">
                           <p className="font-semibold text-slate-800 leading-snug">{r.descricao}</p>
                           {isCursos && (r.curso || r.origem) && (
@@ -1123,7 +1125,7 @@ export default function ContasEmAtraso() {
                           <div className="flex items-center gap-1 text-[10px] text-slate-400">
                             {r.tipo_pagamento && renderBadgeTipoPagamento(r.tipo_pagamento)}
                             {contaVinculada && (
-                              <span className="truncate max-w-[140px]" title={contaVinculada.nome}>
+                              <span className="truncate max-w-[130px]" title={contaVinculada.nome}>
                                 &bull; {contaVinculada.nome}
                               </span>
                             )}
@@ -1132,9 +1134,9 @@ export default function ContasEmAtraso() {
                       </td>
 
                       {/* Setor */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
+                          className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
                           style={{
                             backgroundColor: `${setorInfo?.cor}15`,
                             color: setorInfo?.cor || '#0F4C81',
@@ -1151,7 +1153,7 @@ export default function ContasEmAtraso() {
                       </td>
 
                       {/* Vencimento */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <div className="space-y-0.5">
                           <p className="font-bold text-slate-800">
                             {formatarData(r.data_vencimento)}
@@ -1163,8 +1165,8 @@ export default function ContasEmAtraso() {
                       </td>
 
                       {/* Valor */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <span className="font-extrabold text-base text-slate-900 block">
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <span className="font-extrabold text-sm sm:text-base text-slate-900 block">
                           {formatarMoeda(r.valor)}
                         </span>
                         <span className="text-[10px] text-amber-600 font-semibold uppercase">
@@ -1173,26 +1175,26 @@ export default function ContasEmAtraso() {
                       </td>
 
                       {/* Ações de Cobrança */}
-                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             variant="default"
                             size="sm"
                             onClick={() => handleAbrirAvisoCobranca(r)}
-                            className="h-8 px-2.5 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs"
+                            className="h-7 px-2 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs shrink-0"
                             title="Gerar aviso de cobrança com mensagem pronta para o cliente"
                           >
-                            <MessageSquare className="h-3.5 w-3.5 mr-1 text-amber-300" />
+                            <MessageSquare className="h-3 w-3 mr-1 text-amber-300" />
                             Aviso
                           </Button>
 
                           <Button
                             size="sm"
                             onClick={() => handleAbrirMarcarComoRecebido(r)}
-                            className="h-8 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                            className="h-7 px-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs shrink-0"
                             title="Registrar recebimento deste título agora"
                           >
-                            <Check className="h-3.5 w-3.5 mr-1" />
+                            <Check className="h-3 w-3 mr-1" />
                             Receber
                           </Button>
 
@@ -1200,7 +1202,7 @@ export default function ContasEmAtraso() {
                             variant="outline"
                             size="sm"
                             onClick={() => handleVerReciboReceita(r)}
-                            className="h-8 px-2 text-xs text-slate-600 border-[#E5E9F0] hover:bg-slate-50 font-medium"
+                            className="h-7 px-1.5 text-xs text-slate-600 border-[#E5E9F0] hover:bg-slate-50 font-medium shrink-0"
                             title="Visualizar ou emitir recibo"
                           >
                             <FileText className="h-3.5 w-3.5 text-slate-500" />

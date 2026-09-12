@@ -564,13 +564,15 @@ export default function Recibos() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-center">Nº</th>
-                <th className="py-3 px-4 text-left">Data</th>
-                <th className="py-3 px-4 text-left">Pessoa / Empresa</th>
-                <th className="py-3 px-4 text-left">Descrição do Objeto</th>
-                <th className="py-3 px-4 text-center">Natureza / Origem</th>
-                <th className="py-3 px-4 text-right">Valor (R$)</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-2.5 px-3 text-center w-16">Nº</th>
+                <th className="py-2.5 px-3 text-left w-24">Data</th>
+                <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[200px]">
+                  Pessoa / Empresa
+                </th>
+                <th className="py-2.5 px-3 text-left min-w-[200px]">Descrição do Objeto</th>
+                <th className="py-2.5 px-3 text-center w-36">Natureza / Origem</th>
+                <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor (R$)</th>
+                <th className="py-2.5 px-3 text-center w-48">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -588,21 +590,21 @@ export default function Recibos() {
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Número */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <span className="font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
                           #{String(item.numero).padStart(4, '0')}
                         </span>
                       </td>
 
                       {/* Data */}
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
                         {formatarData(item.data)}
                       </td>
 
                       {/* Pessoa / Empresa */}
-                      <td className="py-3 px-4 font-semibold text-slate-800">
+                      <td className="py-2.5 px-3 font-semibold text-slate-800 break-words">
                         <div className="flex flex-col">
-                          <span>{item.nome_pessoa}</span>
+                          <span className="leading-snug">{item.nome_pessoa}</span>
                           {item.documento && (
                             <span className="text-[10px] text-slate-400 font-normal">
                               Doc: {item.documento}
@@ -612,8 +614,10 @@ export default function Recibos() {
                       </td>
 
                       {/* Descrição */}
-                      <td className="py-3 px-4 text-slate-600 max-w-sm truncate">
-                        <span title={item.descricao}>{item.descricao}</span>
+                      <td className="py-2.5 px-3 text-slate-600 break-words">
+                        <span className="leading-snug block" title={item.descricao}>
+                          {item.descricao}
+                        </span>
                         {item.forma_pagamento && (
                           <span className="text-[10px] text-slate-400 block mt-0.5">
                             Forma: {item.forma_pagamento}
@@ -622,10 +626,10 @@ export default function Recibos() {
                       </td>
 
                       {/* Natureza e Origem */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex flex-col gap-1 items-center">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <div className="flex flex-col gap-0.5 items-center">
                           <Badge
-                            className={`text-[10px] font-semibold border-0 ${
+                            className={`text-[10px] font-semibold border-0 py-0 px-2 ${
                               isEntrada
                                 ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
                                 : 'bg-rose-100 text-rose-800 hover:bg-rose-100'
@@ -641,7 +645,7 @@ export default function Recibos() {
 
                       {/* Valor */}
                       <td
-                        className={`py-3 px-4 text-right font-bold whitespace-nowrap text-sm ${
+                        className={`py-2.5 px-3 text-right font-bold whitespace-nowrap text-xs sm:text-sm ${
                           isEntrada ? 'text-emerald-600' : 'text-slate-900'
                         }`}
                       >
@@ -649,25 +653,25 @@ export default function Recibos() {
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleBaixarPdfDireto(item)}
                             disabled={baixandoPdfId === item.id}
-                            className="h-7 px-2 text-[11px] text-[#1F3864] border-[#1F3864]/30 hover:bg-[#1F3864]/10 font-medium shadow-2xs"
+                            className="h-7 px-1.5 sm:px-2 text-[11px] text-[#1F3864] border-[#1F3864]/30 hover:bg-[#1F3864]/10 font-medium shadow-2xs shrink-0"
                             title="Baixar Recibo em PDF"
                           >
                             {baixandoPdfId === item.id ? (
                               <>
-                                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin text-[#1F3864]" />
-                                Gerando...
+                                <Loader2 className="h-3 w-3 mr-1 animate-spin text-[#1F3864]" />
+                                <span className="hidden sm:inline">Gerando...</span>
                               </>
                             ) : (
                               <>
-                                <Download className="h-3.5 w-3.5 mr-1 text-[#1F3864]" />
-                                Baixar PDF
+                                <Download className="h-3 w-3 sm:mr-1 text-[#1F3864]" />
+                                <span className="hidden sm:inline">Baixar PDF</span>
                               </>
                             )}
                           </Button>
@@ -676,11 +680,11 @@ export default function Recibos() {
                             variant="outline"
                             size="sm"
                             onClick={() => handleVerRecibo(item)}
-                            className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/10 font-medium"
+                            className="h-7 px-1.5 sm:px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/10 font-medium shrink-0"
                             title="Ver e Imprimir Recibo"
                           >
-                            <Eye className="h-3.5 w-3.5 mr-1" />
-                            Ver / Imprimir
+                            <Eye className="h-3 w-3 sm:mr-1" />
+                            <span className="hidden sm:inline">Ver / Imprimir</span>
                           </Button>
 
                           {isAvulso && (
@@ -688,7 +692,7 @@ export default function Recibos() {
                               variant="ghost"
                               size="icon"
                               onClick={() => handleEditar(item)}
-                              className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                              className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                               title="Editar recibo avulso"
                             >
                               <Pencil className="h-3.5 w-3.5" />
@@ -699,7 +703,7 @@ export default function Recibos() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setReciboParaExcluir(item)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir recibo"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

@@ -1295,15 +1295,15 @@ export default function Devedores() {
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
                     <tr>
-                      <th className="py-3 px-4 text-left">Devedor</th>
-                      <th className="py-3 px-4 text-left">Tipo & Documento</th>
-                      <th className="py-3 px-4 text-left">Setor / Centro Custo</th>
-                      <th className="py-3 px-4 text-left">Contato (WhatsApp/Tel)</th>
-                      <th className="py-3 px-4 text-right">Valor Total</th>
-                      <th className="py-3 px-4 text-right">Em Aberto (Parc.)</th>
-                      <th className="py-3 px-4 text-center">Vencimento</th>
-                      <th className="py-3 px-4 text-center">Status</th>
-                      <th className="py-3 px-4 text-right">Ações</th>
+                      <th className="py-2.5 px-3 text-left min-w-[140px]">Devedor</th>
+                      <th className="py-2.5 px-3 text-left w-28">Tipo & Documento</th>
+                      <th className="py-2.5 px-3 text-left w-28">Setor / Centro Custo</th>
+                      <th className="py-2.5 px-3 text-left w-32">Contato</th>
+                      <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Valor Total</th>
+                      <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Em Aberto</th>
+                      <th className="py-2.5 px-3 text-center w-24">Vencimento</th>
+                      <th className="py-2.5 px-3 text-center w-24">Status</th>
+                      <th className="py-2.5 px-3 text-right w-44">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1316,40 +1316,43 @@ export default function Devedores() {
                     ) : (
                       devedoresFiltrados.map((d) => (
                         <tr key={d.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-3 px-4 font-semibold text-slate-800">
-                            <div>{d.nome}</div>
+                          <td className="py-2.5 px-3 font-semibold text-slate-800 break-words">
+                            <div className="leading-snug">{d.nome}</div>
                             {d.descricao_divida && (
-                              <span className="text-[11px] font-normal text-slate-400 line-clamp-1">
+                              <span className="text-[11px] font-normal text-slate-400 block break-words">
                                 {d.descricao_divida}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4">
-                            <Badge variant="outline" className="text-[10px] font-medium mb-0.5">
+                          <td className="py-2.5 px-3">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] font-medium mb-0.5 py-0"
+                            >
                               {d.tipo}
                             </Badge>
-                            <div className="text-[11px] text-slate-500 font-mono">
+                            <div className="text-[11px] text-slate-500 font-mono break-all">
                               {d.cpf_cnpj || 'Sem doc.'}
                             </div>
                           </td>
-                          <td className="py-3 px-4">
+                          <td className="py-2.5 px-3">
                             <span className="font-medium text-slate-700 block">{d.setor}</span>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-400 block truncate max-w-[120px]">
                               {d.centro_custo || '-'}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-600">
+                          <td className="py-2.5 px-3 text-slate-600">
                             <div>{d.whatsapp || d.telefone || '-'}</div>
                             {d.email && (
-                              <div className="text-[11px] text-slate-400 truncate max-w-[150px]">
+                              <div className="text-[11px] text-slate-400 truncate max-w-[120px]">
                                 {d.email}
                               </div>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-right text-slate-600 font-medium">
+                          <td className="py-2.5 px-3 text-right text-slate-600 font-medium whitespace-nowrap">
                             {formatarMoeda(d.valor_total)}
                           </td>
-                          <td className="py-3 px-4 text-right">
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
                             <span
                               className={cn(
                                 'font-bold block',
@@ -1362,19 +1365,19 @@ export default function Devedores() {
                               {d.parcelas_em_aberto || 0} parc.
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-center text-slate-600">
+                          <td className="py-2.5 px-3 text-center text-slate-600 whitespace-nowrap">
                             {d.data_vencimento ? formatarData(d.data_vencimento) : '-'}
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             <Badge className={badgeStatus(d.status)}>{d.status}</Badge>
                           </td>
-                          <td className="py-3 px-4 text-right">
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1">
                               <Button
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => handleAbrirFichaDevedor(d)}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-medium"
+                                className="h-7 px-1.5 text-[11px] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-medium shrink-0"
                                 title="Ficha do Devedor: Linha do tempo e histórico cronológico completo"
                               >
                                 <History className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
@@ -1385,7 +1388,7 @@ export default function Devedores() {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => handleAbrirCobrancaInteligente(d)}
-                                className="h-7 px-2 text-[11px] text-emerald-700 hover:bg-emerald-50 font-semibold"
+                                className="h-7 px-1.5 text-[11px] text-emerald-700 hover:bg-emerald-50 font-semibold shrink-0"
                                 title="Cobrança Inteligente: 3 tons, PDF e sugestão de IA"
                               >
                                 <MessageSquare className="h-3.5 w-3.5 mr-1 text-emerald-600" />
@@ -1398,7 +1401,7 @@ export default function Devedores() {
                                   size="icon"
                                   title="Quitar dívida"
                                   onClick={() => handleQuitarRapido(d)}
-                                  className="h-7 w-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                                  className="h-7 w-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 shrink-0"
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -1408,7 +1411,7 @@ export default function Devedores() {
                                 size="icon"
                                 title="Editar devedor"
                                 onClick={() => handleEditar(d)}
-                                className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100"
+                                className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 shrink-0"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
@@ -1417,7 +1420,7 @@ export default function Devedores() {
                                 size="icon"
                                 title="Excluir devedor"
                                 onClick={() => setItemParaExcluir(d)}
-                                className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
@@ -1593,14 +1596,16 @@ export default function Devedores() {
                 <table className="w-full text-xs">
                   <thead className="bg-rose-50/60 border-b border-[#E5E9F0] text-slate-600 font-semibold">
                     <tr>
-                      <th className="py-3 px-4 text-left">Devedor Inadimplente</th>
-                      <th className="py-3 px-4 text-left">Tipo & CPF/CNPJ</th>
-                      <th className="py-3 px-4 text-left">Setor / Centro de Custo</th>
-                      <th className="py-3 px-4 text-center">Dias de Atraso</th>
-                      <th className="py-3 px-4 text-center">Vencimento</th>
-                      <th className="py-3 px-4 text-right">Valor em Aberto</th>
-                      <th className="py-3 px-4 text-center">Contato</th>
-                      <th className="py-3 px-4 text-right">Ações de Cobrança</th>
+                      <th className="py-2.5 px-3 text-left min-w-[150px]">Devedor Inadimplente</th>
+                      <th className="py-2.5 px-3 text-left w-28">Tipo & CPF/CNPJ</th>
+                      <th className="py-2.5 px-3 text-left w-28">Setor / Centro de Custo</th>
+                      <th className="py-2.5 px-3 text-center w-28">Dias de Atraso</th>
+                      <th className="py-2.5 px-3 text-center w-24">Vencimento</th>
+                      <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">
+                        Valor em Aberto
+                      </th>
+                      <th className="py-2.5 px-3 text-left w-32">Contato</th>
+                      <th className="py-2.5 px-3 text-right w-36">Ações de Cobrança</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1616,40 +1621,45 @@ export default function Devedores() {
                           key={item.id}
                           className="hover:bg-rose-50/20 transition-colors border-l-4 border-l-rose-500"
                         >
-                          <td className="py-3 px-4">
-                            <span className="font-bold text-slate-800 block">{item.nome}</span>
-                            <span className="text-[11px] text-slate-500 line-clamp-1">
+                          <td className="py-2.5 px-3 break-words">
+                            <span className="font-bold text-slate-800 block leading-snug">
+                              {item.nome}
+                            </span>
+                            <span className="text-[11px] text-slate-500 block break-words">
                               {item.descricao}
                             </span>
                           </td>
-                          <td className="py-3 px-4">
-                            <Badge variant="outline" className="text-[10px] font-medium mb-0.5">
+                          <td className="py-2.5 px-3">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] font-medium mb-0.5 py-0"
+                            >
                               {item.tipo}
                             </Badge>
-                            <div className="text-[11px] text-slate-500 font-mono">
+                            <div className="text-[11px] text-slate-500 font-mono break-all">
                               {item.cpf_cnpj || 'Sem doc.'}
                             </div>
                           </td>
-                          <td className="py-3 px-4">
+                          <td className="py-2.5 px-3">
                             <span className="font-semibold text-slate-700 block">{item.setor}</span>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-400 block truncate max-w-[120px]">
                               {item.centro_custo || 'Geral'}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             {badgeDiasAtraso(item.diasAtraso)}
                           </td>
-                          <td className="py-3 px-4 text-center text-slate-600 font-medium">
+                          <td className="py-2.5 px-3 text-center text-slate-600 font-medium whitespace-nowrap">
                             {item.data_vencimento ? formatarData(item.data_vencimento) : '-'}
                           </td>
-                          <td className="py-3 px-4 text-right font-black text-rose-600">
+                          <td className="py-2.5 px-3 text-right font-black text-rose-600 whitespace-nowrap text-xs sm:text-sm">
                             {formatarMoeda(item.valor_em_aberto)}
                           </td>
-                          <td className="py-3 px-4 text-center text-slate-600">
+                          <td className="py-2.5 px-3 text-slate-600">
                             <div>{item.whatsapp || item.telefone || '-'}</div>
                           </td>
-                          <td className="py-3 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1">
                               {item.registroOriginalDevedor && (
                                 <Button
                                   size="sm"
@@ -1657,7 +1667,7 @@ export default function Devedores() {
                                   onClick={() =>
                                     handleAbrirFichaDevedor(item.registroOriginalDevedor!)
                                   }
-                                  className="text-xs h-7 px-2 text-slate-600 border-slate-200 hover:bg-slate-50"
+                                  className="text-xs h-7 px-2 text-slate-600 border-slate-200 hover:bg-slate-50 shrink-0"
                                   title="Ver linha do tempo de contatos anteriores"
                                 >
                                   <History className="h-3 w-3 mr-1 text-slate-500" />
@@ -1667,7 +1677,7 @@ export default function Devedores() {
                               <Button
                                 size="sm"
                                 onClick={() => handleAbrirCobrancaInteligente(item)}
-                                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-2.5 font-semibold shadow-xs"
+                                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-2.5 font-semibold shadow-xs shrink-0"
                                 title="Abrir painel inteligente de cobrança com os 3 tons, PDF de notificação e registro da resposta"
                               >
                                 <Sparkles className="h-3 w-3 mr-1 text-[#00A3A1]" />

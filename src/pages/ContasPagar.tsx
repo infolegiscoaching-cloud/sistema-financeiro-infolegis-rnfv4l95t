@@ -747,13 +747,13 @@ export default function ContasPagar() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Vencimento</th>
-                <th className="py-3 px-4 text-left">Descrição da Conta</th>
-                <th className="py-3 px-4 text-left">Fornecedor</th>
-                <th className="py-3 px-4 text-left">Setor</th>
-                <th className="py-3 px-4 text-center">Status / Quitação</th>
-                <th className="py-3 px-4 text-right">Valor (R$)</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-2.5 px-3 text-left w-24">Vencimento</th>
+                <th className="py-2.5 px-3 text-left min-w-[180px]">Descrição da Conta</th>
+                <th className="py-2.5 px-3 text-left min-w-[130px] max-w-[180px]">Fornecedor</th>
+                <th className="py-2.5 px-3 text-left w-32">Setor</th>
+                <th className="py-2.5 px-3 text-center w-28">Status / Quitação</th>
+                <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor (R$)</th>
+                <th className="py-2.5 px-3 text-center w-40">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -772,13 +772,13 @@ export default function ContasPagar() {
                   return (
                     <tr key={conta.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Vencimento */}
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
                         {formatarData(conta.data_vencimento)}
                       </td>
 
                       {/* Descrição */}
-                      <td className="py-3 px-4">
-                        <span className="font-semibold text-slate-900 block">
+                      <td className="py-2.5 px-3 break-words">
+                        <span className="font-semibold text-slate-900 block leading-snug">
                           {conta.descricao}
                         </span>
                         {isPago && conta.data_pagamento && (
@@ -789,11 +789,11 @@ export default function ContasPagar() {
                       </td>
 
                       {/* Fornecedor */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-3 break-words">
                         {fornecedorNome ? (
                           <div className="flex items-center gap-1.5 text-slate-800 font-medium">
                             <Truck className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
-                            <span className="truncate max-w-[170px]" title={fornecedorNome}>
+                            <span className="break-words" title={fornecedorNome}>
                               {fornecedorNome}
                             </span>
                           </div>
@@ -803,7 +803,7 @@ export default function ContasPagar() {
                       </td>
 
                       {/* Setor */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
                           className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
                           style={{
@@ -817,15 +817,15 @@ export default function ContasPagar() {
                       </td>
 
                       {/* Status / Detalhes de Quitação */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex flex-col items-center gap-1">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <div className="flex flex-col items-center gap-0.5">
                           {isPago ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1">
+                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
                               <CheckCircle2 className="h-3 w-3" />
                               Pago
                             </Badge>
                           ) : (
-                            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1">
+                            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
                               <Clock className="h-3 w-3" />
                               Pendente
                             </Badge>
@@ -835,12 +835,12 @@ export default function ContasPagar() {
                       </td>
 
                       {/* Valor */}
-                      <td className="py-3 px-4 text-right font-bold text-rose-600 whitespace-nowrap text-sm">
+                      <td className="py-2.5 px-3 text-right font-bold text-rose-600 whitespace-nowrap text-xs sm:text-sm">
                         {formatarMoeda(conta.valor)}
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           {/* Ação Rápida de Quitar ou Reabrir */}
                           {!isPago ? (
@@ -848,7 +848,7 @@ export default function ContasPagar() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleAbrirMarcarComoPago(conta)}
-                              className="h-7 px-2 text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 font-semibold"
+                              className="h-7 px-2 text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 font-semibold shrink-0"
                               title="Marcar como Pago"
                             >
                               <Check className="h-3.5 w-3.5 mr-1" />
@@ -860,16 +860,16 @@ export default function ContasPagar() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleVerReciboConta(conta)}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
                                 title="Ver e Imprimir Recibo de Pagamento"
                               >
-                                Ver Recibo
+                                Recibo
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handleReabrirConta(conta)}
-                                className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
+                                className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded shrink-0"
                                 title="Reabrir conta (marcar como pendente)"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
@@ -881,7 +881,7 @@ export default function ContasPagar() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(conta)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                             title="Editar conta"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -890,7 +890,7 @@ export default function ContasPagar() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setItemParaExcluir(conta)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir conta"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

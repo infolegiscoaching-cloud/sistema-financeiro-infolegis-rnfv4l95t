@@ -740,13 +740,15 @@ export default function RelatorioTurma() {
                     <table className="w-full text-xs">
                       <thead className="bg-white border-b border-[#E5E9F0] text-slate-500 font-semibold">
                         <tr>
-                          <th className="py-2.5 px-4 text-left">Aluno</th>
-                          <th className="py-2.5 px-4 text-left">CPF & Contato</th>
-                          <th className="py-2.5 px-4 text-center">Status Matrícula</th>
-                          <th className="py-2.5 px-4 text-center">Situação Financeira</th>
-                          <th className="py-2.5 px-4 text-center">Dias de Atraso</th>
-                          <th className="py-2.5 px-4 text-right">Valor em Aberto</th>
-                          <th className="py-2.5 px-4 text-right">Ação</th>
+                          <th className="py-2.5 px-3 text-left min-w-[150px]">Aluno</th>
+                          <th className="py-2.5 px-3 text-left w-36">CPF & Contato</th>
+                          <th className="py-2.5 px-3 text-center w-32">Status Matrícula</th>
+                          <th className="py-2.5 px-3 text-center w-36">Situação Financeira</th>
+                          <th className="py-2.5 px-3 text-center w-28">Dias de Atraso</th>
+                          <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">
+                            Valor em Aberto
+                          </th>
+                          <th className="py-2.5 px-3 text-right w-28">Ação</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -766,39 +768,37 @@ export default function RelatorioTurma() {
                                   'border-l-4 border-l-rose-500 bg-rose-50/15',
                               )}
                             >
-                              <td className="py-3 px-4 font-semibold text-slate-800">
-                                <div>{item.aluno.nome}</div>
-                                <span className="text-[11px] font-normal text-slate-400">
+                              <td className="py-2.5 px-3 font-semibold text-slate-800 break-words">
+                                <div className="leading-snug">{item.aluno.nome}</div>
+                                <span className="text-[11px] font-normal text-slate-400 block break-words">
                                   {item.detalhesStatus}
                                 </span>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-2.5 px-3">
                                 <div className="font-mono text-slate-600">
                                   {item.aluno.cpf || 'Sem CPF'}
                                 </div>
-                                <div className="text-[11px] text-slate-400">
+                                <div className="text-[11px] text-slate-400 truncate max-w-[140px]">
                                   {item.aluno.telefone || item.aluno.email || '-'}
                                 </div>
                               </td>
-                              <td className="py-3 px-4 text-center">
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                 <Badge
                                   variant="outline"
                                   className={cn(
-                                    'text-[10px]',
+                                    'text-[10px] py-0 px-2',
                                     item.aluno.status === 'matriculado'
                                       ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold'
                                       : 'bg-amber-50 text-amber-800 border-amber-200',
                                   )}
                                 >
-                                  {item.aluno.status === 'matriculado'
-                                    ? 'Matriculado (Ativo)'
-                                    : 'Pendente'}
+                                  {item.aluno.status === 'matriculado' ? 'Matriculado' : 'Pendente'}
                                 </Badge>
                               </td>
-                              <td className="py-3 px-4 text-center">
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                 {badgeSituacao(item.situacao, item.diasAtraso)}
                               </td>
-                              <td className="py-3 px-4 text-center">
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                 {item.diasAtraso > 0 ? (
                                   <span className="font-bold text-rose-600">
                                     {item.diasAtraso} {item.diasAtraso === 1 ? 'dia' : 'dias'}
@@ -807,10 +807,10 @@ export default function RelatorioTurma() {
                                   <span className="text-slate-400">-</span>
                                 )}
                               </td>
-                              <td className="py-3 px-4 text-right">
+                              <td className="py-2.5 px-3 text-right whitespace-nowrap">
                                 <span
                                   className={cn(
-                                    'font-bold block',
+                                    'font-bold block text-xs sm:text-sm',
                                     item.valorEmAberto > 0
                                       ? 'text-rose-600 font-black'
                                       : 'text-slate-600',
@@ -818,16 +818,16 @@ export default function RelatorioTurma() {
                                 >
                                   {formatarMoeda(item.valorEmAberto)}
                                 </span>
-                                <span className="text-[10px] text-slate-400">
+                                <span className="text-[10px] text-slate-400 block">
                                   Total: {formatarMoeda(item.valorTotal)}
                                 </span>
                               </td>
-                              <td className="py-3 px-4 text-right">
+                              <td className="py-2.5 px-3 text-right whitespace-nowrap">
                                 {item.situacao === 'inadimplente' ? (
                                   <Button
                                     size="sm"
                                     onClick={() => handleAbrirAvisoAluno(item, grupo.turma.nome)}
-                                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-2.5 font-semibold shadow-xs"
+                                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-2.5 font-semibold shadow-xs shrink-0"
                                   >
                                     <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
                                     Cobrar
@@ -837,7 +837,7 @@ export default function RelatorioTurma() {
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      className="text-xs h-7 px-2 text-slate-500 hover:text-[#0F4C81]"
+                                      className="text-xs h-7 px-2 text-slate-500 hover:text-[#0F4C81] shrink-0"
                                     >
                                       Ver Aluno
                                       <ArrowRight className="h-3 w-3 ml-1" />

@@ -854,14 +854,16 @@ export default function ContasReceber() {
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
-                <th className="py-3 px-4 text-left">Data</th>
-                <th className="py-3 px-4 text-left">Descrição da Receita</th>
-                <th className="py-3 px-4 text-left">Cliente / Empresa</th>
-                <th className="py-3 px-4 text-left">Setor / Origem</th>
-                <th className="py-3 px-4 text-left">Forma / Conta</th>
-                <th className="py-3 px-4 text-center">Situação</th>
-                <th className="py-3 px-4 text-right">Valor (R$)</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-2.5 px-3 text-left w-24">Data</th>
+                <th className="py-2.5 px-3 text-left min-w-[170px]">Descrição da Receita</th>
+                <th className="py-2.5 px-3 text-left min-w-[120px] max-w-[160px]">
+                  Cliente / Empresa
+                </th>
+                <th className="py-2.5 px-3 text-left w-28">Setor / Origem</th>
+                <th className="py-2.5 px-3 text-left w-28">Forma / Conta</th>
+                <th className="py-2.5 px-3 text-center w-24">Situação</th>
+                <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor (R$)</th>
+                <th className="py-2.5 px-3 text-center w-36">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -882,7 +884,7 @@ export default function ContasReceber() {
                   return (
                     <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Data de Vencimento / Recebimento */}
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
                         <div>{formatarData(r.data_vencimento)}</div>
                         {isRecebido && r.data_recebimento && (
                           <div className="text-[10px] text-emerald-600 font-medium mt-0.5">
@@ -892,9 +894,9 @@ export default function ContasReceber() {
                       </td>
 
                       {/* Descrição */}
-                      <td className="py-3 px-4 text-slate-900 font-medium">
+                      <td className="py-2.5 px-3 text-slate-900 font-medium break-words">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span>{r.descricao}</span>
+                          <span className="leading-snug">{r.descricao}</span>
                           {r.identificador_titulo && (
                             <Badge
                               variant="outline"
@@ -915,11 +917,11 @@ export default function ContasReceber() {
                       </td>
 
                       {/* Cliente */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-3 break-words">
                         {clienteVinculado ? (
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`inline-flex items-center justify-center h-4 w-4 rounded-full text-[9px] font-bold ${
+                              className={`inline-flex items-center justify-center h-4 w-4 rounded-full text-[9px] font-bold shrink-0 ${
                                 clienteVinculado.tipo === 'pj'
                                   ? 'bg-[#0F4C81]/15 text-[#0F4C81]'
                                   : 'bg-[#00A3A1]/15 text-[#00A3A1]'
@@ -929,7 +931,7 @@ export default function ContasReceber() {
                               {clienteVinculado.tipo === 'pj' ? 'PJ' : 'PF'}
                             </span>
                             <span
-                              className="font-semibold text-slate-800 text-[11px] truncate max-w-[150px]"
+                              className="font-semibold text-slate-800 text-[11px] break-words"
                               title={clienteVinculado.nome}
                             >
                               {clienteVinculado.nome}
@@ -941,10 +943,10 @@ export default function ContasReceber() {
                       </td>
 
                       {/* Setor e Origem */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex flex-col gap-1 items-start">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="flex flex-col gap-0.5 items-start">
                           <span
-                            className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
                             style={{
                               backgroundColor: `${setorInfo?.cor}15`,
                               color: setorInfo?.cor || '#0F4C81',
@@ -962,14 +964,14 @@ export default function ContasReceber() {
                       </td>
 
                       {/* Tipo Pagamento & Conta de Entrada */}
-                      <td className="py-3 px-4">
-                        <div className="flex flex-col gap-1">
+                      <td className="py-2.5 px-3">
+                        <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-1">
                             {renderBadgeTipoPagamento(r.tipo_pagamento)}
                           </div>
                           {contaVinculada ? (
                             <div
-                              className="flex items-center gap-1 text-[11px] text-slate-700 font-medium truncate max-w-[150px]"
+                              className="flex items-center gap-1 text-[11px] text-slate-700 font-medium truncate max-w-[130px]"
                               title={`${contaVinculada.nome} (${contaVinculada.instituicao})`}
                             >
                               {contaVinculada.tipo === 'caixa' ? (
@@ -988,14 +990,14 @@ export default function ContasReceber() {
                       </td>
 
                       {/* Situação (Badge) */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         {isRecebido ? (
-                          <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1">
+                          <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
                             <CheckCircle2 className="h-3 w-3" />
                             Recebido
                           </Badge>
                         ) : (
-                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1">
+                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
                             <Clock className="h-3 w-3" />
                             Pendente
                           </Badge>
@@ -1003,12 +1005,12 @@ export default function ContasReceber() {
                       </td>
 
                       {/* Valor */}
-                      <td className="py-3 px-4 text-right font-bold text-emerald-600 whitespace-nowrap text-sm">
+                      <td className="py-2.5 px-3 text-right font-bold text-emerald-600 whitespace-nowrap text-xs sm:text-sm">
                         {formatarMoeda(r.valor)}
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           {/* Ação Rápida: Recebido ou Reabrir */}
                           {!isRecebido ? (
@@ -1016,7 +1018,7 @@ export default function ContasReceber() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleAbrirMarcarComoRecebido(r)}
-                              className="h-7 px-2 text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 font-semibold"
+                              className="h-7 px-2 text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 font-semibold shrink-0"
                               title="Marcar como Recebido"
                             >
                               <Check className="h-3.5 w-3.5 mr-1" />
@@ -1028,16 +1030,16 @@ export default function ContasReceber() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleVerReciboReceita(r)}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold"
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
                                 title="Ver e Imprimir Recibo desta receita"
                               >
-                                Ver Recibo
+                                Recibo
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handleReabrirReceita(r)}
-                                className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded"
+                                className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded shrink-0"
                                 title="Reabrir receita (tornar pendente)"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
@@ -1049,7 +1051,7 @@ export default function ContasReceber() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(r)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
                             title="Editar receita"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1058,7 +1060,7 @@ export default function ContasReceber() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setItemParaExcluir(r)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded"
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                             title="Excluir receita"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
