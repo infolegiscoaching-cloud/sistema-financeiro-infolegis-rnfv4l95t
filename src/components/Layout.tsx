@@ -29,6 +29,7 @@ import {
   Sparkles,
   Clock,
   ArrowRight,
+  UploadCloud,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -158,6 +159,11 @@ const navItems = [
     name: 'Relatórios',
     path: '/relatorios',
     icon: PieChart,
+  },
+  {
+    name: 'Importar Dados',
+    path: '/importar-dados',
+    icon: UploadCloud,
   },
   {
     name: 'Configurações',

@@ -6,8 +6,12 @@ export interface FornecedorInput {
   tipo: TipoFornecedor
   cpf_cnpj?: string
   telefone?: string
+  whatsapp?: string
   email?: string
   endereco?: string
+  cidade?: string
+  estado?: string
+  cep?: string
   observacao?: string
 }
 

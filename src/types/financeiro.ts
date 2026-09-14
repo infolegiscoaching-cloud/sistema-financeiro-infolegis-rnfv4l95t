@@ -15,8 +15,12 @@ export interface Fornecedor extends RecordModel {
   tipo: TipoFornecedor
   cpf_cnpj?: string
   telefone?: string
+  whatsapp?: string
   email?: string
   endereco?: string
+  cidade?: string
+  estado?: string
+  cep?: string
   observacao?: string
 }
 
@@ -34,6 +38,9 @@ export interface ContaPagar extends RecordModel {
   data_conciliacao?: string
   origem_vale?: string
   tipo_lancamento?: string
+  centro_custo?: string
+  forma_pagamento?: string
+  observacao?: string
   expand?: {
     fornecedor?: Fornecedor
     conta?: ContaBancaria
@@ -47,8 +54,12 @@ export interface Cliente extends RecordModel {
   tipo: TipoCliente
   cpf_cnpj?: string
   telefone?: string
+  whatsapp?: string
   email?: string
   endereco?: string
+  cidade?: string
+  estado?: string
+  cep?: string
   observacao?: string
 }
 
@@ -230,6 +241,9 @@ export interface ContaReceber extends RecordModel {
   origem_vale?: string
   tipo_lancamento?: string
   identificador_titulo?: string
+  centro_custo?: string
+  forma_pagamento?: string
+  observacao?: string
   expand?: {
     cliente?: Cliente
     conta?: ContaBancaria

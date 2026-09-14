@@ -28,6 +28,7 @@ import Relatorios from '@/pages/Relatorios'
 import Conciliacao from '@/pages/Conciliacao'
 import Configuracoes from '@/pages/Configuracoes'
 import Devedores from '@/pages/Devedores'
+import ImportarDados from '@/pages/ImportarDados'
 import RelatorioTurma from '@/pages/RelatorioTurma'
 import Login from '@/pages/Login'
 import Cadastro from '@/pages/Cadastro'
@@ -77,6 +78,7 @@ const App = () => (
                   <Route path="/plr" element={<PLR />} />
                   <Route path="/recibos" element={<Recibos />} />
                   <Route path="/relatorios" element={<Relatorios />} />
+                  <Route path="/importar-dados" element={<ImportarDados />} />
                   <Route path="/configuracoes" element={<Configuracoes />} />
                 </Route>
               </Route>

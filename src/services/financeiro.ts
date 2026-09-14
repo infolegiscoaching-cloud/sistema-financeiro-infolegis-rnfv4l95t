@@ -23,6 +23,9 @@ export const contasPagarService = {
     conta?: string
     conciliado?: boolean
     data_conciliacao?: string
+    centro_custo?: string
+    forma_pagamento?: string
+    observacao?: string
   }): Promise<ContaPagar> {
     return await pb.collection('contas_pagar').create<ContaPagar>(data, {
       expand: 'fornecedor,conta',
@@ -43,6 +46,9 @@ export const contasPagarService = {
       conta: string | null
       conciliado: boolean
       data_conciliacao: string | null
+      centro_custo: string | null
+      forma_pagamento: string | null
+      observacao: string | null
     }>,
   ): Promise<ContaPagar> {
     return await pb.collection('contas_pagar').update<ContaPagar>(id, data, {
@@ -91,6 +97,9 @@ export const contasReceberService = {
     conta?: string
     status?: string
     data_recebimento?: string
+    centro_custo?: string
+    forma_pagamento?: string
+    observacao?: string
   }): Promise<ContaReceber> {
     return await pb.collection('contas_receber').create<ContaReceber>(data, {
       expand: 'cliente,conta',
@@ -113,6 +122,9 @@ export const contasReceberService = {
       data_recebimento: string | null
       conciliado: boolean
       data_conciliacao: string | null
+      centro_custo: string | null
+      forma_pagamento: string | null
+      observacao: string | null
     }>,
   ): Promise<ContaReceber> {
     return await pb.collection('contas_receber').update<ContaReceber>(id, data, {
