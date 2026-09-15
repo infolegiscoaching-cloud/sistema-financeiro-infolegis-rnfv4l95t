@@ -1,5 +1,6 @@
 import pb from '@/lib/pocketbase/client'
 import type { ContaPagar, ContaReceber } from '@/types/financeiro'
+import { auditService } from '@/services/audit'
 
 export const contasPagarService = {
   async listar(options?: { filter?: string; sort?: string }): Promise<ContaPagar[]> {
@@ -27,9 +28,15 @@ export const contasPagarService = {
     forma_pagamento?: string
     observacao?: string
   }): Promise<ContaPagar> {
-    return await pb.collection('contas_pagar').create<ContaPagar>(data, {
+    const record = await pb.collection('contas_pagar').create<ContaPagar>(data, {
       expand: 'fornecedor,conta',
     })
+    auditService.registrar({
+      acao: 'Cadastro de Conta a Pagar',
+      area: 'Contas a Pagar',
+      detalhe: `Conta "${record.descricao}" valor R$ ${Number(record.valor || 0).toFixed(2)} cadastrada com sucesso.`,
+    })
+    return record
   },
 
   async atualizar(
@@ -51,9 +58,15 @@ export const contasPagarService = {
       observacao: string | null
     }>,
   ): Promise<ContaPagar> {
-    return await pb.collection('contas_pagar').update<ContaPagar>(id, data, {
+    const updated = await pb.collection('contas_pagar').update<ContaPagar>(id, data, {
       expand: 'fornecedor,conta',
     })
+    auditService.registrar({
+      acao: 'Edição de Conta a Pagar',
+      area: 'Contas a Pagar',
+      detalhe: `Conta a Pagar "${updated.descricao}" (ID: ${id}) atualizada. Status: ${updated.status}.`,
+    })
+    return updated
   },
 
   async alternarConciliacao(id: string, conciliado: boolean): Promise<ContaPagar> {
@@ -71,7 +84,13 @@ export const contasPagarService = {
   },
 
   async excluir(id: string): Promise<boolean> {
-    return await pb.collection('contas_pagar').delete(id)
+    const result = await pb.collection('contas_pagar').delete(id)
+    auditService.registrar({
+      acao: 'Exclusão de Conta a Pagar',
+      area: 'Contas a Pagar',
+      detalhe: `Registro de Conta a Pagar ID ${id} excluído do sistema.`,
+    })
+    return result
   },
 }
 
@@ -101,9 +120,15 @@ export const contasReceberService = {
     forma_pagamento?: string
     observacao?: string
   }): Promise<ContaReceber> {
-    return await pb.collection('contas_receber').create<ContaReceber>(data, {
+    const record = await pb.collection('contas_receber').create<ContaReceber>(data, {
       expand: 'cliente,conta',
     })
+    auditService.registrar({
+      acao: 'Cadastro de Conta a Receber',
+      area: 'Contas a Receber',
+      detalhe: `Título a receber "${record.descricao}" valor R$ ${Number(record.valor || 0).toFixed(2)} registrado.`,
+    })
+    return record
   },
 
   async atualizar(
@@ -127,9 +152,15 @@ export const contasReceberService = {
       observacao: string | null
     }>,
   ): Promise<ContaReceber> {
-    return await pb.collection('contas_receber').update<ContaReceber>(id, data, {
+    const updated = await pb.collection('contas_receber').update<ContaReceber>(id, data, {
       expand: 'cliente,conta',
     })
+    auditService.registrar({
+      acao: 'Edição de Conta a Receber',
+      area: 'Contas a Receber',
+      detalhe: `Título a Receber "${updated.descricao}" (ID: ${id}) atualizado. Status: ${updated.status}.`,
+    })
+    return updated
   },
 
   async alternarConciliacao(id: string, conciliado: boolean): Promise<ContaReceber> {
@@ -147,6 +178,12 @@ export const contasReceberService = {
   },
 
   async excluir(id: string): Promise<boolean> {
-    return await pb.collection('contas_receber').delete(id)
+    const result = await pb.collection('contas_receber').delete(id)
+    auditService.registrar({
+      acao: 'Exclusão de Conta a Receber',
+      area: 'Contas a Receber',
+      detalhe: `Registro de Conta a Receber ID ${id} excluído do sistema.`,
+    })
+    return result
   },
 }

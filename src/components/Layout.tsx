@@ -59,126 +59,167 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
-const navItems = [
+import type { AreaSistemaId } from '@/types/usuarios'
+
+interface NavItemDef {
+  name: string
+  path: string
+  icon: React.ComponentType<{ className?: string }>
+  areaId: AreaSistemaId
+  adminOnly?: boolean
+}
+
+const navItems: NavItemDef[] = [
   {
     name: 'Dashboard Executivo',
     path: '/',
     icon: LayoutDashboard,
+    areaId: 'dashboard',
   },
   {
     name: 'Painel Financeiro',
     path: '/painel',
     icon: Compass,
+    areaId: 'painel',
   },
   {
     name: 'Contas a Pagar',
     path: '/contas-pagar',
     icon: ArrowDownCircle,
+    areaId: 'contas-pagar',
   },
   {
     name: 'Contas a Receber',
     path: '/contas-receber',
     icon: ArrowUpCircle,
+    areaId: 'contas-receber',
   },
   {
     name: 'Contas em Atraso',
     path: '/cobrancas',
     icon: AlertTriangle,
+    areaId: 'cobrancas',
   },
   {
     name: 'Devedores',
     path: '/devedores',
     icon: UserCheck,
+    areaId: 'devedores',
   },
   {
     name: 'Relat. por Turma',
     path: '/relatorio-turma',
     icon: GraduationCap,
+    areaId: 'relatorio-turma',
   },
   {
     name: 'Turmas (Cursos)',
     path: '/turmas',
     icon: GraduationCap,
+    areaId: 'turmas',
   },
   {
     name: 'Alunos & Matrículas',
     path: '/alunos',
     icon: UserPlus,
+    areaId: 'alunos',
   },
   {
     name: 'Contas & Caixa',
     path: '/contas',
     icon: Landmark,
+    areaId: 'contas',
   },
   {
     name: 'Conciliação',
     path: '/conciliacao',
     icon: Scale,
+    areaId: 'conciliacao',
   },
   {
     name: 'Clientes e Empresas',
     path: '/clientes',
     icon: Users,
+    areaId: 'clientes',
   },
   {
     name: 'Fornecedores',
     path: '/fornecedores',
     icon: Truck,
+    areaId: 'fornecedores',
   },
   {
     name: 'Colaboradores',
     path: '/colaboradores',
     icon: UserCheck,
+    areaId: 'colaboradores',
   },
   {
     name: 'Vales & Adiantamentos',
     path: '/vales',
     icon: Wallet,
+    areaId: 'vales',
   },
   {
     name: 'Comissões',
     path: '/comissoes',
     icon: Percent,
+    areaId: 'comissoes',
   },
   {
     name: 'Relat. Comissões',
     path: '/relatorio-comissoes',
     icon: FileText,
+    areaId: 'relatorio-comissoes',
   },
   {
     name: 'PLR',
     path: '/plr',
     icon: Coins,
+    areaId: 'plr',
   },
   {
     name: 'Recibos',
     path: '/recibos',
     icon: FileText,
+    areaId: 'recibos',
   },
   {
     name: 'Relatórios',
     path: '/relatorios',
     icon: PieChart,
+    areaId: 'relatorios',
   },
   {
     name: 'Importar Dados',
     path: '/importar-dados',
     icon: UploadCloud,
+    areaId: 'importar-dados',
   },
   {
     name: 'Configurações',
     path: '/configuracoes',
     icon: Settings,
+    areaId: 'configuracoes',
+    adminOnly: true,
   },
 ]
 
 export default function Layout() {
-  const { user, logout } = useAuth()
+  const { user, logout, isAdmin, role, canAccessArea } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const { selectedMonth, setSelectedMonth, options } = useMonthFilter()
   const { emitente } = useConfiguracoes()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  // Itens de navegação filtrados com base no perfil e permissões reais
+  const visibleNavItems = useMemo(() => {
+    return navItems.filter((item) => {
+      if (item.adminOnly && !isAdmin) return false
+      return canAccessArea(item.areaId)
+    })
+  }, [isAdmin, canAccessArea])
 
   const handleLogout = () => {
     logout()
@@ -253,7 +294,7 @@ export default function Layout() {
             <div className="px-3 pb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
               Navegação Principal
             </div>
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon
               const isActive = location.pathname === item.path
               return (
@@ -286,7 +327,20 @@ export default function Layout() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'text-[9px] px-1 py-0 h-4 font-semibold',
+                        isAdmin
+                          ? 'bg-blue-50 text-[#0F4C81] border-blue-200'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                      )}
+                    >
+                      {role}
+                    </Badge>
+                  </div>
                   <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
                 </div>
               </div>
@@ -331,7 +385,7 @@ export default function Layout() {
               </div>
 
               <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-                {navItems.map((item) => {
+                {visibleNavItems.map((item) => {
                   const Icon = item.icon
                   return (
                     <NavLink
@@ -362,7 +416,20 @@ export default function Layout() {
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'text-[9px] px-1 py-0 h-4 font-semibold',
+                          isAdmin
+                            ? 'bg-blue-50 text-[#0F4C81] border-blue-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        )}
+                      >
+                        {role}
+                      </Badge>
+                    </div>
                     <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
                   </div>
                 </div>

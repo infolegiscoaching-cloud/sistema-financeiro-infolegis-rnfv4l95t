@@ -1,5 +1,6 @@
 import pb from '@/lib/pocketbase/client'
 import type { Recibo, TipoRecibo, OrigemRecibo, NaturezaRecibo } from '@/types/financeiro'
+import { auditService } from '@/services/audit'
 
 export interface ReciboInput {
   numero?: number
@@ -56,17 +57,35 @@ export const recibosService = {
 
   async criar(data: ReciboInput): Promise<Recibo> {
     const numeroFinal = data.numero || (await this.proximoNumero())
-    return await pb.collection('recibos').create<Recibo>({
+    const rec = await pb.collection('recibos').create<Recibo>({
       ...data,
       numero: numeroFinal,
     })
+    auditService.registrar({
+      acao: 'Emissão de Recibo',
+      area: 'Recibos',
+      detalhe: `Recibo Nº ${rec.numero} emitido para ${rec.nome_pessoa} no valor de R$ ${Number(rec.valor || 0).toFixed(2)}.`,
+    })
+    return rec
   },
 
   async atualizar(id: string, data: Partial<ReciboInput>): Promise<Recibo> {
-    return await pb.collection('recibos').update<Recibo>(id, data)
+    const updated = await pb.collection('recibos').update<Recibo>(id, data)
+    auditService.registrar({
+      acao: 'Edição de Recibo',
+      area: 'Recibos',
+      detalhe: `Recibo Nº ${updated.numero} atualizado.`,
+    })
+    return updated
   },
 
   async excluir(id: string): Promise<boolean> {
-    return await pb.collection('recibos').delete(id)
+    const result = await pb.collection('recibos').delete(id)
+    auditService.registrar({
+      acao: 'Exclusão de Recibo',
+      area: 'Recibos',
+      detalhe: `Recibo ID ${id} excluído do sistema.`,
+    })
+    return result
   },
 }

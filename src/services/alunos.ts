@@ -12,6 +12,7 @@ import {
   obterPrefixoCurso,
   formatarTituloBoletoCompleto,
 } from '@/lib/nomenclaturaBoletos'
+import { auditService } from '@/services/audit'
 
 export interface AlunoInput {
   nome: string
@@ -211,9 +212,15 @@ export const alunosService = {
       data_ingresso: data.data_ingresso ? `${data.data_ingresso.slice(0, 10)} 12:00:00.000Z` : null,
     }
 
-    return await pb.collection('alunos').create<Aluno>(payload, {
+    const alunoCriado = await pb.collection('alunos').create<Aluno>(payload, {
       expand: 'turma',
     })
+    auditService.registrar({
+      acao: 'Cadastro de Aluno',
+      area: 'Alunos & Matrículas',
+      detalhe: `Aluno(a) "${alunoCriado.nome}" cadastrado(a) com sucesso.`,
+    })
+    return alunoCriado
   },
 
   async atualizar(id: string, data: Partial<AlunoInput>): Promise<Aluno> {
@@ -237,13 +244,25 @@ export const alunosService = {
         : null
     }
 
-    return await pb.collection('alunos').update<Aluno>(id, payload, {
+    const alunoAtualizado = await pb.collection('alunos').update<Aluno>(id, payload, {
       expand: 'turma',
     })
+    auditService.registrar({
+      acao: 'Edição de Aluno',
+      area: 'Alunos & Matrículas',
+      detalhe: `Dados do aluno(a) "${alunoAtualizado.nome}" atualizados.`,
+    })
+    return alunoAtualizado
   },
 
   async excluir(id: string): Promise<boolean> {
-    return await pb.collection('alunos').delete(id)
+    const result = await pb.collection('alunos').delete(id)
+    auditService.registrar({
+      acao: 'Exclusão de Aluno',
+      area: 'Alunos & Matrículas',
+      detalhe: `Registro do aluno ID ${id} foi excluído.`,
+    })
+    return result
   },
 
   /**
@@ -434,6 +453,12 @@ export const alunosService = {
         expand: 'turma',
       },
     )
+
+    auditService.registrar({
+      acao: 'Confirmação de Matrícula',
+      area: 'Alunos & Matrículas',
+      detalhe: `Matrícula do aluno "${alunoAtualizado.nome}" confirmada. Gerados ${contasCriadas} títulos a receber.`,
+    })
 
     return {
       aluno: alunoAtualizado,

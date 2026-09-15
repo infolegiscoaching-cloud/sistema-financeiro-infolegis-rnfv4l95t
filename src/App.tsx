@@ -50,36 +50,81 @@ const App = () => (
               {/* Rotas Protegidas dentro do Layout Corporativo */}
               <Route element={<ProtectedRoute />}>
                 <Route element={<Layout />}>
-                  <Route path="/" element={<DashboardExecutivo />} />
-                  <Route path="/painel" element={<Index />} />
-                  <Route path="/contas-pagar" element={<ContasPagar />} />
-                  <Route path="/contas-receber" element={<ContasReceber />} />
-                  <Route path="/cobrancas" element={<ContasEmAtraso />} />
-                  <Route
-                    path="/recebimentos-atrasados"
-                    element={<Navigate to="/cobrancas" replace />}
-                  />
-                  <Route path="/devedores" element={<Devedores />} />
-                  <Route
-                    path="/inadimplentes"
-                    element={<Navigate to="/devedores?tab=inadimplentes" replace />}
-                  />
-                  <Route path="/relatorio-turma" element={<RelatorioTurma />} />
-                  <Route path="/turmas" element={<Turmas />} />
-                  <Route path="/alunos" element={<Alunos />} />
-                  <Route path="/contas" element={<Contas />} />
-                  <Route path="/conciliacao" element={<Conciliacao />} />
-                  <Route path="/clientes" element={<Clientes />} />
-                  <Route path="/fornecedores" element={<Fornecedores />} />
-                  <Route path="/colaboradores" element={<Colaboradores />} />
-                  <Route path="/vales" element={<Vales />} />
-                  <Route path="/comissoes" element={<Comissoes />} />
-                  <Route path="/relatorio-comissoes" element={<RelatorioComissoes />} />
-                  <Route path="/plr" element={<PLR />} />
-                  <Route path="/recibos" element={<Recibos />} />
-                  <Route path="/relatorios" element={<Relatorios />} />
-                  <Route path="/importar-dados" element={<ImportarDados />} />
-                  <Route path="/configuracoes" element={<Configuracoes />} />
+                  <Route element={<ProtectedRoute requiredArea="dashboard" />}>
+                    <Route path="/" element={<DashboardExecutivo />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="painel" />}>
+                    <Route path="/painel" element={<Index />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="contas-pagar" />}>
+                    <Route path="/contas-pagar" element={<ContasPagar />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="contas-receber" />}>
+                    <Route path="/contas-receber" element={<ContasReceber />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="cobrancas" />}>
+                    <Route path="/cobrancas" element={<ContasEmAtraso />} />
+                    <Route
+                      path="/recebimentos-atrasados"
+                      element={<Navigate to="/cobrancas" replace />}
+                    />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="devedores" />}>
+                    <Route path="/devedores" element={<Devedores />} />
+                    <Route
+                      path="/inadimplentes"
+                      element={<Navigate to="/devedores?tab=inadimplentes" replace />}
+                    />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="relatorio-turma" />}>
+                    <Route path="/relatorio-turma" element={<RelatorioTurma />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="turmas" />}>
+                    <Route path="/turmas" element={<Turmas />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="alunos" />}>
+                    <Route path="/alunos" element={<Alunos />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="contas" />}>
+                    <Route path="/contas" element={<Contas />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="conciliacao" />}>
+                    <Route path="/conciliacao" element={<Conciliacao />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="clientes" />}>
+                    <Route path="/clientes" element={<Clientes />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="fornecedores" />}>
+                    <Route path="/fornecedores" element={<Fornecedores />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="colaboradores" />}>
+                    <Route path="/colaboradores" element={<Colaboradores />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="vales" />}>
+                    <Route path="/vales" element={<Vales />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="comissoes" />}>
+                    <Route path="/comissoes" element={<Comissoes />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="relatorio-comissoes" />}>
+                    <Route path="/relatorio-comissoes" element={<RelatorioComissoes />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="plr" />}>
+                    <Route path="/plr" element={<PLR />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="recibos" />}>
+                    <Route path="/recibos" element={<Recibos />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="relatorios" />}>
+                    <Route path="/relatorios" element={<Relatorios />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="importar-dados" />}>
+                    <Route path="/importar-dados" element={<ImportarDados />} />
+                  </Route>
+                  {/* Configurações: restrito a administradores */}
+                  <Route element={<ProtectedRoute adminOnly requiredArea="configuracoes" />}>
+                    <Route path="/configuracoes" element={<Configuracoes />} />
+                  </Route>
                 </Route>
               </Route>
 
