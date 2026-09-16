@@ -271,26 +271,80 @@ export const invitesService = {
     aprovacao_pendente?: boolean
     ativo?: boolean
   }> {
-    const res = await fetch(`${pb.baseUrl}/backend/v1/invites/accept`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        token: dados.token,
-        security_code: dados.securityCode,
-        email: dados.email,
-        name: dados.name,
-        password: dados.password,
-      }),
-    })
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err.error || 'Falha ao aceitar convite e criar conta.')
+    let res: Response
+    try {
+      res = await fetch(`${pb.baseUrl}/backend/v1/invites/accept`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          token: dados.token,
+          security_code: dados.securityCode,
+          email: dados.email,
+          name: dados.name,
+          password: dados.password,
+        }),
+      })
+    } catch (networkErr: unknown) {
+      console.error('Erro de conexão ao ativar conta:', networkErr)
+      throw new Error(
+        'Não foi possível conectar ao servidor. Verifique sua conexão com a internet.',
+      )
     }
 
-    return await res.json()
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      let rawMsg = json?.error || json?.message || 'Falha ao aceitar convite e criar conta.'
+      if (typeof rawMsg !== 'string') {
+        rawMsg = 'Falha ao aceitar convite e criar conta.'
+      }
+
+      // Tratar mensagens técnicas para linguagem clara e amigável em português
+      if (
+        rawMsg.includes('Cannot read property') ||
+        rawMsg.includes('undefined') ||
+        rawMsg.includes('null')
+      ) {
+        throw new Error(
+          'Ocorreu uma instabilidade temporária no servidor ao ativar sua conta. Por favor, tente novamente em alguns instantes.',
+        )
+      }
+      if (rawMsg.includes('Código de segurança inválido')) {
+        throw new Error(
+          'O Código de Segurança informado está incorreto. Verifique o código de 6 dígitos que você recebeu.',
+        )
+      }
+      if (rawMsg.includes('Este e-mail não corresponde ao convite')) {
+        throw new Error(
+          'O e-mail digitado não corresponde ao e-mail para o qual o convite foi emitido.',
+        )
+      }
+      if (rawMsg.includes('Convite já utilizado')) {
+        throw new Error(
+          'Este convite já foi utilizado anteriormente. Convites de acesso são de uso único.',
+        )
+      }
+      if (rawMsg.includes('Convite expirado')) {
+        throw new Error(
+          'O prazo de validade deste convite expirou. Solicite um novo link ao administrador.',
+        )
+      }
+      if (rawMsg.includes('Já existe um usuário cadastrado')) {
+        throw new Error(
+          'Já existe um usuário cadastrado com este e-mail no sistema. Tente fazer login ou redefinir sua senha.',
+        )
+      }
+      if (rawMsg.includes('Convite não encontrado')) {
+        throw new Error(
+          'Link de convite inválido ou inexistente. Solicite um novo link ao administrador.',
+        )
+      }
+
+      throw new Error(rawMsg)
+    }
+
+    return json
   },
 
   /**

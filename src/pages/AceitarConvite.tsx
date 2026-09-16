@@ -165,9 +165,20 @@ export default function AceitarConvite() {
       })
     } catch (err: unknown) {
       const error = err as { message?: string }
+      let msg = error?.message || 'Verifique o código de segurança e o e-mail informado.'
+      // Proteção adicional no frontend contra mensagens de exceção bruta do runtime JS
+      if (
+        msg.includes('Cannot read property') ||
+        msg.includes('undefined') ||
+        msg.includes('null')
+      ) {
+        msg =
+          'Ocorreu uma instabilidade ao validar seus dados. Por favor, tente novamente em alguns instantes.'
+      }
+
       toast({
         title: 'Não foi possível ativar seu acesso',
-        description: error?.message || 'Verifique o código de segurança e o e-mail informado.',
+        description: msg,
         variant: 'destructive',
       })
     } finally {

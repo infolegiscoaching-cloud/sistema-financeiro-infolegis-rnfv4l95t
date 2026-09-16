@@ -2,7 +2,8 @@
 // e valida exclusão de usuários garantindo integridade
 
 onRecordDelete((e) => {
-  if (e.collection.name === 'users') {
+  const collectionName = e.record?.collection()?.name || e.collection?.name || ''
+  if (collectionName === 'users') {
     const role = e.record.getString('role')
     const ativo = e.record.getBool('ativo')
 
@@ -41,12 +42,14 @@ onRecordDelete((e) => {
   }
 
   e.next()
-})
+}, 'users')
 
 onRecordUpdate((e) => {
-  if (e.collection.name === 'users') {
-    const oldRole = e.record.original().getString('role')
-    const oldAtivo = e.record.original().getBool('ativo')
+  const collectionName = e.record?.collection()?.name || e.collection?.name || ''
+  if (collectionName === 'users') {
+    const originalRecord = e.record.original ? e.record.original() : null
+    const oldRole = originalRecord ? originalRecord.getString('role') : ''
+    const oldAtivo = originalRecord ? originalRecord.getBool('ativo') : false
     const newRole = e.record.getString('role')
     const newAtivo = e.record.getBool('ativo')
 
@@ -68,4 +71,4 @@ onRecordUpdate((e) => {
   }
 
   e.next()
-})
+}, 'users')

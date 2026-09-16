@@ -786,72 +786,95 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
     const conviteCreated = invite.getString('created') || ''
     const nowIso = new Date().toISOString()
 
+    console.log(
+      '[INVITE_ACCEPT] Iniciando processamento para: ' +
+        rawEmail +
+        ' token=' +
+        token.substring(0, 8),
+    )
     let createdUser
-    $app.runInTransaction((txApp) => {
-      // Criar usuário ATIVO imediatamente (sem necessidade de liberação manual, pois o e-mail e código já foram conferidos)
-      const usersCol = txApp.findCollectionByNameOrId('_pb_users_auth_')
-      const newRec = new Record(usersCol)
-      newRec.setEmail(rawEmail)
-      newRec.setPassword(password)
-      newRec.setVerified(true)
-      newRec.set('name', name)
-      newRec.set('role', role)
-      newRec.set('ativo', true)
-      newRec.set('aprovacao_pendente', false)
-      newRec.set('convite_origem_token', token)
-      if (conviteCreated) {
-        newRec.set('convite_origem_data', conviteCreated)
-      }
-      newRec.set('data_solicitacao', nowIso)
-      if (permissoes) {
-        newRec.set('permissoes', permissoes)
-      }
-      txApp.save(newRec)
-      createdUser = newRec
+    try {
+      $app.runInTransaction((txApp) => {
+        // Criar usuário ATIVO imediatamente (sem necessidade de liberação manual, pois o e-mail e código já foram conferidos)
+        const usersCol = txApp.findCollectionByNameOrId('_pb_users_auth_')
+        const newRec = new Record(usersCol)
+        newRec.setEmail(rawEmail)
+        newRec.setPassword(password)
+        newRec.setVerified(true)
+        newRec.set('name', name)
+        newRec.set('role', role)
+        newRec.set('ativo', true)
+        newRec.set('aprovacao_pendente', false)
+        newRec.set('convite_origem_token', token)
+        if (conviteCreated) {
+          newRec.set('convite_origem_data', conviteCreated)
+        }
+        newRec.set('data_solicitacao', nowIso)
+        if (permissoes) {
+          newRec.set('permissoes', permissoes)
+        }
+        txApp.save(newRec)
+        createdUser = newRec
 
-      // Atualizar convite para 'aceito' com used_at e used_by
-      invite.set('status', 'aceito')
-      invite.set('used_at', nowIso)
-      invite.set('used_by', newRec.id)
-      if (!invite.getString('email')) {
-        invite.set('email', rawEmail)
-      }
-      txApp.save(invite)
+        // Atualizar convite para 'aceito' com used_at e used_by
+        invite.set('status', 'aceito')
+        invite.set('used_at', nowIso)
+        invite.set('used_by', newRec.id)
+        if (!invite.getString('email')) {
+          invite.set('email', rawEmail)
+        }
+        txApp.save(invite)
 
-      // Registrar auditoria
-      try {
-        const auditCol = txApp.findCollectionByNameOrId('audit_log')
-        const auditRec = new Record(auditCol)
-        auditRec.set('usuario', newRec.id)
-        auditRec.set('usuario_email', rawEmail)
-        auditRec.set('usuario_nome', name)
-        auditRec.set('acao', 'Aceite de Convite por Código')
-        auditRec.set('area', 'Gestão de Usuários')
-        auditRec.set(
-          'detalhe',
-          'Usuário ' +
-            name +
-            ' (' +
-            rawEmail +
-            ') ativou o acesso via código de segurança do convite com perfil ' +
-            role +
-            '. Conta criada e ativa.',
-        )
-        txApp.save(auditRec)
-      } catch (_) {}
-    })
+        // Registrar auditoria
+        try {
+          const auditCol = txApp.findCollectionByNameOrId('audit_log')
+          const auditRec = new Record(auditCol)
+          auditRec.set('usuario', newRec.id)
+          auditRec.set('usuario_email', rawEmail)
+          auditRec.set('usuario_nome', name)
+          auditRec.set('acao', 'Aceite de Convite por Código')
+          auditRec.set('area', 'Gestão de Usuários')
+          auditRec.set(
+            'detalhe',
+            'Usuário ' +
+              name +
+              ' (' +
+              rawEmail +
+              ') ativou o acesso via código de segurança do convite com perfil ' +
+              role +
+              '. Conta criada e ativa.',
+          )
+          txApp.save(auditRec)
+        } catch (audErr) {
+          console.log('[INVITE_ACCEPT] Erro ao registrar auditoria: ' + (audErr.message || audErr))
+        }
+      })
+    } catch (txErr) {
+      console.log('[INVITE_ACCEPT] Erro na transação: ' + (txErr.message || txErr))
+      throw txErr
+    }
+
+    if (!createdUser) {
+      console.log('[INVITE_ACCEPT] Erro: createdUser is undefined apos transacao')
+      return e.badRequestError('Falha interna ao criar usuário.')
+    }
+
+    const userName = createdUser.getString('name') || name
+    const userEmail = createdUser.getString('email') || rawEmail
+    const userRole = createdUser.getString('role') || role
 
     return e.json(200, {
       success: true,
       message: 'Acesso criado com sucesso! Você já pode entrar no sistema.',
       userId: createdUser.id,
-      name: createdUser.getString('name'),
-      email: createdUser.getString('email'),
-      role: createdUser.getString('role'),
+      name: userName,
+      email: userEmail,
+      role: userRole,
       aprovacao_pendente: false,
       ativo: true,
     })
   } catch (err) {
+    console.log('[INVITE_ACCEPT] Erro capturado no catch final: ' + (err.message || err))
     return e.json(400, { error: err.message || 'Erro ao processar criação de conta via convite' })
   }
 })
