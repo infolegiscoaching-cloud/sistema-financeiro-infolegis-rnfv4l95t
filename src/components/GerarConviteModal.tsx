@@ -46,7 +46,6 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
 
   // Form states
   const [role, setRole] = useState<UserRole>('Operador')
-  const [email, setEmail] = useState('')
   const [diasValidade, setDiasValidade] = useState<number>(7)
   const [personalizarPermissoes, setPersonalizarPermissoes] = useState(false)
   const [permissoes, setPermissoes] = useState<PermissoesUsuario>(getPermissoesPadrao('Operador'))
@@ -88,7 +87,6 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
     try {
       const input: CriarConviteInput = {
         role,
-        email: email.trim() || undefined,
         diasValidade,
         permissoes: role === 'Administrador' ? undefined : permissoes,
       }
@@ -137,18 +135,13 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
 
   const handleAbrirWhatsApp = () => {
     if (!conviteGerado) return
-    const waUrl = invitesService.gerarLinkWhatsApp(
-      conviteGerado.token,
-      conviteGerado.role,
-      conviteGerado.email,
-    )
+    const waUrl = invitesService.gerarLinkWhatsApp(conviteGerado.token, conviteGerado.role)
     window.open(waUrl, '_blank', 'noopener,noreferrer')
   }
 
   const handleResetFechar = () => {
     setConviteGerado(null)
     setCopiado(false)
-    setEmail('')
     setRole('Operador')
     setDiasValidade(7)
     setPersonalizarPermissoes(false)
@@ -219,8 +212,8 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
               </div>
 
               <p className="text-[11px] text-emerald-800 leading-relaxed">
-                Quem abrir o link informará nome completo e criará a própria senha. O cadastro
-                ficará pendente de aprovação manual do administrador em Configurações.
+                Quem abrir o link informará nome completo, e-mail e criará a própria senha. O
+                cadastro ficará pendente de aprovação manual do administrador em Configurações.
               </p>
             </div>
 
@@ -241,7 +234,6 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                   variant="outline"
                   onClick={() => {
                     setConviteGerado(null)
-                    setEmail('')
                   }}
                   className="text-xs h-9"
                 >
@@ -308,24 +300,6 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
               </div>
             </div>
 
-            {/* E-mail Opcional do Convidado */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
-                <span>E-mail do Convidado (Opcional)</span>
-                <span className="text-[10px] text-slate-400 font-normal">Não obrigatório</span>
-              </Label>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Opcional: deixe em branco para gerar link sem e-mail"
-                className="text-xs bg-white"
-              />
-              <p className="text-[11px] text-slate-400">
-                O link pode ser gerado livremente sem informar e-mail. A pessoa que abrir o link
-                informará apenas nome completo e senha.
-              </p>
-            </div>
             {/* Matriz Granular de Acesso para Operador */}
             {role === 'Operador' && (
               <div className="space-y-3 pt-2">

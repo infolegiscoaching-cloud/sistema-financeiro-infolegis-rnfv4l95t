@@ -20,6 +20,8 @@ import {
   Clock,
   Sparkles,
   ExternalLink,
+  Mail,
+  Calendar,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -408,7 +410,7 @@ export function GestaoUsuariosTab() {
                     className="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-amber-50/40 transition-colors"
                   >
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-slate-800 text-xs sm:text-sm">
                           {solic.name}
                         </span>
@@ -429,10 +431,24 @@ export function GestaoUsuariosTab() {
                         </Badge>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                        {solic.email && (
+                          <span className="flex items-center gap-1">
+                            <Mail className="h-3 w-3 text-[#0F4C81]" />
+                            <strong className="text-slate-700">E-mail:</strong>
+                            <span className="font-mono text-[#0F4C81] font-medium">
+                              {solic.email}
+                            </span>
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3 text-slate-400" />
+                          <strong className="text-slate-700">Data do cadastro:</strong>{' '}
+                          <span className="text-slate-700">{formatarDataHora(dataCadastro)}</span>
+                        </span>
                         <span>
-                          <strong className="text-slate-600">Link usado:</strong>{' '}
-                          <span className="font-mono text-slate-700">{tokenCurto}</span>
+                          <strong className="text-slate-500">Link usado:</strong>{' '}
+                          <span className="font-mono text-slate-600">{tokenCurto}</span>
                           {solic.convite_origem_data && (
                             <span className="text-slate-400">
                               {' '}
@@ -440,15 +456,6 @@ export function GestaoUsuariosTab() {
                             </span>
                           )}
                         </span>
-                        <span>
-                          <strong className="text-slate-600">Data do cadastro:</strong>{' '}
-                          <span className="text-slate-700">{formatarDataHora(dataCadastro)}</span>
-                        </span>
-                        {solic.email && (
-                          <span className="font-mono text-slate-400">
-                            Login interno: {solic.email}
-                          </span>
-                        )}
                       </div>
                     </div>
 

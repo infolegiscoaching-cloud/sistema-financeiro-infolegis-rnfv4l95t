@@ -325,13 +325,14 @@ routerAdd('GET', '/backend/v1/invites/info', (e) => {
 })
 
 // Endpoint público para aceitar convite e criar o usuário de forma atômica
-// Cadastro pela pessoa: quem abre o link informa nome completo e senha.
-// E-mail NÃO é exigido nem solicitado. O acesso nasce com ativo = false e aprovacao_pendente = true.
+// Cadastro pela pessoa: quem abre o link informa nome completo, e-mail e senha.
+// O acesso nasce com ativo = false e aprovacao_pendente = true.
 routerAdd('POST', '/backend/v1/invites/accept', (e) => {
   try {
     const body = e.requestInfo().body || {}
     const token = (body.token || '').trim()
     const name = (body.name || '').trim()
+    const rawEmail = (body.email || '').trim().toLowerCase()
     const password = body.password || ''
 
     if (!token) {
@@ -339,6 +340,9 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
     }
     if (!name) {
       return e.badRequestError('Nome completo é obrigatório')
+    }
+    if (!rawEmail || !rawEmail.includes('@') || !rawEmail.includes('.')) {
+      return e.badRequestError('E-mail corporativo ou pessoal válido é obrigatório')
     }
     if (!password || password.length < 6) {
       return e.badRequestError('A senha deve ter no mínimo 6 caracteres')
@@ -369,43 +373,15 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
       }
     }
 
-    // Gerar um e-mail / identificador único de acesso para a conta
-    // Se o convite tinha e-mail opcional pré-definido, usa ele;
-    // Caso contrário, gera um endereço corporativo interno limpo baseado no nome + token
-    const inviteEmail = (invite.getString('email') || '').trim().toLowerCase()
-    let finalEmail = inviteEmail
-    if (!finalEmail) {
-      // Gerar slug a partir do nome
-      let baseSlug = name
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]/g, '.')
-        .replace(/\.+/g, '.')
-        .replace(/^\.|\.$/g, '')
+    // Utiliza o e-mail informado pela pessoa no aceite como e-mail real da conta
+    const finalEmail = rawEmail
 
-      if (!baseSlug) baseSlug = 'usuario'
-
-      const shortToken = token.substring(0, 6).toLowerCase()
-      finalEmail = baseSlug + '.' + shortToken + '@infolegis.local'
-
-      // Verificar unicidade
-      let counter = 1
-      while (true) {
-        try {
-          $app.findAuthRecordByEmail('_pb_users_auth_', finalEmail)
-          finalEmail = baseSlug + '.' + shortToken + counter + '@infolegis.local'
-          counter++
-        } catch (_) {
-          break
-        }
-      }
-    } else {
-      // Convite tinha e-mail específico: verificar se já está em uso
-      try {
-        $app.findAuthRecordByEmail('_pb_users_auth_', finalEmail)
-        return e.badRequestError('Já existe um usuário com o e-mail ' + finalEmail)
-      } catch (_) {}
+    // Validar unicidade do e-mail no sistema
+    try {
+      $app.findAuthRecordByEmail('_pb_users_auth_', finalEmail)
+      return e.badRequestError('Já existe um usuário cadastrado com o e-mail ' + finalEmail)
+    } catch (_) {
+      // E-mail livre, prosseguir
     }
 
     const role = invite.getString('role') || 'Operador'

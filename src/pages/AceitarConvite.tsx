@@ -15,6 +15,7 @@ import {
 import {
   Lock,
   User,
+  Mail,
   ArrowRight,
   Loader2,
   ShieldCheck,
@@ -40,8 +41,9 @@ export default function AceitarConvite() {
   const [conviteInfo, setConviteInfo] = useState<ConvitePublicoInfo | null>(null)
   const [erroConvite, setErroConvite] = useState<string | null>(null)
 
-  // Formulário de cadastro — pede APENAS nome completo + senha (+ confirmação de senha)
+  // Formulário de cadastro — pede NOME COMPLETO, E-MAIL e SENHA (com confirmação)
   const [nome, setNome] = useState('')
+  const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmarSenha, setConfirmarSenha] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -77,10 +79,21 @@ export default function AceitarConvite() {
 
     if (!token) return
 
-    if (!nome.trim() || !senha) {
+    if (!nome.trim() || !email.trim() || !senha) {
       toast({
         title: 'Campos obrigatórios',
-        description: 'Por favor, informe seu nome completo e crie uma senha.',
+        description: 'Por favor, informe seu nome completo, e-mail e crie uma senha.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const emailLimpo = email.trim().toLowerCase()
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)
+    if (!emailValido) {
+      toast({
+        title: 'E-mail inválido',
+        description: 'Por favor, informe um endereço de e-mail válido.',
         variant: 'destructive',
       })
       return
@@ -109,11 +122,12 @@ export default function AceitarConvite() {
       const res = await invitesService.aceitar({
         token,
         name: nome.trim(),
+        email: emailLimpo,
         password: senha,
       })
 
       setUsuarioCadastradoNome(res.name || nome.trim())
-      setLoginGerado(res.email || '')
+      setLoginGerado(res.email || emailLimpo)
       setSucessoCriacao(true)
 
       toast({
@@ -285,8 +299,8 @@ export default function AceitarConvite() {
                 </div>
                 {loginGerado && (
                   <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-200/60">
-                    <span className="text-slate-500">Usuário de login:</span>
-                    <span className="font-mono font-semibold text-slate-800 truncate max-w-[240px]">
+                    <span className="text-slate-500">E-mail de acesso:</span>
+                    <span className="font-mono font-semibold text-[#0F4C81] truncate max-w-[240px]">
                       {loginGerado}
                     </span>
                   </div>
@@ -336,7 +350,7 @@ export default function AceitarConvite() {
                 Criar seu Acesso no Infolegis
               </CardTitle>
               <CardDescription className="text-xs text-slate-500">
-                Informe seu nome completo e defina sua senha para registrar sua solicitação de
+                Informe seu nome completo, e-mail e crie sua senha para registrar sua solicitação de
                 acesso.
               </CardDescription>
 
@@ -400,6 +414,28 @@ export default function AceitarConvite() {
                   </div>
                   <p className="text-[10.5px] text-slate-400">
                     Como você será identificado nas telas e relatórios do sistema.
+                  </p>
+                </div>
+
+                {/* E-mail de Acesso */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                    E-mail *
+                  </Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="seu.email@exemplo.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="pl-9 bg-slate-50/50 border-[#E5E9F0] text-xs"
+                      required
+                    />
+                  </div>
+                  <p className="text-[10.5px] text-slate-400">
+                    Será o seu e-mail de login para acessar o sistema.
                   </p>
                 </div>
 
