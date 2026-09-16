@@ -9,17 +9,24 @@ import { auditService } from '@/services/audit'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
 
 export interface CriarConviteInput {
+  email: string
   role: UserRole
-  email?: string
   permissoes?: PermissoesUsuario
   diasValidade?: number // padrão 7 dias
 }
 
 export interface AceitarConviteInput {
   token: string
+  securityCode: string
+  email: string
   name: string
   password: string
-  email?: string
+}
+
+export interface CriarConviteResultado extends UserInviteRecord {
+  email_enviado?: boolean
+  email_erro?: string | null
+  invite_url?: string
 }
 
 function gerarTokenSeguro(): string {
@@ -29,6 +36,23 @@ function gerarTokenSeguro(): string {
     return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('')
   }
   return Math.random().toString(36).substring(2) + Date.now().toString(36)
+}
+
+function gerarCodigoSegurancaLocal(): string {
+  const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+  let result = ''
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const bytes = new Uint8Array(6)
+    crypto.getRandomValues(bytes)
+    for (let i = 0; i < 6; i++) {
+      result += chars[bytes[i] % chars.length]
+    }
+    return result
+  }
+  for (let i = 0; i < 6; i++) {
+    result += chars[Math.floor(Math.random() * chars.length)]
+  }
+  return result
 }
 
 export const invitesService = {
@@ -42,26 +66,23 @@ export const invitesService = {
   },
 
   /**
-   * Cria um novo convite com token criptográfico seguro e validade
+   * Cria um novo convite com token criptográfico seguro, código de segurança e validade.
+   * Dispara o envio de e-mail automaticamente pelo backend.
    */
-  async criar(dados: CriarConviteInput): Promise<UserInviteRecord> {
+  async criar(dados: CriarConviteInput): Promise<CriarConviteResultado> {
     const token = gerarTokenSeguro()
+    const securityCode = gerarCodigoSegurancaLocal()
     const dias = dados.diasValidade && dados.diasValidade > 0 ? dados.diasValidade : 7
     const expiresDate = new Date(Date.now() + dias * 24 * 60 * 60 * 1000)
+    const emailLimpo = dados.email.trim().toLowerCase()
 
     const currentUser = pb.authStore.record
+    const appOrigin = typeof window !== 'undefined' ? window.location.origin : ''
 
-    // Montar payload limpo:
-    // - token único criptográfico
-    // - role ('Administrador' | 'Operador')
-    // - permissoes como objeto JSON (ou null se Administrador / sem restrições)
-    // - status inicial 'pendente'
-    // - criado_por (relação válida apenas com ID presente; omitido ou null se ausente para evitar erro de relação vazia)
-    // - criado_por_nome e criado_por_email
-    // - expires_at com data ISO válida
-    // - SEM exigir nem enviar e-mail desnecessário (fluxo intencional sem e-mail na geração)
     const payload: Record<string, unknown> = {
       token,
+      email: emailLimpo,
+      security_code: securityCode,
       role: dados.role,
       permissoes: dados.role === 'Administrador' ? null : dados.permissoes || null,
       status: 'pendente',
@@ -74,19 +95,15 @@ export const invitesService = {
       payload.criado_por = currentUser.id
     }
 
-    if (dados.email && dados.email.trim()) {
-      payload.email = dados.email.trim().toLowerCase()
-    }
-
     const tokenHeader = pb.authStore.token
       ? pb.authStore.token.startsWith('Bearer ')
         ? pb.authStore.token
         : `Bearer ${pb.authStore.token}`
       : ''
 
-    let novoConvite: UserInviteRecord
+    let resultado: CriarConviteResultado
     try {
-      // 1. Tentar criar via endpoint seguro dedicado no backend
+      // 1. Tentar criar via endpoint seguro dedicado no backend (cria registro e envia e-mail)
       const res = await fetch(`${pb.baseUrl}/backend/v1/invites/create`, {
         method: 'POST',
         headers: {
@@ -95,46 +112,96 @@ export const invitesService = {
         },
         body: JSON.stringify({
           token,
+          email: emailLimpo,
           role: dados.role,
           diasValidade: dias,
           permissoes: dados.role === 'Administrador' ? null : dados.permissoes || null,
+          appOrigin,
         }),
       })
 
       if (res.ok) {
-        novoConvite = await res.json()
-        return novoConvite
+        resultado = await res.json()
+        return resultado
       }
 
-      // Se o endpoint retornar erro, registrar e tentar fallback via SDK
+      // Se o endpoint retornar erro de validação (ex: e-mail duplicado), lançar com a mensagem do servidor
       const errRes = await res.json().catch(() => ({}))
-      console.warn('Endpoint /backend/v1/invites/create retornou erro:', res.status, errRes)
+      if (errRes.error) {
+        throw new Error(errRes.error)
+      }
 
-      // 2. Fallback via SDK PocketBase
-      novoConvite = await pb.collection('user_invites').create<UserInviteRecord>(payload)
+      // Fallback via SDK PocketBase se endpoint falhar inesperadamente
+      resultado = await pb.collection('user_invites').create<CriarConviteResultado>(payload)
+      resultado.email_enviado = false
+      resultado.email_erro = 'E-mail não disparado pelo fallback direto'
     } catch (err: unknown) {
-      console.warn('Tentando fallback direto no SDK user_invites após falha...', err)
+      const errorMsg = getErrorMessage(err)
+      // Se for mensagem de negócio (ex.: "Já existe um usuário", etc), não mascarar com fallback genérico
+      if (
+        errorMsg &&
+        (errorMsg.includes('Já existe um usuário') ||
+          errorMsg.includes('e-mail') ||
+          errorMsg.includes('obrigatório'))
+      ) {
+        throw new Error(errorMsg)
+      }
+
+      console.warn('Tentando fallback direto no SDK user_invites após falha de rede...', err)
       try {
-        novoConvite = await pb.collection('user_invites').create<UserInviteRecord>(payload)
+        resultado = await pb.collection('user_invites').create<CriarConviteResultado>(payload)
+        resultado.email_enviado = false
       } catch (sdkErr: unknown) {
         console.error('Erro ao salvar convite no PocketBase:', sdkErr)
-        const errorMsg = getErrorMessage(sdkErr)
-        throw new Error(errorMsg || 'Falha ao salvar convite na base de dados.')
+        const sdkErrorMsg = getErrorMessage(sdkErr)
+        throw new Error(sdkErrorMsg || 'Falha ao salvar convite na base de dados.')
       }
     }
 
-    // Registrar auditoria (não bloqueante)
+    // Registrar auditoria
     try {
       await auditService.registrar({
         acao: 'Geração de Link de Convite',
         area: 'Gestão de Usuários',
-        detalhe: `Convite gerado (${token.substring(0, 8)}...) para perfil ${dados.role}. Validade: ${dias} dias.`,
+        detalhe: `Convite gerado para ${emailLimpo} (código ${securityCode}) para perfil ${dados.role}. Validade: ${dias} dias.`,
       })
     } catch {
       /* intentionally ignored */
     }
 
-    return novoConvite
+    return resultado
+  },
+
+  /**
+   * Reenvia o e-mail de convite com o link e o código de segurança
+   */
+  async reenviarEmail(inviteId: string): Promise<{ success: boolean; message: string }> {
+    const tokenHeader = pb.authStore.token
+      ? pb.authStore.token.startsWith('Bearer ')
+        ? pb.authStore.token
+        : `Bearer ${pb.authStore.token}`
+      : ''
+
+    const appOrigin = typeof window !== 'undefined' ? window.location.origin : ''
+
+    const res = await fetch(`${pb.baseUrl}/backend/v1/invites/resend-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(tokenHeader ? { Authorization: tokenHeader } : {}),
+      },
+      body: JSON.stringify({
+        id: inviteId,
+        appOrigin,
+      }),
+    })
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao reenviar e-mail de convite.')
+    }
+
+    return await res.json()
   },
 
   /**
@@ -153,7 +220,7 @@ export const invitesService = {
     await auditService.registrar({
       acao: 'Revogação de Convite',
       area: 'Gestão de Usuários',
-      detalhe: `Convite (${invite.token.substring(0, 8)}...) para perfil ${invite.role} foi revogado pelo administrador.`,
+      detalhe: `Convite (${invite.token.substring(0, 8)}...) para ${invite.email || 'destinatário'} com perfil ${invite.role} foi revogado pelo administrador.`,
     })
 
     return updated
@@ -174,7 +241,7 @@ export const invitesService = {
   },
 
   /**
-   * Aceita o convite e cria a conta do usuário
+   * Aceita o convite conferindo o código de segurança e o e-mail, criando a conta diretamente
    */
   async aceitar(dados: AceitarConviteInput): Promise<{
     success: boolean
@@ -190,7 +257,13 @@ export const invitesService = {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(dados),
+      body: JSON.stringify({
+        token: dados.token,
+        security_code: dados.securityCode,
+        email: dados.email,
+        name: dados.name,
+        password: dados.password,
+      }),
     })
 
     if (!res.ok) {
@@ -210,14 +283,20 @@ export const invitesService = {
   },
 
   /**
-   * Helper para montar link de WhatsApp com texto do convite
+   * Helper para montar link de WhatsApp com texto do convite e código
    */
-  gerarLinkWhatsApp(token: string, role: UserRole, diasValidade = 7): string {
+  gerarLinkWhatsApp(
+    token: string,
+    role: UserRole,
+    securityCode?: string,
+    diasValidade = 7,
+  ): string {
     const url = this.gerarUrlConvite(token)
+    const codigoTexto = securityCode ? `\nCódigo de segurança: *${securityCode}*\n` : ''
     const texto = encodeURIComponent(
-      `Olá! Aqui está o seu convite de acesso ao Sistema Financeiro Infolegis com perfil de ${role}:\n\n` +
-        `${url}\n\n` +
-        `Abra o link para cadastrar seu nome completo, e-mail e criar sua senha. Este convite é único e expira em ${diasValidade} dias.`,
+      `Olá! Aqui está o seu convite de acesso ao Sistema Financeiro Infolegis com perfil de ${role}:${codigoTexto}\n` +
+        `Link de acesso: ${url}\n\n` +
+        `Abra o link, confirme seu e-mail e informe o código de segurança recebido, seu nome completo e sua senha para ativar seu acesso. Este convite é único e expira em ${diasValidade} dias.`,
     )
     return `https://api.whatsapp.com/send?text=${texto}`
   },

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-16T02:54:46.797Z",
+  "generatedAt": "2026-09-16T03:14:49.900Z",
   "collections": [
     {
       "name": "users",
@@ -1966,13 +1966,20 @@
           "type": "json",
           "required": false,
           "system": false
+        },
+        {
+          "name": "security_code",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
         "CREATE UNIQUE INDEX `idx_user_invites_token` ON `user_invites` (token)",
         "CREATE INDEX `idx_user_invites_status` ON `user_invites` (status)",
         "CREATE INDEX `idx_user_invites_created` ON `user_invites` (created)",
-        "CREATE INDEX `idx_user_invites_expires` ON `user_invites` (expires_at)"
+        "CREATE INDEX `idx_user_invites_expires` ON `user_invites` (expires_at)",
+        "CREATE INDEX `idx_user_invites_security_code` ON `user_invites` (security_code)"
       ]
     }
   ]

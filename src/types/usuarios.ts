@@ -236,6 +236,7 @@ export type StatusConvite = 'pendente' | 'aceito' | 'revogado' | 'vencido'
 export interface UserInviteRecord extends RecordModel {
   token: string
   email?: string
+  security_code?: string
   role: UserRole
   permissoes?: PermissoesUsuario | string
   status: 'pendente' | 'aceito' | 'revogado'

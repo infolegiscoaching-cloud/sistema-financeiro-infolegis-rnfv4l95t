@@ -28,12 +28,18 @@ import {
   SlidersHorizontal,
   Check,
   Send,
-  Clock,
   Sparkles,
+  Mail,
+  KeyRound,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
-import { invitesService, type CriarConviteInput } from '@/services/invites'
-import type { UserInviteRecord } from '@/types/usuarios'
+import {
+  invitesService,
+  type CriarConviteInput,
+  type CriarConviteResultado,
+} from '@/services/invites'
 
 interface GerarConviteModalProps {
   open: boolean
@@ -45,6 +51,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
   const { toast } = useToast()
 
   // Form states
+  const [email, setEmail] = useState('')
   const [role, setRole] = useState<UserRole>('Operador')
   const [diasValidade, setDiasValidade] = useState<number>(7)
   const [personalizarPermissoes, setPersonalizarPermissoes] = useState(false)
@@ -52,8 +59,9 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
   const [salvando, setSalvando] = useState(false)
 
   // Resultado do convite gerado
-  const [conviteGerado, setConviteGerado] = useState<UserInviteRecord | null>(null)
-  const [copiado, setCopiado] = useState(false)
+  const [conviteGerado, setConviteGerado] = useState<CriarConviteResultado | null>(null)
+  const [copiadoLink, setCopiadoLink] = useState(false)
+  const [copiadoCodigo, setCopiadoCodigo] = useState(false)
 
   const handleRoleChange = (newRole: UserRole) => {
     setRole(newRole)
@@ -83,9 +91,20 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
   const handleGerar = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    const emailLimpo = email.trim().toLowerCase()
+    if (!emailLimpo || !emailLimpo.includes('@') || !emailLimpo.includes('.')) {
+      toast({
+        title: 'E-mail obrigatório',
+        description: 'Informe um endereço de e-mail válido para enviar o convite.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     setSalvando(true)
     try {
       const input: CriarConviteInput = {
+        email: emailLimpo,
         role,
         diasValidade,
         permissoes: role === 'Administrador' ? undefined : permissoes,
@@ -94,10 +113,18 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
       const novoConvite = await invitesService.criar(input)
       setConviteGerado(novoConvite)
 
-      toast({
-        title: 'Link de convite gerado!',
-        description: 'Copie o link abaixo ou compartilhe diretamente por WhatsApp.',
-      })
+      if (novoConvite.email_enviado) {
+        toast({
+          title: 'Convite gerado e e-mail enviado!',
+          description: `O e-mail com link e código de segurança foi enviado para ${emailLimpo}.`,
+        })
+      } else {
+        toast({
+          title: 'Convite gerado!',
+          description:
+            'O link e o código foram criados. Você também pode compartilhá-los via WhatsApp.',
+        })
+      }
 
       onSuccess()
     } catch (err: unknown) {
@@ -118,16 +145,36 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
 
     try {
       await navigator.clipboard.writeText(link)
-      setCopiado(true)
+      setCopiadoLink(true)
       toast({
         title: 'Link copiado!',
         description: 'Link de convite copiado para a área de transferência.',
       })
-      setTimeout(() => setCopiado(false), 2500)
+      setTimeout(() => setCopiadoLink(false), 2500)
     } catch {
       toast({
         title: 'Erro ao copiar',
         description: 'Copie manualmente o link exibido no campo.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  const handleCopiarCodigo = async () => {
+    if (!conviteGerado?.security_code) return
+
+    try {
+      await navigator.clipboard.writeText(conviteGerado.security_code)
+      setCopiadoCodigo(true)
+      toast({
+        title: 'Código copiado!',
+        description: `Código ${conviteGerado.security_code} copiado com sucesso.`,
+      })
+      setTimeout(() => setCopiadoCodigo(false), 2500)
+    } catch {
+      toast({
+        title: 'Erro ao copiar código',
+        description: 'Copie manualmente o código exibido.',
         variant: 'destructive',
       })
     }
@@ -138,6 +185,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
     const waUrl = invitesService.gerarLinkWhatsApp(
       conviteGerado.token,
       conviteGerado.role,
+      conviteGerado.security_code,
       diasValidade,
     )
     window.open(waUrl, '_blank', 'noopener,noreferrer')
@@ -145,7 +193,9 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
 
   const handleResetFechar = () => {
     setConviteGerado(null)
-    setCopiado(false)
+    setCopiadoLink(false)
+    setCopiadoCodigo(false)
+    setEmail('')
     setRole('Operador')
     setDiasValidade(7)
     setPersonalizarPermissoes(false)
@@ -159,7 +209,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
         <DialogHeader>
           <div className="flex items-center gap-2">
             <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
-              <LinkIcon className="h-5 w-5" />
+              <Mail className="h-5 w-5" />
             </div>
             <div>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -167,58 +217,133 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
                 {conviteGerado
-                  ? 'Envie este link para a pessoa criar o próprio login com os privilégios escolhidos.'
-                  : 'Escolha o perfil e os limites de acesso que serão aplicados automaticamente ao usuário.'}
+                  ? 'O convite foi registrado e o link com código de segurança está pronto.'
+                  : 'Cadastre o e-mail, escolha o perfil e defina os limites de acesso do novo usuário.'}
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
-        {/* TELA DE SUCESSO: EXIBE O LINK GERADO */}
+        {/* TELA DE SUCESSO: EXIBE O E-MAIL, CÓDIGO E LINK GERADOS */}
         {conviteGerado ? (
           <div className="space-y-4 pt-2 animate-fade-in">
-            <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-emerald-600" />
-                  Link Único Criado
-                </span>
-                <span className="text-[11px] text-emerald-700 font-medium">
-                  Perfil: <strong>{conviteGerado.role}</strong> &bull; Válido por {diasValidade}{' '}
-                  dias
+            {/* Status do envio de e-mail */}
+            {conviteGerado.email_enviado ? (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-xs text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span>
+                  E-mail enviado com sucesso para <strong>{conviteGerado.email}</strong> com as
+                  instruções, o link e o código de segurança.
                 </span>
               </div>
+            ) : (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-xs text-amber-800">
+                <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold">Convite criado no sistema.</p>
+                  <p className="text-[11px] text-amber-700">
+                    O envio automático por e-mail não pôde ser completado (
+                    {conviteGerado.email_erro || 'serviço de e-mail não configurado'}). Utilize os
+                    botões abaixo para enviar o link e o código diretamente por WhatsApp ou
+                    copiá-los.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 text-[#0F4C81]" />
+                  Dados do Convite Vinculado
+                </span>
+                <span className="text-[11px] text-slate-600">
+                  Perfil: <strong className="text-[#0F4C81]">{conviteGerado.role}</strong> &bull;
+                  Válido por {diasValidade} dias
+                </span>
+              </div>
+
+              {/* Destinatário */}
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold text-slate-600">
+                  E-mail do Destinatário
+                </Label>
+                <div className="text-xs font-mono font-semibold text-slate-800 bg-white p-2 rounded border border-slate-200">
+                  {conviteGerado.email}
+                </div>
+              </div>
+
+              {/* Código de Segurança em Destaque */}
+              {conviteGerado.security_code && (
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-semibold text-slate-600">
+                    Código de Segurança Único
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 bg-white border border-emerald-300 rounded-md p-2 flex items-center justify-between">
+                      <span className="font-mono text-lg font-bold tracking-widest text-[#0F4C81]">
+                        {conviteGerado.security_code}
+                      </span>
+                      <span className="text-[10px] text-emerald-700 font-medium">
+                        Uso único &bull; Vinculado ao e-mail
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleCopiarCodigo}
+                      size="sm"
+                      className="h-10 text-xs shrink-0 border-slate-300"
+                    >
+                      {copiadoCodigo ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                          Copiado
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 mr-1" />
+                          Copiar Código
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {/* Campo com o link */}
-              <div className="flex items-center gap-2">
-                <Input
-                  readOnly
-                  value={invitesService.gerarUrlConvite(conviteGerado.token)}
-                  className="text-xs font-mono bg-white border-emerald-300 text-slate-700"
-                />
-                <Button
-                  type="button"
-                  onClick={handleCopiarLink}
-                  size="sm"
-                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 px-3 shrink-0"
-                >
-                  {copiado ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 mr-1" />
-                      Copiado!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5 mr-1" />
-                      Copiar
-                    </>
-                  )}
-                </Button>
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold text-slate-600">Link de Acesso</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    readOnly
+                    value={invitesService.gerarUrlConvite(conviteGerado.token)}
+                    className="text-xs font-mono bg-white border-slate-300 text-slate-700"
+                  />
+                  <Button
+                    type="button"
+                    onClick={handleCopiarLink}
+                    size="sm"
+                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 px-3 shrink-0"
+                  >
+                    {copiadoLink ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 mr-1" />
+                        Copiado!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5 mr-1" />
+                        Copiar Link
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
 
-              <p className="text-[11px] text-emerald-800 leading-relaxed">
-                Quem abrir o link informará nome completo, e-mail e criará a própria senha. O
-                cadastro ficará pendente de aprovação manual do administrador em Configurações.
+              <p className="text-[11px] text-slate-600 leading-relaxed pt-1">
+                Ao abrir o link, a pessoa informará este código de segurança, o e-mail cadastrado,
+                seu nome completo e sua senha. O acesso será criado e ativado imediatamente.
               </p>
             </div>
 
@@ -230,7 +355,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                 className="text-xs h-9 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
               >
                 <Send className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
-                Compartilhar via WhatsApp
+                Enviar Link + Código via WhatsApp
               </Button>
 
               <div className="flex items-center gap-2">
@@ -239,6 +364,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                   variant="outline"
                   onClick={() => {
                     setConviteGerado(null)
+                    setEmail('')
                   }}
                   className="text-xs h-9"
                 >
@@ -257,6 +383,30 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
         ) : (
           /* FORMULÁRIO DE GERAÇÃO */
           <form onSubmit={handleGerar} className="space-y-4 pt-2">
+            {/* Campo E-mail do Destinatário — Primeira coisa */}
+            <div className="space-y-1.5 p-3 bg-blue-50/50 rounded-lg border border-blue-200">
+              <Label
+                htmlFor="convite-email"
+                className="text-xs font-bold text-[#0F4C81] flex items-center gap-1.5"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                E-mail do Convidado *
+              </Label>
+              <Input
+                id="convite-email"
+                type="email"
+                placeholder="Ex.: novo.colaborador@infolegis.com.br"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="text-xs bg-white border-blue-200 focus-visible:ring-[#0F4C81]"
+                required
+              />
+              <p className="text-[11px] text-slate-500">
+                O convite e o código de segurança serão vinculados a este e-mail para validação
+                automática no cadastro.
+              </p>
+            </div>
+
             {/* Perfil e Validade */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
               <div className="space-y-1.5">
@@ -271,7 +421,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                     <SelectItem value="Operador">
                       <span className="font-semibold text-slate-700">Operador</span>
                       <span className="text-[10px] text-slate-400 block">
-                        Usa o dia a dia; não acessa Configurações nem usuários
+                        Usa o dia a dia; limites personalizáveis por tela
                       </span>
                     </SelectItem>
                     <SelectItem value="Administrador">
@@ -438,7 +588,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                 {salvando ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                    Gerando Link...
+                    Gerando e Enviando...
                   </>
                 ) : (
                   <>

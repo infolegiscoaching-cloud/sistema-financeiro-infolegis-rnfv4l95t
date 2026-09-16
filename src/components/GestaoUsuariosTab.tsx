@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react'
 import {
   Users,
   UserPlus,
-  KeyRound,
   Edit2,
   Trash2,
   CheckCircle2,
@@ -18,16 +17,15 @@ import {
   Send,
   Ban,
   Clock,
-  Sparkles,
-  ExternalLink,
   Mail,
-  Calendar,
+  RefreshCw,
+  KeyRound,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,6 +65,7 @@ export function GestaoUsuariosTab() {
   const [modalRevogarOpen, setModalRevogarOpen] = useState(false)
   const [revogando, setRevogando] = useState(false)
   const [copiandoId, setCopiandoId] = useState<string | null>(null)
+  const [reenviandoEmailId, setReenviandoEmailId] = useState<string | null>(null)
 
   // Modais de Usuários
   const [modalNovoOpen, setModalNovoOpen] = useState(false)
@@ -77,10 +76,6 @@ export function GestaoUsuariosTab() {
   const [usuarioExcluindo, setUsuarioExcluindo] = useState<UserSystemRecord | null>(null)
   const [modalExcluirOpen, setModalExcluirOpen] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
-
-  // Liberação / rejeição de solicitações pendentes
-  const [liberandoId, setLiberandoId] = useState<string | null>(null)
-  const [recusandoId, setRecusandoId] = useState<string | null>(null)
 
   // Status toggle rápido
   const [atualizandoStatusId, setAtualizandoStatusId] = useState<string | null>(null)
@@ -132,12 +127,7 @@ export function GestaoUsuariosTab() {
     return usuarios.filter((u) => u.role === 'Administrador' && u.ativo !== false).length
   }, [usuarios])
 
-  // Usuários com solicitação de acesso pendente (criados via link de convite)
-  const solicitacoesPendentes = useMemo(() => {
-    return usuarios.filter((u) => Boolean(u.aprovacao_pendente))
-  }, [usuarios])
-
-  // Usuários regulares (não pendentes de aprovação)
+  // Usuários efetivos do sistema (usuários aceitos via convite agora já nascem ativos)
   const usuariosEfetivos = useMemo(() => {
     return usuarios.filter((u) => !u.aprovacao_pendente)
   }, [usuarios])
@@ -178,6 +168,7 @@ export function GestaoUsuariosTab() {
       (c) =>
         c.role?.toLowerCase().includes(termo) ||
         c.email?.toLowerCase().includes(termo) ||
+        c.security_code?.toLowerCase().includes(termo) ||
         c.criado_por_nome?.toLowerCase().includes(termo) ||
         c.statusCalculado?.toLowerCase().includes(termo) ||
         c.token?.toLowerCase().includes(termo),
@@ -209,10 +200,35 @@ export function GestaoUsuariosTab() {
     }
   }
 
-  // Abrir WhatsApp com link
+  // Abrir WhatsApp com link e código
   const handleAbrirWhatsApp = (convite: UserInviteRecord) => {
-    const waUrl = invitesService.gerarLinkWhatsApp(convite.token, convite.role)
+    const waUrl = invitesService.gerarLinkWhatsApp(
+      convite.token,
+      convite.role,
+      convite.security_code,
+    )
     window.open(waUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  // Reenviar e-mail de convite
+  const handleReenviarEmail = async (convite: UserInviteRecord) => {
+    setReenviandoEmailId(convite.id)
+    try {
+      const res = await invitesService.reenviarEmail(convite.id)
+      toast({
+        title: 'E-mail reenviado!',
+        description: res.message || `Convite reenviado com sucesso para ${convite.email}.`,
+      })
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao reenviar e-mail',
+        description: error?.message || 'Falha ao reenviar e-mail de convite.',
+        variant: 'destructive',
+      })
+    } finally {
+      setReenviandoEmailId(null)
+    }
   }
 
   // Revogar convite
@@ -224,7 +240,7 @@ export function GestaoUsuariosTab() {
       await invitesService.revogar(conviteRevogando.id)
       toast({
         title: 'Convite revogado!',
-        description: 'O link foi cancelado e não poderá mais ser utilizado.',
+        description: 'O convite foi cancelado e o link não funcionará mais.',
       })
       setModalRevogarOpen(false)
       setConviteRevogando(null)
@@ -238,50 +254,6 @@ export function GestaoUsuariosTab() {
       })
     } finally {
       setRevogando(false)
-    }
-  }
-
-  // Liberar acesso de solicitação pendente
-  const handleLiberarAcesso = async (usuario: UserSystemRecord) => {
-    setLiberandoId(usuario.id)
-    try {
-      await usersService.liberarAcesso(usuario.id)
-      toast({
-        title: 'Acesso Liberado!',
-        description: `O acesso de ${usuario.name} foi ativado com perfil ${usuario.role || 'Operador'}.`,
-      })
-      await carregarUsuarios()
-    } catch (err: unknown) {
-      const error = err as { message?: string }
-      toast({
-        title: 'Erro ao liberar acesso',
-        description: error?.message || 'Falha ao liberar acesso do usuário.',
-        variant: 'destructive',
-      })
-    } finally {
-      setLiberandoId(null)
-    }
-  }
-
-  // Recusar / excluir solicitação pendente
-  const handleRecusarSolicitacao = async (usuario: UserSystemRecord) => {
-    setRecusandoId(usuario.id)
-    try {
-      await usersService.recusarSolicitacao(usuario.id)
-      toast({
-        title: 'Solicitação Recusada',
-        description: `A solicitação de ${usuario.name} foi removida.`,
-      })
-      await carregarUsuarios()
-    } catch (err: unknown) {
-      const error = err as { message?: string }
-      toast({
-        title: 'Erro ao recusar solicitação',
-        description: error?.message || 'Falha ao recusar solicitação.',
-        variant: 'destructive',
-      })
-    } finally {
-      setRecusandoId(null)
     }
   }
 
@@ -367,136 +339,6 @@ export function GestaoUsuariosTab() {
 
   return (
     <div className="space-y-6">
-      {/* ALERTA DE SOLICITAÇÕES DE ACESSO PENDENTES (SE EXISTIREM) */}
-      {solicitacoesPendentes.length > 0 && (
-        <Card className="border-amber-300 bg-amber-50/70 shadow-sm overflow-hidden animate-fade-in">
-          <div className="h-1.5 bg-amber-500" />
-          <CardHeader className="pb-3 pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0">
-                  <Clock className="h-4 w-4" />
-                </div>
-                <div>
-                  <CardTitle className="text-sm font-bold text-amber-950 flex items-center gap-2">
-                    Solicitações de Acesso Pendentes
-                    <Badge className="bg-amber-600 hover:bg-amber-700 text-white text-[10px] px-2 py-0.5">
-                      {solicitacoesPendentes.length} aguardando aprovação
-                    </Badge>
-                  </CardTitle>
-                  <CardDescription className="text-xs text-amber-800/80">
-                    Pessoas que concluíram o cadastro pelo link de convite. Libere o acesso para que
-                    possam entrar no sistema.
-                  </CardDescription>
-                </div>
-              </div>
-            </div>
-          </CardHeader>
-
-          <CardContent className="pt-0 pb-4">
-            <div className="divide-y divide-amber-200/70 border border-amber-200/80 rounded-lg bg-white overflow-hidden">
-              {solicitacoesPendentes.map((solic) => {
-                const tokenCurto = solic.convite_origem_token
-                  ? solic.convite_origem_token.substring(0, 8) + '...'
-                  : 'Link de convite'
-                const dataCadastro = solic.data_solicitacao || solic.created
-                const perfil = solic.role || 'Operador'
-                const isLiberando = liberandoId === solic.id
-                const isRecusando = recusandoId === solic.id
-
-                return (
-                  <div
-                    key={solic.id}
-                    className="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-amber-50/40 transition-colors"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-slate-800 text-xs sm:text-sm">
-                          {solic.name}
-                        </span>
-                        <Badge
-                          variant="outline"
-                          className={
-                            perfil === 'Administrador'
-                              ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold text-[10px]'
-                              : 'bg-slate-50 text-slate-700 border-slate-300 text-[10px]'
-                          }
-                        >
-                          {perfil === 'Administrador' ? (
-                            <ShieldCheck className="h-3 w-3 mr-1 text-[#0F4C81]" />
-                          ) : (
-                            <Shield className="h-3 w-3 mr-1 text-slate-500" />
-                          )}
-                          Perfil: {perfil}
-                        </Badge>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
-                        {solic.email && (
-                          <span className="flex items-center gap-1">
-                            <Mail className="h-3 w-3 text-[#0F4C81]" />
-                            <strong className="text-slate-700">E-mail:</strong>
-                            <span className="font-mono text-[#0F4C81] font-medium">
-                              {solic.email}
-                            </span>
-                          </span>
-                        )}
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3 text-slate-400" />
-                          <strong className="text-slate-700">Data do cadastro:</strong>{' '}
-                          <span className="text-slate-700">{formatarDataHora(dataCadastro)}</span>
-                        </span>
-                        <span>
-                          <strong className="text-slate-500">Link usado:</strong>{' '}
-                          <span className="font-mono text-slate-600">{tokenCurto}</span>
-                          {solic.convite_origem_data && (
-                            <span className="text-slate-400">
-                              {' '}
-                              (gerado em {formatarDataHora(solic.convite_origem_data)})
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={isLiberando || isRecusando}
-                        onClick={() => handleRecusarSolicitacao(solic)}
-                        className="border-rose-200 text-rose-600 hover:bg-rose-50 text-xs h-8"
-                      >
-                        {isRecusando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Recusar'}
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        disabled={isLiberando || isRecusando}
-                        onClick={() => handleLiberarAcesso(solic)}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 font-semibold shadow-xs"
-                      >
-                        {isLiberando ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                            Liberando...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                            Liberar acesso
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Sub-navegação: Usuários Ativos vs Links de Convite */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#E5E9F0]">
         <Tabs
@@ -568,13 +410,13 @@ export function GestaoUsuariosTab() {
         <ShieldCheck className="h-5 w-5 text-[#0F4C81] shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="font-bold text-[#0F4C81]">
-            Garantia de Continuidade do Acesso Administrativo e Convites Seguros
+            Convites Seguros por E-mail com Código de Segurança
           </p>
           <p className="text-slate-600 leading-relaxed text-[11.5px]">
-            O sistema monitora e impede automaticamente que o último administrador seja desativado
-            ou excluído ({totalAdminsAtivos} administrador(es) ativo(s)). Você pode cadastrar
-            usuários diretamente ou <strong>gerar links de convite</strong> com perfis e limites
-            personalizados para envio via WhatsApp ou E-mail.
+            Ao gerar um convite, informe o e-mail do destinatário. O sistema envia um e-mail com
+            link de uso único e <strong>código de segurança vinculado</strong>. Quando a pessoa
+            informa o código e conclui o cadastro com o mesmo e-mail, a conta é ativada
+            imediatamente com o perfil e limites definidos.
           </p>
         </div>
       </div>
@@ -784,10 +626,10 @@ export function GestaoUsuariosTab() {
               <div>
                 <CardTitle className="text-sm font-bold text-[#1F3864] flex items-center gap-2">
                   <LinkIcon className="h-4 w-4 text-[#0F4C81]" />
-                  Links de Convite Gerados ({convitesFiltrados.length})
+                  Links de Convite Enviados ({convitesFiltrados.length})
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500">
-                  Links únicos enviados para novos membros criarem o próprio login
+                  Convites com código de segurança vinculados ao e-mail do destinatário
                 </CardDescription>
               </div>
 
@@ -797,7 +639,7 @@ export function GestaoUsuariosTab() {
                   <Input
                     value={buscaConvites}
                     onChange={(e) => setBuscaConvites(e.target.value)}
-                    placeholder="Filtrar por perfil, status ou e-mail..."
+                    placeholder="Filtrar por e-mail, perfil ou status..."
                     className="pl-8 text-xs h-8 bg-slate-50/50 border-[#E5E9F0]"
                   />
                 </div>
@@ -825,8 +667,8 @@ export function GestaoUsuariosTab() {
                 <LinkIcon className="h-8 w-8 text-slate-300 mx-auto mb-2" />
                 <p className="text-sm font-medium text-slate-600">Nenhum convite encontrado</p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Gere um novo link de convite para cadastrar novos membros com privilégios
-                  definidos.
+                  Gere um novo convite informando o e-mail do convidado para criar acessos com
+                  limites definidos.
                 </p>
                 <Button
                   size="sm"
@@ -842,12 +684,13 @@ export function GestaoUsuariosTab() {
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-50 text-slate-600 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-100">
                     <tr>
-                      <th className="py-3 px-4">Perfil Atribuído</th>
+                      <th className="py-3 px-4">Destinatário (E-mail)</th>
+                      <th className="py-3 px-4">Código</th>
+                      <th className="py-3 px-4">Perfil</th>
                       <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4">Destinatário</th>
                       <th className="py-3 px-4">Gerado Por</th>
-                      <th className="py-3 px-4">Expiração</th>
-                      <th className="py-3 px-4 text-right">Ações do Link</th>
+                      <th className="py-3 px-4">Validade</th>
+                      <th className="py-3 px-4 text-right">Ações do Convite</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -856,33 +699,51 @@ export function GestaoUsuariosTab() {
                       const isAceito = c.statusCalculado === 'aceito'
                       const isRevogado = c.statusCalculado === 'revogado'
                       const isVencido = c.statusCalculado === 'vencido'
+                      const isReenviando = reenviandoEmailId === c.id
 
                       return (
                         <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
+                          {/* Destinatário */}
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
-                              <Badge
-                                variant="outline"
-                                className={
-                                  c.role === 'Administrador'
-                                    ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold'
-                                    : 'bg-slate-50 text-slate-700 border-slate-200'
-                                }
-                              >
-                                {c.role === 'Administrador' ? (
-                                  <ShieldCheck className="h-3 w-3 mr-1 text-[#0F4C81]" />
-                                ) : (
-                                  <Shield className="h-3 w-3 mr-1 text-slate-400" />
-                                )}
-                                {c.role}
-                              </Badge>
-
-                              <span className="text-[10px] font-mono text-slate-400">
-                                {c.token.substring(0, 10)}...
+                              <Mail className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                              <span className="font-mono font-semibold text-slate-800">
+                                {c.email || 'Não informado'}
                               </span>
                             </div>
                           </td>
 
+                          {/* Código de Segurança */}
+                          <td className="py-3 px-4">
+                            {c.security_code ? (
+                              <span className="font-mono font-bold text-xs bg-slate-100 text-[#0F4C81] px-2 py-0.5 rounded border border-slate-200">
+                                {c.security_code}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 italic text-[11px]">-</span>
+                            )}
+                          </td>
+
+                          {/* Perfil */}
+                          <td className="py-3 px-4">
+                            <Badge
+                              variant="outline"
+                              className={
+                                c.role === 'Administrador'
+                                  ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold'
+                                  : 'bg-slate-50 text-slate-700 border-slate-200'
+                              }
+                            >
+                              {c.role === 'Administrador' ? (
+                                <ShieldCheck className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                              ) : (
+                                <Shield className="h-3 w-3 mr-1 text-slate-400" />
+                              )}
+                              {c.role}
+                            </Badge>
+                          </td>
+
+                          {/* Status */}
                           <td className="py-3 px-4">
                             {isPendente && (
                               <Badge className="bg-amber-50 text-amber-700 border border-amber-200 font-semibold flex items-center w-fit gap-1 text-[11px]">
@@ -910,18 +771,11 @@ export function GestaoUsuariosTab() {
                             )}
                           </td>
 
-                          <td className="py-3 px-4">
-                            {c.email ? (
-                              <span className="font-mono text-slate-700">{c.email}</span>
-                            ) : (
-                              <span className="text-slate-400 italic">Qualquer e-mail</span>
-                            )}
-                          </td>
-
+                          {/* Gerado Por */}
                           <td className="py-3 px-4 text-slate-600">
                             <div>
                               <p className="font-medium text-slate-700">
-                                {c.criado_por_nome || 'Admin'}
+                                {c.criado_por_nome || 'Administrador'}
                               </p>
                               <p className="text-[10px] text-slate-400">
                                 {formatarDataHora(c.created)}
@@ -929,12 +783,35 @@ export function GestaoUsuariosTab() {
                             </div>
                           </td>
 
+                          {/* Validade */}
                           <td className="py-3 px-4 text-slate-500">
                             {c.expires_at ? formatarDataHora(c.expires_at) : '-'}
                           </td>
 
+                          {/* Ações */}
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
+                              {/* Reenviar E-mail (somente para pendente) */}
+                              {isPendente && c.email && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={isReenviando}
+                                  onClick={() => handleReenviarEmail(c)}
+                                  title="Reenviar e-mail de convite com link e código"
+                                  className="h-7 px-2 text-xs text-[#0F4C81] hover:bg-blue-50"
+                                >
+                                  {isReenviando ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <>
+                                      <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                                      Reenviar E-mail
+                                    </>
+                                  )}
+                                </Button>
+                              )}
+
                               {/* Copiar Link */}
                               <Button
                                 variant="ghost"
@@ -953,7 +830,7 @@ export function GestaoUsuariosTab() {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleAbrirWhatsApp(c)}
-                                  title="Enviar via WhatsApp"
+                                  title="Enviar via WhatsApp (com código)"
                                   className="h-7 w-7 text-emerald-600 hover:bg-emerald-50"
                                 >
                                   <Send className="h-3.5 w-3.5" />
