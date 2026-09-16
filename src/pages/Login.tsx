@@ -80,14 +80,14 @@ export default function Login() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                  E-mail corporativo
+                  E-mail corporativo / Usuário
                 </Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <Input
                     id="email"
-                    type="email"
-                    placeholder="seu.email@infolegis.com.br"
+                    type="text"
+                    placeholder="seu.email@infolegis.com.br ou usuário"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-[#0F4C81]"

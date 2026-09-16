@@ -212,6 +212,10 @@ export interface UserSystemRecord extends RecordModel {
   role?: UserRole
   ativo?: boolean
   permissoes?: PermissoesUsuario | string
+  aprovacao_pendente?: boolean
+  convite_origem_token?: string
+  convite_origem_data?: string
+  data_solicitacao?: string
   created: string
   updated: string
 }
@@ -251,6 +255,7 @@ export interface ConvitePublicoInfo {
   status: StatusConvite
   email?: string
   criado_por_nome?: string
+  created?: string
   expires_at: string
   permissoes?: PermissoesUsuario
   is_valid: boolean

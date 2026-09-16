@@ -114,6 +114,46 @@ export const usersService = {
   },
 
   /**
+   * Libera o acesso de um usuário pendente de aprovação
+   */
+  async liberarAcesso(userId: string): Promise<UserSystemRecord> {
+    const res = await fetch(`${pb.baseUrl}/backend/v1/users/approve`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: pb.authStore.token || '',
+      },
+      body: JSON.stringify({ userId }),
+    })
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao liberar acesso do usuário')
+    }
+
+    return await res.json()
+  },
+
+  /**
+   * Recusa e remove uma solicitação de acesso pendente
+   */
+  async recusarSolicitacao(userId: string): Promise<void> {
+    const res = await fetch(`${pb.baseUrl}/backend/v1/users/reject`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: pb.authStore.token || '',
+      },
+      body: JSON.stringify({ userId }),
+    })
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao recusar solicitação de acesso')
+    }
+  },
+
+  /**
    * Exclui um usuário do sistema
    */
   async excluir(id: string): Promise<void> {

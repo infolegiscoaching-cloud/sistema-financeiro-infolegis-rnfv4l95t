@@ -3,6 +3,10 @@
 // POST /backend/v1/users/create — cadastra usuário com nome, e-mail, senha inicial, role, status e permissoes
 // POST /backend/v1/users/reset-password — redefine a senha de um usuário
 // GET /backend/v1/users/list — lista todos os usuários com dados completos
+// POST /backend/v1/users/approve — libera acesso de um usuário pendente de aprovação
+// POST /backend/v1/users/reject — rejeita/exclui uma solicitação pendente de aprovação
+// GET /backend/v1/invites/info — consulta status de convite por token
+// POST /backend/v1/invites/accept — aceita convite com nome + senha (sem exigir e-mail)
 
 routerAdd(
   'POST',
@@ -52,6 +56,7 @@ routerAdd(
       newRec.set('name', name)
       newRec.set('role', role)
       newRec.set('ativo', ativo)
+      newRec.set('aprovacao_pendente', false)
       if (permissoes) {
         newRec.set('permissoes', permissoes)
       }
@@ -86,6 +91,7 @@ routerAdd(
         name: newRec.getString('name'),
         role: newRec.getString('role'),
         ativo: newRec.getBool('ativo'),
+        aprovacao_pendente: newRec.getBool('aprovacao_pendente'),
         permissoes: newRec.get('permissoes'),
       })
     } catch (err) {
@@ -152,6 +158,124 @@ routerAdd(
   $apis.requireAuth(),
 )
 
+// Endpoint para aprovar (liberar) acesso de usuário criado via convite
+routerAdd(
+  'POST',
+  '/backend/v1/users/approve',
+  (e) => {
+    try {
+      const authUser = e.auth
+      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+
+      const requestorRole = authUser.getString('role')
+      if (requestorRole !== 'Administrador') {
+        return e.forbiddenError('Apenas administradores podem liberar acesso de usuários')
+      }
+
+      const body = e.requestInfo().body || {}
+      const targetUserId = (body.userId || '').trim()
+
+      if (!targetUserId) {
+        return e.badRequestError('ID do usuário é obrigatório')
+      }
+
+      const targetRec = $app.findRecordById('users', targetUserId)
+      targetRec.set('ativo', true)
+      targetRec.set('aprovacao_pendente', false)
+      $app.save(targetRec)
+
+      // Registrar auditoria
+      try {
+        const auditCol = $app.findCollectionByNameOrId('audit_log')
+        const auditRec = new Record(auditCol)
+        auditRec.set('usuario', authUser.id)
+        auditRec.set('usuario_email', authUser.getString('email'))
+        auditRec.set('usuario_nome', authUser.getString('name'))
+        auditRec.set('acao', 'liberar_acesso')
+        auditRec.set('area', 'Gestão de Usuários')
+        auditRec.set(
+          'detalhe',
+          'Acesso liberado para ' +
+            targetRec.getString('name') +
+            ' (login: ' +
+            (targetRec.getString('email') || targetRec.getString('username')) +
+            ') com perfil ' +
+            targetRec.getString('role'),
+        )
+        $app.save(auditRec)
+      } catch (_) {}
+
+      return e.json(200, {
+        success: true,
+        message: 'Acesso liberado com sucesso!',
+        id: targetRec.id,
+        name: targetRec.getString('name'),
+        email: targetRec.getString('email'),
+        role: targetRec.getString('role'),
+        ativo: targetRec.getBool('ativo'),
+        aprovacao_pendente: targetRec.getBool('aprovacao_pendente'),
+      })
+    } catch (err) {
+      return e.json(400, { error: err.message || 'Erro ao liberar acesso' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+// Endpoint para rejeitar/excluir solicitação de acesso pendente
+routerAdd(
+  'POST',
+  '/backend/v1/users/reject',
+  (e) => {
+    try {
+      const authUser = e.auth
+      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+
+      const requestorRole = authUser.getString('role')
+      if (requestorRole !== 'Administrador') {
+        return e.forbiddenError('Apenas administradores podem recusar solicitações de acesso')
+      }
+
+      const body = e.requestInfo().body || {}
+      const targetUserId = (body.userId || '').trim()
+
+      if (!targetUserId) {
+        return e.badRequestError('ID do usuário é obrigatório')
+      }
+
+      const targetRec = $app.findRecordById('users', targetUserId)
+      const targetName = targetRec.getString('name')
+      const targetEmail = targetRec.getString('email') || targetRec.getString('username')
+
+      $app.delete(targetRec)
+
+      // Registrar auditoria
+      try {
+        const auditCol = $app.findCollectionByNameOrId('audit_log')
+        const auditRec = new Record(auditCol)
+        auditRec.set('usuario', authUser.id)
+        auditRec.set('usuario_email', authUser.getString('email'))
+        auditRec.set('usuario_nome', authUser.getString('name'))
+        auditRec.set('acao', 'recusar_acesso')
+        auditRec.set('area', 'Gestão de Usuários')
+        auditRec.set(
+          'detalhe',
+          'Solicitação de acesso recusada e excluída para ' + targetName + ' (' + targetEmail + ')',
+        )
+        $app.save(auditRec)
+      } catch (_) {}
+
+      return e.json(200, {
+        success: true,
+        message: 'Solicitação de acesso recusada e removida.',
+      })
+    } catch (err) {
+      return e.json(400, { error: err.message || 'Erro ao recusar solicitação' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
 // Endpoint público para consultar o status de um convite
 routerAdd('GET', '/backend/v1/invites/info', (e) => {
   try {
@@ -190,6 +314,7 @@ routerAdd('GET', '/backend/v1/invites/info', (e) => {
       status: computedStatus,
       email: invite.getString('email'),
       criado_por_nome: invite.getString('criado_por_nome'),
+      created: invite.getString('created'),
       expires_at: expiresAtStr,
       permissoes: invite.get('permissoes'),
       is_valid: computedStatus === 'pendente',
@@ -200,12 +325,13 @@ routerAdd('GET', '/backend/v1/invites/info', (e) => {
 })
 
 // Endpoint público para aceitar convite e criar o usuário de forma atômica
+// Cadastro pela pessoa: quem abre o link informa nome completo e senha.
+// E-mail NÃO é exigido nem solicitado. O acesso nasce com ativo = false e aprovacao_pendente = true.
 routerAdd('POST', '/backend/v1/invites/accept', (e) => {
   try {
     const body = e.requestInfo().body || {}
     const token = (body.token || '').trim()
     const name = (body.name || '').trim()
-    const email = (body.email || '').trim().toLowerCase()
     const password = body.password || ''
 
     if (!token) {
@@ -213,9 +339,6 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
     }
     if (!name) {
       return e.badRequestError('Nome completo é obrigatório')
-    }
-    if (!email || !email.includes('@')) {
-      return e.badRequestError('E-mail corporativo válido é obrigatório')
     }
     if (!password || password.length < 6) {
       return e.badRequestError('A senha deve ter no mínimo 6 caracteres')
@@ -246,36 +369,67 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
       }
     }
 
-    // Se o convite tinha e-mail pré-definido, validar se bate (opcional ou restritivo)
+    // Gerar um e-mail / identificador único de acesso para a conta
+    // Se o convite tinha e-mail opcional pré-definido, usa ele;
+    // Caso contrário, gera um endereço corporativo interno limpo baseado no nome + token
     const inviteEmail = (invite.getString('email') || '').trim().toLowerCase()
-    if (inviteEmail && inviteEmail !== email) {
-      return e.badRequestError(
-        'Este convite foi gerado exclusivamente para o e-mail ' + inviteEmail,
-      )
-    }
+    let finalEmail = inviteEmail
+    if (!finalEmail) {
+      // Gerar slug a partir do nome
+      let baseSlug = name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '.')
+        .replace(/\.+/g, '.')
+        .replace(/^\.|\.$/g, '')
 
-    // Checar se já existe usuário cadastrado com esse e-mail
-    try {
-      $app.findAuthRecordByEmail('_pb_users_auth_', email)
-      return e.badRequestError('Já existe um usuário cadastrado com este e-mail no sistema.')
-    } catch (_) {
-      // Ok, não existe
+      if (!baseSlug) baseSlug = 'usuario'
+
+      const shortToken = token.substring(0, 6).toLowerCase()
+      finalEmail = baseSlug + '.' + shortToken + '@infolegis.local'
+
+      // Verificar unicidade
+      let counter = 1
+      while (true) {
+        try {
+          $app.findAuthRecordByEmail('_pb_users_auth_', finalEmail)
+          finalEmail = baseSlug + '.' + shortToken + counter + '@infolegis.local'
+          counter++
+        } catch (_) {
+          break
+        }
+      }
+    } else {
+      // Convite tinha e-mail específico: verificar se já está em uso
+      try {
+        $app.findAuthRecordByEmail('_pb_users_auth_', finalEmail)
+        return e.badRequestError('Já existe um usuário com o e-mail ' + finalEmail)
+      } catch (_) {}
     }
 
     const role = invite.getString('role') || 'Operador'
     const permissoes = invite.get('permissoes') || null
+    const conviteCreated = invite.getString('created') || ''
+    const nowIso = new Date().toISOString()
 
     let createdUser
     $app.runInTransaction((txApp) => {
-      // 1. Criar novo usuário
+      // 1. Criar novo usuário no estado: ativo = false, aprovacao_pendente = true
       const usersCol = txApp.findCollectionByNameOrId('_pb_users_auth_')
       const newRec = new Record(usersCol)
-      newRec.setEmail(email)
+      newRec.setEmail(finalEmail)
       newRec.setPassword(password)
       newRec.setVerified(true)
       newRec.set('name', name)
       newRec.set('role', role)
-      newRec.set('ativo', true)
+      newRec.set('ativo', false)
+      newRec.set('aprovacao_pendente', true)
+      newRec.set('convite_origem_token', token)
+      if (conviteCreated) {
+        newRec.set('convite_origem_data', conviteCreated)
+      }
+      newRec.set('data_solicitacao', nowIso)
       if (permissoes) {
         newRec.set('permissoes', permissoes)
       }
@@ -284,7 +438,6 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
 
       // 2. Atualizar convite para aceito
       invite.set('status', 'aceito')
-      const nowIso = new Date().toISOString()
       invite.set('used_at', nowIso)
       invite.set('used_by', newRec.id)
       txApp.save(invite)
@@ -294,20 +447,19 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
         const auditCol = txApp.findCollectionByNameOrId('audit_log')
         const auditRec = new Record(auditCol)
         auditRec.set('usuario', newRec.id)
-        auditRec.set('usuario_email', email)
+        auditRec.set('usuario_email', finalEmail)
         auditRec.set('usuario_nome', name)
-        auditRec.set('acao', 'Aceite de Convite')
+        auditRec.set('acao', 'Solicitação de Acesso (Convite)')
         auditRec.set('area', 'Gestão de Usuários')
         auditRec.set(
           'detalhe',
           'Usuário ' +
-            email +
-            ' (' +
             name +
-            ') criou sua conta via convite (' +
+            ' concluiu cadastro via convite (' +
             token.substring(0, 8) +
             '...) com perfil ' +
-            role,
+            role +
+            '. Aguardando liberação do administrador.',
         )
         txApp.save(auditRec)
       } catch (_) {}
@@ -315,11 +467,13 @@ routerAdd('POST', '/backend/v1/invites/accept', (e) => {
 
     return e.json(200, {
       success: true,
-      message: 'Conta criada com sucesso!',
+      message: 'Cadastro concluído! Seu acesso está aguardando aprovação do administrador.',
       userId: createdUser.id,
-      email: createdUser.getString('email'),
       name: createdUser.getString('name'),
+      email: createdUser.getString('email'),
       role: createdUser.getString('role'),
+      aprovacao_pendente: true,
+      ativo: false,
     })
   } catch (err) {
     return e.json(400, { error: err.message || 'Erro ao processar criação de conta via convite' })

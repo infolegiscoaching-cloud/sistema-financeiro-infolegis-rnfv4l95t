@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,46 +14,40 @@ import {
 } from '@/components/ui/card'
 import {
   Lock,
-  Mail,
   User,
   ArrowRight,
   Loader2,
   ShieldCheck,
-  ShieldAlert,
   Clock,
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  Building2,
-  KeyRound,
   Shield,
-  Layers,
+  Hourglass,
+  HelpCircle,
 } from 'lucide-react'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { useToast } from '@/hooks/use-toast'
-import { useAuth } from '@/contexts/AuthContext'
 import { invitesService } from '@/services/invites'
 import type { ConvitePublicoInfo } from '@/types/usuarios'
-import { AREAS_SISTEMA } from '@/types/usuarios'
 import { formatarDataHora } from '@/types/financeiro'
 
 export default function AceitarConvite() {
   const { token } = useParams<{ token: string }>()
-  const navigate = useNavigate()
   const { toast } = useToast()
-  const { login } = useAuth()
 
   const [loading, setLoading] = useState(true)
   const [conviteInfo, setConviteInfo] = useState<ConvitePublicoInfo | null>(null)
   const [erroConvite, setErroConvite] = useState<string | null>(null)
 
-  // Formulário de cadastro
+  // Formulário de cadastro — pede APENAS nome completo + senha (+ confirmação de senha)
   const [nome, setNome] = useState('')
-  const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmarSenha, setConfirmarSenha] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [sucessoCriacao, setSucessoCriacao] = useState(false)
+  const [usuarioCadastradoNome, setUsuarioCadastradoNome] = useState('')
+  const [loginGerado, setLoginGerado] = useState('')
 
   useEffect(() => {
     if (!token) {
@@ -67,9 +61,6 @@ export default function AceitarConvite() {
       try {
         const info = await invitesService.obterInfoPublica(token)
         setConviteInfo(info)
-        if (info.email) {
-          setEmail(info.email)
-        }
       } catch (err: unknown) {
         const error = err as { message?: string }
         setErroConvite(error?.message || 'Convite inválido ou não encontrado.')
@@ -86,10 +77,10 @@ export default function AceitarConvite() {
 
     if (!token) return
 
-    if (!nome.trim() || !email.trim() || !senha) {
+    if (!nome.trim() || !senha) {
       toast({
         title: 'Campos obrigatórios',
-        description: 'Por favor, preencha todos os campos do formulário.',
+        description: 'Por favor, informe seu nome completo e crie uma senha.',
         variant: 'destructive',
       })
       return
@@ -115,29 +106,21 @@ export default function AceitarConvite() {
 
     setSubmitting(true)
     try {
-      await invitesService.aceitar({
+      const res = await invitesService.aceitar({
         token,
         name: nome.trim(),
-        email: email.trim().toLowerCase(),
         password: senha,
       })
 
+      setUsuarioCadastradoNome(res.name || nome.trim())
+      setLoginGerado(res.email || '')
       setSucessoCriacao(true)
-      toast({
-        title: 'Acesso criado com sucesso!',
-        description: 'Sua conta foi ativada. Fazendo login automático...',
-      })
 
-      // Tentar login automático imediato com a senha criada
-      try {
-        await login(email.trim().toLowerCase(), senha)
-        navigate('/')
-      } catch {
-        // Se falhar o login automático, redirecionar para a tela de login
-        setTimeout(() => {
-          navigate('/login')
-        }, 1800)
-      }
+      toast({
+        title: 'Solicitação de acesso enviada!',
+        description:
+          'Seu cadastro foi concluído com sucesso e está aguardando liberação do administrador.',
+      })
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -209,7 +192,7 @@ export default function AceitarConvite() {
         )}
 
         {/* Estado 3: Convite Encontrado mas Não é Pendente (Já usado, revogado ou expirado) */}
-        {!loading && conviteInfo && !conviteInfo.is_valid && (
+        {!loading && !erroConvite && conviteInfo && !conviteInfo.is_valid && !sucessoCriacao && (
           <Card className="border-[#E5E9F0] shadow-sm bg-white rounded-xl overflow-hidden">
             <div
               className={`h-2 ${
@@ -249,7 +232,7 @@ export default function AceitarConvite() {
                 {conviteInfo.status === 'aceito' &&
                   'Este link de convite já foi utilizado anteriormente para a criação de um acesso no sistema. Por segurança, links são de uso único.'}
                 {conviteInfo.status === 'vencido' &&
-                  `O prazo de 7 dias deste convite expirou em ${conviteInfo.expires_at ? formatarDataHora(conviteInfo.expires_at) : 'data anterior'}. Solicite um novo link ao administrador.`}
+                  `O prazo de validade deste convite expirou em ${conviteInfo.expires_at ? formatarDataHora(conviteInfo.expires_at) : 'data anterior'}. Solicite um novo link ao administrador.`}
                 {conviteInfo.status === 'revogado' &&
                   'Este convite foi cancelado/revogado pela equipe de administração da Infolegis.'}
               </CardDescription>
@@ -265,8 +248,76 @@ export default function AceitarConvite() {
           </Card>
         )}
 
-        {/* Estado 4: Convite Válido e Pendente -> Formulário de Aceite */}
-        {!loading && conviteInfo && conviteInfo.is_valid && (
+        {/* Estado 5: CADASTRO CONCLUÍDO COM SUCESSO -> Alerta de Aguardando Aprovação */}
+        {sucessoCriacao && (
+          <Card className="border-amber-200 shadow-sm bg-white rounded-xl overflow-hidden animate-fade-in">
+            <div className="h-2 bg-amber-500" />
+            <CardHeader className="text-center pt-6 pb-4">
+              <div className="h-14 w-14 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 border border-amber-200">
+                <Hourglass className="h-8 w-8 animate-pulse text-amber-600" />
+              </div>
+
+              <Badge className="bg-amber-100 text-amber-800 border-amber-200 text-[11px] font-semibold mx-auto mb-2">
+                Cadastro Realizado &bull; Aguardando Aprovação
+              </Badge>
+
+              <CardTitle className="text-lg font-bold text-slate-800">
+                Olá, {usuarioCadastradoNome}!
+              </CardTitle>
+
+              <CardDescription className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed mt-2">
+                Seu cadastro foi realizado com sucesso a partir do link de convite. Por motivos de
+                segurança, o seu acesso ao Sistema Financeiro Infolegis precisa ser{' '}
+                <strong>liberado pelo administrador</strong>.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="space-y-3 pt-0">
+              <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Perfil atribuído:</span>
+                  <Badge
+                    variant="outline"
+                    className="font-semibold text-[#0F4C81] bg-blue-50 border-blue-200"
+                  >
+                    {conviteInfo?.role || 'Operador'}
+                  </Badge>
+                </div>
+                {loginGerado && (
+                  <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-200/60">
+                    <span className="text-slate-500">Usuário de login:</span>
+                    <span className="font-mono font-semibold text-slate-800 truncate max-w-[240px]">
+                      {loginGerado}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-200/60">
+                  <span className="text-slate-500">Situação atual:</span>
+                  <span className="font-semibold text-amber-700 flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    Aguardando liberação manual
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-lg text-[11.5px] text-blue-900 leading-relaxed">
+                Assim que o administrador clicar em <strong>&quot;Liberar acesso&quot;</strong> na
+                área de Configurações, você poderá entrar no sistema utilizando sua senha definida.
+              </div>
+            </CardContent>
+
+            <CardFooter className="flex flex-col gap-2 pt-2 pb-6">
+              <Link to="/login" className="w-full">
+                <Button className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold">
+                  Ir para a Tela de Login
+                </Button>
+              </Link>
+            </CardFooter>
+          </Card>
+        )}
+
+        {/* Estado 4: Convite Válido e Pendente -> Formulário de Aceite (APENAS NOME + SENHA) */}
+        {!loading && !erroConvite && conviteInfo && conviteInfo.is_valid && !sucessoCriacao && (
           <Card className="border-[#E5E9F0] shadow-sm bg-white rounded-xl overflow-hidden">
             <div className="h-2 bg-[#0F4C81]" />
 
@@ -285,7 +336,8 @@ export default function AceitarConvite() {
                 Criar seu Acesso no Infolegis
               </CardTitle>
               <CardDescription className="text-xs text-slate-500">
-                Você foi convidado para integrar a equipe com privilégios pré-configurados.
+                Informe seu nome completo e defina sua senha para registrar sua solicitação de
+                acesso.
               </CardDescription>
 
               {/* Box demonstrativo do perfil e limites herdados */}
@@ -329,6 +381,7 @@ export default function AceitarConvite() {
 
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-3.5 pt-0">
+                {/* Nome Completo */}
                 <div className="space-y-1.5">
                   <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
                     Nome Completo *
@@ -338,39 +391,19 @@ export default function AceitarConvite() {
                     <Input
                       id="nome"
                       type="text"
-                      placeholder="Ex.: Mariana Fernandes"
+                      placeholder="Ex.: Mariana Fernandes de Souza"
                       value={nome}
                       onChange={(e) => setNome(e.target.value)}
                       className="pl-9 bg-slate-50/50 border-[#E5E9F0] text-xs"
                       required
                     />
                   </div>
+                  <p className="text-[10.5px] text-slate-400">
+                    Como você será identificado nas telas e relatórios do sistema.
+                  </p>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                    E-mail de Acesso *
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="seu.email@infolegis.com.br"
-                      value={email}
-                      disabled={Boolean(conviteInfo.email)}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-9 bg-slate-50/50 border-[#E5E9F0] text-xs font-mono"
-                      required
-                    />
-                  </div>
-                  {conviteInfo.email && (
-                    <p className="text-[10px] text-slate-400">
-                      Este convite foi direcionado exclusivamente para este e-mail.
-                    </p>
-                  )}
-                </div>
-
+                {/* Senha e Confirmação de Senha */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="space-y-1.5">
                     <Label htmlFor="senha" className="text-xs font-semibold text-slate-700">
@@ -411,35 +444,39 @@ export default function AceitarConvite() {
                     </div>
                   </div>
                 </div>
+
+                {/* Aviso claro sobre o fluxo de aprovação */}
+                <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-lg text-[11px] text-amber-900 flex items-start gap-2">
+                  <HelpCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    Após concluir o cadastro, sua solicitação de acesso ficará aguardando a
+                    liberação manual pelo administrador em Configurações.
+                  </span>
+                </div>
               </CardContent>
 
               <CardFooter className="flex flex-col gap-3 pt-2 pb-6">
                 <Button
                   type="submit"
-                  disabled={submitting || sucessoCriacao}
+                  disabled={submitting}
                   className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-10 font-semibold shadow-sm transition-all"
                 >
                   {submitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Ativando conta...
-                    </>
-                  ) : sucessoCriacao ? (
-                    <>
-                      <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-300" />
-                      Conta Criada! Entrando...
+                      Enviando cadastro...
                     </>
                   ) : (
                     <>
-                      Criar Acesso e Entrar no Sistema
+                      Concluir Cadastro
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
                 </Button>
 
                 <p className="text-center text-[11px] text-slate-400">
-                  Ao criar sua conta, os privilégios e permissões do convite serão aplicados
-                  imediatamente ao seu login.
+                  O sistema identifica o convite pelo link e aplicará o perfil e limites atribuídos
+                  assim que aprovado.
                 </p>
               </CardFooter>
             </form>

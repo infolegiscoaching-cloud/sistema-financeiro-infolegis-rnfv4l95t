@@ -15,6 +15,7 @@ import {
   Users,
   FileClock,
   Bookmark,
+  Clock,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -24,6 +25,10 @@ import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { useAuth } from '@/contexts/AuthContext'
+import { usersService } from '@/services/users'
+import type { UserSystemRecord } from '@/types/usuarios'
+import { formatarDataHora } from '@/types/financeiro'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
 import { NOMENCLATURAS_PADRAO } from '@/lib/nomenclaturaBoletos'
@@ -31,6 +36,7 @@ import { GestaoUsuariosTab } from '@/components/GestaoUsuariosTab'
 import { AuditoriaTab } from '@/components/AuditoriaTab'
 
 export default function Configuracoes() {
+  const { isAdmin } = useAuth()
   const { toast } = useToast()
   const { emitente, rawConfig, nomenclaturasBoletos, loading, salvarEmitente } = useConfiguracoes()
 
@@ -52,6 +58,67 @@ export default function Configuracoes() {
 
   const [salvando, setSalvando] = useState(false)
   const [alterado, setAlterado] = useState(false)
+
+  // Alerta de solicitações de acesso pendentes no topo de Configurações
+  const [solicitacoesPendentes, setSolicitacoesPendentes] = useState<UserSystemRecord[]>([])
+  const [liberandoId, setLiberandoId] = useState<string | null>(null)
+  const [recusandoId, setRecusandoId] = useState<string | null>(null)
+
+  const carregarSolicitacoesPendentes = async () => {
+    if (!isAdmin) return
+    try {
+      const list = await usersService.listar()
+      setSolicitacoesPendentes(list.filter((u) => Boolean(u.aprovacao_pendente)))
+    } catch {
+      // silencioso
+    }
+  }
+
+  useEffect(() => {
+    carregarSolicitacoesPendentes()
+  }, [isAdmin])
+
+  const handleLiberarAcessoTopo = async (usuario: UserSystemRecord) => {
+    setLiberandoId(usuario.id)
+    try {
+      await usersService.liberarAcesso(usuario.id)
+      toast({
+        title: 'Acesso Liberado!',
+        description: `O acesso de ${usuario.name} foi liberado com sucesso.`,
+      })
+      await carregarSolicitacoesPendentes()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao liberar acesso',
+        description: error?.message || 'Falha ao liberar acesso.',
+        variant: 'destructive',
+      })
+    } finally {
+      setLiberandoId(null)
+    }
+  }
+
+  const handleRecusarSolicitacaoTopo = async (usuario: UserSystemRecord) => {
+    setRecusandoId(usuario.id)
+    try {
+      await usersService.recusarSolicitacao(usuario.id)
+      toast({
+        title: 'Solicitação Recusada',
+        description: `A solicitação de ${usuario.name} foi recusada e excluída.`,
+      })
+      await carregarSolicitacoesPendentes()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao recusar solicitação',
+        description: error?.message || 'Falha ao recusar solicitação.',
+        variant: 'destructive',
+      })
+    } finally {
+      setRecusandoId(null)
+    }
+  }
 
   // Preenche o formulário quando os dados do emitente carregam ou mudam
   useEffect(() => {
@@ -256,6 +323,119 @@ export default function Configuracoes() {
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
+      {/* ALERTA DE SOLICITAÇÃO DE ACESSO PENDENTE NO TOPO DE CONFIGURAÇÕES (VISÍVEL SÓ PARA ADMINS) */}
+      {isAdmin && solicitacoesPendentes.length > 0 && (
+        <Card className="border-amber-300 bg-amber-50/80 shadow-sm overflow-hidden animate-fade-in">
+          <div className="h-2 bg-amber-500" />
+          <CardHeader className="pb-2 pt-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-lg bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0">
+                  <Clock className="h-5 w-5 animate-pulse" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-sm font-bold text-amber-950">
+                      Solicitações de Acesso Pendentes
+                    </CardTitle>
+                    <Badge className="bg-amber-600 text-white text-[10px] px-2 py-0.5 font-bold">
+                      {solicitacoesPendentes.length} pendente(s)
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-xs text-amber-900/80">
+                    Novos membros concluíram cadastro via link de convite e aguardam liberação
+                    manual do administrador.
+                  </CardDescription>
+                </div>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="pt-2 pb-4">
+            <div className="divide-y divide-amber-200/80 border border-amber-200/80 rounded-lg bg-white overflow-hidden">
+              {solicitacoesPendentes.map((solic) => {
+                const tokenCurto = solic.convite_origem_token
+                  ? solic.convite_origem_token.substring(0, 8) + '...'
+                  : 'Link de convite'
+                const dataCadastro = solic.data_solicitacao || solic.created
+                const perfil = solic.role || 'Operador'
+                const isLiberando = liberandoId === solic.id
+                const isRecusando = recusandoId === solic.id
+
+                return (
+                  <div
+                    key={solic.id}
+                    className="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-amber-50/50 transition-colors"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-800 text-xs sm:text-sm">
+                          {solic.name}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold text-[10px]"
+                        >
+                          Perfil: {perfil}
+                        </Badge>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                        <span>
+                          <strong className="text-slate-600">Link usado:</strong>{' '}
+                          <span className="font-mono text-slate-700">{tokenCurto}</span>
+                          {solic.convite_origem_data && (
+                            <span className="text-slate-400">
+                              {' '}
+                              (gerado em {formatarDataHora(solic.convite_origem_data)})
+                            </span>
+                          )}
+                        </span>
+                        <span>
+                          <strong className="text-slate-600">Data do cadastro:</strong>{' '}
+                          <span className="text-slate-700">{formatarDataHora(dataCadastro)}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isLiberando || isRecusando}
+                        onClick={() => handleRecusarSolicitacaoTopo(solic)}
+                        className="border-rose-200 text-rose-600 hover:bg-rose-50 text-xs h-8"
+                      >
+                        {isRecusando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Recusar'}
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        disabled={isLiberando || isRecusando}
+                        onClick={() => handleLiberarAcessoTopo(solic)}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 font-semibold shadow-xs"
+                      >
+                        {isLiberando ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                            Liberando...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                            Liberar acesso
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Header Principal da Página */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
         <div className="flex items-center gap-3">

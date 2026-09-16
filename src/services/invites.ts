@@ -17,8 +17,8 @@ export interface CriarConviteInput {
 export interface AceitarConviteInput {
   token: string
   name: string
-  email: string
   password: string
+  email?: string
 }
 
 function gerarTokenSeguro(): string {
@@ -114,9 +114,11 @@ export const invitesService = {
   async aceitar(dados: AceitarConviteInput): Promise<{
     success: boolean
     userId: string
-    email: string
+    email?: string
     name: string
     role: string
+    aprovacao_pendente?: boolean
+    ativo?: boolean
   }> {
     const res = await fetch(`${pb.baseUrl}/backend/v1/invites/accept`, {
       method: 'POST',
@@ -145,12 +147,12 @@ export const invitesService = {
   /**
    * Helper para montar link de WhatsApp com texto do convite
    */
-  gerarLinkWhatsApp(token: string, role: UserRole, emailDestino?: string): string {
+  gerarLinkWhatsApp(token: string, role: UserRole, _emailDestino?: string): string {
     const url = this.gerarUrlConvite(token)
     const texto = encodeURIComponent(
       `Olá! Aqui está o seu convite de acesso ao Sistema Financeiro Infolegis com perfil de ${role}:\n\n` +
         `${url}\n\n` +
-        `Abra o link para cadastrar seu nome completo, e-mail e senha. Este convite é único e expira em 7 dias.`,
+        `Abra o link para cadastrar seu nome completo e criar sua senha. Este convite é único e expira em 7 dias.`,
     )
     return `https://api.whatsapp.com/send?text=${texto}`
   },

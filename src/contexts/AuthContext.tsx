@@ -56,11 +56,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, pass: string) => {
     const authData = await pb.collection('users').authWithPassword(email.trim().toLowerCase(), pass)
 
-    // Verificar se o usuário está inativo/desativado
+    // Verificar se o usuário está inativo/desativado ou aguardando aprovação
     if (authData.record.ativo === false) {
+      const isAprovacaoPendente = Boolean(authData.record.aprovacao_pendente)
       pb.authStore.clear()
       setUser(null)
       setToken(null)
+      if (isAprovacaoPendente) {
+        throw new Error('Seu acesso está aguardando aprovação do administrador.')
+      }
       throw new Error(
         'Este usuário foi desativado pelo administrador. Entre em contato com a equipe de gestão.',
       )

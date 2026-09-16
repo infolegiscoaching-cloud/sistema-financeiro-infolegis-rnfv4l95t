@@ -76,6 +76,10 @@ export function GestaoUsuariosTab() {
   const [modalExcluirOpen, setModalExcluirOpen] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
 
+  // Liberação / rejeição de solicitações pendentes
+  const [liberandoId, setLiberandoId] = useState<string | null>(null)
+  const [recusandoId, setRecusandoId] = useState<string | null>(null)
+
   // Status toggle rápido
   const [atualizandoStatusId, setAtualizandoStatusId] = useState<string | null>(null)
 
@@ -126,17 +130,27 @@ export function GestaoUsuariosTab() {
     return usuarios.filter((u) => u.role === 'Administrador' && u.ativo !== false).length
   }, [usuarios])
 
-  // Filtro de pesquisa de usuários
+  // Usuários com solicitação de acesso pendente (criados via link de convite)
+  const solicitacoesPendentes = useMemo(() => {
+    return usuarios.filter((u) => Boolean(u.aprovacao_pendente))
+  }, [usuarios])
+
+  // Usuários regulares (não pendentes de aprovação)
+  const usuariosEfetivos = useMemo(() => {
+    return usuarios.filter((u) => !u.aprovacao_pendente)
+  }, [usuarios])
+
+  // Filtro de pesquisa de usuários regulares
   const usuariosFiltrados = useMemo(() => {
     const termo = busca.toLowerCase().trim()
-    if (!termo) return usuarios
-    return usuarios.filter(
+    if (!termo) return usuariosEfetivos
+    return usuariosEfetivos.filter(
       (u) =>
         u.name?.toLowerCase().includes(termo) ||
         u.email?.toLowerCase().includes(termo) ||
         u.role?.toLowerCase().includes(termo),
     )
-  }, [usuarios, busca])
+  }, [usuariosEfetivos, busca])
 
   // Processamento e filtro de convites (incluindo cálculo de vencimento)
   const convitesProcessados = useMemo(() => {
@@ -225,6 +239,50 @@ export function GestaoUsuariosTab() {
     }
   }
 
+  // Liberar acesso de solicitação pendente
+  const handleLiberarAcesso = async (usuario: UserSystemRecord) => {
+    setLiberandoId(usuario.id)
+    try {
+      await usersService.liberarAcesso(usuario.id)
+      toast({
+        title: 'Acesso Liberado!',
+        description: `O acesso de ${usuario.name} foi ativado com perfil ${usuario.role || 'Operador'}.`,
+      })
+      await carregarUsuarios()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao liberar acesso',
+        description: error?.message || 'Falha ao liberar acesso do usuário.',
+        variant: 'destructive',
+      })
+    } finally {
+      setLiberandoId(null)
+    }
+  }
+
+  // Recusar / excluir solicitação pendente
+  const handleRecusarSolicitacao = async (usuario: UserSystemRecord) => {
+    setRecusandoId(usuario.id)
+    try {
+      await usersService.recusarSolicitacao(usuario.id)
+      toast({
+        title: 'Solicitação Recusada',
+        description: `A solicitação de ${usuario.name} foi removida.`,
+      })
+      await carregarUsuarios()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao recusar solicitação',
+        description: error?.message || 'Falha ao recusar solicitação.',
+        variant: 'destructive',
+      })
+    } finally {
+      setRecusandoId(null)
+    }
+  }
+
   // Ação rápida de alternar Ativo / Inativo
   const handleToggleStatus = async (usuario: UserSystemRecord) => {
     const isUltimoAdmin =
@@ -307,6 +365,131 @@ export function GestaoUsuariosTab() {
 
   return (
     <div className="space-y-6">
+      {/* ALERTA DE SOLICITAÇÕES DE ACESSO PENDENTES (SE EXISTIREM) */}
+      {solicitacoesPendentes.length > 0 && (
+        <Card className="border-amber-300 bg-amber-50/70 shadow-sm overflow-hidden animate-fade-in">
+          <div className="h-1.5 bg-amber-500" />
+          <CardHeader className="pb-3 pt-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0">
+                  <Clock className="h-4 w-4" />
+                </div>
+                <div>
+                  <CardTitle className="text-sm font-bold text-amber-950 flex items-center gap-2">
+                    Solicitações de Acesso Pendentes
+                    <Badge className="bg-amber-600 hover:bg-amber-700 text-white text-[10px] px-2 py-0.5">
+                      {solicitacoesPendentes.length} aguardando aprovação
+                    </Badge>
+                  </CardTitle>
+                  <CardDescription className="text-xs text-amber-800/80">
+                    Pessoas que concluíram o cadastro pelo link de convite. Libere o acesso para que
+                    possam entrar no sistema.
+                  </CardDescription>
+                </div>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="pt-0 pb-4">
+            <div className="divide-y divide-amber-200/70 border border-amber-200/80 rounded-lg bg-white overflow-hidden">
+              {solicitacoesPendentes.map((solic) => {
+                const tokenCurto = solic.convite_origem_token
+                  ? solic.convite_origem_token.substring(0, 8) + '...'
+                  : 'Link de convite'
+                const dataCadastro = solic.data_solicitacao || solic.created
+                const perfil = solic.role || 'Operador'
+                const isLiberando = liberandoId === solic.id
+                const isRecusando = recusandoId === solic.id
+
+                return (
+                  <div
+                    key={solic.id}
+                    className="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-amber-50/40 transition-colors"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-800 text-xs sm:text-sm">
+                          {solic.name}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={
+                            perfil === 'Administrador'
+                              ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold text-[10px]'
+                              : 'bg-slate-50 text-slate-700 border-slate-300 text-[10px]'
+                          }
+                        >
+                          {perfil === 'Administrador' ? (
+                            <ShieldCheck className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                          ) : (
+                            <Shield className="h-3 w-3 mr-1 text-slate-500" />
+                          )}
+                          Perfil: {perfil}
+                        </Badge>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                        <span>
+                          <strong className="text-slate-600">Link usado:</strong>{' '}
+                          <span className="font-mono text-slate-700">{tokenCurto}</span>
+                          {solic.convite_origem_data && (
+                            <span className="text-slate-400">
+                              {' '}
+                              (gerado em {formatarDataHora(solic.convite_origem_data)})
+                            </span>
+                          )}
+                        </span>
+                        <span>
+                          <strong className="text-slate-600">Data do cadastro:</strong>{' '}
+                          <span className="text-slate-700">{formatarDataHora(dataCadastro)}</span>
+                        </span>
+                        {solic.email && (
+                          <span className="font-mono text-slate-400">
+                            Login interno: {solic.email}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isLiberando || isRecusando}
+                        onClick={() => handleRecusarSolicitacao(solic)}
+                        className="border-rose-200 text-rose-600 hover:bg-rose-50 text-xs h-8"
+                      >
+                        {isRecusando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Recusar'}
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        disabled={isLiberando || isRecusando}
+                        onClick={() => handleLiberarAcesso(solic)}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 font-semibold shadow-xs"
+                      >
+                        {isLiberando ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                            Liberando...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                            Liberar acesso
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Sub-navegação: Usuários Ativos vs Links de Convite */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#E5E9F0]">
         <Tabs
@@ -320,7 +503,7 @@ export function GestaoUsuariosTab() {
               className="text-xs font-semibold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0F4C81] data-[state=active]:shadow-xs rounded-md gap-1.5"
             >
               <Users className="h-3.5 w-3.5" />
-              Usuários Cadastrados ({usuarios.length})
+              Usuários Cadastrados ({usuariosEfetivos.length})
             </TabsTrigger>
             <TabsTrigger
               value="convites"
