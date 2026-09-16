@@ -32,6 +32,7 @@ import ImportarDados from '@/pages/ImportarDados'
 import RelatorioTurma from '@/pages/RelatorioTurma'
 import Login from '@/pages/Login'
 import Cadastro from '@/pages/Cadastro'
+import AceitarConvite from '@/pages/AceitarConvite'
 import NotFound from '@/pages/NotFound'
 
 const App = () => (
@@ -46,6 +47,7 @@ const App = () => (
               {/* Rotas Públicas */}
               <Route path="/login" element={<Login />} />
               <Route path="/cadastro" element={<Cadastro />} />
+              <Route path="/convite/:token" element={<AceitarConvite />} />
 
               {/* Rotas Protegidas dentro do Layout Corporativo */}
               <Route element={<ProtectedRoute />}>

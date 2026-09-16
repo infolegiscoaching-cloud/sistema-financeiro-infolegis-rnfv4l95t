@@ -151,3 +151,177 @@ routerAdd(
   },
   $apis.requireAuth(),
 )
+
+// Endpoint público para consultar o status de um convite
+routerAdd('GET', '/backend/v1/invites/info', (e) => {
+  try {
+    const query = e.requestInfo().query || {}
+    const token = (query.token || '').trim()
+
+    if (!token) {
+      return e.json(400, { error: 'Token não fornecido' })
+    }
+
+    let invite
+    try {
+      invite = $app.findFirstRecordByData('user_invites', 'token', token)
+    } catch (_) {
+      return e.json(404, { error: 'Convite não encontrado ou inválido' })
+    }
+
+    const status = invite.getString('status')
+    const expiresAtStr = invite.getString('expires_at')
+    let isExpired = false
+    if (expiresAtStr) {
+      const expDate = new Date(expiresAtStr.replace(' ', 'T') + 'Z')
+      if (expDate.getTime() < Date.now()) {
+        isExpired = true
+      }
+    }
+
+    let computedStatus = status
+    if (status === 'pendente' && isExpired) {
+      computedStatus = 'vencido'
+    }
+
+    return e.json(200, {
+      id: invite.id,
+      role: invite.getString('role'),
+      status: computedStatus,
+      email: invite.getString('email'),
+      criado_por_nome: invite.getString('criado_por_nome'),
+      expires_at: expiresAtStr,
+      permissoes: invite.get('permissoes'),
+      is_valid: computedStatus === 'pendente',
+    })
+  } catch (err) {
+    return e.json(400, { error: err.message || 'Erro ao consultar convite' })
+  }
+})
+
+// Endpoint público para aceitar convite e criar o usuário de forma atômica
+routerAdd('POST', '/backend/v1/invites/accept', (e) => {
+  try {
+    const body = e.requestInfo().body || {}
+    const token = (body.token || '').trim()
+    const name = (body.name || '').trim()
+    const email = (body.email || '').trim().toLowerCase()
+    const password = body.password || ''
+
+    if (!token) {
+      return e.badRequestError('Token do convite é obrigatório')
+    }
+    if (!name) {
+      return e.badRequestError('Nome completo é obrigatório')
+    }
+    if (!email || !email.includes('@')) {
+      return e.badRequestError('E-mail corporativo válido é obrigatório')
+    }
+    if (!password || password.length < 6) {
+      return e.badRequestError('A senha deve ter no mínimo 6 caracteres')
+    }
+
+    // Buscar o convite
+    let invite
+    try {
+      invite = $app.findFirstRecordByData('user_invites', 'token', token)
+    } catch (_) {
+      return e.badRequestError('Convite não encontrado ou inválido')
+    }
+
+    const currentStatus = invite.getString('status')
+    if (currentStatus === 'aceito') {
+      return e.badRequestError('Este convite já foi utilizado para criar uma conta.')
+    }
+    if (currentStatus === 'revogado') {
+      return e.badRequestError('Este convite foi revogado pela administração.')
+    }
+
+    // Checar expiração
+    const expiresAtStr = invite.getString('expires_at')
+    if (expiresAtStr) {
+      const expDate = new Date(expiresAtStr.replace(' ', 'T') + 'Z')
+      if (expDate.getTime() < Date.now()) {
+        return e.badRequestError('Este convite expirou o prazo limite de validade.')
+      }
+    }
+
+    // Se o convite tinha e-mail pré-definido, validar se bate (opcional ou restritivo)
+    const inviteEmail = (invite.getString('email') || '').trim().toLowerCase()
+    if (inviteEmail && inviteEmail !== email) {
+      return e.badRequestError(
+        'Este convite foi gerado exclusivamente para o e-mail ' + inviteEmail,
+      )
+    }
+
+    // Checar se já existe usuário cadastrado com esse e-mail
+    try {
+      $app.findAuthRecordByEmail('_pb_users_auth_', email)
+      return e.badRequestError('Já existe um usuário cadastrado com este e-mail no sistema.')
+    } catch (_) {
+      // Ok, não existe
+    }
+
+    const role = invite.getString('role') || 'Operador'
+    const permissoes = invite.get('permissoes') || null
+
+    let createdUser
+    $app.runInTransaction((txApp) => {
+      // 1. Criar novo usuário
+      const usersCol = txApp.findCollectionByNameOrId('_pb_users_auth_')
+      const newRec = new Record(usersCol)
+      newRec.setEmail(email)
+      newRec.setPassword(password)
+      newRec.setVerified(true)
+      newRec.set('name', name)
+      newRec.set('role', role)
+      newRec.set('ativo', true)
+      if (permissoes) {
+        newRec.set('permissoes', permissoes)
+      }
+      txApp.save(newRec)
+      createdUser = newRec
+
+      // 2. Atualizar convite para aceito
+      invite.set('status', 'aceito')
+      const nowIso = new Date().toISOString()
+      invite.set('used_at', nowIso)
+      invite.set('used_by', newRec.id)
+      txApp.save(invite)
+
+      // 3. Registrar auditoria
+      try {
+        const auditCol = txApp.findCollectionByNameOrId('audit_log')
+        const auditRec = new Record(auditCol)
+        auditRec.set('usuario', newRec.id)
+        auditRec.set('usuario_email', email)
+        auditRec.set('usuario_nome', name)
+        auditRec.set('acao', 'Aceite de Convite')
+        auditRec.set('area', 'Gestão de Usuários')
+        auditRec.set(
+          'detalhe',
+          'Usuário ' +
+            email +
+            ' (' +
+            name +
+            ') criou sua conta via convite (' +
+            token.substring(0, 8) +
+            '...) com perfil ' +
+            role,
+        )
+        txApp.save(auditRec)
+      } catch (_) {}
+    })
+
+    return e.json(200, {
+      success: true,
+      message: 'Conta criada com sucesso!',
+      userId: createdUser.id,
+      email: createdUser.getString('email'),
+      name: createdUser.getString('name'),
+      role: createdUser.getString('role'),
+    })
+  } catch (err) {
+    return e.json(400, { error: err.message || 'Erro ao processar criação de conta via convite' })
+  }
+})

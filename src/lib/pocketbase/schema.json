@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-15T23:32:08.455Z",
+  "generatedAt": "2026-09-16T00:06:20.554Z",
   "collections": [
     {
       "name": "users",
@@ -1845,6 +1845,109 @@
         "CREATE INDEX idx_audit_log_created ON audit_log (created DESC)",
         "CREATE INDEX idx_audit_log_usuario ON audit_log (usuario)",
         "CREATE INDEX idx_audit_log_area ON audit_log (area)"
+      ]
+    },
+    {
+      "name": "user_invites",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "token",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "role",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Administrador", "Operador"]
+        },
+        {
+          "name": "permissoes",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pendente", "aceito", "revogado"]
+        },
+        {
+          "name": "criado_por",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "criado_por_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "criado_por_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "expires_at",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "used_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "used_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_user_invites_token ON user_invites (token)",
+        "CREATE INDEX idx_user_invites_status ON user_invites (status)",
+        "CREATE INDEX idx_user_invites_created ON user_invites (created DESC)",
+        "CREATE INDEX idx_user_invites_expires ON user_invites (expires_at)"
       ]
     }
   ]

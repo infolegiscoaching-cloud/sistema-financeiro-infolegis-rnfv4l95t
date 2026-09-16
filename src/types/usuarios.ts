@@ -227,6 +227,35 @@ export interface AuditLogItem extends RecordModel {
   updated: string
 }
 
+export type StatusConvite = 'pendente' | 'aceito' | 'revogado' | 'vencido'
+
+export interface UserInviteRecord extends RecordModel {
+  token: string
+  email?: string
+  role: UserRole
+  permissoes?: PermissoesUsuario | string
+  status: 'pendente' | 'aceito' | 'revogado'
+  criado_por?: string
+  criado_por_nome?: string
+  criado_por_email?: string
+  expires_at: string
+  used_at?: string
+  used_by?: string
+  created: string
+  updated: string
+}
+
+export interface ConvitePublicoInfo {
+  id: string
+  role: UserRole
+  status: StatusConvite
+  email?: string
+  criado_por_nome?: string
+  expires_at: string
+  permissoes?: PermissoesUsuario
+  is_valid: boolean
+}
+
 // Helpers de permissão padrão
 export function getPermissoesPadrao(role: UserRole): PermissoesUsuario {
   const result: PermissoesUsuario = {}
