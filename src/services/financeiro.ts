@@ -94,6 +94,22 @@ export const contasPagarService = {
   },
 }
 
+export interface ListarContasReceberOptions {
+  filter?: string
+  sort?: string
+  page?: number
+  perPage?: number
+  mesAno?: string // Formato 'YYYY-MM'
+}
+
+export interface ListarContasReceberResultado {
+  items: ContaReceber[]
+  page: number
+  perPage: number
+  totalItems: number
+  totalPages: number
+}
+
 export const contasReceberService = {
   async listar(options?: { filter?: string; sort?: string }): Promise<ContaReceber[]> {
     const records = await pb.collection('contas_receber').getFullList<ContaReceber>({
@@ -102,6 +118,82 @@ export const contasReceberService = {
       expand: 'cliente,conta',
     })
     return records
+  },
+
+  /**
+   * Lista contas a receber com paginação e filtro por mês opcional.
+   * Quando mesAno é fornecido (ex: '2026-09'), filtra os registros cuja data_vencimento
+   * esteja no intervalo desse mês, carregando os dados sob demanda de forma instantânea.
+   */
+  async listarPaginado(options: ListarContasReceberOptions): Promise<ListarContasReceberResultado> {
+    const page = options.page || 1
+    const perPage = options.perPage || 50
+    const sort = options.sort || 'data_vencimento'
+
+    const filterParts: string[] = []
+
+    if (options.mesAno && /^\d{4}-\d{2}$/.test(options.mesAno)) {
+      const [anoStr, mesStr] = options.mesAno.split('-')
+      const ano = parseInt(anoStr, 10)
+      const mes = parseInt(mesStr, 10)
+      const ultimoDia = new Date(ano, mes, 0).getDate()
+      const dataInicio = `${options.mesAno}-01`
+      const dataFim = `${options.mesAno}-${String(ultimoDia).padStart(2, '0')} 23:59:59`
+      filterParts.push(`data_vencimento >= '${dataInicio}' && data_vencimento <= '${dataFim}'`)
+    }
+
+    if (options.filter) {
+      filterParts.push(`(${options.filter})`)
+    }
+
+    const filter = filterParts.length > 0 ? filterParts.join(' && ') : undefined
+
+    const result = await pb.collection('contas_receber').getList<ContaReceber>(page, perPage, {
+      sort,
+      filter,
+      expand: 'cliente,conta',
+    })
+
+    return {
+      items: result.items,
+      page: result.page,
+      perPage: result.perPage,
+      totalItems: result.totalItems,
+      totalPages: result.totalPages,
+    }
+  },
+
+  /**
+   * Obtém os registros do mês indicado (ou lista completa se mesAno for omitido)
+   * de forma otimizada para a tela de Contas a Receber.
+   */
+  async listarPorMes(
+    mesAno?: string,
+    options?: { filter?: string; sort?: string },
+  ): Promise<ContaReceber[]> {
+    const filterParts: string[] = []
+
+    if (mesAno && /^\d{4}-\d{2}$/.test(mesAno)) {
+      const [anoStr, mesStr] = mesAno.split('-')
+      const ano = parseInt(anoStr, 10)
+      const mes = parseInt(mesStr, 10)
+      const ultimoDia = new Date(ano, mes, 0).getDate()
+      const dataInicio = `${mesAno}-01`
+      const dataFim = `${mesAno}-${String(ultimoDia).padStart(2, '0')} 23:59:59`
+      filterParts.push(`data_vencimento >= '${dataInicio}' && data_vencimento <= '${dataFim}'`)
+    }
+
+    if (options?.filter) {
+      filterParts.push(`(${options.filter})`)
+    }
+
+    const filter = filterParts.length > 0 ? filterParts.join(' && ') : undefined
+
+    return await pb.collection('contas_receber').getFullList<ContaReceber>({
+      sort: options?.sort || 'data_vencimento',
+      filter,
+      expand: 'cliente,conta',
+    })
   },
 
   async criar(data: {

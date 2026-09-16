@@ -22,6 +22,10 @@ import {
   Landmark,
   Wallet,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -97,6 +101,10 @@ export default function ContasReceber() {
   const [filtroConta, setFiltroConta] = useState<string>('todos')
   const [apenasMesSelecionado, setApenasMesSelecionado] = useState(true)
 
+  // Paginação sob demanda na tabela
+  const [paginaAtual, setPaginaAtual] = useState(1)
+  const [itensPorPagina, setItensPorPagina] = useState(25)
+
   // Modais de CRUD
   const [modalAberto, setModalAberto] = useState(false)
   const [itemEmEdicao, setItemEmEdicao] = useState<ContaReceber | null>(null)
@@ -157,40 +165,111 @@ export default function ContasReceber() {
     },
   })
 
-  const carregarDados = useCallback(async () => {
+  // Carregamento de clientes e contas bancárias (apenas uma vez no início)
+  const carregarAuxiliares = useCallback(async () => {
     try {
-      const [recordsReceber, recordsClientes, recordsContas] = await Promise.all([
-        contasReceberService.listar(),
+      const [recordsClientes, recordsContas] = await Promise.all([
         clientesService.listar(),
         contasService.listar(),
       ])
-      setReceitas(recordsReceber)
       setClientes(recordsClientes)
       setContas(recordsContas)
     } catch (err) {
-      console.error('Erro ao listar dados:', err)
+      console.error('Erro ao listar dados auxiliares:', err)
+    }
+  }, [])
+
+  // Carregamento otimizado de Contas a Receber: busca apenas o mês selecionado
+  // ou todos os registros caso apenasMesSelecionado seja falso.
+  const carregarReceitas = useCallback(async () => {
+    setLoading(true)
+    try {
+      const mesParam = apenasMesSelecionado ? selectedMonth : undefined
+      const recordsReceber = await contasReceberService.listarPorMes(mesParam)
+      setReceitas(recordsReceber)
+    } catch (err) {
+      console.error('Erro ao carregar contas a receber:', err)
       toast({
         title: 'Erro ao carregar',
-        description: 'Não foi possível carregar as contas a receber, clientes ou contas bancárias.',
+        description: 'Não foi possível carregar as contas a receber.',
         variant: 'destructive',
       })
     } finally {
       setLoading(false)
     }
-  }, [toast])
+  }, [apenasMesSelecionado, selectedMonth, toast])
+
+  const carregarDadosCompletos = useCallback(async () => {
+    await Promise.all([carregarAuxiliares(), carregarReceitas()])
+  }, [carregarAuxiliares, carregarReceitas])
+
+  // Recarrega sempre que o mês ou a opção apenasMesSelecionado mudar
+  useEffect(() => {
+    carregarAuxiliares()
+  }, [carregarAuxiliares])
 
   useEffect(() => {
-    carregarDados()
-  }, [carregarDados])
+    carregarReceitas()
+    setPaginaAtual(1)
+  }, [carregarReceitas])
 
-  useRealtime<ContaReceber>('contas_receber', () => {
-    carregarDados()
+  // Realtime com atualização granular para evitar re-fetch completo quando apenas um item muda
+  useRealtime<ContaReceber>('contas_receber', (e) => {
+    if (e.action === 'create') {
+      const novo = e.record
+      // Se estamos filtrando pelo mês, só adiciona se pertencer ao mês selecionado
+      if (
+        !apenasMesSelecionado ||
+        !novo.data_vencimento ||
+        novo.data_vencimento.startsWith(selectedMonth)
+      ) {
+        setReceitas((prev) => {
+          if (prev.some((item) => item.id === novo.id)) return prev
+          return [novo, ...prev]
+        })
+      }
+    } else if (e.action === 'update') {
+      const atualizado = e.record
+      setReceitas((prev) => {
+        const existe = prev.some((item) => item.id === atualizado.id)
+        if (!existe) {
+          if (
+            !apenasMesSelecionado ||
+            !atualizado.data_vencimento ||
+            atualizado.data_vencimento.startsWith(selectedMonth)
+          ) {
+            return [atualizado, ...prev]
+          }
+          return prev
+        }
+        // Se mudou de mês e estamos filtrando pelo mês selecionado, remove da lista atual
+        if (
+          apenasMesSelecionado &&
+          atualizado.data_vencimento &&
+          !atualizado.data_vencimento.startsWith(selectedMonth)
+        ) {
+          return prev.filter((item) => item.id !== atualizado.id)
+        }
+        return prev.map((item) => (item.id === atualizado.id ? { ...item, ...atualizado } : item))
+      })
+    } else if (e.action === 'delete') {
+      const removidoId = e.record.id
+      setReceitas((prev) => prev.filter((item) => item.id !== removidoId))
+    }
   })
+
   useRealtime<Cliente>('clientes', () => {
-    carregarDados()
+    clientesService
+      .listar()
+      .then(setClientes)
+      .catch(() => {})
   })
+
   useRealtime<ContaBancaria>('contas', () => {
-    carregarDados()
+    contasService
+      .listar()
+      .then(setContas)
+      .catch(() => {})
   })
 
   // Ao alterar o setor no modal, sincroniza subdivisão e curso quando aplicável
@@ -334,7 +413,8 @@ export default function ContasReceber() {
       }
 
       setModalAberto(false)
-      await carregarDados()
+      // Atualização otimista já feita ou recarga rápida do mês corrente
+      await carregarReceitas()
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -446,7 +526,23 @@ export default function ContasReceber() {
 
       setModalMarcarRecebidoAberto(false)
       setItemParaReceber(null)
-      await carregarDados()
+
+      // Atualiza o registro na lista local imediatamente para resposta instantânea
+      setReceitas((prev) =>
+        prev.map((r) =>
+          r.id === itemParaReceber.id
+            ? {
+                ...r,
+                status: 'recebido',
+                data_recebimento: dataRecebimentoIso,
+                tipo_pagamento: tipoPagamentoModal,
+                conta: contaModalId !== 'nenhuma' ? contaModalId : undefined,
+              }
+            : r,
+        ),
+      )
+
+      await carregarReceitas()
 
       if (reciboGerado) {
         setReciboSelecionado(reciboGerado)
@@ -475,7 +571,13 @@ export default function ContasReceber() {
         title: 'Receita reaberta',
         description: `Status da receita "${item.descricao}" alterado para pendente.`,
       })
-      await carregarDados()
+      // Atualização imediata no estado local
+      setReceitas((prev) =>
+        prev.map((r) =>
+          r.id === item.id ? { ...r, status: 'pendente', data_recebimento: undefined } : r,
+        ),
+      )
+      await carregarReceitas()
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -495,8 +597,10 @@ export default function ContasReceber() {
         title: 'Receita excluída!',
         description: 'O lançamento de receita foi removido com sucesso.',
       })
+      const idExcluido = itemParaExcluir.id
       setItemParaExcluir(null)
-      await carregarDados()
+      setReceitas((prev) => prev.filter((r) => r.id !== idExcluido))
+      await carregarReceitas()
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -592,6 +696,15 @@ export default function ContasReceber() {
       .filter((r) => (r.status || 'pendente') === 'pendente')
       .reduce((acc, r) => acc + Number(r.valor || 0), 0)
   }, [receitasFiltradas])
+
+  // Paginação dos itens filtrados
+  const totalPaginas = Math.max(1, Math.ceil(receitasFiltradas.length / itensPorPagina))
+  const paginaCorreta = Math.min(paginaAtual, totalPaginas)
+
+  const receitasPaginadas = useMemo(() => {
+    const inicio = (paginaCorreta - 1) * itensPorPagina
+    return receitasFiltradas.slice(inicio, inicio + itensPorPagina)
+  }, [receitasFiltradas, paginaCorreta, itensPorPagina])
 
   const getSetorIcon = (s: Setor) => {
     switch (s) {
@@ -874,7 +987,7 @@ export default function ContasReceber() {
                   </td>
                 </tr>
               ) : (
-                receitasFiltradas.map((r) => {
+                receitasPaginadas.map((r) => {
                   const setorInfo = SETORES[r.setor]
                   const clienteVinculado = r.expand?.cliente
                   const contaVinculada = r.expand?.conta
@@ -1074,6 +1187,89 @@ export default function ContasReceber() {
             </tbody>
           </table>
         </div>
+
+        {/* Rodapé de Paginação */}
+        {receitasFiltradas.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-slate-50/50 border-t border-[#E5E9F0] text-xs text-slate-600">
+            <div className="flex items-center gap-2">
+              <span>
+                Mostrando{' '}
+                <strong className="text-slate-800">
+                  {Math.min((paginaCorreta - 1) * itensPorPagina + 1, receitasFiltradas.length)}
+                </strong>{' '}
+                a{' '}
+                <strong className="text-slate-800">
+                  {Math.min(paginaCorreta * itensPorPagina, receitasFiltradas.length)}
+                </strong>{' '}
+                de <strong className="text-slate-800">{receitasFiltradas.length}</strong> receitas
+              </span>
+              <div className="hidden sm:flex items-center gap-1.5 ml-4">
+                <span className="text-slate-400">Linhas por página:</span>
+                <select
+                  aria-label="Linhas por página"
+                  value={itensPorPagina}
+                  onChange={(e) => {
+                    setItensPorPagina(Number(e.target.value))
+                    setPaginaAtual(1)
+                  }}
+                  className="h-7 text-xs bg-white border border-[#E5E9F0] rounded px-1.5 py-0.5 text-slate-700"
+                >
+                  <option value={15}>15</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <span className="mr-2 text-slate-500">
+                Página <strong>{paginaCorreta}</strong> de <strong>{totalPaginas}</strong>
+              </span>
+
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={paginaCorreta <= 1}
+                onClick={() => setPaginaAtual(1)}
+                className="h-7 w-7 border-[#E5E9F0]"
+                title="Primeira página"
+              >
+                <ChevronsLeft className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={paginaCorreta <= 1}
+                onClick={() => setPaginaAtual((p) => Math.max(1, p - 1))}
+                className="h-7 w-7 border-[#E5E9F0]"
+                title="Página anterior"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={paginaCorreta >= totalPaginas}
+                onClick={() => setPaginaAtual((p) => Math.min(totalPaginas, p + 1))}
+                className="h-7 w-7 border-[#E5E9F0]"
+                title="Próxima página"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={paginaCorreta >= totalPaginas}
+                onClick={() => setPaginaAtual(totalPaginas)}
+                className="h-7 w-7 border-[#E5E9F0]"
+                title="Última página"
+              >
+                <ChevronsRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* MODAL COMPLETO: CRIAR / EDITAR */}

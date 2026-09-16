@@ -274,13 +274,14 @@ export function setupPocketBaseAutoRefresh(): () => void {
 
   // 1. Configurar beforeSend no pb
   pb.beforeSend = async (url, options) => {
-    // Não interceptar chamadas do próprio authRefresh nem authWithPassword
-    const isAuthRoute =
+    // Não interceptar chamadas do próprio authRefresh, authWithPassword nem chamadas realtime
+    const isAuthOrRealtimeRoute =
       url.includes('/api/collections/users/auth-refresh') ||
       url.includes('/api/collections/users/auth-with-password') ||
-      url.includes('/api/collections/users/auth-with-oauth2')
+      url.includes('/api/collections/users/auth-with-oauth2') ||
+      url.includes('/api/realtime')
 
-    if (!isAuthRoute && pb.authStore.isValid && pb.authStore.token) {
+    if (!isAuthOrRealtimeRoute && pb.authStore.isValid && pb.authStore.token) {
       // Checagem barata de JWT: se faltar menos de 12h, renova
       if (isTokenExpiringSoon(pb.authStore.token, 12 * 60 * 60)) {
         await refreshAuthSession()
