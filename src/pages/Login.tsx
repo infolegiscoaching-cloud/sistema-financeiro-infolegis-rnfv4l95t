@@ -17,8 +17,8 @@ import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { useToast } from '@/hooks/use-toast'
 
 export default function Login() {
-  const [email, setEmail] = useState('infolegis.coaching@gmail.com')
-  const [senha, setSenha] = useState('Skip@Pass')
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -88,6 +88,7 @@ export default function Login() {
                     id="email"
                     type="text"
                     placeholder="seu.email@infolegis.com.br ou usuário"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-[#0F4C81]"
@@ -108,6 +109,7 @@ export default function Login() {
                     id="senha"
                     type="password"
                     placeholder="••••••••"
+                    autoComplete="current-password"
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
                     className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-[#0F4C81]"
