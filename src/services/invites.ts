@@ -29,6 +29,9 @@ export interface CriarConviteResultado extends UserInviteRecord {
   invite_url?: string
 }
 
+/** Formata data para o padrão do DateField do PocketBase: "YYYY-MM-DD HH:mm:ss.sssZ" */
+export const formatPbDate = (d: Date): string => d.toISOString().replace('T', ' ')
+
 function gerarTokenSeguro(): string {
   if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
     const arr = new Uint8Array(24)
@@ -74,7 +77,10 @@ export const invitesService = {
     const securityCode = gerarCodigoSegurancaLocal()
     const dias = dados.diasValidade && dados.diasValidade > 0 ? dados.diasValidade : 7
     const expiresDate = new Date(Date.now() + dias * 24 * 60 * 60 * 1000)
+    const expiresAtFormatado = formatPbDate(expiresDate)
     const emailLimpo = dados.email.trim().toLowerCase()
+    const permissoesObj =
+      dados.role === 'Administrador' ? {} : (dados.permissoes as Record<string, unknown>) || {}
 
     const currentUser = pb.authStore.record
     const appOrigin = typeof window !== 'undefined' ? window.location.origin : ''
@@ -84,10 +90,11 @@ export const invitesService = {
       email: emailLimpo,
       security_code: securityCode,
       role: dados.role,
-      permissoes: dados.role === 'Administrador' ? null : dados.permissoes || null,
+      permissoes: permissoesObj,
       status: 'pendente',
       criado_por_nome: currentUser?.name || 'Administrador',
       criado_por_email: currentUser?.email || '',
+      // No PocketBase v0.23+, DateField aceita ISO string ou formatPbDate
       expires_at: expiresDate.toISOString(),
     }
 
@@ -115,7 +122,7 @@ export const invitesService = {
           email: emailLimpo,
           role: dados.role,
           diasValidade: dias,
-          permissoes: dados.role === 'Administrador' ? null : dados.permissoes || null,
+          permissoes: permissoesObj,
           appOrigin,
         }),
       })

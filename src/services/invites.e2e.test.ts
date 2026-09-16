@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterAll } from 'vitest'
+import pb from '@/lib/pocketbase/client'
 import { invitesService } from './invites'
 
 describe('invitesService', () => {
@@ -46,6 +47,52 @@ describe('invitesService', () => {
     expect(res.security_code).toBe('481920')
     fetchSpy.mockRestore()
   })
+
+  it('formata data no padrão PocketBase "YYYY-MM-DD HH:mm:ss.sssZ"', async () => {
+    const d = new Date('2026-09-16T15:30:00.123Z')
+    const { formatPbDate } = await import('./invites')
+    const formatted = formatPbDate(d)
+    expect(formatted).toBe('2026-09-16 15:30:00.123Z')
+    expect(formatted).not.toContain('T')
+  })
+
+  it('fluxo ponta a ponta live contra o backend: autentica como admin e cria convite', async () => {
+    // Autenticar com o usuário Administrador oficial
+    const authData = await pb
+      .collection('users')
+      .authWithPassword('infolegis.coaching@gmail.com', 'Skip@Pass')
+    expect(authData.token).toBeTruthy()
+    expect(authData.record.role).toBe('Administrador')
+
+    // Gerar convite ponta a ponta chamando o backend (/backend/v1/invites/create)
+    const emailTeste = `convite.qa.${Date.now()}@infolegis.com.br`
+    const resultado = await invitesService.criar({
+      email: emailTeste,
+      role: 'Operador',
+      diasValidade: 7,
+      permissoes: {
+        'contas-pagar': { consultar: true, cadastrar: true, editar: false, excluir: false },
+      },
+    })
+
+    expect(resultado).toBeDefined()
+    expect(resultado.id).toBeTruthy()
+    expect(resultado.email).toBe(emailTeste)
+    expect(resultado.role).toBe('Operador')
+    expect(resultado.security_code).toBeTruthy()
+    expect(resultado.security_code?.length).toBe(6)
+    expect(resultado.status).toBe('pendente')
+    expect(resultado.expires_at).toBeTruthy()
+
+    // Verificar se o registro foi salvo no banco PocketBase
+    const rec = await pb.collection('user_invites').getOne(resultado.id)
+    expect(rec.id).toBe(resultado.id)
+    expect(rec.email).toBe(emailTeste)
+    expect(rec.permissoes).toBeDefined()
+
+    // Limpar o registro de teste
+    await pb.collection('user_invites').delete(resultado.id)
+  }, 20000)
 
   it('permite reenviar e-mail de convite', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
