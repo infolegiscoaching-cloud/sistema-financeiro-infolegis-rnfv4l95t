@@ -5,6 +5,7 @@
 // GET /backend/v1/users/list — lista todos os usuários com dados completos
 // POST /backend/v1/users/approve — libera acesso de um usuário pendente de aprovação
 // POST /backend/v1/users/reject — rejeita/exclui uma solicitação pendente de aprovação
+// POST /backend/v1/invites/create — gera link de convite com token único, validade e permissões JSON
 // GET /backend/v1/invites/info — consulta status de convite por token
 // POST /backend/v1/invites/accept — aceita convite com nome + senha (sem exigir e-mail)
 
@@ -271,6 +272,87 @@ routerAdd(
       })
     } catch (err) {
       return e.json(400, { error: err.message || 'Erro ao recusar solicitação' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+// Endpoint seguro para geração de link de convite por Administrador
+routerAdd(
+  'POST',
+  '/backend/v1/invites/create',
+  (e) => {
+    try {
+      const authUser = e.auth
+      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+
+      const requestorRole = authUser.getString('role')
+      if (requestorRole !== 'Administrador') {
+        return e.forbiddenError('Apenas administradores podem gerar links de convite')
+      }
+
+      const body = e.requestInfo().body || {}
+      const role = body.role === 'Administrador' ? 'Administrador' : 'Operador'
+      const diasValidade =
+        body.diasValidade && Number(body.diasValidade) > 0 ? Number(body.diasValidade) : 7
+      const permissoes = role === 'Administrador' ? null : body.permissoes || null
+      const token = body.token || $security.randomString(32)
+
+      const expDate = new Date(Date.now() + diasValidade * 24 * 60 * 60 * 1000)
+      const expiresAtIso = expDate.toISOString()
+
+      const invitesCol = $app.findCollectionByNameOrId('user_invites')
+      const rec = new Record(invitesCol)
+      rec.set('token', token)
+      rec.set('role', role)
+      rec.set('status', 'pendente')
+      rec.set('expires_at', expiresAtIso)
+      rec.set('criado_por', authUser.id)
+      rec.set('criado_por_nome', authUser.getString('name') || 'Administrador')
+      rec.set('criado_por_email', authUser.getString('email') || '')
+      if (permissoes) {
+        rec.set('permissoes', permissoes)
+      }
+
+      $app.save(rec)
+
+      // Registrar auditoria
+      try {
+        const auditCol = $app.findCollectionByNameOrId('audit_log')
+        const auditRec = new Record(auditCol)
+        auditRec.set('usuario', authUser.id)
+        auditRec.set('usuario_email', authUser.getString('email'))
+        auditRec.set('usuario_nome', authUser.getString('name'))
+        auditRec.set('acao', 'Geração de Link de Convite')
+        auditRec.set('area', 'Gestão de Usuários')
+        auditRec.set(
+          'detalhe',
+          'Convite gerado (' +
+            token.substring(0, 8) +
+            '...) para perfil ' +
+            role +
+            '. Validade: ' +
+            diasValidade +
+            ' dias.',
+        )
+        $app.save(auditRec)
+      } catch (_) {}
+
+      return e.json(200, {
+        id: rec.id,
+        token: rec.getString('token'),
+        role: rec.getString('role'),
+        status: rec.getString('status'),
+        expires_at: rec.getString('expires_at'),
+        criado_por: rec.getString('criado_por'),
+        criado_por_nome: rec.getString('criado_por_nome'),
+        criado_por_email: rec.getString('criado_por_email'),
+        permissoes: rec.get('permissoes'),
+        created: rec.getString('created'),
+        updated: rec.getString('updated'),
+      })
+    } catch (err) {
+      return e.json(400, { error: err.message || 'Erro ao gerar link de convite' })
     }
   },
   $apis.requireAuth(),

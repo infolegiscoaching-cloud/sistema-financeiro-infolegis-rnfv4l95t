@@ -6,6 +6,7 @@ import type {
   ConvitePublicoInfo,
 } from '@/types/usuarios'
 import { auditService } from '@/services/audit'
+import { getErrorMessage } from '@/lib/pocketbase/errors'
 
 export interface CriarConviteInput {
   role: UserRole
@@ -50,24 +51,82 @@ export const invitesService = {
 
     const currentUser = pb.authStore.record
 
-    const novoConvite = await pb.collection('user_invites').create<UserInviteRecord>({
+    // Montar payload limpo:
+    // - token único criptográfico
+    // - role ('Administrador' | 'Operador')
+    // - permissoes como objeto JSON (ou null se Administrador / sem restrições)
+    // - status inicial 'pendente'
+    // - criado_por (relação válida apenas com ID presente; omitido ou null se ausente para evitar erro de relação vazia)
+    // - criado_por_nome e criado_por_email
+    // - expires_at com data ISO válida
+    // - SEM exigir nem enviar e-mail desnecessário (fluxo intencional sem e-mail na geração)
+    const payload: Record<string, unknown> = {
       token,
-      email: dados.email?.trim().toLowerCase() || '',
       role: dados.role,
       permissoes: dados.role === 'Administrador' ? null : dados.permissoes || null,
       status: 'pendente',
-      criado_por: currentUser?.id || '',
       criado_por_nome: currentUser?.name || 'Administrador',
       criado_por_email: currentUser?.email || '',
       expires_at: expiresDate.toISOString(),
-    })
+    }
 
-    // Registrar auditoria
-    await auditService.registrar({
-      acao: 'Geração de Link de Convite',
-      area: 'Gestão de Usuários',
-      detalhe: `Convite gerado (${token.substring(0, 8)}...) para perfil ${dados.role}${dados.email ? ` direcionado para ${dados.email}` : ''}. Validade: ${dias} dias.`,
-    })
+    if (currentUser?.id) {
+      payload.criado_por = currentUser.id
+    }
+
+    if (dados.email && dados.email.trim()) {
+      payload.email = dados.email.trim().toLowerCase()
+    }
+
+    let novoConvite: UserInviteRecord
+    try {
+      // 1. Tentar criar via endpoint seguro dedicado no backend
+      const res = await fetch(`${pb.baseUrl}/backend/v1/invites/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: pb.authStore.token ? `Bearer ${pb.authStore.token}` : '',
+        },
+        body: JSON.stringify({
+          token,
+          role: dados.role,
+          diasValidade: dias,
+          permissoes: dados.role === 'Administrador' ? null : dados.permissoes || null,
+        }),
+      })
+
+      if (res.ok) {
+        novoConvite = await res.json()
+        return novoConvite
+      }
+
+      // Se o endpoint retornar erro não-404, registrar e tentar fallback via SDK
+      const errRes = await res.json().catch(() => ({}))
+      console.warn('Endpoint /backend/v1/invites/create retornou erro:', errRes)
+
+      // 2. Fallback via SDK PocketBase
+      novoConvite = await pb.collection('user_invites').create<UserInviteRecord>(payload)
+    } catch (err: unknown) {
+      console.warn('Tentando fallback direto no SDK user_invites após falha...', err)
+      try {
+        novoConvite = await pb.collection('user_invites').create<UserInviteRecord>(payload)
+      } catch (sdkErr: unknown) {
+        console.error('Erro ao salvar convite no PocketBase:', sdkErr)
+        const errorMsg = getErrorMessage(sdkErr)
+        throw new Error(errorMsg || 'Falha ao salvar convite na base de dados.')
+      }
+    }
+
+    // Registrar auditoria (não bloqueante)
+    try {
+      await auditService.registrar({
+        acao: 'Geração de Link de Convite',
+        area: 'Gestão de Usuários',
+        detalhe: `Convite gerado (${token.substring(0, 8)}...) para perfil ${dados.role}. Validade: ${dias} dias.`,
+      })
+    } catch {
+      /* intentionally ignored */
+    }
 
     return novoConvite
   },
@@ -147,12 +206,12 @@ export const invitesService = {
   /**
    * Helper para montar link de WhatsApp com texto do convite
    */
-  gerarLinkWhatsApp(token: string, role: UserRole, _emailDestino?: string): string {
+  gerarLinkWhatsApp(token: string, role: UserRole, diasValidade = 7): string {
     const url = this.gerarUrlConvite(token)
     const texto = encodeURIComponent(
       `Olá! Aqui está o seu convite de acesso ao Sistema Financeiro Infolegis com perfil de ${role}:\n\n` +
         `${url}\n\n` +
-        `Abra o link para cadastrar seu nome completo e criar sua senha. Este convite é único e expira em 7 dias.`,
+        `Abra o link para cadastrar seu nome completo, e-mail e criar sua senha. Este convite é único e expira em ${diasValidade} dias.`,
     )
     return `https://api.whatsapp.com/send?text=${texto}`
   },

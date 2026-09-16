@@ -135,7 +135,11 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
 
   const handleAbrirWhatsApp = () => {
     if (!conviteGerado) return
-    const waUrl = invitesService.gerarLinkWhatsApp(conviteGerado.token, conviteGerado.role)
+    const waUrl = invitesService.gerarLinkWhatsApp(
+      conviteGerado.token,
+      conviteGerado.role,
+      diasValidade,
+    )
     window.open(waUrl, '_blank', 'noopener,noreferrer')
   }
 
@@ -180,7 +184,8 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                   Link Único Criado
                 </span>
                 <span className="text-[11px] text-emerald-700 font-medium">
-                  Perfil: <strong>{conviteGerado.role}</strong> &bull; Válido por 7 dias
+                  Perfil: <strong>{conviteGerado.role}</strong> &bull; Válido por {diasValidade}{' '}
+                  dias
                 </span>
               </div>
 

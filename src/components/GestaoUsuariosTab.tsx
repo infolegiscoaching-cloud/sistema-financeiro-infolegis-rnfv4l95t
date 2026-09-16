@@ -211,7 +211,7 @@ export function GestaoUsuariosTab() {
 
   // Abrir WhatsApp com link
   const handleAbrirWhatsApp = (convite: UserInviteRecord) => {
-    const waUrl = invitesService.gerarLinkWhatsApp(convite.token, convite.role, convite.email)
+    const waUrl = invitesService.gerarLinkWhatsApp(convite.token, convite.role)
     window.open(waUrl, '_blank', 'noopener,noreferrer')
   }
 
