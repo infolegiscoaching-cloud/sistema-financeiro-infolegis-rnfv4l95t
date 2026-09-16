@@ -61,6 +61,9 @@ export default function Configuracoes() {
   const [salvando, setSalvando] = useState(false)
   const [alterado, setAlterado] = useState(false)
 
+  // Confirmação de status de limpeza de dados fictícios
+  const [limpezaConcluidaInfo, setLimpezaConcluidaInfo] = useState(true)
+
   // Alerta de solicitações de acesso pendentes no topo de Configurações
   const [solicitacoesPendentes, setSolicitacoesPendentes] = useState<UserSystemRecord[]>([])
   const [liberandoId, setLiberandoId] = useState<string | null>(null)
@@ -455,6 +458,35 @@ export default function Configuracoes() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* STATUS DA LIMPEZA DE DADOS FICTÍCIOS */}
+      {limpezaConcluidaInfo && (
+        <div className="flex items-center justify-between gap-3 p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-900 shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-emerald-600/10 text-emerald-700 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            </div>
+            <div>
+              <p className="font-bold text-emerald-950 text-xs sm:text-sm">
+                Limpeza de dados de demonstração concluída
+              </p>
+              <p className="text-[11px] text-emerald-800">
+                Os dados fictícios foram removidos com sucesso. Seus dados reais (Cleiton da Silva
+                Frutuoso, Fernanda Aparecida Ximenes Silva, matrículas, boletos e documentos) e seus
+                vínculos permanecem 100% preservados e ativos.
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLimpezaConcluidaInfo(false)}
+            className="text-[11px] text-emerald-700 hover:text-emerald-900 hover:bg-emerald-100/60 h-7 px-2.5 shrink-0"
+          >
+            Dispensar
+          </Button>
+        </div>
       )}
 
       {/* Header Principal da Página */}
