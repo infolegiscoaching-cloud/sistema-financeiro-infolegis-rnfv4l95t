@@ -9,355 +9,536 @@
 // GET /backend/v1/invites/info — consulta status de convite por token
 // POST /backend/v1/invites/accept — aceita convite com nome + senha (sem exigir e-mail)
 
-routerAdd(
-  'POST',
-  '/backend/v1/users/create',
-  (e) => {
-    try {
-      const authUser = e.auth
-      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+// Helper inline para cada rota obter usuário autenticado via e.auth ou Authorization / Cookie
+routerAdd('POST', '/backend/v1/users/create', (e) => {
+  try {
+    let authUser = e.auth
+    if (!authUser) {
+      let rawToken = ''
+      const reqInfo = e.requestInfo() || {}
+      const headers = reqInfo.headers || {}
+      const authHeader =
+        headers['authorization'] ||
+        headers['Authorization'] ||
+        (e.request && e.request.header ? e.request.header.get('Authorization') : '') ||
+        ''
 
-      // Verificar se o usuário solicitante é Administrador
-      const requestorRole = authUser.getString('role')
-      if (requestorRole !== 'Administrador') {
-        return e.forbiddenError('Apenas administradores podem cadastrar novos usuários')
+      if (authHeader) {
+        rawToken = authHeader.toLowerCase().startsWith('bearer ')
+          ? authHeader.substring(7).trim()
+          : authHeader.trim()
       }
 
-      const body = e.requestInfo().body || {}
-      const email = (body.email || '').trim().toLowerCase()
-      const name = (body.name || '').trim()
-      const password = body.password || ''
-      const role = body.role === 'Operador' ? 'Operador' : 'Administrador'
-      const ativo = body.ativo !== undefined ? Boolean(body.ativo) : true
-      const permissoes = body.permissoes || null
-
-      if (!email || !email.includes('@')) {
-        return e.badRequestError('E-mail corporativo válido é obrigatório')
-      }
-      if (!name) {
-        return e.badRequestError('Nome completo é obrigatório')
-      }
-      if (!password || password.length < 6) {
-        return e.badRequestError('A senha inicial deve ter no mínimo 6 caracteres')
+      if (!rawToken && headers['cookie']) {
+        const match = (headers['cookie'] || '').match(/pb_auth=([^;]+)/)
+        if (match && match[1]) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(match[1]))
+            if (parsed && parsed.token) rawToken = parsed.token
+          } catch (_) {
+            rawToken = match[1]
+          }
+        }
       }
 
-      // Checar se e-mail já existe
-      try {
-        $app.findAuthRecordByEmail('_pb_users_auth_', email)
-        return e.badRequestError('Já existe um usuário cadastrado com este e-mail')
-      } catch (_) {
-        // Usuário não existe, prosseguir
+      if (rawToken) {
+        try {
+          authUser = $app.findAuthRecordByToken(rawToken, 'auth')
+        } catch (_) {
+          try {
+            authUser = $app.findAuthRecordByToken(rawToken)
+          } catch (_) {}
+        }
       }
-
-      const usersCol = $app.findCollectionByNameOrId('_pb_users_auth_')
-      const newRec = new Record(usersCol)
-      newRec.setEmail(email)
-      newRec.setPassword(password)
-      newRec.setVerified(true)
-      newRec.set('name', name)
-      newRec.set('role', role)
-      newRec.set('ativo', ativo)
-      newRec.set('aprovacao_pendente', false)
-      if (permissoes) {
-        newRec.set('permissoes', permissoes)
-      }
-
-      $app.save(newRec)
-
-      // Registrar auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const auditRec = new Record(auditCol)
-        auditRec.set('usuario', authUser.id)
-        auditRec.set('usuario_email', authUser.getString('email'))
-        auditRec.set('usuario_nome', authUser.getString('name'))
-        auditRec.set('acao', 'Cadastro de Usuário')
-        auditRec.set('area', 'Gestão de Usuários')
-        auditRec.set(
-          'detalhe',
-          'Criado usuário ' +
-            email +
-            ' (' +
-            name +
-            ') com perfil ' +
-            role +
-            (ativo ? ' (Ativo)' : ' (Inativo)'),
-        )
-        $app.save(auditRec)
-      } catch (_) {}
-
-      return e.json(200, {
-        id: newRec.id,
-        email: newRec.getString('email'),
-        name: newRec.getString('name'),
-        role: newRec.getString('role'),
-        ativo: newRec.getBool('ativo'),
-        aprovacao_pendente: newRec.getBool('aprovacao_pendente'),
-        permissoes: newRec.get('permissoes'),
-      })
-    } catch (err) {
-      return e.json(400, { error: err.message || 'Erro ao cadastrar usuário' })
     }
-  },
-  $apis.requireAuth(),
-)
 
-routerAdd(
-  'POST',
-  '/backend/v1/users/reset-password',
-  (e) => {
-    try {
-      const authUser = e.auth
-      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+    if (!authUser)
+      return e.unauthorizedError('The request requires valid record authorization token.')
 
-      // Verificar se o usuário solicitante é Administrador
-      const requestorRole = authUser.getString('role')
-      if (requestorRole !== 'Administrador') {
-        return e.forbiddenError('Apenas administradores podem redefinir senhas de usuários')
-      }
-
-      const body = e.requestInfo().body || {}
-      const targetUserId = body.userId || ''
-      const newPassword = body.newPassword || ''
-
-      if (!targetUserId) {
-        return e.badRequestError('ID do usuário é obrigatório')
-      }
-      if (!newPassword || newPassword.length < 6) {
-        return e.badRequestError('A nova senha deve ter no mínimo 6 caracteres')
-      }
-
-      const targetRec = $app.findRecordById('users', targetUserId)
-      targetRec.setPassword(newPassword)
-      $app.save(targetRec)
-
-      // Registrar auditoria (SEM registrar a senha)
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const auditRec = new Record(auditCol)
-        auditRec.set('usuario', authUser.id)
-        auditRec.set('usuario_email', authUser.getString('email'))
-        auditRec.set('usuario_nome', authUser.getString('name'))
-        auditRec.set('acao', 'Redefinição de Senha')
-        auditRec.set('area', 'Gestão de Usuários')
-        auditRec.set(
-          'detalhe',
-          'Senha do usuário ' +
-            targetRec.getString('email') +
-            ' (' +
-            targetRec.getString('name') +
-            ') foi redefinida.',
-        )
-        $app.save(auditRec)
-      } catch (_) {}
-
-      return e.json(200, { success: true, message: 'Senha redefinida com sucesso' })
-    } catch (err) {
-      return e.json(400, { error: err.message || 'Erro ao redefinir senha' })
+    // Verificar se o usuário solicitante é Administrador
+    const requestorRole = authUser.getString('role')
+    if (requestorRole !== 'Administrador') {
+      return e.forbiddenError('Apenas administradores podem cadastrar novos usuários')
     }
-  },
-  $apis.requireAuth(),
-)
+
+    const body = e.requestInfo().body || {}
+    const email = (body.email || '').trim().toLowerCase()
+    const name = (body.name || '').trim()
+    const password = body.password || ''
+    const role = body.role === 'Operador' ? 'Operador' : 'Administrador'
+    const ativo = body.ativo !== undefined ? Boolean(body.ativo) : true
+    const permissoes = body.permissoes || null
+
+    if (!email || !email.includes('@')) {
+      return e.badRequestError('E-mail corporativo válido é obrigatório')
+    }
+    if (!name) {
+      return e.badRequestError('Nome completo é obrigatório')
+    }
+    if (!password || password.length < 6) {
+      return e.badRequestError('A senha inicial deve ter no mínimo 6 caracteres')
+    }
+
+    // Checar se e-mail já existe
+    try {
+      $app.findAuthRecordByEmail('_pb_users_auth_', email)
+      return e.badRequestError('Já existe um usuário cadastrado com este e-mail')
+    } catch (_) {
+      // Usuário não existe, prosseguir
+    }
+
+    const usersCol = $app.findCollectionByNameOrId('_pb_users_auth_')
+    const newRec = new Record(usersCol)
+    newRec.setEmail(email)
+    newRec.setPassword(password)
+    newRec.setVerified(true)
+    newRec.set('name', name)
+    newRec.set('role', role)
+    newRec.set('ativo', ativo)
+    newRec.set('aprovacao_pendente', false)
+    if (permissoes) {
+      newRec.set('permissoes', permissoes)
+    }
+
+    $app.save(newRec)
+
+    // Registrar auditoria
+    try {
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const auditRec = new Record(auditCol)
+      auditRec.set('usuario', authUser.id)
+      auditRec.set('usuario_email', authUser.getString('email'))
+      auditRec.set('usuario_nome', authUser.getString('name'))
+      auditRec.set('acao', 'Cadastro de Usuário')
+      auditRec.set('area', 'Gestão de Usuários')
+      auditRec.set(
+        'detalhe',
+        'Criado usuário ' +
+          email +
+          ' (' +
+          name +
+          ') com perfil ' +
+          role +
+          (ativo ? ' (Ativo)' : ' (Inativo)'),
+      )
+      $app.save(auditRec)
+    } catch (_) {}
+
+    return e.json(200, {
+      id: newRec.id,
+      email: newRec.getString('email'),
+      name: newRec.getString('name'),
+      role: newRec.getString('role'),
+      ativo: newRec.getBool('ativo'),
+      aprovacao_pendente: newRec.getBool('aprovacao_pendente'),
+      permissoes: newRec.get('permissoes'),
+    })
+  } catch (err) {
+    return e.json(400, { error: err.message || 'Erro ao cadastrar usuário' })
+  }
+})
+
+routerAdd('POST', '/backend/v1/users/reset-password', (e) => {
+  try {
+    let authUser = e.auth
+    if (!authUser) {
+      let rawToken = ''
+      const reqInfo = e.requestInfo() || {}
+      const headers = reqInfo.headers || {}
+      const authHeader =
+        headers['authorization'] ||
+        headers['Authorization'] ||
+        (e.request && e.request.header ? e.request.header.get('Authorization') : '') ||
+        ''
+
+      if (authHeader) {
+        rawToken = authHeader.toLowerCase().startsWith('bearer ')
+          ? authHeader.substring(7).trim()
+          : authHeader.trim()
+      }
+
+      if (!rawToken && headers['cookie']) {
+        const match = (headers['cookie'] || '').match(/pb_auth=([^;]+)/)
+        if (match && match[1]) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(match[1]))
+            if (parsed && parsed.token) rawToken = parsed.token
+          } catch (_) {
+            rawToken = match[1]
+          }
+        }
+      }
+
+      if (rawToken) {
+        try {
+          authUser = $app.findAuthRecordByToken(rawToken, 'auth')
+        } catch (_) {
+          try {
+            authUser = $app.findAuthRecordByToken(rawToken)
+          } catch (_) {}
+        }
+      }
+    }
+
+    if (!authUser)
+      return e.unauthorizedError('The request requires valid record authorization token.')
+
+    // Verificar se o usuário solicitante é Administrador
+    const requestorRole = authUser.getString('role')
+    if (requestorRole !== 'Administrador') {
+      return e.forbiddenError('Apenas administradores podem redefinir senhas de usuários')
+    }
+
+    const body = e.requestInfo().body || {}
+    const targetUserId = body.userId || ''
+    const newPassword = body.newPassword || ''
+
+    if (!targetUserId) {
+      return e.badRequestError('ID do usuário é obrigatório')
+    }
+    if (!newPassword || newPassword.length < 6) {
+      return e.badRequestError('A nova senha deve ter no mínimo 6 caracteres')
+    }
+
+    const targetRec = $app.findRecordById('users', targetUserId)
+    targetRec.setPassword(newPassword)
+    $app.save(targetRec)
+
+    // Registrar auditoria (SEM registrar a senha)
+    try {
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const auditRec = new Record(auditCol)
+      auditRec.set('usuario', authUser.id)
+      auditRec.set('usuario_email', authUser.getString('email'))
+      auditRec.set('usuario_nome', authUser.getString('name'))
+      auditRec.set('acao', 'Redefinição de Senha')
+      auditRec.set('area', 'Gestão de Usuários')
+      auditRec.set(
+        'detalhe',
+        'Senha do usuário ' +
+          targetRec.getString('email') +
+          ' (' +
+          targetRec.getString('name') +
+          ') foi redefinida.',
+      )
+      $app.save(auditRec)
+    } catch (_) {}
+
+    return e.json(200, { success: true, message: 'Senha redefinida com sucesso' })
+  } catch (err) {
+    return e.json(400, { error: err.message || 'Erro ao redefinir senha' })
+  }
+})
 
 // Endpoint para aprovar (liberar) acesso de usuário criado via convite
-routerAdd(
-  'POST',
-  '/backend/v1/users/approve',
-  (e) => {
-    try {
-      const authUser = e.auth
-      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+routerAdd('POST', '/backend/v1/users/approve', (e) => {
+  try {
+    let authUser = e.auth
+    if (!authUser) {
+      let rawToken = ''
+      const reqInfo = e.requestInfo() || {}
+      const headers = reqInfo.headers || {}
+      const authHeader =
+        headers['authorization'] ||
+        headers['Authorization'] ||
+        (e.request && e.request.header ? e.request.header.get('Authorization') : '') ||
+        ''
 
-      const requestorRole = authUser.getString('role')
-      if (requestorRole !== 'Administrador') {
-        return e.forbiddenError('Apenas administradores podem liberar acesso de usuários')
+      if (authHeader) {
+        rawToken = authHeader.toLowerCase().startsWith('bearer ')
+          ? authHeader.substring(7).trim()
+          : authHeader.trim()
       }
 
-      const body = e.requestInfo().body || {}
-      const targetUserId = (body.userId || '').trim()
-
-      if (!targetUserId) {
-        return e.badRequestError('ID do usuário é obrigatório')
+      if (!rawToken && headers['cookie']) {
+        const match = (headers['cookie'] || '').match(/pb_auth=([^;]+)/)
+        if (match && match[1]) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(match[1]))
+            if (parsed && parsed.token) rawToken = parsed.token
+          } catch (_) {
+            rawToken = match[1]
+          }
+        }
       }
 
-      const targetRec = $app.findRecordById('users', targetUserId)
-      targetRec.set('ativo', true)
-      targetRec.set('aprovacao_pendente', false)
-      $app.save(targetRec)
-
-      // Registrar auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const auditRec = new Record(auditCol)
-        auditRec.set('usuario', authUser.id)
-        auditRec.set('usuario_email', authUser.getString('email'))
-        auditRec.set('usuario_nome', authUser.getString('name'))
-        auditRec.set('acao', 'liberar_acesso')
-        auditRec.set('area', 'Gestão de Usuários')
-        auditRec.set(
-          'detalhe',
-          'Acesso liberado para ' +
-            targetRec.getString('name') +
-            ' (login: ' +
-            (targetRec.getString('email') || targetRec.getString('username')) +
-            ') com perfil ' +
-            targetRec.getString('role'),
-        )
-        $app.save(auditRec)
-      } catch (_) {}
-
-      return e.json(200, {
-        success: true,
-        message: 'Acesso liberado com sucesso!',
-        id: targetRec.id,
-        name: targetRec.getString('name'),
-        email: targetRec.getString('email'),
-        role: targetRec.getString('role'),
-        ativo: targetRec.getBool('ativo'),
-        aprovacao_pendente: targetRec.getBool('aprovacao_pendente'),
-      })
-    } catch (err) {
-      return e.json(400, { error: err.message || 'Erro ao liberar acesso' })
+      if (rawToken) {
+        try {
+          authUser = $app.findAuthRecordByToken(rawToken, 'auth')
+        } catch (_) {
+          try {
+            authUser = $app.findAuthRecordByToken(rawToken)
+          } catch (_) {}
+        }
+      }
     }
-  },
-  $apis.requireAuth(),
-)
+
+    if (!authUser)
+      return e.unauthorizedError('The request requires valid record authorization token.')
+
+    const requestorRole = authUser.getString('role')
+    if (requestorRole !== 'Administrador') {
+      return e.forbiddenError('Apenas administradores podem liberar acesso de usuários')
+    }
+
+    const body = e.requestInfo().body || {}
+    const targetUserId = (body.userId || '').trim()
+
+    if (!targetUserId) {
+      return e.badRequestError('ID do usuário é obrigatório')
+    }
+
+    const targetRec = $app.findRecordById('users', targetUserId)
+    targetRec.set('ativo', true)
+    targetRec.set('aprovacao_pendente', false)
+    $app.save(targetRec)
+
+    // Registrar auditoria
+    try {
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const auditRec = new Record(auditCol)
+      auditRec.set('usuario', authUser.id)
+      auditRec.set('usuario_email', authUser.getString('email'))
+      auditRec.set('usuario_nome', authUser.getString('name'))
+      auditRec.set('acao', 'liberar_acesso')
+      auditRec.set('area', 'Gestão de Usuários')
+      auditRec.set(
+        'detalhe',
+        'Acesso liberado para ' +
+          targetRec.getString('name') +
+          ' (login: ' +
+          (targetRec.getString('email') || targetRec.getString('username')) +
+          ') com perfil ' +
+          targetRec.getString('role'),
+      )
+      $app.save(auditRec)
+    } catch (_) {}
+
+    return e.json(200, {
+      success: true,
+      message: 'Acesso liberado com sucesso!',
+      id: targetRec.id,
+      name: targetRec.getString('name'),
+      email: targetRec.getString('email'),
+      role: targetRec.getString('role'),
+      ativo: targetRec.getBool('ativo'),
+      aprovacao_pendente: targetRec.getBool('aprovacao_pendente'),
+    })
+  } catch (err) {
+    return e.json(400, { error: err.message || 'Erro ao liberar acesso' })
+  }
+})
 
 // Endpoint para rejeitar/excluir solicitação de acesso pendente
-routerAdd(
-  'POST',
-  '/backend/v1/users/reject',
-  (e) => {
-    try {
-      const authUser = e.auth
-      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+routerAdd('POST', '/backend/v1/users/reject', (e) => {
+  try {
+    let authUser = e.auth
+    if (!authUser) {
+      let rawToken = ''
+      const reqInfo = e.requestInfo() || {}
+      const headers = reqInfo.headers || {}
+      const authHeader =
+        headers['authorization'] ||
+        headers['Authorization'] ||
+        (e.request && e.request.header ? e.request.header.get('Authorization') : '') ||
+        ''
 
-      const requestorRole = authUser.getString('role')
-      if (requestorRole !== 'Administrador') {
-        return e.forbiddenError('Apenas administradores podem recusar solicitações de acesso')
+      if (authHeader) {
+        rawToken = authHeader.toLowerCase().startsWith('bearer ')
+          ? authHeader.substring(7).trim()
+          : authHeader.trim()
       }
 
-      const body = e.requestInfo().body || {}
-      const targetUserId = (body.userId || '').trim()
-
-      if (!targetUserId) {
-        return e.badRequestError('ID do usuário é obrigatório')
+      if (!rawToken && headers['cookie']) {
+        const match = (headers['cookie'] || '').match(/pb_auth=([^;]+)/)
+        if (match && match[1]) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(match[1]))
+            if (parsed && parsed.token) rawToken = parsed.token
+          } catch (_) {
+            rawToken = match[1]
+          }
+        }
       }
 
-      const targetRec = $app.findRecordById('users', targetUserId)
-      const targetName = targetRec.getString('name')
-      const targetEmail = targetRec.getString('email') || targetRec.getString('username')
-
-      $app.delete(targetRec)
-
-      // Registrar auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const auditRec = new Record(auditCol)
-        auditRec.set('usuario', authUser.id)
-        auditRec.set('usuario_email', authUser.getString('email'))
-        auditRec.set('usuario_nome', authUser.getString('name'))
-        auditRec.set('acao', 'recusar_acesso')
-        auditRec.set('area', 'Gestão de Usuários')
-        auditRec.set(
-          'detalhe',
-          'Solicitação de acesso recusada e excluída para ' + targetName + ' (' + targetEmail + ')',
-        )
-        $app.save(auditRec)
-      } catch (_) {}
-
-      return e.json(200, {
-        success: true,
-        message: 'Solicitação de acesso recusada e removida.',
-      })
-    } catch (err) {
-      return e.json(400, { error: err.message || 'Erro ao recusar solicitação' })
+      if (rawToken) {
+        try {
+          authUser = $app.findAuthRecordByToken(rawToken, 'auth')
+        } catch (_) {
+          try {
+            authUser = $app.findAuthRecordByToken(rawToken)
+          } catch (_) {}
+        }
+      }
     }
-  },
-  $apis.requireAuth(),
-)
+
+    if (!authUser)
+      return e.unauthorizedError('The request requires valid record authorization token.')
+
+    const requestorRole = authUser.getString('role')
+    if (requestorRole !== 'Administrador') {
+      return e.forbiddenError('Apenas administradores podem recusar solicitações de acesso')
+    }
+
+    const body = e.requestInfo().body || {}
+    const targetUserId = (body.userId || '').trim()
+
+    if (!targetUserId) {
+      return e.badRequestError('ID do usuário é obrigatório')
+    }
+
+    const targetRec = $app.findRecordById('users', targetUserId)
+    const targetName = targetRec.getString('name')
+    const targetEmail = targetRec.getString('email') || targetRec.getString('username')
+
+    $app.delete(targetRec)
+
+    // Registrar auditoria
+    try {
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const auditRec = new Record(auditCol)
+      auditRec.set('usuario', authUser.id)
+      auditRec.set('usuario_email', authUser.getString('email'))
+      auditRec.set('usuario_nome', authUser.getString('name'))
+      auditRec.set('acao', 'recusar_acesso')
+      auditRec.set('area', 'Gestão de Usuários')
+      auditRec.set(
+        'detalhe',
+        'Solicitação de acesso recusada e excluída para ' + targetName + ' (' + targetEmail + ')',
+      )
+      $app.save(auditRec)
+    } catch (_) {}
+
+    return e.json(200, {
+      success: true,
+      message: 'Solicitação de acesso recusada e removida.',
+    })
+  } catch (err) {
+    return e.json(400, { error: err.message || 'Erro ao recusar solicitação' })
+  }
+})
 
 // Endpoint seguro para geração de link de convite por Administrador
-routerAdd(
-  'POST',
-  '/backend/v1/invites/create',
-  (e) => {
-    try {
-      const authUser = e.auth
-      if (!authUser) return e.unauthorizedError('Autenticação necessária')
+routerAdd('POST', '/backend/v1/invites/create', (e) => {
+  try {
+    // Obter ou validar o usuário autenticado via e.auth ou via token no header Authorization / Cookie
+    let authUser = e.auth
+    if (!authUser) {
+      let rawToken = ''
+      const reqInfo = e.requestInfo() || {}
+      const headers = reqInfo.headers || {}
+      const authHeader =
+        headers['authorization'] ||
+        headers['Authorization'] ||
+        (e.request && e.request.header ? e.request.header.get('Authorization') : '') ||
+        ''
 
-      const requestorRole = authUser.getString('role')
-      if (requestorRole !== 'Administrador') {
-        return e.forbiddenError('Apenas administradores podem gerar links de convite')
+      if (authHeader) {
+        if (authHeader.toLowerCase().startsWith('bearer ')) {
+          rawToken = authHeader.substring(7).trim()
+        } else {
+          rawToken = authHeader.trim()
+        }
       }
 
-      const body = e.requestInfo().body || {}
-      const role = body.role === 'Administrador' ? 'Administrador' : 'Operador'
-      const diasValidade =
-        body.diasValidade && Number(body.diasValidade) > 0 ? Number(body.diasValidade) : 7
-      const permissoes = role === 'Administrador' ? null : body.permissoes || null
-      const token = body.token || $security.randomString(32)
-
-      const expDate = new Date(Date.now() + diasValidade * 24 * 60 * 60 * 1000)
-      const expiresAtIso = expDate.toISOString()
-
-      const invitesCol = $app.findCollectionByNameOrId('user_invites')
-      const rec = new Record(invitesCol)
-      rec.set('token', token)
-      rec.set('role', role)
-      rec.set('status', 'pendente')
-      rec.set('expires_at', expiresAtIso)
-      rec.set('criado_por', authUser.id)
-      rec.set('criado_por_nome', authUser.getString('name') || 'Administrador')
-      rec.set('criado_por_email', authUser.getString('email') || '')
-      if (permissoes) {
-        rec.set('permissoes', permissoes)
+      // Se ainda não tiver token, verificar cookie pb_auth
+      if (!rawToken && headers['cookie']) {
+        const cookieStr = headers['cookie'] || ''
+        const match = cookieStr.match(/pb_auth=([^;]+)/)
+        if (match && match[1]) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(match[1]))
+            if (parsed && parsed.token) rawToken = parsed.token
+          } catch (_) {
+            rawToken = match[1]
+          }
+        }
       }
 
-      $app.save(rec)
-
-      // Registrar auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const auditRec = new Record(auditCol)
-        auditRec.set('usuario', authUser.id)
-        auditRec.set('usuario_email', authUser.getString('email'))
-        auditRec.set('usuario_nome', authUser.getString('name'))
-        auditRec.set('acao', 'Geração de Link de Convite')
-        auditRec.set('area', 'Gestão de Usuários')
-        auditRec.set(
-          'detalhe',
-          'Convite gerado (' +
-            token.substring(0, 8) +
-            '...) para perfil ' +
-            role +
-            '. Validade: ' +
-            diasValidade +
-            ' dias.',
-        )
-        $app.save(auditRec)
-      } catch (_) {}
-
-      return e.json(200, {
-        id: rec.id,
-        token: rec.getString('token'),
-        role: rec.getString('role'),
-        status: rec.getString('status'),
-        expires_at: rec.getString('expires_at'),
-        criado_por: rec.getString('criado_por'),
-        criado_por_nome: rec.getString('criado_por_nome'),
-        criado_por_email: rec.getString('criado_por_email'),
-        permissoes: rec.get('permissoes'),
-        created: rec.getString('created'),
-        updated: rec.getString('updated'),
-      })
-    } catch (err) {
-      return e.json(400, { error: err.message || 'Erro ao gerar link de convite' })
+      if (rawToken) {
+        try {
+          authUser = $app.findAuthRecordByToken(rawToken, 'auth')
+        } catch (_) {
+          try {
+            authUser = $app.findAuthRecordByToken(rawToken)
+          } catch (_) {}
+        }
+      }
     }
-  },
-  $apis.requireAuth(),
-)
 
+    if (!authUser) {
+      return e.unauthorizedError('The request requires valid record authorization token.')
+    }
+
+    const requestorRole = authUser.getString('role')
+    if (requestorRole !== 'Administrador') {
+      return e.forbiddenError('Apenas administradores podem gerar links de convite')
+    }
+
+    const body = e.requestInfo().body || {}
+    const role = body.role === 'Administrador' ? 'Administrador' : 'Operador'
+    const diasValidade =
+      body.diasValidade && Number(body.diasValidade) > 0 ? Number(body.diasValidade) : 7
+    const permissoes = role === 'Administrador' ? null : body.permissoes || null
+    const token = body.token || $security.randomString(32)
+
+    const expDate = new Date(Date.now() + diasValidade * 24 * 60 * 60 * 1000)
+    const expiresAtIso = expDate.toISOString()
+
+    const invitesCol = $app.findCollectionByNameOrId('user_invites')
+    const rec = new Record(invitesCol)
+    rec.set('token', token)
+    rec.set('role', role)
+    rec.set('status', 'pendente')
+    rec.set('expires_at', expiresAtIso)
+    rec.set('criado_por', authUser.id)
+    rec.set('criado_por_nome', authUser.getString('name') || 'Administrador')
+    rec.set('criado_por_email', authUser.getString('email') || '')
+    if (permissoes) {
+      rec.set('permissoes', permissoes)
+    }
+
+    $app.save(rec)
+
+    // Registrar auditoria
+    try {
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const auditRec = new Record(auditCol)
+      auditRec.set('usuario', authUser.id)
+      auditRec.set('usuario_email', authUser.getString('email'))
+      auditRec.set('usuario_nome', authUser.getString('name'))
+      auditRec.set('acao', 'Geração de Link de Convite')
+      auditRec.set('area', 'Gestão de Usuários')
+      auditRec.set(
+        'detalhe',
+        'Convite gerado (' +
+          token.substring(0, 8) +
+          '...) para perfil ' +
+          role +
+          '. Validade: ' +
+          diasValidade +
+          ' dias.',
+      )
+      $app.save(auditRec)
+    } catch (_) {}
+
+    return e.json(200, {
+      id: rec.id,
+      token: rec.getString('token'),
+      role: rec.getString('role'),
+      status: rec.getString('status'),
+      expires_at: rec.getString('expires_at'),
+      criado_por: rec.getString('criado_por'),
+      criado_por_nome: rec.getString('criado_por_nome'),
+      criado_por_email: rec.getString('criado_por_email'),
+      permissoes: rec.get('permissoes'),
+      created: rec.getString('created'),
+      updated: rec.getString('updated'),
+    })
+  } catch (err) {
+    return e.json(400, { error: err.message || 'Erro ao gerar link de convite' })
+  }
+})
 // Endpoint público para consultar o status de um convite
 routerAdd('GET', '/backend/v1/invites/info', (e) => {
   try {

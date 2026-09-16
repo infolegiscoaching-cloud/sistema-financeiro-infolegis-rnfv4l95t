@@ -78,6 +78,12 @@ export const invitesService = {
       payload.email = dados.email.trim().toLowerCase()
     }
 
+    const tokenHeader = pb.authStore.token
+      ? pb.authStore.token.startsWith('Bearer ')
+        ? pb.authStore.token
+        : `Bearer ${pb.authStore.token}`
+      : ''
+
     let novoConvite: UserInviteRecord
     try {
       // 1. Tentar criar via endpoint seguro dedicado no backend
@@ -85,7 +91,7 @@ export const invitesService = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: pb.authStore.token ? `Bearer ${pb.authStore.token}` : '',
+          ...(tokenHeader ? { Authorization: tokenHeader } : {}),
         },
         body: JSON.stringify({
           token,
@@ -100,9 +106,9 @@ export const invitesService = {
         return novoConvite
       }
 
-      // Se o endpoint retornar erro não-404, registrar e tentar fallback via SDK
+      // Se o endpoint retornar erro, registrar e tentar fallback via SDK
       const errRes = await res.json().catch(() => ({}))
-      console.warn('Endpoint /backend/v1/invites/create retornou erro:', errRes)
+      console.warn('Endpoint /backend/v1/invites/create retornou erro:', res.status, errRes)
 
       // 2. Fallback via SDK PocketBase
       novoConvite = await pb.collection('user_invites').create<UserInviteRecord>(payload)
