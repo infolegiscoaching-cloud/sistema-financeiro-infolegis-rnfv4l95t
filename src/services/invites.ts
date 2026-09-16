@@ -1,4 +1,9 @@
 import pb from '@/lib/pocketbase/client'
+import {
+  authenticatedFetch,
+  ensureFreshSession,
+  refreshAuthSession,
+} from '@/lib/pocketbase/authSession'
 import type {
   UserInviteRecord,
   UserRole,
@@ -73,11 +78,13 @@ export const invitesService = {
    * Dispara o envio de e-mail automaticamente pelo backend.
    */
   async criar(dados: CriarConviteInput): Promise<CriarConviteResultado> {
+    // 1. Proativo: assegura que o token atual esteja fresco antes de montar e enviar o convite
+    await ensureFreshSession()
+
     const token = gerarTokenSeguro()
     const securityCode = gerarCodigoSegurancaLocal()
     const dias = dados.diasValidade && dados.diasValidade > 0 ? dados.diasValidade : 7
     const expiresDate = new Date(Date.now() + dias * 24 * 60 * 60 * 1000)
-    const expiresAtFormatado = formatPbDate(expiresDate)
     const emailLimpo = dados.email.trim().toLowerCase()
     const permissoesObj =
       dados.role === 'Administrador' ? {} : (dados.permissoes as Record<string, unknown>) || {}
@@ -94,7 +101,6 @@ export const invitesService = {
       status: 'pendente',
       criado_por_nome: currentUser?.name || 'Administrador',
       criado_por_email: currentUser?.email || '',
-      // No PocketBase v0.23+, DateField aceita ISO string ou formatPbDate
       expires_at: expiresDate.toISOString(),
     }
 
@@ -102,20 +108,13 @@ export const invitesService = {
       payload.criado_por = currentUser.id
     }
 
-    const tokenHeader = pb.authStore.token
-      ? pb.authStore.token.startsWith('Bearer ')
-        ? pb.authStore.token
-        : `Bearer ${pb.authStore.token}`
-      : ''
-
     let resultado: CriarConviteResultado
     try {
-      // 1. Tentar criar via endpoint seguro dedicado no backend (cria registro e envia e-mail)
-      const res = await fetch(`${pb.baseUrl}/backend/v1/invites/create`, {
+      // 1. Tentar criar via endpoint seguro dedicado no backend usando authenticatedFetch (com refresh automático e retry transparente)
+      const res = await authenticatedFetch(`${pb.baseUrl}/backend/v1/invites/create`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(tokenHeader ? { Authorization: tokenHeader } : {}),
         },
         body: JSON.stringify({
           token,
@@ -138,7 +137,7 @@ export const invitesService = {
         throw new Error(errRes.error)
       }
 
-      // Fallback via SDK PocketBase se endpoint falhar inesperadamente
+      // Fallback via SDK PocketBase se endpoint falhar com outro status
       resultado = await pb.collection('user_invites').create<CriarConviteResultado>(payload)
       resultado.email_enviado = false
       resultado.email_erro = 'E-mail não disparado pelo fallback direto'
@@ -160,6 +159,26 @@ export const invitesService = {
         resultado.email_enviado = false
       } catch (sdkErr: unknown) {
         console.error('Erro ao salvar convite no PocketBase:', sdkErr)
+        // Se o erro do SDK for Failed to create record (400), tentar renovar o token e tentar mais 1 vez
+        const isAuthOrFailedRecord =
+          String(sdkErr).includes('Failed to create record') ||
+          String(sdkErr).includes('400') ||
+          String(sdkErr).includes('401')
+
+        if (isAuthOrFailedRecord) {
+          const refreshed = await refreshAuthSession()
+          if (refreshed) {
+            try {
+              resultado = await pb.collection('user_invites').create<CriarConviteResultado>(payload)
+              resultado.email_enviado = false
+              return resultado
+            } catch (retryErr) {
+              const retryMsg = getErrorMessage(retryErr)
+              throw new Error(retryMsg || 'Falha ao salvar convite na base de dados.')
+            }
+          }
+        }
+
         const sdkErrorMsg = getErrorMessage(sdkErr)
         throw new Error(sdkErrorMsg || 'Falha ao salvar convite na base de dados.')
       }
@@ -183,19 +202,12 @@ export const invitesService = {
    * Reenvia o e-mail de convite com o link e o código de segurança
    */
   async reenviarEmail(inviteId: string): Promise<{ success: boolean; message: string }> {
-    const tokenHeader = pb.authStore.token
-      ? pb.authStore.token.startsWith('Bearer ')
-        ? pb.authStore.token
-        : `Bearer ${pb.authStore.token}`
-      : ''
-
     const appOrigin = typeof window !== 'undefined' ? window.location.origin : ''
 
-    const res = await fetch(`${pb.baseUrl}/backend/v1/invites/resend-email`, {
+    const res = await authenticatedFetch(`${pb.baseUrl}/backend/v1/invites/resend-email`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(tokenHeader ? { Authorization: tokenHeader } : {}),
       },
       body: JSON.stringify({
         id: inviteId,

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useMemo, type ReactNode } from 'react'
 import type { RecordModel } from 'pocketbase'
 import pb from '@/lib/pocketbase/client'
+import { setupPocketBaseAutoRefresh } from '@/lib/pocketbase/authSession'
 import type { UserRole, PermissoesUsuario, AreaSistemaId, AcaoPermissao } from '@/types/usuarios'
 import { auditService } from '@/services/audit'
 
@@ -39,6 +40,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    // Configura interceptor proativo/reativo e timer de renovação automática
+    const cleanupRefresh = setupPocketBaseAutoRefresh()
+
     setUser(pb.authStore.record)
     setToken(pb.authStore.token)
     setIsLoading(false)
@@ -50,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       unsubscribe()
+      cleanupRefresh?.()
     }
   }, [])
 

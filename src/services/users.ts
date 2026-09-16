@@ -1,4 +1,5 @@
 import pb from '@/lib/pocketbase/client'
+import { authenticatedFetch } from '@/lib/pocketbase/authSession'
 import type { UserSystemRecord, UserRole, PermissoesUsuario } from '@/types/usuarios'
 import { auditService } from '@/services/audit'
 
@@ -53,17 +54,10 @@ export const usersService = {
    * Cria novo usuário chamando o endpoint administrativo protegido
    */
   async criar(data: CriarUsuarioInput): Promise<UserSystemRecord> {
-    const tokenHeader = pb.authStore.token
-      ? pb.authStore.token.startsWith('Bearer ')
-        ? pb.authStore.token
-        : `Bearer ${pb.authStore.token}`
-      : ''
-
-    const res = await fetch(`${pb.baseUrl}/backend/v1/users/create`, {
+    const res = await authenticatedFetch(`${pb.baseUrl}/backend/v1/users/create`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(tokenHeader ? { Authorization: tokenHeader } : {}),
       },
       body: JSON.stringify(data),
     })
@@ -104,17 +98,10 @@ export const usersService = {
    * Redefine a senha de um usuário via endpoint administrativo
    */
   async redefinirSenha(userId: string, novaSenha: string): Promise<void> {
-    const tokenHeader = pb.authStore.token
-      ? pb.authStore.token.startsWith('Bearer ')
-        ? pb.authStore.token
-        : `Bearer ${pb.authStore.token}`
-      : ''
-
-    const res = await fetch(`${pb.baseUrl}/backend/v1/users/reset-password`, {
+    const res = await authenticatedFetch(`${pb.baseUrl}/backend/v1/users/reset-password`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(tokenHeader ? { Authorization: tokenHeader } : {}),
       },
       body: JSON.stringify({ userId, newPassword: novaSenha }),
     })
@@ -129,17 +116,10 @@ export const usersService = {
    * Libera o acesso de um usuário pendente de aprovação
    */
   async liberarAcesso(userId: string): Promise<UserSystemRecord> {
-    const tokenHeader = pb.authStore.token
-      ? pb.authStore.token.startsWith('Bearer ')
-        ? pb.authStore.token
-        : `Bearer ${pb.authStore.token}`
-      : ''
-
-    const res = await fetch(`${pb.baseUrl}/backend/v1/users/approve`, {
+    const res = await authenticatedFetch(`${pb.baseUrl}/backend/v1/users/approve`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(tokenHeader ? { Authorization: tokenHeader } : {}),
       },
       body: JSON.stringify({ userId }),
     })
@@ -156,17 +136,10 @@ export const usersService = {
    * Recusa e remove uma solicitação de acesso pendente
    */
   async recusarSolicitacao(userId: string): Promise<void> {
-    const tokenHeader = pb.authStore.token
-      ? pb.authStore.token.startsWith('Bearer ')
-        ? pb.authStore.token
-        : `Bearer ${pb.authStore.token}`
-      : ''
-
-    const res = await fetch(`${pb.baseUrl}/backend/v1/users/reject`, {
+    const res = await authenticatedFetch(`${pb.baseUrl}/backend/v1/users/reject`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(tokenHeader ? { Authorization: tokenHeader } : {}),
       },
       body: JSON.stringify({ userId }),
     })
