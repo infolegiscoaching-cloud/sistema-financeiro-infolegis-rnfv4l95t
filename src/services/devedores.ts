@@ -63,4 +63,136 @@ export const devedoresService = {
     })
     return result
   },
+
+  /**
+   * Reconcilia ou cadastra automaticamente o devedor a partir de uma conta a receber
+   * vencida/pendente, vinculando ao cliente existente para não gerar duplicidade.
+   */
+  async sincronizarContaReceber(conta: {
+    id: string
+    descricao: string
+    valor: number
+    data_vencimento?: string
+    status?: string
+    setor?: string
+    curso?: string
+    cliente?: string
+    expand?: {
+      cliente?: {
+        id?: string
+        nome?: string
+        cpf_cnpj?: string
+        telefone?: string
+        whatsapp?: string
+        email?: string
+        tipo?: string
+      }
+    }
+  }): Promise<Devedor | null> {
+    // Só processa se a conta tiver valor e estiver pendente
+    if (conta.status !== 'pendente' || Number(conta.valor || 0) <= 0) {
+      return null
+    }
+
+    const clienteInfo = conta.expand?.cliente
+    const nome = (clienteInfo?.nome || conta.descricao || '').trim()
+    if (!nome) return null
+
+    const cpfCnpj = clienteInfo?.cpf_cnpj || ''
+    const telefone = clienteInfo?.telefone || ''
+    const whatsapp = clienteInfo?.whatsapp || clienteInfo?.telefone || ''
+    const email = clienteInfo?.email || ''
+
+    let tipo: TipoDevedor = 'Cliente PJ'
+    if (clienteInfo?.tipo === 'pf') tipo = 'Cliente PF'
+    else if (conta.curso || conta.setor === 'cursos_treinamentos') tipo = 'Aluno'
+
+    let setor: SetorDevedor = 'Contábil'
+    if (conta.setor === 'cursos_treinamentos') setor = 'Cursos e Treinamentos'
+    else if (conta.setor === 'marketing') setor = 'Marketing'
+    else if (conta.setor === 'certificado_digital') setor = 'Certificado Digital'
+
+    const hojeIso = new Date().toISOString().slice(0, 10)
+    const vencIso = conta.data_vencimento ? conta.data_vencimento.slice(0, 10) : hojeIso
+    const status: StatusDevedor = vencIso < hojeIso ? 'Em atraso' : 'Em aberto'
+
+    // Busca se já existe devedor cadastrado para este cliente (por origem_referencia_id, cpf_cnpj ou nome)
+    let devedorExistente: Devedor | null = null
+    const clienteId = conta.cliente || clienteInfo?.id
+
+    try {
+      if (clienteId) {
+        const porOrigem = await pb.collection('devedores').getFullList<Devedor>({
+          filter: `origem_referencia_id = "${clienteId}"`,
+          limit: 1,
+        })
+        if (porOrigem.length > 0) devedorExistente = porOrigem[0]
+      }
+
+      if (!devedorExistente && cpfCnpj) {
+        const limpo = cpfCnpj.replace(/\D/g, '')
+        const todosDevs = await pb.collection('devedores').getFullList<Devedor>({ limit: 200 })
+        devedorExistente =
+          todosDevs.find(
+            (d) => (d.cpf_cnpj || '').replace(/\D/g, '') === limpo && limpo.length >= 11,
+          ) || null
+      }
+
+      if (!devedorExistente) {
+        const porNome = await pb.collection('devedores').getFullList<Devedor>({
+          filter: `nome ~ "${nome.replace(/"/g, '')}"`,
+          limit: 1,
+        })
+        if (porNome.length > 0) devedorExistente = porNome[0]
+      }
+    } catch {
+      // continua para criação se falhar busca
+    }
+
+    if (devedorExistente) {
+      // Atualiza devedor existente
+      const novoTotal = Math.max(
+        Number(devedorExistente.valor_total || 0),
+        Number(devedorExistente.valor_em_aberto || 0) + Number(conta.valor || 0),
+      )
+      const novoAberto = Number(devedorExistente.valor_em_aberto || 0) + Number(conta.valor || 0)
+      const novasParcelas = Number(devedorExistente.parcelas_em_aberto || 1) + 1
+      const vencMaisAntigo =
+        devedorExistente.data_vencimento && devedorExistente.data_vencimento < vencIso
+          ? devedorExistente.data_vencimento
+          : conta.data_vencimento
+
+      return await pb.collection('devedores').update<Devedor>(devedorExistente.id, {
+        valor_total: novoTotal,
+        valor_em_aberto: novoAberto,
+        parcelas_em_aberto: novasParcelas,
+        data_vencimento: vencMaisAntigo,
+        status: status === 'Em atraso' ? 'Em atraso' : devedorExistente.status,
+        origem_referencia_id: clienteId || devedorExistente.origem_referencia_id,
+        origem_tipo: 'cliente',
+      })
+    } else {
+      // Cria novo devedor vinculado ao cliente
+      return await pb.collection('devedores').create<Devedor>({
+        nome,
+        tipo,
+        cpf_cnpj: cpfCnpj || undefined,
+        telefone: telefone || undefined,
+        whatsapp: whatsapp || undefined,
+        email: email || undefined,
+        setor,
+        centro_custo: conta.curso || 'Contas a Receber',
+        descricao_divida: conta.descricao,
+        valor_total: Number(conta.valor || 0),
+        valor_em_aberto: Number(conta.valor || 0),
+        parcelas_em_aberto: 1,
+        data_vencimento: conta.data_vencimento,
+        status,
+        origem_referencia_id: clienteId || undefined,
+        origem_tipo: 'cliente',
+        observacao:
+          'Devedor sincronizado automaticamente pelo sistema a partir de conta a receber.',
+      })
+    }
+  },
 }

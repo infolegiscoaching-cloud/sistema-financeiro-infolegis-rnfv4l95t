@@ -97,15 +97,9 @@ const navItems: NavItemDef[] = [
     areaId: 'contas-receber',
   },
   {
-    name: 'Contas em Atraso',
-    path: '/cobrancas',
-    icon: AlertTriangle,
-    areaId: 'cobrancas',
-  },
-  {
-    name: 'Devedores',
+    name: 'Devedores e Cobranças',
     path: '/devedores',
-    icon: UserCheck,
+    icon: Users,
     areaId: 'devedores',
   },
   {

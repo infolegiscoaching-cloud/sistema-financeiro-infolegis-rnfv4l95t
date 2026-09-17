@@ -66,19 +66,17 @@ const App = () => (
                   <Route element={<ProtectedRoute requiredArea="contas-receber" />}>
                     <Route path="/contas-receber" element={<ContasReceber />} />
                   </Route>
-                  <Route element={<ProtectedRoute requiredArea="cobrancas" />}>
-                    <Route path="/cobrancas" element={<ContasEmAtraso />} />
-                    <Route
-                      path="/recebimentos-atrasados"
-                      element={<Navigate to="/cobrancas" replace />}
-                    />
-                  </Route>
                   <Route element={<ProtectedRoute requiredArea="devedores" />}>
                     <Route path="/devedores" element={<Devedores />} />
                     <Route
-                      path="/inadimplentes"
-                      element={<Navigate to="/devedores?tab=inadimplentes" replace />}
+                      path="/cobrancas"
+                      element={<Navigate to="/devedores?tab=faixas" replace />}
                     />
+                    <Route
+                      path="/recebimentos-atrasados"
+                      element={<Navigate to="/devedores?tab=faixas" replace />}
+                    />
+                    <Route path="/inadimplentes" element={<Navigate to="/devedores" replace />} />
                   </Route>
                   <Route element={<ProtectedRoute requiredArea="renegociacoes" />}>
                     <Route path="/renegociacoes" element={<Renegociacoes />} />

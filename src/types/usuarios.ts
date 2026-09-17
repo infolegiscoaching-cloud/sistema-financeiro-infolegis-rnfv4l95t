@@ -77,17 +77,11 @@ export const AREAS_SISTEMA: DefinicaoArea[] = [
     acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
   },
   {
-    id: 'cobrancas',
-    nome: 'Contas em Atraso',
-    path: '/cobrancas',
-    descricao: 'Filtro e listagem de títulos e mensalidades vencidas.',
-    acoesDisponiveis: ['consultar', 'editar'],
-  },
-  {
     id: 'devedores',
-    nome: 'Devedores & Cobrança',
+    nome: 'Devedores e Cobranças',
     path: '/devedores',
-    descricao: 'Central de inadimplência, acionamento por WhatsApp/E-mail e histórico de cobrança.',
+    descricao:
+      'Painel unificado de devedores, faixas de vencimento, acionamento por WhatsApp/E-mail e histórico de cobrança.',
     acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
   },
   {
