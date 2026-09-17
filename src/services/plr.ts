@@ -18,9 +18,34 @@ export interface PLRDistribuicaoInput {
 }
 
 export const plrPeriodosService = {
-  async listar(): Promise<PLRPeriodo[]> {
+  async listar(options?: { filter?: string; sort?: string }): Promise<PLRPeriodo[]> {
+    return await pb.collection('plr_periodos').getFullList<PLRPeriodo>({
+      sort: options?.sort || '-data_inicio',
+      filter: options?.filter,
+    })
+  },
+
+  /**
+   * Lista períodos que intersectam ou coincidem com o mês de competência (formato 'YYYY-MM')
+   * ou retorna todos se nenhum mês for informado.
+   */
+  async listarPorMes(mesAno?: string): Promise<PLRPeriodo[]> {
+    if (!mesAno || !/^\d{4}-\d{2}$/.test(mesAno)) {
+      return await this.listar()
+    }
+    const [anoStr, mesStr] = mesAno.split('-')
+    const ano = parseInt(anoStr, 10)
+    const mes = parseInt(mesStr, 10)
+    const ultimoDia = new Date(ano, mes, 0).getDate()
+    const inicioMes = `${mesAno}-01 00:00:00`
+    const fimMes = `${mesAno}-${String(ultimoDia).padStart(2, '0')} 23:59:59`
+
+    // Períodos que têm sobreposição com o mês:
+    // data_inicio <= fimMes && data_fim >= inicioMes
+    const filter = `data_inicio <= '${fimMes}' && data_fim >= '${inicioMes}'`
     return await pb.collection('plr_periodos').getFullList<PLRPeriodo>({
       sort: '-data_inicio',
+      filter,
     })
   },
 

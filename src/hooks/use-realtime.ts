@@ -3,108 +3,179 @@ import type { RecordModel, RecordSubscription } from 'pocketbase'
 
 import pb from '@/lib/pocketbase/client'
 
-/**
- * Hook for real-time subscriptions to a PocketBase collection.
- * ALWAYS use this hook instead of subscribing inline.
- * Uses the per-listener UnsubscribeFunc so multiple components
- * can safely subscribe to the same collection without conflicts.
- *
- * Generic over the record type: pass your collection's interface as
- * `useRealtime<MyRecord>(...)` to get a typed subscription payload
- * instead of `unknown`.
- */
-// Gerenciador centralizado de subscrições SSE para PocketBase.
-// Evita subscrições duplicadas por coleção, evita condições de corrida
-// durante montagem/desmontagem rápida (ex: React 18 StrictMode),
-// gerencia backoff exponencial para falhas de conexão ("Invalid realtime client")
-// e desinscreve limpamente do servidor apenas quando nenhum ouvinte ativo restar.
+type ListenerCallback<TRecord extends RecordModel = RecordModel> = (
+  data: RecordSubscription<TRecord>,
+) => void
 
-export type RealtimeEvent<TRecord extends RecordModel = RecordModel> = RecordSubscription<TRecord>
-
-type AnyListener = (e: RecordSubscription<any>) => void
-
-interface CollectionHub {
-  listeners: Set<AnyListener>
+interface CollectionState {
+  listeners: Set<ListenerCallback<any>>
+  unsubscribePromise: Promise<() => Promise<void>> | null
   unsubscribeFn: (() => Promise<void>) | null
-  subscribing: boolean
-  lastErrorTime: number
-  errorCount: number
+  isSubscribed: boolean
+  isSubscribing: boolean
+  retryCount: number
+  retryTimer: ReturnType<typeof setTimeout> | null
+  debounceTimer: ReturnType<typeof setTimeout> | null
 }
 
-const hubs = new Map<string, CollectionHub>()
+/**
+ * CollectionHub: Gerenciador centralizado de subscrições em tempo real do PocketBase.
+ * Mantém no MÁXIMO UMA conexão/subscrição ativa por coleção ('*'), mesmo que múltiplos
+ * componentes ou hooks estejam escutando a mesma coleção simultaneamente.
+ *
+ * Características:
+ * - Evita estouro de rate-limit (HTTP 429) por rajadas de subscrições concorrentes.
+ * - Suporta backoff exponencial em caso de falha de conexão.
+ * - Despacha eventos para os ouvintes registrados de forma isolada e segura.
+ * - Desconecta a subscrição do servidor apenas quando não restar nenhum ouvinte.
+ */
+class CollectionHubManager {
+  private collections = new Map<string, CollectionState>()
 
-function getOrCreateHub(collection: string): CollectionHub {
-  let hub = hubs.get(collection)
-  if (!hub) {
-    hub = {
-      listeners: new Set(),
-      unsubscribeFn: null,
-      subscribing: false,
-      lastErrorTime: 0,
-      errorCount: 0,
+  private getState(collectionName: string): CollectionState {
+    let state = this.collections.get(collectionName)
+    if (!state) {
+      state = {
+        listeners: new Set(),
+        unsubscribePromise: null,
+        unsubscribeFn: null,
+        isSubscribed: false,
+        isSubscribing: false,
+        retryCount: 0,
+        retryTimer: null,
+        debounceTimer: null,
+      }
+      this.collections.set(collectionName, state)
     }
-    hubs.set(collection, hub)
+    return state
   }
-  return hub
-}
 
-async function ensureSubscribed(collection: string) {
-  const hub = getOrCreateHub(collection)
-  if (hub.listeners.size === 0) return
-  if (hub.unsubscribeFn || hub.subscribing) return
+  private dispatchToListeners(collectionName: string, event: RecordSubscription<any>) {
+    const state = this.collections.get(collectionName)
+    if (!state) return
 
-  // Proteção contra loop de reconexão imediata se houver erro recente (backoff exponencial com teto de 30s)
-  const now = Date.now()
-  if (hub.errorCount > 0) {
-    const minDelay = Math.min(1000 * Math.pow(2, Math.min(hub.errorCount - 1, 5)), 30000)
-    const elapsed = now - hub.lastErrorTime
-    if (elapsed < minDelay) {
-      setTimeout(() => {
-        if (hub.listeners.size > 0 && !hub.unsubscribeFn) {
-          ensureSubscribed(collection)
-        }
-      }, minDelay - elapsed)
+    state.listeners.forEach((listener) => {
+      try {
+        listener(event)
+      } catch (err) {
+        console.error(
+          `[CollectionHub] Erro ao executar ouvinte da coleção "${collectionName}":`,
+          err,
+        )
+      }
+    })
+  }
+
+  private startSubscription(collectionName: string) {
+    const state = this.getState(collectionName)
+    if (state.isSubscribed || state.isSubscribing || state.listeners.size === 0) {
       return
     }
-  }
 
-  hub.subscribing = true
+    state.isSubscribing = true
 
-  try {
-    const unsub = await pb.collection(collection).subscribe('*', (e) => {
-      hub.listeners.forEach((listener) => {
-        try {
-          listener(e)
-        } catch (err) {
-          console.error(`[useRealtime] Erro no ouvinte de ${collection}:`, err)
+    const subPromise = pb
+      .collection(collectionName)
+      .subscribe('*', (event) => {
+        this.dispatchToListeners(collectionName, event)
+      })
+      .then((fn) => {
+        state.isSubscribing = false
+        state.isSubscribed = true
+        state.unsubscribeFn = fn
+        state.retryCount = 0
+        return fn
+      })
+      .catch((err) => {
+        state.isSubscribing = false
+        state.isSubscribed = false
+        state.unsubscribeFn = null
+        state.unsubscribePromise = null
+
+        // Backoff exponencial para reconexão (500ms, 1s, 2s, max 8s)
+        const backoffMs = Math.min(8000, 500 * Math.pow(2, state.retryCount))
+        state.retryCount++
+
+        if (state.listeners.size > 0 && !state.retryTimer) {
+          state.retryTimer = setTimeout(() => {
+            state.retryTimer = null
+            this.startSubscription(collectionName)
+          }, backoffMs)
         }
       })
-    })
 
-    hub.unsubscribeFn = unsub
-    hub.errorCount = 0
-  } catch (err: any) {
-    hub.lastErrorTime = Date.now()
-    hub.errorCount++
-    const errMsg = String(err?.message || err)
-    console.warn(
-      `[useRealtime] Falha ao assinar ${collection} (tentativa ${hub.errorCount}):`,
-      errMsg,
-    )
-  } finally {
-    hub.subscribing = false
-    // Se todos os ouvintes foram removidos enquanto a subscrição resolvia
-    if (hub.listeners.size === 0 && hub.unsubscribeFn) {
-      const fn = hub.unsubscribeFn
-      hub.unsubscribeFn = null
+    state.unsubscribePromise = subPromise as Promise<() => Promise<void>>
+  }
+
+  private teardownSubscription(collectionName: string) {
+    const state = this.collections.get(collectionName)
+    if (!state) return
+
+    if (state.retryTimer) {
+      clearTimeout(state.retryTimer)
+      state.retryTimer = null
+    }
+
+    if (state.unsubscribeFn) {
+      const fn = state.unsubscribeFn
+      state.unsubscribeFn = null
+      state.isSubscribed = false
+      state.isSubscribing = false
+      state.unsubscribePromise = null
       fn().catch(() => {})
+    } else if (state.unsubscribePromise) {
+      state.unsubscribePromise
+        .then((fn) => {
+          state.isSubscribed = false
+          state.isSubscribing = false
+          state.unsubscribeFn = null
+          state.unsubscribePromise = null
+          if (fn) fn().catch(() => {})
+        })
+        .catch(() => {})
+    }
+  }
+
+  /**
+   * Adiciona um ouvinte para a coleção. Se for o primeiro, abre a subscrição única no PocketBase.
+   * Retorna função de desinscrição.
+   */
+  subscribe<TRecord extends RecordModel = RecordModel>(
+    collectionName: string,
+    callback: ListenerCallback<TRecord>,
+  ): () => void {
+    const state = this.getState(collectionName)
+    state.listeners.add(callback)
+
+    if (!state.isSubscribed && !state.isSubscribing) {
+      this.startSubscription(collectionName)
+    }
+
+    return () => {
+      state.listeners.delete(callback)
+      if (state.listeners.size === 0) {
+        // Debounce de 300ms antes de fechar a subscrição, permitindo que trocas rápidas de tela ou
+        // re-renderizações de abas reutilizem o mesmo canal aberto sem handshake repetitivo.
+        if (state.debounceTimer) clearTimeout(state.debounceTimer)
+        state.debounceTimer = setTimeout(() => {
+          if (state.listeners.size === 0) {
+            this.teardownSubscription(collectionName)
+          }
+        }, 300)
+      }
     }
   }
 }
 
+export const CollectionHub = new CollectionHubManager()
+
+/**
+ * Hook para subscrições em tempo real reutilizando o CollectionHub centralizado.
+ * Garante no máximo 1 subscrição PocketBase ativa por coleção em toda a aplicação.
+ */
 export function useRealtime<TRecord extends RecordModel = RecordModel>(
   collectionName: string,
-  callback: (event: RealtimeEvent<TRecord>) => void,
+  callback: (data: RecordSubscription<TRecord>) => void,
   enabled: boolean = true,
 ) {
   const callbackRef = useRef(callback)
@@ -113,28 +184,14 @@ export function useRealtime<TRecord extends RecordModel = RecordModel>(
   useEffect(() => {
     if (!enabled || !collectionName) return
 
-    const hub = getOrCreateHub(collectionName)
-    const listener: AnyListener = (e) => {
-      callbackRef.current(e)
-    }
-
-    hub.listeners.add(listener)
-    ensureSubscribed(collectionName)
+    const unsubscribe = CollectionHub.subscribe<TRecord>(collectionName, (data) => {
+      callbackRef.current(data)
+    })
 
     return () => {
-      hub.listeners.delete(listener)
-      // Se não há mais ninguém ouvindo essa coleção, encerra no PocketBase após pequeno debounce
-      // para evitar cancelamento seguido de recriação imediata na navegação entre abas
-      if (hub.listeners.size === 0) {
-        setTimeout(() => {
-          if (hub.listeners.size === 0 && hub.unsubscribeFn) {
-            const fn = hub.unsubscribeFn
-            hub.unsubscribeFn = null
-            fn().catch(() => {})
-          }
-        }, 300)
-      }
+      unsubscribe()
     }
   }, [collectionName, enabled])
 }
+
 export default useRealtime

@@ -45,6 +45,38 @@ export const contasPagarService = {
     })
   },
 
+  /**
+   * Obtém os registros de contas a pagar dentro de um intervalo de datas (início e fim)
+   * de forma otimizada para a apuração de lucros da PLR.
+   */
+  async listarPorIntervalo(
+    dataInicioStr?: string,
+    dataFimStr?: string,
+    options?: { filter?: string; sort?: string },
+  ): Promise<ContaPagar[]> {
+    const filterParts: string[] = []
+
+    if (dataInicioStr && dataFimStr) {
+      const ini = dataInicioStr.slice(0, 10)
+      const fim = dataFimStr.slice(0, 10)
+      filterParts.push(
+        `data_vencimento >= '${ini} 00:00:00' && data_vencimento <= '${fim} 23:59:59'`,
+      )
+    }
+
+    if (options?.filter) {
+      filterParts.push(`(${options.filter})`)
+    }
+
+    const filter = filterParts.length > 0 ? filterParts.join(' && ') : undefined
+
+    return await pb.collection('contas_pagar').getFullList<ContaPagar>({
+      sort: options?.sort || 'data_vencimento',
+      filter,
+      expand: 'fornecedor,conta',
+    })
+  },
+
   async criar(data: {
     descricao: string
     setor: string
@@ -214,6 +246,38 @@ export const contasReceberService = {
       const dataInicio = `${mesAno}-01`
       const dataFim = `${mesAno}-${String(ultimoDia).padStart(2, '0')} 23:59:59`
       filterParts.push(`data_vencimento >= '${dataInicio}' && data_vencimento <= '${dataFim}'`)
+    }
+
+    if (options?.filter) {
+      filterParts.push(`(${options.filter})`)
+    }
+
+    const filter = filterParts.length > 0 ? filterParts.join(' && ') : undefined
+
+    return await pb.collection('contas_receber').getFullList<ContaReceber>({
+      sort: options?.sort || 'data_vencimento',
+      filter,
+      expand: 'cliente,conta',
+    })
+  },
+
+  /**
+   * Obtém os registros de contas a receber dentro de um intervalo de datas (início e fim)
+   * de forma otimizada para a apuração de lucros da PLR.
+   */
+  async listarPorIntervalo(
+    dataInicioStr?: string,
+    dataFimStr?: string,
+    options?: { filter?: string; sort?: string },
+  ): Promise<ContaReceber[]> {
+    const filterParts: string[] = []
+
+    if (dataInicioStr && dataFimStr) {
+      const ini = dataInicioStr.slice(0, 10)
+      const fim = dataFimStr.slice(0, 10)
+      filterParts.push(
+        `data_vencimento >= '${ini} 00:00:00' && data_vencimento <= '${fim} 23:59:59'`,
+      )
     }
 
     if (options?.filter) {

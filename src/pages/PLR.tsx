@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import {
   PieChart,
   Plus,
@@ -51,6 +51,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
+import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { plrPeriodosService, plrDistribuicoesService } from '@/services/plr'
 import { colaboradoresService } from '@/services/colaboradores'
 import { contasPagarService, contasReceberService } from '@/services/financeiro'
@@ -71,6 +72,10 @@ import { useRealtime } from '@/hooks/use-realtime'
 
 export default function PLR() {
   const { toast } = useToast()
+  const { selectedMonth, currentOption } = useMonthFilter()
+
+  // Alternador de escopo de período: por padrão focado no mês selecionado no cabeçalho
+  const [apenasMesSelecionado, setApenasMesSelecionado] = useState(true)
 
   // Estados principais
   const [periodos, setPeriodos] = useState<PLRPeriodo[]>([])
@@ -112,39 +117,69 @@ export default function PLR() {
   const [formDistObservacao, setFormDistObservacao] = useState('')
   const [formDistStatus, setFormDistStatus] = useState<StatusPLRDistribuicao>('Pendente')
 
-  // Carregar todos os dados
-  const carregarDados = useCallback(async () => {
-    try {
-      const [periodosList, colabList, pagarList, receberList] = await Promise.all([
-        plrPeriodosService.listar(),
-        colaboradoresService.listar(),
-        contasPagarService.listar(),
-        contasReceberService.listar(),
-      ])
-
-      setPeriodos(periodosList)
-      setColaboradores(colabList)
-      setContasPagar(pagarList)
-      setContasReceber(receberList)
-
-      // Definir período ativo inicial se não selecionado
-      setPeriodoAtivoId((prev) => {
-        if (prev && periodosList.some((p) => p.id === prev)) {
-          return prev
+  // Carregar dados de forma otimizada por período e mês
+  const carregarDados = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) {
+          setLoading(true)
         }
-        return periodosList.length > 0 ? periodosList[0].id : ''
-      })
-    } catch (err) {
-      console.error('Erro ao carregar dados do PLR:', err)
-      toast({
-        title: 'Erro ao carregar',
-        description: 'Não foi possível carregar os dados de PLR do sistema.',
-        variant: 'destructive',
-      })
-    } finally {
-      setLoading(false)
-    }
-  }, [toast])
+
+        // 1. Carrega colaboradores e períodos (por mês ou todos os períodos)
+        const [periodosList, colabList] = await Promise.all([
+          apenasMesSelecionado
+            ? plrPeriodosService.listarPorMes(selectedMonth)
+            : plrPeriodosService.listar(),
+          colaboradoresService.listar(),
+        ])
+
+        setPeriodos(periodosList)
+        setColaboradores(colabList)
+
+        // Determinar qual período deve ficar ativo
+        let idAtivo = periodoAtivoId
+        if (!idAtivo || !periodosList.some((p) => p.id === idAtivo)) {
+          idAtivo = periodosList.length > 0 ? periodosList[0].id : ''
+          setPeriodoAtivoId(idAtivo)
+        }
+
+        // 2. Carrega as contas a pagar e receber estritamente para o período ativo ou mês selecionado
+        // Isso evita baixar a coleção inteira com milhares de registros históricos no primeiro load.
+        const periodoFoco = periodosList.find((p) => p.id === idAtivo)
+        let pagarPromise: Promise<ContaPagar[]>
+        let receberPromise: Promise<ContaReceber[]>
+
+        if (periodoFoco?.data_inicio && periodoFoco?.data_fim) {
+          pagarPromise = contasPagarService.listarPorIntervalo(
+            periodoFoco.data_inicio,
+            periodoFoco.data_fim,
+          )
+          receberPromise = contasReceberService.listarPorIntervalo(
+            periodoFoco.data_inicio,
+            periodoFoco.data_fim,
+          )
+        } else {
+          // Quando não há período configurado ou em modo mês selecionado, busca apenas o mês ativo
+          pagarPromise = contasPagarService.listarPorMes(selectedMonth)
+          receberPromise = contasReceberService.listarPorMes(selectedMonth)
+        }
+
+        const [pagarList, receberList] = await Promise.all([pagarPromise, receberPromise])
+        setContasPagar(pagarList)
+        setContasReceber(receberList)
+      } catch (err) {
+        console.error('Erro ao carregar dados do PLR:', err)
+        toast({
+          title: 'Erro ao carregar',
+          description: 'Não foi possível carregar os dados de PLR do sistema.',
+          variant: 'destructive',
+        })
+      } finally {
+        setLoading(false)
+      }
+    },
+    [apenasMesSelecionado, selectedMonth, periodoAtivoId, toast],
+  )
 
   // Carregar distribuições do período ativo
   const carregarDistribuicoes = useCallback(async (periodoId: string) => {
@@ -160,6 +195,32 @@ export default function PLR() {
     }
   }, [])
 
+  // Atualizar lançamentos ao trocar de período ativo
+  const carregarLancamentosParaPeriodo = useCallback(
+    async (p: PLRPeriodo | null) => {
+      try {
+        if (p?.data_inicio && p?.data_fim) {
+          const [pagarList, receberList] = await Promise.all([
+            contasPagarService.listarPorIntervalo(p.data_inicio, p.data_fim),
+            contasReceberService.listarPorIntervalo(p.data_inicio, p.data_fim),
+          ])
+          setContasPagar(pagarList)
+          setContasReceber(receberList)
+        } else {
+          const [pagarList, receberList] = await Promise.all([
+            contasPagarService.listarPorMes(selectedMonth),
+            contasReceberService.listarPorMes(selectedMonth),
+          ])
+          setContasPagar(pagarList)
+          setContasReceber(receberList)
+        }
+      } catch (err) {
+        console.error('Erro ao recarregar lançamentos do período:', err)
+      }
+    },
+    [selectedMonth],
+  )
+
   useEffect(() => {
     carregarDados()
   }, [carregarDados])
@@ -167,27 +228,39 @@ export default function PLR() {
   useEffect(() => {
     if (periodoAtivoId) {
       carregarDistribuicoes(periodoAtivoId)
+      const p = periodos.find((item) => item.id === periodoAtivoId) || null
+      if (p) {
+        carregarLancamentosParaPeriodo(p)
+      }
     } else {
       setDistribuicoes([])
     }
-  }, [periodoAtivoId, carregarDistribuicoes])
+  }, [periodoAtivoId, carregarDistribuicoes, periodos, carregarLancamentosParaPeriodo])
 
-  // Realtime em coleções
-  useRealtime<PLRPeriodo>('plr_periodos', () => {
-    carregarDados()
-  })
-  useRealtime<PLRDistribuicao>('plr_distribuicoes', () => {
-    if (periodoAtivoId) carregarDistribuicoes(periodoAtivoId)
-  })
-  useRealtime<Colaborador>('colaboradores', () => {
-    carregarDados()
-  })
-  useRealtime<ContaPagar>('contas_pagar', () => {
-    carregarDados()
-  })
-  useRealtime<ContaReceber>('contas_receber', () => {
-    carregarDados()
-  })
+  // Subscrições realtime com debouncing centralizado via CollectionHub:
+  // Evita rajadas de recarregamento e estouro de taxa quando ocorrem múltiplos eventos.
+  const timerRealtimeRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const scheduleRealtimeRefresh = useCallback(() => {
+    if (timerRealtimeRef.current) clearTimeout(timerRealtimeRef.current)
+    timerRealtimeRef.current = setTimeout(() => {
+      carregarDados(true)
+      if (periodoAtivoId) {
+        carregarDistribuicoes(periodoAtivoId)
+      }
+    }, 1200)
+  }, [carregarDados, periodoAtivoId, carregarDistribuicoes])
+
+  useEffect(() => {
+    return () => {
+      if (timerRealtimeRef.current) clearTimeout(timerRealtimeRef.current)
+    }
+  }, [])
+
+  useRealtime<PLRPeriodo>('plr_periodos', scheduleRealtimeRefresh)
+  useRealtime<PLRDistribuicao>('plr_distribuicoes', scheduleRealtimeRefresh)
+  useRealtime<Colaborador>('colaboradores', scheduleRealtimeRefresh)
+  useRealtime<ContaPagar>('contas_pagar', scheduleRealtimeRefresh)
+  useRealtime<ContaReceber>('contas_receber', scheduleRealtimeRefresh)
 
   // Período selecionado atualmente
   const periodoAtivo = useMemo(() => {
@@ -753,6 +826,25 @@ export default function PLR() {
 
           {/* BARRA DE SELEÇÃO E AÇÕES DE PERÍODO */}
           <div className="flex flex-wrap items-center gap-2.5">
+            {/* Alternador de período: Mês Selecionado vs Todos os Períodos */}
+            <Button
+              type="button"
+              variant={apenasMesSelecionado ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => setApenasMesSelecionado(!apenasMesSelecionado)}
+              className={`h-9 text-xs transition-colors font-medium ${
+                apenasMesSelecionado
+                  ? 'bg-blue-50 text-[#0F4C81] border border-blue-200 hover:bg-blue-100 font-semibold'
+                  : 'text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+              title="Alternar entre períodos do mês selecionado e todo o histórico"
+            >
+              <CalendarIcon className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
+              {apenasMesSelecionado
+                ? `Mês: ${currentOption.label}`
+                : 'Todos os Períodos Históricos'}
+            </Button>
+
             <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
               <CalendarIcon className="h-4 w-4 text-[#0F4C81]" />
               <span className="text-xs font-semibold text-slate-600 hidden sm:inline">
