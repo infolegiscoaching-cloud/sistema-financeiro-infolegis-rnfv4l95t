@@ -452,6 +452,11 @@ export const metricasDashboardService = {
     const mesAnteriorChave = obterMesAnterior(mesAtualChave)
     const authRecord = pb.authStore.record
 
+    const [anoAtual, mesAtualNum] = mesAtualChave.split('-').map(Number)
+    const ultimoDiaMesAtual = new Date(anoAtual, mesAtualNum, 0).getDate()
+    const fimMesAtual = `${mesAtualChave}-${String(ultimoDiaMesAtual).padStart(2, '0')} 23:59:59`
+    const inicioMesAnt = `${mesAnteriorChave}-01`
+
     // 1. Carrega usuários do sistema
     const usuarios = await usersService.listar()
 

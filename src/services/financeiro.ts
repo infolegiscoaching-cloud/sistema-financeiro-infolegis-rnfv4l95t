@@ -319,3 +319,31 @@ export const contasReceberService = {
     return result
   },
 }
+
+export interface ConciliarBatchParams {
+  receber?: Array<string | { id: string; conta?: string }>
+  pagar?: Array<string | { id: string; conta?: string }>
+  defaultContaId?: string | null
+}
+
+export interface ConciliarBatchResult {
+  success: boolean
+  receberConciliados: number
+  pagarConciliados: number
+  totalConciliados: number
+  erros?: string[] | null
+  error?: string
+}
+
+export const conciliacaoService = {
+  /**
+   * Executa a conciliação em lote no servidor em uma única requisição HTTP / transação,
+   * evitando rajadas de requisições individuais e estouro de rate-limit (HTTP 429).
+   */
+  async conciliarEmLote(params: ConciliarBatchParams): Promise<ConciliarBatchResult> {
+    return await pb.send<ConciliarBatchResult>('/backend/v1/conciliacao/conciliar-batch', {
+      method: 'POST',
+      body: params,
+    })
+  },
+}

@@ -43,7 +43,7 @@ import type {
   Setor,
 } from '@/types/financeiro'
 import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
@@ -94,7 +94,7 @@ export default function DashboardExecutivo() {
   // Subscrição Realtime única debounced: quando qualquer entidade financeira mudar,
   // agenda uma única atualização após 1,5s em vez de refazer buscas em rajada.
   useEffect(() => {
-    let timer: NodeJS.Timeout | null = null
+    let timer: ReturnType<typeof setTimeout> | null = null
     const scheduleRefresh = () => {
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {

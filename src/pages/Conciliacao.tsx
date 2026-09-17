@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import {
   Scale,
   Landmark,
@@ -47,7 +47,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
-import { contasPagarService, contasReceberService } from '@/services/financeiro'
+import { contasPagarService, contasReceberService, conciliacaoService } from '@/services/financeiro'
 import { contasService } from '@/services/contas'
 import type { ContaPagar, ContaReceber, ContaBancaria } from '@/types/financeiro'
 import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
@@ -81,40 +81,59 @@ export default function Conciliacao() {
   const [contaEscolhidaParaVincular, setContaEscolhidaParaVincular] = useState<string>('')
   const [salvandoVinculo, setSalvandoVinculo] = useState(false)
 
-  // Carregar todos os dados
-  const carregarDados = useCallback(async () => {
-    try {
-      const [contasList, pagarList, receberList] = await Promise.all([
-        contasService.listar(),
-        contasPagarService.listar(),
-        contasReceberService.listar(),
-      ])
-      setContasBancarias(contasList)
-      setContasPagar(pagarList)
-      setContasReceber(receberList)
-
-      // Se ainda não selecionou nenhuma conta específica, seleciona a primeira se houver, ou mantém 'todas'
-      // Mantendo flexibilidade com 'todas' como padrão inicial ou a primeira conta bancária se o usuário preferir
-    } catch (err) {
-      console.error('Erro ao carregar dados para conciliação:', err)
-      toast({
-        title: 'Erro ao carregar dados',
-        description: 'Não foi possível carregar as contas e os lançamentos para conciliação.',
-        variant: 'destructive',
-      })
-    } finally {
-      setLoading(false)
-    }
-  }, [toast])
+  // Carregar dados de forma otimizada por período
+  const carregarDados = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) {
+          setLoading(true)
+        }
+        const mesParaBuscar = apenasMesSelecionado ? selectedMonth : undefined
+        const [contasList, pagarList, receberList] = await Promise.all([
+          contasService.listar(),
+          contasPagarService.listarPorMes(mesParaBuscar),
+          contasReceberService.listarPorMes(mesParaBuscar),
+        ])
+        setContasBancarias(contasList)
+        setContasPagar(pagarList)
+        setContasReceber(receberList)
+      } catch (err) {
+        console.error('Erro ao carregar dados para conciliação:', err)
+        toast({
+          title: 'Erro ao carregar dados',
+          description: 'Não foi possível carregar as contas e os lançamentos para conciliação.',
+          variant: 'destructive',
+        })
+      } finally {
+        setLoading(false)
+      }
+    },
+    [apenasMesSelecionado, selectedMonth, toast],
+  )
 
   useEffect(() => {
     carregarDados()
   }, [carregarDados])
 
-  // Subscrições realtime
-  useRealtime<ContaBancaria>('contas', () => carregarDados())
-  useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
-  useRealtime<ContaReceber>('contas_receber', () => carregarDados())
+  // Subscrições realtime com debouncing centralizado via useRealtime:
+  // Evita rajadas de recarregamento quando múltiplas atualizações acontecem.
+  const timerRealtimeRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const scheduleRealtimeRefresh = useCallback(() => {
+    if (timerRealtimeRef.current) clearTimeout(timerRealtimeRef.current)
+    timerRealtimeRef.current = setTimeout(() => {
+      carregarDados(true)
+    }, 1200)
+  }, [carregarDados])
+
+  useEffect(() => {
+    return () => {
+      if (timerRealtimeRef.current) clearTimeout(timerRealtimeRef.current)
+    }
+  }, [])
+
+  useRealtime<ContaBancaria>('contas', scheduleRealtimeRefresh)
+  useRealtime<ContaPagar>('contas_pagar', scheduleRealtimeRefresh)
+  useRealtime<ContaReceber>('contas_receber', scheduleRealtimeRefresh)
 
   // Conta bancária selecionada atual
   const contaAtiva = useMemo(() => {
@@ -248,7 +267,8 @@ export default function Conciliacao() {
     }
   }
 
-  // Conciliar todos os pendentes visíveis de uma vez (operação em lote prática)
+  // Conciliar todos os pendentes visíveis de uma vez (operação em lote via servidor)
+  const [conciliandoLote, setConciliandoLote] = useState(false)
   const handleConciliarTodosVisiveis = async (tipo: 'entradas' | 'saidas' | 'todos') => {
     const itensReceberParaConciliar =
       tipo === 'entradas' || tipo === 'todos' ? receitasFiltradas.filter((r) => !r.conciliado) : []
@@ -264,40 +284,46 @@ export default function Conciliacao() {
       return
     }
 
+    setConciliandoLote(true)
     try {
       const defaultContaId =
         contaSelecionadaId !== 'todas' ? contaSelecionadaId : contasBancarias[0]?.id || null
-      const now = new Date().toISOString()
 
-      await Promise.all([
-        ...itensReceberParaConciliar.map((r) =>
-          contasReceberService.atualizar(r.id, {
-            conciliado: true,
-            data_conciliacao: now,
-            conta: r.conta || defaultContaId,
-          }),
-        ),
-        ...itensPagarParaConciliar.map((p) =>
-          contasPagarService.atualizar(p.id, {
-            conciliado: true,
-            data_conciliacao: now,
-            conta: p.conta || defaultContaId,
-          }),
-        ),
-      ])
-
-      toast({
-        title: 'Conciliação em lote realizada!',
-        description: `${totalParaConciliar} lançamento(s) marcado(s) como conciliado(s).`,
+      const res = await conciliacaoService.conciliarEmLote({
+        receber: itensReceberParaConciliar.map((r) => ({
+          id: r.id,
+          conta: r.conta || defaultContaId || undefined,
+        })),
+        pagar: itensPagarParaConciliar.map((p) => ({
+          id: p.id,
+          conta: p.conta || defaultContaId || undefined,
+        })),
+        defaultContaId,
       })
-      await carregarDados()
+
+      if (res.success) {
+        toast({
+          title: 'Conciliação em lote realizada!',
+          description: `${res.totalConciliados} lançamento(s) conciliado(s) com sucesso no servidor.`,
+        })
+      } else {
+        toast({
+          title: 'Aviso na conciliação em lote',
+          description: res.error || 'Alguns lançamentos podem não ter sido conciliados.',
+          variant: 'destructive',
+        })
+      }
+      await carregarDados(true)
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
         title: 'Erro na conciliação em lote',
-        description: error?.message || 'Não foi possível conciliar todos os registros.',
+        description:
+          error?.message || 'Não foi possível executar a conciliação em lote no servidor.',
         variant: 'destructive',
       })
+    } finally {
+      setConciliandoLote(false)
     }
   }
 
@@ -520,16 +546,22 @@ export default function Conciliacao() {
           <Button
             variant="outline"
             size="sm"
+            disabled={conciliandoLote}
             onClick={() => handleConciliarTodosVisiveis('todos')}
             className="text-xs h-9 border-[#0F4C81] text-[#0F4C81] hover:bg-[#0F4C81]/5 font-medium shadow-xs"
           >
-            <Check className="h-3.5 w-3.5 mr-1.5" />
+            {conciliandoLote ? (
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+            ) : (
+              <Check className="h-3.5 w-3.5 mr-1.5" />
+            )}
             Conciliar Todos Visíveis
           </Button>
           <Button
             variant="default"
             size="sm"
-            onClick={carregarDados}
+            disabled={conciliandoLote}
+            onClick={() => carregarDados()}
             className="text-xs h-9 bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium shadow-xs"
           >
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
@@ -829,6 +861,7 @@ export default function Conciliacao() {
                 <Button
                   variant="outline"
                   size="sm"
+                  disabled={conciliandoLote}
                   onClick={() => setFiltroConciliacao('nao_conciliados')}
                   className="text-xs h-8 bg-white border-amber-300 text-amber-900 hover:bg-amber-100/60 shadow-xs"
                 >
@@ -836,10 +869,15 @@ export default function Conciliacao() {
                 </Button>
                 <Button
                   size="sm"
+                  disabled={conciliandoLote}
                   onClick={() => handleConciliarTodosVisiveis('todos')}
                   className="text-xs h-8 bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
                 >
-                  <Check className="h-3.5 w-3.5 mr-1" />
+                  {conciliandoLote ? (
+                    <RefreshCw className="h-3.5 w-3.5 mr-1 animate-spin" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5 mr-1" />
+                  )}
                   Validar Tudo
                 </Button>
               </div>
@@ -1006,10 +1044,11 @@ export default function Conciliacao() {
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={conciliandoLote}
                 onClick={() => handleConciliarTodosVisiveis('entradas')}
                 className="h-7 text-xs text-[#0F4C81] hover:bg-slate-200/60 p-1 font-semibold"
               >
-                Conciliar todas entradas
+                {conciliandoLote ? 'Conciliando...' : 'Conciliar todas entradas'}
               </Button>
             </div>
           </CardContent>
@@ -1170,10 +1209,11 @@ export default function Conciliacao() {
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={conciliandoLote}
                 onClick={() => handleConciliarTodosVisiveis('saidas')}
                 className="h-7 text-xs text-[#0F4C81] hover:bg-slate-200/60 p-1 font-semibold"
               >
-                Conciliar todas saídas
+                {conciliandoLote ? 'Conciliando...' : 'Conciliar todas saídas'}
               </Button>
             </div>
           </CardContent>

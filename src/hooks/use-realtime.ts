@@ -19,7 +19,9 @@ import pb from '@/lib/pocketbase/client'
 // gerencia backoff exponencial para falhas de conexão ("Invalid realtime client")
 // e desinscreve limpamente do servidor apenas quando nenhum ouvinte ativo restar.
 
-type AnyListener = (e: RealtimeEvent<any>) => void
+export type RealtimeEvent<TRecord extends RecordModel = RecordModel> = RecordSubscription<TRecord>
+
+type AnyListener = (e: RecordSubscription<any>) => void
 
 interface CollectionHub {
   listeners: Set<AnyListener>

@@ -35,7 +35,7 @@ import { PainelDecisaoFinanceira } from '@/components/PainelDecisaoFinanceira'
 import { IndicadorGestaoOperador } from '@/components/IndicadorGestaoOperador'
 import type { ContaPagar, ContaReceber, Setor } from '@/types/financeiro'
 import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
@@ -88,7 +88,7 @@ export default function Index() {
 
   // Realtime com debounce centralizado: evita múltiplos listeners refazendo buscas completas
   useEffect(() => {
-    let timer: NodeJS.Timeout | null = null
+    let timer: ReturnType<typeof setTimeout> | null = null
     const scheduleRefresh = () => {
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
