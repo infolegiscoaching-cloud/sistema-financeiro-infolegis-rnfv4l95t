@@ -39,6 +39,8 @@ export interface MetricasPainelDecisao {
     label: string
     totalRecebido: number
     qtdRecebido: number
+    totalPago: number
+    qtdPago: number
     totalAPagar: number
     qtdAPagar: number
     totalAReceber: number
@@ -49,6 +51,8 @@ export interface MetricasPainelDecisao {
     label: string
     totalRecebido: number
     qtdRecebido: number
+    totalPago: number
+    qtdPago: number
     totalAPagar: number
     qtdAPagar: number
     totalAReceber: number
@@ -57,6 +61,8 @@ export interface MetricasPainelDecisao {
   variacoes: {
     recebidoPercent: number
     recebidoDirecao: 'up' | 'down' | 'equal'
+    pagoPercent: number
+    pagoDirecao: 'up' | 'down' | 'equal'
     aPagarPercent: number
     aPagarDirecao: 'up' | 'down' | 'equal'
     aReceberPercent: number
@@ -267,7 +273,25 @@ export const metricasDashboardService = {
       0,
     )
 
-    // - Contas a pagar do mês (com vencimento no mês)
+    // - Contas pagas no mês: total de despesas pagas no mês (contas_pagar com status 'pago')
+    const cpPagasMesAtual = cpLimpo.filter((c) => {
+      if (c.status !== 'pago') return false
+      const mesPg = extrairMesAno(c.data_pagamento) || extrairMesAno(c.data_vencimento)
+      return mesPg === mesAtualChave
+    })
+    const totalPagoMesAtual = cpPagasMesAtual.reduce((acc, c) => acc + Number(c.valor || 0), 0)
+
+    const cpPagasMesAnterior = cpLimpo.filter((c) => {
+      if (c.status !== 'pago') return false
+      const mesPg = extrairMesAno(c.data_pagamento) || extrairMesAno(c.data_vencimento)
+      return mesPg === mesAnteriorChave
+    })
+    const totalPagoMesAnterior = cpPagasMesAnterior.reduce(
+      (acc, c) => acc + Number(c.valor || 0),
+      0,
+    )
+
+    // - Contas a pagar do mês (com vencimento no mês e status pendente)
     const cpMesAtual = cpLimpo.filter(
       (c) => extrairMesAno(c.data_vencimento) === mesAtualChave && c.status === 'pendente',
     )
@@ -291,6 +315,7 @@ export const metricasDashboardService = {
 
     // Variações
     const varRecebido = calcularVariacao(totalRecebidoMesAtual, totalRecebidoMesAnterior)
+    const varPago = calcularVariacao(totalPagoMesAtual, totalPagoMesAnterior)
     const varAPagar = calcularVariacao(totalPagarMesAtual, totalPagarMesAnterior)
     const varAReceber = calcularVariacao(totalReceberMesAtual, totalReceberMesAnterior)
 
@@ -314,6 +339,8 @@ export const metricasDashboardService = {
         label: formatarMesAnoLabel(mesAtualChave),
         totalRecebido: totalRecebidoMesAtual,
         qtdRecebido: crRecebidasMesAtual.length,
+        totalPago: totalPagoMesAtual,
+        qtdPago: cpPagasMesAtual.length,
         totalAPagar: totalPagarMesAtual,
         qtdAPagar: cpMesAtual.length,
         totalAReceber: totalReceberMesAtual,
@@ -324,6 +351,8 @@ export const metricasDashboardService = {
         label: formatarMesAnoLabel(mesAnteriorChave),
         totalRecebido: totalRecebidoMesAnterior,
         qtdRecebido: crRecebidasMesAnterior.length,
+        totalPago: totalPagoMesAnterior,
+        qtdPago: cpPagasMesAnterior.length,
         totalAPagar: totalPagarMesAnterior,
         qtdAPagar: cpMesAnterior.length,
         totalAReceber: totalReceberMesAnterior,
@@ -332,6 +361,8 @@ export const metricasDashboardService = {
       variacoes: {
         recebidoPercent: varRecebido.percent,
         recebidoDirecao: varRecebido.direcao,
+        pagoPercent: varPago.percent,
+        pagoDirecao: varPago.direcao,
         aPagarPercent: varAPagar.percent,
         aPagarDirecao: varAPagar.direcao,
         aReceberPercent: varAReceber.percent,

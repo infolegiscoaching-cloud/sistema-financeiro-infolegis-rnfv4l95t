@@ -317,8 +317,47 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
         </CardHeader>
 
         <CardContent className="p-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Indicador 1: Total Recebido no Mês */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Indicador 1: Contas Pagas no Mês (Despesas quitadas) */}
+            <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                    Contas Pagas no Mês
+                  </span>
+                  <div className="h-7 w-7 rounded-lg bg-teal-100/70 text-[#00A3A1] flex items-center justify-center">
+                    <DollarSign className="h-4 w-4" />
+                  </div>
+                </div>
+
+                <p className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                  {formatarMoeda(metricas.mesAtual.totalPago)}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {metricas.mesAtual.qtdPago}{' '}
+                  {metricas.mesAtual.qtdPago === 1 ? 'despesa paga' : 'despesas pagas'}
+                </p>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span>Mês anterior:</span>
+                  <span className="font-semibold text-slate-700">
+                    {formatarMoeda(metricas.mesAnterior.totalPago)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-slate-500">Variação:</span>
+                  {renderVariacao(
+                    metricas.variacoes.pagoPercent,
+                    metricas.variacoes.pagoDirecao,
+                    true,
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Indicador 2: Total Recebido no Mês (Receitas quitadas) */}
             <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -330,7 +369,7 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
                   </div>
                 </div>
 
-                <p className="text-2xl font-black text-emerald-700 tracking-tight">
+                <p className="text-xl sm:text-2xl font-black text-emerald-700 tracking-tight">
                   {formatarMoeda(metricas.mesAtual.totalRecebido)}
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5">
@@ -357,7 +396,7 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
               </div>
             </div>
 
-            {/* Indicador 2: Contas a Pagar no Mês */}
+            {/* Indicador 3: Contas a Pagar no Mês */}
             <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -369,7 +408,7 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
                   </div>
                 </div>
 
-                <p className="text-2xl font-black text-rose-600 tracking-tight">
+                <p className="text-xl sm:text-2xl font-black text-rose-600 tracking-tight">
                   {formatarMoeda(metricas.mesAtual.totalAPagar)}
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5">
@@ -396,7 +435,7 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
               </div>
             </div>
 
-            {/* Indicador 3: Contas a Receber no Mês */}
+            {/* Indicador 4: Contas a Receber no Mês */}
             <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -408,7 +447,7 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
                   </div>
                 </div>
 
-                <p className="text-2xl font-black text-[#0F4C81] tracking-tight">
+                <p className="text-xl sm:text-2xl font-black text-[#0F4C81] tracking-tight">
                   {formatarMoeda(metricas.mesAtual.totalAReceber)}
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5">
