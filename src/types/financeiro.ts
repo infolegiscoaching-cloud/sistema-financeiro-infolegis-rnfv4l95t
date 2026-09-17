@@ -49,6 +49,15 @@ export interface ContaPagar extends RecordModel {
 
 export type TipoCliente = 'pf' | 'pj'
 
+export interface ClienteSocio {
+  nome: string
+  qualificacao?: string
+  pais?: string
+  faixa_etaria?: string
+  data_entrada?: string
+  cpf_cnpj_socio?: string
+}
+
 export interface Cliente extends RecordModel {
   nome: string
   tipo: TipoCliente
@@ -61,6 +70,17 @@ export interface Cliente extends RecordModel {
   estado?: string
   cep?: string
   observacao?: string
+  // Dados enriquecidos via Receita Federal / Consulta de CNPJ
+  nome_fantasia?: string
+  situacao_cadastral?: string
+  data_situacao_cadastral?: string
+  cnae_principal_codigo?: string
+  cnae_principal_descricao?: string
+  natureza_juridica?: string
+  porte?: string
+  quadro_socios?: ClienteSocio[]
+  data_abertura?: string
+  capital_social?: number
 }
 
 export type TipoContaBancaria = 'banco' | 'caixa'

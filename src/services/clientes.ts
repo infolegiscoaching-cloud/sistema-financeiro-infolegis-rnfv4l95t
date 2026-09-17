@@ -13,6 +13,16 @@ export interface ClienteInput {
   estado?: string
   cep?: string
   observacao?: string
+  nome_fantasia?: string
+  situacao_cadastral?: string
+  data_situacao_cadastral?: string
+  cnae_principal_codigo?: string
+  cnae_principal_descricao?: string
+  natureza_juridica?: string
+  porte?: string
+  quadro_socios?: Cliente['quadro_socios']
+  data_abertura?: string
+  capital_social?: number
 }
 
 export const clientesService = {

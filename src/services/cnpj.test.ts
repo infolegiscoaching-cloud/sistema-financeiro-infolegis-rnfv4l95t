@@ -1,0 +1,203 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { limparCnpj, formatarCnpj, validarCnpj, consultarCnpjPublico } from './cnpj'
+
+describe('Serviço de CNPJ e Consulta Pública', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  describe('limparCnpj', () => {
+    it('deve remover caracteres não numéricos', () => {
+      expect(limparCnpj('12.345.678/0001-95')).toBe('12345678000195')
+      expect(limparCnpj(' 11 222 333 / 0001 - 81 ')).toBe('11222333000181')
+      expect(limparCnpj('')).toBe('')
+    })
+  })
+
+  describe('formatarCnpj', () => {
+    it('deve aplicar máscara padrão 00.000.000/0000-00', () => {
+      expect(formatarCnpj('11222333000181')).toBe('11.222.333/0001-81')
+      expect(formatarCnpj('11222')).toBe('11.222')
+    })
+  })
+
+  describe('validarCnpj', () => {
+    it('deve validar CNPJs reais conhecidos', () => {
+      // Petrobras
+      expect(validarCnpj('33.000.167/0001-01')).toBe(true)
+      // Banco do Brasil
+      expect(validarCnpj('00.000.000/0001-91')).toBe(true)
+      // Vale S.A.
+      expect(validarCnpj('33.592.510/0001-54')).toBe(true)
+    })
+
+    it('deve rejeitar CNPJs com dígitos repetidos', () => {
+      expect(validarCnpj('00.000.000/0000-00')).toBe(false)
+      expect(validarCnpj('11.111.111/1111-11')).toBe(false)
+    })
+
+    it('deve rejeitar CNPJs com tamanho incorreto ou dígitos verificadores inválidos', () => {
+      expect(validarCnpj('123')).toBe(false)
+      expect(validarCnpj('33.000.167/0001-02')).toBe(false) // DV errado
+    })
+  })
+
+  describe('consultarCnpjPublico', () => {
+    it('deve retornar erro para CNPJ inválido antes da requisição', async () => {
+      const res = await consultarCnpjPublico('123')
+      expect(res.sucesso).toBe(false)
+      expect(res.invalido).toBe(true)
+      expect(res.erro).toContain('14 dígitos')
+    })
+
+    it('deve retornar erro para dígitos verificadores inválidos', async () => {
+      const res = await consultarCnpjPublico('11.111.111/1111-11')
+      expect(res.sucesso).toBe(false)
+      expect(res.invalido).toBe(true)
+      expect(res.erro).toContain('CNPJ inválido')
+    })
+
+    it('deve buscar na BrasilAPI com sucesso e mapear campos completos', async () => {
+      const mockBrasilApiResponse = {
+        cnpj: '33000167000101',
+        razao_social: 'PETROLEO BRASILEIRO S A PETROBRAS',
+        nome_fantasia: 'PETROBRAS',
+        descricao_situacao_cadastral: 'ATIVA',
+        data_situacao_cadastral: '2005-11-03',
+        cnae_fiscal: 1921700,
+        cnae_fiscal_descricao: 'Fabricação de produtos do refino de petróleo',
+        natureza_juridica: '203-8 - Sociedade de Economia Mista',
+        descricao_porte: 'DEMAIS',
+        data_inicio_atividade: '1966-09-20',
+        capital_social: 205000000000,
+        ddd_telefone_1: '2132244477',
+        email: 'sac@petrobras.com.br',
+        logradouro: 'AVENIDA REPUBLICA DO CHILE',
+        numero: '65',
+        bairro: 'CENTRO',
+        municipio: 'RIO DE JANEIRO',
+        uf: 'RJ',
+        cep: '20031170',
+        qsa: [
+          {
+            nome_socio: 'MAGDA MARIA DE REGINA CHAMBRIARD',
+            qualificacao_socio: 'Presidente',
+          },
+        ],
+      }
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        status: 200,
+        json: async () => mockBrasilApiResponse,
+      }) as unknown as typeof fetch
+
+      const res = await consultarCnpjPublico('33.000.167/0001-01')
+
+      expect(res.sucesso).toBe(true)
+      expect(res.dados).toBeDefined()
+      expect(res.dados?.razaoSocial).toBe('PETROLEO BRASILEIRO S A PETROBRAS')
+      expect(res.dados?.nomeFantasia).toBe('PETROBRAS')
+      expect(res.dados?.situacaoCadastral).toBe('ATIVA')
+      expect(res.dados?.situacaoAtiva).toBe(true)
+      expect(res.dados?.porte).toBe('DEMAIS')
+      expect(res.dados?.cnaePrincipalCodigo).toBe('1921700')
+      expect(res.dados?.quadroSocios.length).toBe(1)
+      expect(res.dados?.fonteUtilizada).toBe('brasilapi')
+      expect(res.dados?.municipio).toBe('RIO DE JANEIRO')
+      expect(res.dados?.uf).toBe('RJ')
+    })
+
+    it('deve usar ReceitaWS como fallback quando a BrasilAPI falhar', async () => {
+      // 1ª chamada (BrasilAPI) falha com 500
+      // 2ª chamada (ReceitaWS) responde com 200
+      const mockReceitaWsResponse = {
+        status: 'OK',
+        cnpj: '33.592.510/0001-54',
+        nome: 'VALE S.A.',
+        fantasia: 'VALE',
+        situacao: 'ATIVA',
+        natureza_juridica: '204-6 - Sociedade Anônima Aberta',
+        porte: 'DEMAIS',
+        abertura: '10/08/1966',
+        capital_social: '77300000000.00',
+        atividade_principal: [
+          {
+            code: '07.10-3-00',
+            text: 'Extração de minério de ferro',
+          },
+        ],
+        logradouro: 'PRAIA DE BOTAFOGO',
+        numero: '186',
+        bairro: 'BOTAFOGO',
+        municipio: 'RIO DE JANEIRO',
+        uf: 'RJ',
+        cep: '22.250-145',
+        email: 'ri@vale.com',
+        telefone: '(21) 3485-3900',
+        qsa: [
+          {
+            nome: 'GUSTAVO DUARTE PIMENTA',
+            qual: 'Diretor-Presidente',
+          },
+        ],
+      }
+
+      globalThis.fetch = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('BrasilAPI timeout'))
+        .mockResolvedValueOnce({
+          status: 200,
+          json: async () => mockReceitaWsResponse,
+        }) as unknown as typeof fetch
+
+      const res = await consultarCnpjPublico('33.592.510/0001-54')
+
+      expect(res.sucesso).toBe(true)
+      expect(res.dados?.fonteUtilizada).toBe('receitaws')
+      expect(res.dados?.razaoSocial).toBe('VALE S.A.')
+      expect(res.dados?.nomeFantasia).toBe('VALE')
+      expect(res.dados?.cnaePrincipalCodigo).toBe('0710300')
+      expect(res.dados?.cnaePrincipalDescricao).toBe('Extração de minério de ferro')
+      expect(res.dados?.quadroSocios.length).toBe(1)
+    })
+
+    it('deve sinalizar empresa com situação não ativa (ex: BAIXADA)', async () => {
+      const mockBaixada = {
+        cnpj: '33000167000101',
+        razao_social: 'EMPRESA BAIXADA LTDA',
+        descricao_situacao_cadastral: 'BAIXADA',
+        data_situacao_cadastral: '2020-01-01',
+      }
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        status: 200,
+        json: async () => mockBaixada,
+      }) as unknown as typeof fetch
+
+      const res = await consultarCnpjPublico('33.000.167/0001-01')
+
+      expect(res.sucesso).toBe(true)
+      expect(res.dados?.situacaoCadastral).toBe('BAIXADA')
+      expect(res.dados?.situacaoAtiva).toBe(false)
+    })
+
+    it('deve retornar aviso amigável quando CNPJ não for encontrado', async () => {
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValueOnce({
+          status: 404,
+          json: async () => ({ message: 'Not found' }),
+        })
+        .mockResolvedValueOnce({
+          status: 200,
+          json: async () => ({ status: 'ERROR', message: 'CNPJ não encontrado' }),
+        }) as unknown as typeof fetch
+
+      const res = await consultarCnpjPublico('33.000.167/0001-01')
+
+      expect(res.sucesso).toBe(false)
+      expect(res.naoEncontrado).toBe(true)
+      expect(res.erro).toContain('manualmente')
+    })
+  })
+})

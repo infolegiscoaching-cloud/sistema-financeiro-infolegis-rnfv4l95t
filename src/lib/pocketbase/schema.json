@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-16T17:59:12.267Z",
+  "generatedAt": "2026-09-17T03:08:16.079Z",
   "collections": [
     {
       "name": "users",
@@ -475,6 +475,66 @@
         {
           "name": "cep",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "nome_fantasia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "situacao_cadastral",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_situacao_cadastral",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cnae_principal_codigo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cnae_principal_descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "natureza_juridica",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "porte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quadro_socios",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_abertura",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "capital_social",
+          "type": "number",
           "required": false,
           "system": false
         }
