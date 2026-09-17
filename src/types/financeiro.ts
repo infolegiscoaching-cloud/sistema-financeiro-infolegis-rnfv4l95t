@@ -2,7 +2,7 @@ export type Setor = 'contabil' | 'marketing' | 'cursos_treinamentos' | 'certific
 
 export type StatusConta = 'pendente' | 'pago'
 
-export type StatusRecebimento = 'pendente' | 'recebido'
+export type StatusRecebimento = 'pendente' | 'recebido' | 'renegociada'
 
 export type TipoSaida = 'pagamento' | 'adiantamento' | 'vale'
 
@@ -264,9 +264,11 @@ export interface ContaReceber extends RecordModel {
   centro_custo?: string
   forma_pagamento?: string
   observacao?: string
+  acordo_renegociacao?: string
   expand?: {
     cliente?: Cliente
     conta?: ContaBancaria
+    acordo_renegociacao?: AcordoRenegociacao
   }
 }
 
@@ -507,6 +509,58 @@ export function formatarData(dataStr: string): string {
     return d.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
   } catch {
     return dataStr
+  }
+}
+
+// -------------------------------------------------------------
+// Acordos de Renegociação (Módulo RENEG)
+// -------------------------------------------------------------
+export type StatusAcordoRenegociacao = 'Ativo' | 'Em atraso' | 'Concluído' | 'Cancelado'
+export type StatusParcelaRenegociacao = 'pendente' | 'paga' | 'atrasada' | 'cancelada'
+
+export interface ContaOriginalDetalhe {
+  id: string
+  descricao: string
+  valor: number
+  data_vencimento?: string
+  identificador_titulo?: string
+  origem?: string
+  setor?: string
+}
+
+export interface ParcelaAcordoResumo {
+  numero: number
+  identificador_titulo: string // RENEG-YYYY-XXXX
+  conta_receber_id: string
+  valor: number
+  data_vencimento: string
+  status: StatusParcelaRenegociacao
+  data_pagamento?: string
+  forma_pagamento?: string
+  observacao?: string
+}
+
+export interface AcordoRenegociacao extends RecordModel {
+  codigo: string // RENEG-YYYY-XXXX
+  devedor?: string
+  devedor_nome: string
+  devedor_cpf_cnpj?: string
+  devedor_telefone?: string
+  devedor_email?: string
+  contas_originais_ids?: string[]
+  contas_originais_detalhes?: ContaOriginalDetalhe[]
+  valor_total_original: number
+  valor_entrada?: number
+  valor_renegociado: number
+  numero_parcelas: number
+  parcelas_geradas?: ParcelaAcordoResumo[]
+  status: StatusAcordoRenegociacao
+  observacao?: string
+  criado_por?: string
+  criado_por_nome?: string
+  data_acordo?: string
+  expand?: {
+    devedor?: Devedor
   }
 }
 

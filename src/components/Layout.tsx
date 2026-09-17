@@ -21,6 +21,7 @@ import {
   Bell,
   Calendar,
   UserCheck,
+  Handshake,
   Percent,
   Coins,
   Wallet,
@@ -105,6 +106,12 @@ const navItems: NavItemDef[] = [
     path: '/devedores',
     icon: UserCheck,
     areaId: 'devedores',
+  },
+  {
+    name: 'Renegociações',
+    path: '/renegociacoes',
+    icon: Handshake,
+    areaId: 'renegociacoes',
   },
   {
     name: 'Relat. por Turma',

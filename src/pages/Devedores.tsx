@@ -68,6 +68,7 @@ import { contasReceberService } from '@/services/financeiro'
 import { AvisoCobrancaModal } from '@/components/AvisoCobrancaModal'
 import { CobrancaInteligenteModal } from '@/components/CobrancaInteligenteModal'
 import { FichaDevedorHistoricoModal } from '@/components/FichaDevedorHistoricoModal'
+import { NovoAcordoModal } from '@/components/NovoAcordoModal'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import {
   analisarDevedorComIA,
@@ -179,11 +180,13 @@ export default function Devedores() {
   const [avisoContaFake, setAvisoContaFake] = useState<ContaReceber | null>(null)
   const [avisoClienteFake, setAvisoClienteFake] = useState<Cliente | null>(null)
 
-  // Modais Inteligentes de Cobrança e Ficha/Histórico
+  // Modais Inteligentes de Cobrança, Ficha/Histórico e Acordo de Renegociação
   const [modalInteligenteAberto, setModalInteligenteAberto] = useState(false)
   const [devedorParaCobrar, setDevedorParaCobrar] = useState<Devedor | null>(null)
   const [modalFichaAberto, setModalFichaAberto] = useState(false)
   const [devedorParaFicha, setDevedorParaFicha] = useState<Devedor | null>(null)
+  const [modalAcordoAberto, setModalAcordoAberto] = useState(false)
+  const [devedorParaAcordo, setDevedorParaAcordo] = useState<Devedor | null>(null)
 
   // Carregar dados
   const carregarDados = useCallback(async () => {
@@ -775,6 +778,12 @@ export default function Devedores() {
   const handleAbrirFichaDevedor = (d: Devedor) => {
     setDevedorParaFicha(d)
     setModalFichaAberto(true)
+  }
+
+  // Iniciar acordo de renegociação
+  const handleIniciarAcordo = (d: Devedor) => {
+    setDevedorParaAcordo(d)
+    setModalAcordoAberto(true)
   }
 
   // Cor do badge de status
@@ -1376,11 +1385,27 @@ export default function Devedores() {
                               <Button
                                 size="sm"
                                 variant="ghost"
+                                onClick={() => handleIniciarAcordo(d)}
+                                disabled={d.valor_em_aberto <= 0}
+                                className="h-7 px-1.5 text-[11px] text-[#0F4C81] hover:bg-blue-50 font-semibold shrink-0 disabled:opacity-40"
+                                title={
+                                  d.valor_em_aberto > 0
+                                    ? 'Renegociar dívida (gerar parcelas RENEG)'
+                                    : 'Sem dívida em aberto para renegociar'
+                                }
+                              >
+                                <Handshake className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
+                                Renegociar
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="ghost"
                                 onClick={() => handleAbrirFichaDevedor(d)}
-                                className="h-7 px-1.5 text-[11px] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-medium shrink-0"
+                                className="h-7 px-1.5 text-[11px] text-slate-600 hover:bg-slate-100 font-medium shrink-0"
                                 title="Ficha do Devedor: Linha do tempo e histórico cronológico completo"
                               >
-                                <History className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
+                                <History className="h-3.5 w-3.5 mr-1 text-slate-500" />
                                 Histórico
                               </Button>
 
@@ -1661,18 +1686,32 @@ export default function Devedores() {
                           <td className="py-2.5 px-3 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1">
                               {item.registroOriginalDevedor && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() =>
-                                    handleAbrirFichaDevedor(item.registroOriginalDevedor!)
-                                  }
-                                  className="text-xs h-7 px-2 text-slate-600 border-slate-200 hover:bg-slate-50 shrink-0"
-                                  title="Ver linha do tempo de contatos anteriores"
-                                >
-                                  <History className="h-3 w-3 mr-1 text-slate-500" />
-                                  Histórico
-                                </Button>
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      handleIniciarAcordo(item.registroOriginalDevedor!)
+                                    }
+                                    className="text-xs h-7 px-2 text-[#0F4C81] border-blue-200 hover:bg-blue-50 shrink-0 font-medium"
+                                    title="Renegociar dívida em atraso (Módulo RENEG)"
+                                  >
+                                    <Handshake className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                                    Renegociar
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      handleAbrirFichaDevedor(item.registroOriginalDevedor!)
+                                    }
+                                    className="text-xs h-7 px-2 text-slate-600 border-slate-200 hover:bg-slate-50 shrink-0"
+                                    title="Ver linha do tempo de contatos anteriores"
+                                  >
+                                    <History className="h-3 w-3 mr-1 text-slate-500" />
+                                    Histórico
+                                  </Button>
+                                </>
                               )}
                               <Button
                                 size="sm"
@@ -2005,6 +2044,15 @@ export default function Devedores() {
         onOpenChange={setModalFichaAberto}
         devedor={devedorParaFicha}
         onAtualizado={carregarDados}
+        onRenegociar={handleIniciarAcordo}
+      />
+
+      {/* Modal de Acordo de Renegociação (RENEG) */}
+      <NovoAcordoModal
+        open={modalAcordoAberto}
+        onOpenChange={setModalAcordoAberto}
+        devedor={devedorParaAcordo}
+        onAcordoCriado={carregarDados}
       />
     </div>
   )

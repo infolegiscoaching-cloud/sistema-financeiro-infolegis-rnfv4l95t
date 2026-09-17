@@ -14,6 +14,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertTriangle,
+  Handshake,
 } from 'lucide-react'
 import {
   Dialog,
@@ -58,6 +59,7 @@ export interface FichaDevedorHistoricoModalProps {
   onOpenChange: (open: boolean) => void
   devedor: Devedor | null
   onAtualizado?: () => void
+  onRenegociar?: (devedor: Devedor) => void
 }
 
 export function FichaDevedorHistoricoModal({
@@ -65,6 +67,7 @@ export function FichaDevedorHistoricoModal({
   onOpenChange,
   devedor,
   onAtualizado,
+  onRenegociar,
 }: FichaDevedorHistoricoModalProps) {
   const { toast } = useToast()
   const { emitente } = useConfiguracoes()
@@ -532,7 +535,23 @@ export function FichaDevedorHistoricoModal({
         </div>
 
         {/* Rodapé */}
-        <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex justify-end">
+        <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div>
+            {devedor && devedor.valor_em_aberto > 0 && onRenegociar && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  onOpenChange(false)
+                  onRenegociar(devedor)
+                }}
+                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-semibold"
+              >
+                <Handshake className="h-4 w-4 mr-1.5" />
+                Renegociar Dívida (RENEG)
+              </Button>
+            )}
+          </div>
           <Button
             type="button"
             variant="outline"

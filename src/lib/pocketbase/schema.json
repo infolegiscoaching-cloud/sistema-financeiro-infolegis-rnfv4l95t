@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-17T03:08:16.079Z",
+  "generatedAt": "2026-09-17T05:33:14.780Z",
   "collections": [
     {
       "name": "users",
@@ -320,7 +320,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["pendente", "recebido"]
+          "selectValues": ["pendente", "recebido", "renegociada"]
         },
         {
           "name": "data_recebimento",
@@ -375,6 +375,13 @@
           "type": "text",
           "required": false,
           "system": false
+        },
+        {
+          "name": "acordo_renegociacao",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "acordos_renegociacao"
         }
       ],
       "indexes": [
@@ -2040,6 +2047,150 @@
         "CREATE INDEX `idx_user_invites_created` ON `user_invites` (created)",
         "CREATE INDEX `idx_user_invites_expires` ON `user_invites` (expires_at)",
         "CREATE INDEX `idx_user_invites_security_code` ON `user_invites` (security_code)"
+      ]
+    },
+    {
+      "name": "acordos_renegociacao",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "devedor",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "devedores"
+        },
+        {
+          "name": "devedor_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "devedor_cpf_cnpj",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "devedor_telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "devedor_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contas_originais_ids",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contas_originais_detalhes",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_total_original",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor_entrada",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_renegociado",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "numero_parcelas",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "parcelas_geradas",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Ativo", "Em atraso", "Concluído", "Cancelado"]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "criado_por",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "criado_por_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_acordo",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_acordos_codigo ON acordos_renegociacao (codigo)",
+        "CREATE INDEX idx_acordos_devedor ON acordos_renegociacao (devedor)",
+        "CREATE INDEX idx_acordos_status ON acordos_renegociacao (status)",
+        "CREATE INDEX idx_acordos_created ON acordos_renegociacao (created DESC)"
       ]
     }
   ]

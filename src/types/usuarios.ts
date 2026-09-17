@@ -19,6 +19,7 @@ export type AreaSistemaId =
   | 'contas-receber'
   | 'cobrancas'
   | 'devedores'
+  | 'renegociacoes'
   | 'relatorio-turma'
   | 'turmas'
   | 'alunos'
@@ -86,6 +87,13 @@ export const AREAS_SISTEMA: DefinicaoArea[] = [
     nome: 'Devedores & Cobrança',
     path: '/devedores',
     descricao: 'Central de inadimplência, acionamento por WhatsApp/E-mail e histórico de cobrança.',
+    acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
+  },
+  {
+    id: 'renegociacoes',
+    nome: 'Acordos de Renegociação',
+    path: '/renegociacoes',
+    descricao: 'Parcelamento de dívidas em atraso com identificador RENEG e controle de títulos.',
     acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
   },
   {

@@ -28,6 +28,7 @@ import Relatorios from '@/pages/Relatorios'
 import Conciliacao from '@/pages/Conciliacao'
 import Configuracoes from '@/pages/Configuracoes'
 import Devedores from '@/pages/Devedores'
+import Renegociacoes from '@/pages/Renegociacoes'
 import ImportarDados from '@/pages/ImportarDados'
 import RelatorioTurma from '@/pages/RelatorioTurma'
 import Login from '@/pages/Login'
@@ -77,6 +78,9 @@ const App = () => (
                       path="/inadimplentes"
                       element={<Navigate to="/devedores?tab=inadimplentes" replace />}
                     />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="renegociacoes" />}>
+                    <Route path="/renegociacoes" element={<Renegociacoes />} />
                   </Route>
                   <Route element={<ProtectedRoute requiredArea="relatorio-turma" />}>
                     <Route path="/relatorio-turma" element={<RelatorioTurma />} />
