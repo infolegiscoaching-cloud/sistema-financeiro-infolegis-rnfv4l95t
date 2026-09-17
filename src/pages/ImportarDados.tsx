@@ -152,7 +152,11 @@ export default function ImportarDados() {
       // Base existente para duplicidade
       const baseExistente =
         tipoSelecionado === 'clientes'
-          ? clientesExistentes.map((c) => ({ id: c.id, nome: c.nome, cpf_cnpj: c.cpf_cnpj }))
+          ? clientesExistentes.map((c) => ({
+              id: c.id,
+              nome: c.nome,
+              cpf_cnpj: c.tipo === 'pj' ? c.cnpj || c.cpf_cnpj : c.cpf || c.cpf_cnpj,
+            }))
           : tipoSelecionado === 'fornecedores'
             ? fornecedoresExistentes.map((f) => ({ id: f.id, nome: f.nome, cpf_cnpj: f.cpf_cnpj }))
             : []

@@ -76,7 +76,8 @@ export default function Clientes() {
   // Formulário - Dados Básicos
   const [nome, setNome] = useState('')
   const [tipo, setTipo] = useState<TipoCliente>('pj')
-  const [cpfCnpj, setCpfCnpj] = useState('')
+  const [cpf, setCpf] = useState('')
+  const [cnpj, setCnpj] = useState('')
   const [telefone, setTelefone] = useState('')
   const [email, setEmail] = useState('')
   const [endereco, setEndereco] = useState('')
@@ -134,28 +135,27 @@ export default function Clientes() {
     carregarClientes()
   })
 
-  // Formatador de CPF/CNPJ enquanto digita
-  const handleCpfCnpjChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Formatador de CPF enquanto digita (exclusivo para Pessoa Física)
+  const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, '')
-    // Resetar flags de sucesso/aviso ao alterar documento
+    const digits = raw.slice(0, 11)
+    let formatted = digits
+    if (digits.length > 9) {
+      formatted = digits.replace(/^(\d{3})(\d{3})(\d{3})(\d{1,2})$/, '$1.$2.$3-$4')
+    } else if (digits.length > 6) {
+      formatted = digits.replace(/^(\d{3})(\d{3})(\d{1,3})$/, '$1.$2.$3')
+    } else if (digits.length > 3) {
+      formatted = digits.replace(/^(\d{3})(\d{1,3})$/, '$1.$2')
+    }
+    setCpf(formatted)
+  }
+
+  // Formatador de CNPJ enquanto digita (exclusivo para Pessoa Jurídica / Empresa)
+  const handleCnpjChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, '')
     setCnpjBuscadoComSucesso(false)
     setAvisoSituacao(null)
-
-    if (tipo === 'pf') {
-      // Formata CPF: 000.000.000-00 (máximo 11 dígitos)
-      const digits = raw.slice(0, 11)
-      let formatted = digits
-      if (digits.length > 9) {
-        formatted = digits.replace(/^(\d{3})(\d{3})(\d{3})(\d{1,2})$/, '$1.$2.$3-$4')
-      } else if (digits.length > 6) {
-        formatted = digits.replace(/^(\d{3})(\d{3})(\d{1,3})$/, '$1.$2.$3')
-      } else if (digits.length > 3) {
-        formatted = digits.replace(/^(\d{3})(\d{1,3})$/, '$1.$2')
-      }
-      setCpfCnpj(formatted)
-    } else {
-      setCpfCnpj(formatarCnpj(raw))
-    }
+    setCnpj(formatarCnpj(raw))
   }
 
   // Formatador de telefone brasileiro
@@ -184,9 +184,10 @@ export default function Clientes() {
 
   /**
    * Busca automática dos dados da empresa na Receita Federal via CNPJ.
+   * Funciona APENAS para os campos de empresa, NUNCA alterando o campo CPF.
    */
   const executarBuscaCnpj = async (cnpjParaConsultar?: string) => {
-    const doc = cnpjParaConsultar || cpfCnpj
+    const doc = cnpjParaConsultar || cnpj
     const digitos = limparCnpj(doc)
 
     if (!digitos) {
@@ -317,11 +318,11 @@ export default function Clientes() {
   }
 
   // Ao sair do campo CNPJ (blur), dispara busca automática se tiver 14 dígitos e for PJ
-  const handleCpfCnpjBlur = () => {
+  const handleCnpjBlur = () => {
     if (tipo === 'pj') {
-      const digitos = limparCnpj(cpfCnpj)
+      const digitos = limparCnpj(cnpj)
       if (digitos.length === 14 && !cnpjBuscadoComSucesso && !buscandoCnpj) {
-        executarBuscaCnpj(cpfCnpj)
+        executarBuscaCnpj(cnpj)
       }
     }
   }
@@ -331,7 +332,8 @@ export default function Clientes() {
     setItemEmEdicao(null)
     setNome('')
     setTipo('pj')
-    setCpfCnpj('')
+    setCpf('')
+    setCnpj('')
     setTelefone('')
     setEmail('')
     setEndereco('')
@@ -362,8 +364,32 @@ export default function Clientes() {
   const handleEditar = (item: Cliente) => {
     setItemEmEdicao(item)
     setNome(item.nome || '')
-    setTipo(item.tipo || 'pj')
-    setCpfCnpj(item.cpf_cnpj || '')
+
+    // Carregar CPF e CNPJ de forma totalmente independente
+    // Se os campos dedicados estiverem preenchidos, usa-os diretamente;
+    // Caso contrário, faz fallback inteligente do cpf_cnpj legado com base no tamanho/tipo
+    let valorCpf = item.cpf || ''
+    let valorCnpj = item.cnpj || ''
+
+    if (!valorCpf && !valorCnpj && item.cpf_cnpj) {
+      const limpo = item.cpf_cnpj.replace(/\D/g, '')
+      if (limpo.length === 14) {
+        valorCnpj = item.cpf_cnpj
+      } else if (limpo.length === 11) {
+        valorCpf = item.cpf_cnpj
+      } else if (item.tipo === 'pj') {
+        valorCnpj = item.cpf_cnpj
+      } else if (item.tipo === 'pf') {
+        valorCpf = item.cpf_cnpj
+      }
+    }
+
+    // O tipo do cliente é preservado do cadastro ou inferido pelo documento
+    const tipoDefinido = item.tipo || (valorCnpj ? 'pj' : valorCpf ? 'pf' : 'pj')
+
+    setTipo(tipoDefinido)
+    setCpf(valorCpf)
+    setCnpj(valorCnpj)
     setTelefone(item.telefone || '')
     setEmail(item.email || '')
     setEndereco(item.endereco || '')
@@ -411,12 +437,53 @@ export default function Clientes() {
       return
     }
 
+    // Regra de negócio mandatória:
+    // O tipo do cliente (empresa ou pessoa física) deve ser definido pelo documento preenchido,
+    // e não pela aba que está aberta na hora de salvar.
+    // Se o cliente tem CNPJ preenchido, é sempre PJ (empresa).
+    // Se tem CPF preenchido e não tem CNPJ, é sempre PF (pessoa física).
+    // Se tiver ambos ou nenhum, preserva a natureza original do cadastro se já for PJ/PF,
+    // ou usa a aba selecionada se nenhum documento foi informado.
+    const cnpjLimpo = cnpj.replace(/\D/g, '')
+    const cpfLimpo = cpf.replace(/\D/g, '')
+
+    let tipoFinal: TipoCliente = tipo
+    if (cnpjLimpo.length === 14 && (!cpfLimpo || cpfLimpo.length < 11)) {
+      tipoFinal = 'pj'
+    } else if (cpfLimpo.length === 11 && (!cnpjLimpo || cnpjLimpo.length < 14)) {
+      tipoFinal = 'pf'
+    } else if (itemEmEdicao?.tipo) {
+      // Se já era cadastrado como empresa com CNPJ, continua sendo empresa
+      if (
+        itemEmEdicao.tipo === 'pj' &&
+        (cnpjLimpo.length === 14 ||
+          itemEmEdicao.cnpj ||
+          itemEmEdicao.cpf_cnpj?.replace(/\D/g, '').length === 14)
+      ) {
+        tipoFinal = 'pj'
+      } else {
+        tipoFinal = itemEmEdicao.tipo
+      }
+    } else if (cnpjLimpo.length === 14) {
+      tipoFinal = 'pj'
+    } else if (cpfLimpo.length === 11) {
+      tipoFinal = 'pf'
+    }
+
+    // Ao cadastrar empresa, CNPJ fica no campo da empresa e CPF fica vazio.
+    // Ao cadastrar pessoa física, CPF fica no campo da pessoa física e CNPJ fica vazio.
+    const cnpjParaSalvar = tipoFinal === 'pj' ? cnpj.trim() || undefined : undefined
+    const cpfParaSalvar = tipoFinal === 'pf' ? cpf.trim() || undefined : undefined
+    const cpfCnpjParaSalvar = (tipoFinal === 'pj' ? cnpjParaSalvar : cpfParaSalvar) || undefined
+
     setSalvando(true)
     try {
       const payload = {
         nome: nome.trim(),
-        tipo,
-        cpf_cnpj: cpfCnpj.trim() || undefined,
+        tipo: tipoFinal,
+        cpf: cpfParaSalvar || '',
+        cnpj: cnpjParaSalvar || '',
+        cpf_cnpj: cpfCnpjParaSalvar || '',
         telefone: telefone.trim() || undefined,
         email: email.trim() || undefined,
         endereco: endereco.trim() || undefined,
@@ -424,30 +491,35 @@ export default function Clientes() {
         cidade: cidade.trim() || undefined,
         estado: estado.trim() || undefined,
         cep: cep.trim() || undefined,
-        nome_fantasia: nomeFantasia.trim() || undefined,
-        situacao_cadastral: situacaoCadastral.trim() || undefined,
-        data_situacao_cadastral: dataSituacaoCadastral.trim() || undefined,
-        cnae_principal_codigo: cnaePrincipalCodigo.trim() || undefined,
-        cnae_principal_descricao: cnaePrincipalDescricao.trim() || undefined,
-        natureza_juridica: naturezaJuridica.trim() || undefined,
-        porte: porte.trim() || undefined,
-        quadro_socios: quadroSocios.length > 0 ? quadroSocios : undefined,
-        data_abertura: dataAbertura.trim() || undefined,
-        capitalSocial:
-          capitalSocial !== undefined && !isNaN(capitalSocial) ? capitalSocial : undefined,
+        nome_fantasia: tipoFinal === 'pj' ? nomeFantasia.trim() || undefined : undefined,
+        situacao_cadastral: tipoFinal === 'pj' ? situacaoCadastral.trim() || undefined : undefined,
+        data_situacao_cadastral:
+          tipoFinal === 'pj' ? dataSituacaoCadastral.trim() || undefined : undefined,
+        cnae_principal_codigo:
+          tipoFinal === 'pj' ? cnaePrincipalCodigo.trim() || undefined : undefined,
+        cnae_principal_descricao:
+          tipoFinal === 'pj' ? cnaePrincipalDescricao.trim() || undefined : undefined,
+        natureza_juridica: tipoFinal === 'pj' ? naturezaJuridica.trim() || undefined : undefined,
+        porte: tipoFinal === 'pj' ? porte.trim() || undefined : undefined,
+        quadro_socios: tipoFinal === 'pj' && quadroSocios.length > 0 ? quadroSocios : undefined,
+        data_abertura: tipoFinal === 'pj' ? dataAbertura.trim() || undefined : undefined,
+        capital_social:
+          tipoFinal === 'pj' && capitalSocial !== undefined && !isNaN(capitalSocial)
+            ? capitalSocial
+            : undefined,
       }
 
       if (itemEmEdicao) {
         await clientesService.atualizar(itemEmEdicao.id, payload)
         toast({
           title: 'Cliente atualizado!',
-          description: 'Os dados do cliente foram alterados com sucesso.',
+          description: `Os dados do cliente foram alterados com sucesso como ${tipoFinal === 'pj' ? 'Empresa (PJ)' : 'Pessoa Física (PF)'}.`,
         })
       } else {
         await clientesService.criar(payload)
         toast({
           title: 'Cliente cadastrado!',
-          description: 'Novo cliente/empresa adicionado com sucesso ao sistema.',
+          description: `Novo cadastro salvo com sucesso como ${tipoFinal === 'pj' ? 'Empresa (PJ)' : 'Pessoa Física (PF)'}.`,
         })
       }
 
@@ -496,7 +568,10 @@ export default function Clientes() {
         const termo = busca.toLowerCase()
         const matchNome = (c.nome || '').toLowerCase().includes(termo)
         const matchFantasia = (c.nome_fantasia || '').toLowerCase().includes(termo)
-        const matchDoc = (c.cpf_cnpj || '').toLowerCase().includes(termo)
+        const matchDoc =
+          (c.cpf || '').toLowerCase().includes(termo) ||
+          (c.cnpj || '').toLowerCase().includes(termo) ||
+          (c.cpf_cnpj || '').toLowerCase().includes(termo)
         const matchEmail = (c.email || '').toLowerCase().includes(termo)
         const matchTel = (c.telefone || '').toLowerCase().includes(termo)
         const matchEnd = (c.endereco || '').toLowerCase().includes(termo)
@@ -726,9 +801,17 @@ export default function Clientes() {
 
                       {/* CPF / CNPJ */}
                       <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
-                        {c.cpf_cnpj ? (
+                        {isPJ ? (
+                          c.cnpj || c.cpf_cnpj ? (
+                            <span className="font-mono bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100 text-[11px]">
+                              {c.cnpj || c.cpf_cnpj}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 italic">Não informado</span>
+                          )
+                        ) : c.cpf || c.cpf_cnpj ? (
                           <span className="font-mono bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100 text-[11px]">
-                            {c.cpf_cnpj}
+                            {c.cpf || c.cpf_cnpj}
                           </span>
                         ) : (
                           <span className="text-slate-400 italic">Não informado</span>
@@ -925,11 +1008,12 @@ export default function Clientes() {
                   <div className="flex flex-col sm:flex-row gap-2">
                     <div className="relative flex-1">
                       <Input
-                        id="cpfCnpj"
+                        id="campoCnpj"
+                        name="campoCnpj"
                         placeholder="00.000.000/0000-00"
-                        value={cpfCnpj}
-                        onChange={handleCpfCnpjChange}
-                        onBlur={handleCpfCnpjBlur}
+                        value={cnpj}
+                        onChange={handleCnpjChange}
+                        onBlur={handleCnpjBlur}
                         className="bg-white border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
                       />
                       {cnpjBuscadoComSucesso && (
@@ -940,7 +1024,7 @@ export default function Clientes() {
                     <Button
                       type="button"
                       onClick={() => executarBuscaCnpj()}
-                      disabled={buscandoCnpj || limparCnpj(cpfCnpj).length < 14}
+                      disabled={buscandoCnpj || limparCnpj(cnpj).length < 14}
                       className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 px-3.5 shrink-0 shadow-xs"
                     >
                       {buscandoCnpj ? (
@@ -992,15 +1076,16 @@ export default function Clientes() {
               ) : (
                 /* Campo CPF quando for Pessoa Física */
                 <div className="space-y-1.5">
-                  <Label htmlFor="cpfCnpj" className="text-xs font-semibold text-slate-700">
-                    CPF
+                  <Label htmlFor="campoCpf" className="text-xs font-semibold text-slate-700">
+                    CPF (Pessoa Física)
                   </Label>
                   <Input
-                    id="cpfCnpj"
+                    id="campoCpf"
+                    name="campoCpf"
                     placeholder="000.000.000-00"
-                    value={cpfCnpj}
-                    onChange={handleCpfCnpjChange}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    value={cpf}
+                    onChange={handleCpfChange}
+                    className="bg-slate-50 border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
                   />
                 </div>
               )}
@@ -1468,7 +1553,9 @@ export default function Clientes() {
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] text-slate-600">
-                  <span>CNPJ: {clienteDetalhes.cpf_cnpj || 'Não informado'}</span>
+                  <span>
+                    CNPJ: {clienteDetalhes.cnpj || clienteDetalhes.cpf_cnpj || 'Não informado'}
+                  </span>
                   {clienteDetalhes.situacao_cadastral && (
                     <Badge
                       variant="outline"

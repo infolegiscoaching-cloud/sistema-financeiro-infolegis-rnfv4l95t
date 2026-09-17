@@ -68,9 +68,18 @@ export async function executarGravacaoImportacao(
   const mapClientesPorDoc = new Map<string, Cliente>()
   const mapClientesPorNome = new Map<string, Cliente>()
   for (const c of clientesExistentes) {
-    if (c.cpf_cnpj) {
-      const doc = limparDocumento(c.cpf_cnpj)
+    const docPrincipal = c.cpf || c.cnpj || c.cpf_cnpj
+    if (docPrincipal) {
+      const doc = limparDocumento(docPrincipal)
       if (doc) mapClientesPorDoc.set(doc, c)
+    }
+    if (c.cpf) {
+      const docCpf = limparDocumento(c.cpf)
+      if (docCpf) mapClientesPorDoc.set(docCpf, c)
+    }
+    if (c.cnpj) {
+      const docCnpj = limparDocumento(c.cnpj)
+      if (docCnpj) mapClientesPorDoc.set(docCnpj, c)
     }
     mapClientesPorNome.set(c.nome.trim().toLowerCase(), c)
   }
@@ -125,9 +134,12 @@ export async function executarGravacaoImportacao(
           }
 
           // Ação: Atualizar
+          const ehPj = dados.tipo === 'pj'
           await clientesService.atualizar(linha.registroExistenteId, {
             nome: dados.nome,
             tipo: dados.tipo,
+            cpf: ehPj ? '' : dados.cpf_cnpj,
+            cnpj: ehPj ? dados.cpf_cnpj : '',
             cpf_cnpj: dados.cpf_cnpj,
             email: dados.email,
             telefone: dados.telefone,
@@ -148,9 +160,12 @@ export async function executarGravacaoImportacao(
         }
 
         // Criar novo cliente
+        const ehPj = dados.tipo === 'pj'
         const novo = await clientesService.criar({
           nome: dados.nome,
           tipo: dados.tipo,
+          cpf: ehPj ? '' : dados.cpf_cnpj,
+          cnpj: ehPj ? dados.cpf_cnpj : '',
           cpf_cnpj: dados.cpf_cnpj,
           email: dados.email,
           telefone: dados.telefone,
@@ -161,6 +176,8 @@ export async function executarGravacaoImportacao(
           cep: dados.cep,
         })
         if (novo.cpf_cnpj) mapClientesPorDoc.set(limparDocumento(novo.cpf_cnpj), novo)
+        if (novo.cpf) mapClientesPorDoc.set(limparDocumento(novo.cpf), novo)
+        if (novo.cnpj) mapClientesPorDoc.set(limparDocumento(novo.cnpj), novo)
         mapClientesPorNome.set(novo.nome.trim().toLowerCase(), novo)
 
         resumo.totalImportadas++

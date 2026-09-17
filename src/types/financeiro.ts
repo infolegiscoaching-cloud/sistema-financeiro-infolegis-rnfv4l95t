@@ -61,7 +61,9 @@ export interface ClienteSocio {
 export interface Cliente extends RecordModel {
   nome: string
   tipo: TipoCliente
-  cpf_cnpj?: string
+  cpf_cnpj?: string // Campo mantido para compatibilidade histórica com recibos/contas
+  cpf?: string // Campo individual exclusivo de Pessoa Física
+  cnpj?: string // Campo individual exclusivo de Pessoa Jurídica (Empresa)
   telefone?: string
   whatsapp?: string
   email?: string

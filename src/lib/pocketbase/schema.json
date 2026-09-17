@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-17T15:46:12.298Z",
+  "generatedAt": "2026-09-17T20:00:21.250Z",
   "collections": [
     {
       "name": "users",
@@ -542,6 +542,18 @@
         {
           "name": "capital_social",
           "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cpf",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cnpj",
+          "type": "text",
           "required": false,
           "system": false
         }

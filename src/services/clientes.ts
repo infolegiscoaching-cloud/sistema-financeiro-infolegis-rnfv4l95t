@@ -5,6 +5,8 @@ export interface ClienteInput {
   nome: string
   tipo: TipoCliente
   cpf_cnpj?: string
+  cpf?: string
+  cnpj?: string
   telefone?: string
   whatsapp?: string
   email?: string
