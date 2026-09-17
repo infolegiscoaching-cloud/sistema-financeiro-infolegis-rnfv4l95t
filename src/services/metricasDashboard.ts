@@ -180,22 +180,70 @@ export const metricasDashboardService = {
     const mesAtualChave = mesReferencia || hojeIso.slice(0, 7)
     const mesAnteriorChave = obterMesAnterior(mesAtualChave)
 
-    // Busca todas as contas a receber, contas a pagar e devedores
-    const [contasReceber, contasPagar, devedores] = await Promise.all([
+    // Otimização por servidor: Em vez de baixar o histórico completo de dezenas de milhares de registros,
+    // buscamos apenas os subconjuntos relevantes usando filtros do PocketBase:
+    // 1) Contas a receber pendentes (para total pendente, inadimplência e projeções 7/15/30 dias)
+    // 2) Contas a pagar pendentes
+    // 3) Devedores com status 'Em atraso'
+    // 4) Contas a receber do mês atual e mês anterior (para comparativo mensal)
+    // 5) Contas a pagar do mês atual e mês anterior (para comparativo mensal)
+
+    const [anoAtual, mesAtualNum] = mesAtualChave.split('-').map(Number)
+    const ultimoDiaMesAtual = new Date(anoAtual, mesAtualNum, 0).getDate()
+    const inicioMesAtual = `${mesAtualChave}-01`
+    const fimMesAtual = `${mesAtualChave}-${String(ultimoDiaMesAtual).padStart(2, '0')} 23:59:59`
+
+    const [anoAnt, mesAntNum] = mesAnteriorChave.split('-').map(Number)
+    const ultimoDiaMesAnt = new Date(anoAnt, mesAntNum, 0).getDate()
+    const inicioMesAnt = `${mesAnteriorChave}-01`
+    const fimMesAnt = `${mesAnteriorChave}-${String(ultimoDiaMesAnt).padStart(2, '0')} 23:59:59`
+
+    const [
+      crPendentesFull,
+      cpPendentesFull,
+      devedoresAtraso,
+      crMesAtualList,
+      crMesAnteriorList,
+      cpMesAtualList,
+      cpMesAnteriorList,
+    ] = await Promise.all([
+      // Todas as pendentes a receber (geralmente uma fração do histórico total de anos passados)
       pb.collection('contas_receber').getFullList<ContaReceber>({
-        sort: '-data_vencimento',
+        filter: "status = 'pendente'",
+        sort: 'data_vencimento',
       }),
+      // Todas as pendentes a pagar
       pb.collection('contas_pagar').getFullList<ContaPagar>({
-        sort: '-data_vencimento',
+        filter: "status = 'pendente'",
+        sort: 'data_vencimento',
       }),
-      pb.collection('devedores').getFullList<Devedor>(),
+      // Devedores com status 'Em atraso'
+      pb.collection('devedores').getFullList<Devedor>({
+        filter: "status = 'Em atraso'",
+      }),
+      // Contas a receber do mês atual (vencimento ou recebimento no mês)
+      pb.collection('contas_receber').getFullList<ContaReceber>({
+        filter: `(data_vencimento >= '${inicioMesAtual}' && data_vencimento <= '${fimMesAtual}') || (data_recebimento >= '${inicioMesAtual}' && data_recebimento <= '${fimMesAtual}')`,
+      }),
+      // Contas a receber do mês anterior
+      pb.collection('contas_receber').getFullList<ContaReceber>({
+        filter: `(data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAnt}') || (data_recebimento >= '${inicioMesAnt}' && data_recebimento <= '${fimMesAnt}')`,
+      }),
+      // Contas a pagar do mês atual (vencimento ou pagamento no mês)
+      pb.collection('contas_pagar').getFullList<ContaPagar>({
+        filter: `(data_vencimento >= '${inicioMesAtual}' && data_vencimento <= '${fimMesAtual}') || (data_pagamento >= '${inicioMesAtual}' && data_pagamento <= '${fimMesAtual}')`,
+      }),
+      // Contas a pagar do mês anterior
+      pb.collection('contas_pagar').getFullList<ContaPagar>({
+        filter: `(data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAnt}') || (data_pagamento >= '${inicioMesAnt}' && data_pagamento <= '${fimMesAnt}')`,
+      }),
     ])
 
     // Filtrar fora lançamentos automáticos de vales para não distorcer o fluxo de decisão
-    const crLimpo = contasReceber.filter(
+    const crPendentes = crPendentesFull.filter(
       (c) => !c.origem_vale && c.tipo_lancamento !== 'estorno_vale',
     )
-    const cpLimpo = contasPagar.filter(
+    const cpPendentes = cpPendentesFull.filter(
       (c) =>
         !c.origem_vale &&
         c.tipo_lancamento !== 'vale_adiantamento' &&
@@ -204,12 +252,10 @@ export const metricasDashboardService = {
     )
 
     // 1. Total a receber pendente (geral)
-    const crPendentes = crLimpo.filter((c) => (c.status || 'pendente') === 'pendente')
     const totalReceberPendente = crPendentes.reduce((acc, c) => acc + Number(c.valor || 0), 0)
     const qtdReceberPendente = crPendentes.length
 
     // 2. Total a pagar pendente (geral)
-    const cpPendentes = cpLimpo.filter((c) => (c.status || 'pendente') === 'pendente')
     const totalPagarPendente = cpPendentes.reduce((acc, c) => acc + Number(c.valor || 0), 0)
     const qtdPagarPendente = cpPendentes.length
 
@@ -222,8 +268,7 @@ export const metricasDashboardService = {
     const valorTotalAtraso = titulosEmAtraso.reduce((acc, c) => acc + Number(c.valor || 0), 0)
     const qtdTitulosAtraso = titulosEmAtraso.length
 
-    // Quantidade e valor de devedores em atraso (coleção devedores com status "Em atraso")
-    const devedoresAtraso = devedores.filter((d) => d.status === 'Em atraso')
+    // Quantidade e valor de devedores em atraso
     const qtdDevedoresAtraso = devedoresAtraso.length
     const valorDevedoresAtraso = devedoresAtraso.reduce(
       (acc, d) => acc + Number(d.valor_em_aberto || d.valor_total || 0),
@@ -252,8 +297,29 @@ export const metricasDashboardService = {
     const j30 = calcularJanela(30)
 
     // 5. Comparação Mês atual vs Mês anterior:
-    // - Contas pagas no mês: total recebido no mês atual (contas a receber com status "recebido" e data_recebimento ou data_vencimento no mês)
-    const crRecebidasMesAtual = crLimpo.filter((c) => {
+    const crLimpoMesAtual = crMesAtualList.filter(
+      (c) => !c.origem_vale && c.tipo_lancamento !== 'estorno_vale',
+    )
+    const crLimpoMesAnt = crMesAnteriorList.filter(
+      (c) => !c.origem_vale && c.tipo_lancamento !== 'estorno_vale',
+    )
+    const cpLimpoMesAtual = cpMesAtualList.filter(
+      (c) =>
+        !c.origem_vale &&
+        c.tipo_lancamento !== 'vale_adiantamento' &&
+        c.tipo_saida !== 'vale' &&
+        c.tipo_saida !== 'adiantamento',
+    )
+    const cpLimpoMesAnt = cpMesAnteriorList.filter(
+      (c) =>
+        !c.origem_vale &&
+        c.tipo_lancamento !== 'vale_adiantamento' &&
+        c.tipo_saida !== 'vale' &&
+        c.tipo_saida !== 'adiantamento',
+    )
+
+    // - Contas pagas no mês: total recebido no mês atual
+    const crRecebidasMesAtual = crLimpoMesAtual.filter((c) => {
       if (c.status !== 'recebido') return false
       const mesRec = extrairMesAno(c.data_recebimento) || extrairMesAno(c.data_vencimento)
       return mesRec === mesAtualChave
@@ -263,7 +329,7 @@ export const metricasDashboardService = {
       0,
     )
 
-    const crRecebidasMesAnterior = crLimpo.filter((c) => {
+    const crRecebidasMesAnterior = crLimpoMesAnt.filter((c) => {
       if (c.status !== 'recebido') return false
       const mesRec = extrairMesAno(c.data_recebimento) || extrairMesAno(c.data_vencimento)
       return mesRec === mesAnteriorChave
@@ -273,15 +339,15 @@ export const metricasDashboardService = {
       0,
     )
 
-    // - Contas pagas no mês: total de despesas pagas no mês (contas_pagar com status 'pago')
-    const cpPagasMesAtual = cpLimpo.filter((c) => {
+    // - Contas pagas no mês: total de despesas pagas no mês
+    const cpPagasMesAtual = cpLimpoMesAtual.filter((c) => {
       if (c.status !== 'pago') return false
       const mesPg = extrairMesAno(c.data_pagamento) || extrairMesAno(c.data_vencimento)
       return mesPg === mesAtualChave
     })
     const totalPagoMesAtual = cpPagasMesAtual.reduce((acc, c) => acc + Number(c.valor || 0), 0)
 
-    const cpPagasMesAnterior = cpLimpo.filter((c) => {
+    const cpPagasMesAnterior = cpLimpoMesAnt.filter((c) => {
       if (c.status !== 'pago') return false
       const mesPg = extrairMesAno(c.data_pagamento) || extrairMesAno(c.data_vencimento)
       return mesPg === mesAnteriorChave
@@ -292,23 +358,23 @@ export const metricasDashboardService = {
     )
 
     // - Contas a pagar do mês (com vencimento no mês e status pendente)
-    const cpMesAtual = cpLimpo.filter(
+    const cpMesAtual = cpLimpoMesAtual.filter(
       (c) => extrairMesAno(c.data_vencimento) === mesAtualChave && c.status === 'pendente',
     )
     const totalPagarMesAtual = cpMesAtual.reduce((acc, c) => acc + Number(c.valor || 0), 0)
 
-    const cpMesAnterior = cpLimpo.filter(
+    const cpMesAnterior = cpLimpoMesAnt.filter(
       (c) => extrairMesAno(c.data_vencimento) === mesAnteriorChave && c.status === 'pendente',
     )
     const totalPagarMesAnterior = cpMesAnterior.reduce((acc, c) => acc + Number(c.valor || 0), 0)
 
     // - Contas a receber do mês (com vencimento no mês, pendentes)
-    const crMesAtual = crLimpo.filter(
+    const crMesAtual = crLimpoMesAtual.filter(
       (c) => extrairMesAno(c.data_vencimento) === mesAtualChave && c.status === 'pendente',
     )
     const totalReceberMesAtual = crMesAtual.reduce((acc, c) => acc + Number(c.valor || 0), 0)
 
-    const crMesAnterior = crLimpo.filter(
+    const crMesAnterior = crLimpoMesAnt.filter(
       (c) => extrairMesAno(c.data_vencimento) === mesAnteriorChave && c.status === 'pendente',
     )
     const totalReceberMesAnterior = crMesAnterior.reduce((acc, c) => acc + Number(c.valor || 0), 0)
@@ -402,9 +468,9 @@ export const metricasDashboardService = {
       sort: '-created',
     })
 
-    // 5. Carrega contas a receber com status recebido (para conferir quitações)
+    // 5. Carrega contas a receber com status recebido para o mês atual ou anterior (otimizado no servidor)
     const contasRecebidas = await pb.collection('contas_receber').getFullList<ContaReceber>({
-      filter: "status = 'recebido'",
+      filter: `status = 'recebido' && ((data_recebimento >= '${inicioMesAnt}' && data_recebimento <= '${fimMesAtual}') || (data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAtual}'))`,
     })
 
     // Mapeamento por usuário/operador

@@ -43,7 +43,8 @@ import type {
   Setor,
 } from '@/types/financeiro'
 import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
-import { useRealtime } from '@/hooks/use-realtime'
+import { pb } from '@/lib/pocketbase/client'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 export default function DashboardExecutivo() {
@@ -56,38 +57,60 @@ export default function DashboardExecutivo() {
   const [recibos, setRecibos] = useState<Recibo[]>([])
   const [loading, setLoading] = useState(true)
 
-  // Carregar dados de todas as entidades necessárias
-  const carregarDados = useCallback(async () => {
-    try {
-      const [pagar, receber, valesList, comissoesList, recibosList] = await Promise.all([
-        contasPagarService.listar(),
-        contasReceberService.listar(),
-        valesService.listar(),
-        comissoesService.listar(),
-        recibosService.listar(),
-      ])
-      setContasPagar(pagar)
-      setContasReceber(receber)
-      setVales(valesList)
-      setComissoes(comissoesList)
-      setRecibos(recibosList)
-    } catch (err) {
-      console.error('Erro ao carregar dados do Dashboard Executivo:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  // Carregar dados por período de forma altamente otimizada:
+  // Contas a pagar e receber são buscadas pelo mês selecionado (selectedMonth)
+  // em vez de baixar o histórico completo de dezenas de milhares de registros.
+  const carregarDados = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) {
+          setLoading(true)
+        }
+        const [pagar, receber, valesList, comissoesList, recibosList] = await Promise.all([
+          contasPagarService.listarPorMes(selectedMonth),
+          contasReceberService.listarPorMes(selectedMonth),
+          valesService.listar(),
+          comissoesService.listar(),
+          recibosService.listar(),
+        ])
+        setContasPagar(pagar)
+        setContasReceber(receber)
+        setVales(valesList)
+        setComissoes(comissoesList)
+        setRecibos(recibosList)
+      } catch (err) {
+        console.error('Erro ao carregar dados do Dashboard Executivo:', err)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [selectedMonth],
+  )
 
   useEffect(() => {
     carregarDados()
   }, [carregarDados])
 
-  // Assinaturas Realtime
-  useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
-  useRealtime<ContaReceber>('contas_receber', () => carregarDados())
-  useRealtime<ValeAdiantamento>('vales_adiantamentos', () => carregarDados())
-  useRealtime<Comissao>('comissoes', () => carregarDados())
-  useRealtime<Recibo>('recibos', () => carregarDados())
+  // Subscrição Realtime única debounced: quando qualquer entidade financeira mudar,
+  // agenda uma única atualização após 1,5s em vez de refazer buscas em rajada.
+  useEffect(() => {
+    let timer: NodeJS.Timeout | null = null
+    const scheduleRefresh = () => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        carregarDados(true)
+      }, 1500)
+    }
+
+    const unsubPagar = pb.collection('contas_pagar').subscribe('*', scheduleRefresh)
+    const unsubReceber = pb.collection('contas_receber').subscribe('*', scheduleRefresh)
+
+    return () => {
+      if (timer) clearTimeout(timer)
+      unsubPagar.then((fn) => fn()).catch(() => {})
+      unsubReceber.then((fn) => fn()).catch(() => {})
+    }
+  }, [carregarDados])
 
   // IDs de comissões que já possuem recibo de quitação gerado
   const comissoesComReciboIds = useMemo(() => {
@@ -344,6 +367,56 @@ export default function DashboardExecutivo() {
       default:
         return <Building2 className="h-5 w-5 text-slate-600" />
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-8 animate-fade-in pb-12">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-7 w-64" />
+            <Skeleton className="h-4 w-80" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-8 w-36" />
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-48" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Card key={i} className="border-[#E5E9F0] bg-white p-4 space-y-3">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-8 w-32" />
+                <Skeleton className="h-3 w-full" />
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="border-[#E5E9F0] bg-white p-5 space-y-4">
+            <Skeleton className="h-6 w-48" />
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          </Card>
+          <Card className="border-[#E5E9F0] bg-white p-5 space-y-4">
+            <Skeleton className="h-6 w-48" />
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+    )
   }
 
   return (

@@ -13,40 +13,126 @@ import pb from '@/lib/pocketbase/client'
  * `useRealtime<MyRecord>(...)` to get a typed subscription payload
  * instead of `unknown`.
  */
+// Gerenciador centralizado de subscrições SSE para PocketBase.
+// Evita subscrições duplicadas por coleção, evita condições de corrida
+// durante montagem/desmontagem rápida (ex: React 18 StrictMode),
+// gerencia backoff exponencial para falhas de conexão ("Invalid realtime client")
+// e desinscreve limpamente do servidor apenas quando nenhum ouvinte ativo restar.
+
+type AnyListener = (e: RealtimeEvent<any>) => void
+
+interface CollectionHub {
+  listeners: Set<AnyListener>
+  unsubscribeFn: (() => Promise<void>) | null
+  subscribing: boolean
+  lastErrorTime: number
+  errorCount: number
+}
+
+const hubs = new Map<string, CollectionHub>()
+
+function getOrCreateHub(collection: string): CollectionHub {
+  let hub = hubs.get(collection)
+  if (!hub) {
+    hub = {
+      listeners: new Set(),
+      unsubscribeFn: null,
+      subscribing: false,
+      lastErrorTime: 0,
+      errorCount: 0,
+    }
+    hubs.set(collection, hub)
+  }
+  return hub
+}
+
+async function ensureSubscribed(collection: string) {
+  const hub = getOrCreateHub(collection)
+  if (hub.listeners.size === 0) return
+  if (hub.unsubscribeFn || hub.subscribing) return
+
+  // Proteção contra loop de reconexão imediata se houver erro recente (backoff exponencial com teto de 30s)
+  const now = Date.now()
+  if (hub.errorCount > 0) {
+    const minDelay = Math.min(1000 * Math.pow(2, Math.min(hub.errorCount - 1, 5)), 30000)
+    const elapsed = now - hub.lastErrorTime
+    if (elapsed < minDelay) {
+      setTimeout(() => {
+        if (hub.listeners.size > 0 && !hub.unsubscribeFn) {
+          ensureSubscribed(collection)
+        }
+      }, minDelay - elapsed)
+      return
+    }
+  }
+
+  hub.subscribing = true
+
+  try {
+    const unsub = await pb.collection(collection).subscribe('*', (e) => {
+      hub.listeners.forEach((listener) => {
+        try {
+          listener(e)
+        } catch (err) {
+          console.error(`[useRealtime] Erro no ouvinte de ${collection}:`, err)
+        }
+      })
+    })
+
+    hub.unsubscribeFn = unsub
+    hub.errorCount = 0
+  } catch (err: any) {
+    hub.lastErrorTime = Date.now()
+    hub.errorCount++
+    const errMsg = String(err?.message || err)
+    console.warn(
+      `[useRealtime] Falha ao assinar ${collection} (tentativa ${hub.errorCount}):`,
+      errMsg,
+    )
+  } finally {
+    hub.subscribing = false
+    // Se todos os ouvintes foram removidos enquanto a subscrição resolvia
+    if (hub.listeners.size === 0 && hub.unsubscribeFn) {
+      const fn = hub.unsubscribeFn
+      hub.unsubscribeFn = null
+      fn().catch(() => {})
+    }
+  }
+}
+
 export function useRealtime<TRecord extends RecordModel = RecordModel>(
   collectionName: string,
-  callback: (data: RecordSubscription<TRecord>) => void,
+  callback: (event: RealtimeEvent<TRecord>) => void,
   enabled: boolean = true,
 ) {
   const callbackRef = useRef(callback)
   callbackRef.current = callback
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || !collectionName) return
 
-    let unsubscribeFn: (() => Promise<void>) | undefined
-    let cancelled = false
+    const hub = getOrCreateHub(collectionName)
+    const listener: AnyListener = (e) => {
+      callbackRef.current(e)
+    }
 
-    pb.collection<TRecord>(collectionName)
-      .subscribe('*', (e) => {
-        callbackRef.current(e)
-      })
-      .then((fn) => {
-        if (cancelled) {
-          fn().catch(() => {})
-        } else {
-          unsubscribeFn = fn
-        }
-      })
-      .catch(() => {})
+    hub.listeners.add(listener)
+    ensureSubscribed(collectionName)
 
     return () => {
-      cancelled = true
-      if (unsubscribeFn) {
-        unsubscribeFn().catch(() => {})
+      hub.listeners.delete(listener)
+      // Se não há mais ninguém ouvindo essa coleção, encerra no PocketBase após pequeno debounce
+      // para evitar cancelamento seguido de recriação imediata na navegação entre abas
+      if (hub.listeners.size === 0) {
+        setTimeout(() => {
+          if (hub.listeners.size === 0 && hub.unsubscribeFn) {
+            const fn = hub.unsubscribeFn
+            hub.unsubscribeFn = null
+            fn().catch(() => {})
+          }
+        }, 300)
       }
     }
   }, [collectionName, enabled])
 }
-
 export default useRealtime

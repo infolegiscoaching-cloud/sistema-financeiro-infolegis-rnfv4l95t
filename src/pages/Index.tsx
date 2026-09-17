@@ -35,7 +35,8 @@ import { PainelDecisaoFinanceira } from '@/components/PainelDecisaoFinanceira'
 import { IndicadorGestaoOperador } from '@/components/IndicadorGestaoOperador'
 import type { ContaPagar, ContaReceber, Setor } from '@/types/financeiro'
 import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
-import { useRealtime } from '@/hooks/use-realtime'
+import { pb } from '@/lib/pocketbase/client'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 export default function Index() {
@@ -60,8 +61,8 @@ export default function Index() {
         }
 
         const [pagar, receber, metricas, gestao] = await Promise.all([
-          contasPagarService.listar(),
-          contasReceberService.listar(),
+          contasPagarService.listarPorMes(selectedMonth),
+          contasReceberService.listarPorMes(selectedMonth),
           metricasDashboardService.calcularPainelDecisao(selectedMonth),
           metricasDashboardService.calcularIndicadoresGestao(selectedMonth),
         ])
@@ -85,25 +86,25 @@ export default function Index() {
     carregarDados()
   }, [carregarDados])
 
-  // Realtime updates
-  useRealtime<ContaPagar>('contas_pagar', () => {
-    carregarDados(true)
-  })
-  useRealtime<ContaReceber>('contas_receber', () => {
-    carregarDados(true)
-  })
-  useRealtime('cobrancas_historico', () => {
-    carregarDados(true)
-  })
-  useRealtime('acordos_renegociacao', () => {
-    carregarDados(true)
-  })
-  useRealtime('devedores', () => {
-    carregarDados(true)
-  })
-  useRealtime('audit_log', () => {
-    carregarDados(true)
-  })
+  // Realtime com debounce centralizado: evita múltiplos listeners refazendo buscas completas
+  useEffect(() => {
+    let timer: NodeJS.Timeout | null = null
+    const scheduleRefresh = () => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        carregarDados(true)
+      }, 1500)
+    }
+
+    const unsubPagar = pb.collection('contas_pagar').subscribe('*', scheduleRefresh)
+    const unsubReceber = pb.collection('contas_receber').subscribe('*', scheduleRefresh)
+
+    return () => {
+      if (timer) clearTimeout(timer)
+      unsubPagar.then((fn) => fn()).catch(() => {})
+      unsubReceber.then((fn) => fn()).catch(() => {})
+    }
+  }, [carregarDados])
 
   // Filtrar contas pelo mês selecionado (selectedMonth no formato "YYYY-MM")
   // Excluir lançamentos automáticos de vales/adiantamentos para não distorcer receitas/despesas operacionais
@@ -233,11 +234,41 @@ export default function Index() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin" />
-        <p className="text-sm text-slate-500 font-medium">
-          Carregando painel financeiro Infolegis...
-        </p>
+      <div className="space-y-8 animate-fade-in pb-12">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-7 w-64" />
+            <Skeleton className="h-4 w-80" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-8 w-24" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="border-[#E5E9F0] bg-white p-5 space-y-3">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-8 w-36" />
+              <Skeleton className="h-3 w-full" />
+            </Card>
+          ))}
+        </div>
+
+        <div className="space-y-4">
+          <Skeleton className="h-5 w-48" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i} className="border-[#E5E9F0] bg-white p-4 space-y-3">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="h-3 w-full" />
+              </Card>
+            ))}
+          </div>
+        </div>
       </div>
     )
   }

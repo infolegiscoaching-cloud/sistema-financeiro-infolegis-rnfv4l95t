@@ -12,6 +12,39 @@ export const contasPagarService = {
     return records
   },
 
+  /**
+   * Obtém os registros do mês indicado (ou lista completa se mesAno for omitido)
+   * de forma otimizada para o Dashboard e Conciliação.
+   */
+  async listarPorMes(
+    mesAno?: string,
+    options?: { filter?: string; sort?: string },
+  ): Promise<ContaPagar[]> {
+    const filterParts: string[] = []
+
+    if (mesAno && /^\d{4}-\d{2}$/.test(mesAno)) {
+      const [anoStr, mesStr] = mesAno.split('-')
+      const ano = parseInt(anoStr, 10)
+      const mes = parseInt(mesStr, 10)
+      const ultimoDia = new Date(ano, mes, 0).getDate()
+      const dataInicio = `${mesAno}-01`
+      const dataFim = `${mesAno}-${String(ultimoDia).padStart(2, '0')} 23:59:59`
+      filterParts.push(`data_vencimento >= '${dataInicio}' && data_vencimento <= '${dataFim}'`)
+    }
+
+    if (options?.filter) {
+      filterParts.push(`(${options.filter})`)
+    }
+
+    const filter = filterParts.length > 0 ? filterParts.join(' && ') : undefined
+
+    return await pb.collection('contas_pagar').getFullList<ContaPagar>({
+      sort: options?.sort || 'data_vencimento',
+      filter,
+      expand: 'fornecedor,conta',
+    })
+  },
+
   async criar(data: {
     descricao: string
     setor: string
