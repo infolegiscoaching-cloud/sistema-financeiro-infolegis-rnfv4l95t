@@ -210,6 +210,10 @@ export const contasReceberService = {
     data_recebimento?: string
     centro_custo?: string
     forma_pagamento?: string
+    tipo_lancamento?: string
+    identificador_titulo?: string
+    origem_vale?: string
+    acordo_renegociacao?: string
     observacao?: string
   }): Promise<ContaReceber> {
     const record = await pb.collection('contas_receber').create<ContaReceber>(data, {
@@ -247,10 +251,13 @@ export const contasReceberService = {
     const updated = await pb.collection('contas_receber').update<ContaReceber>(id, data, {
       expand: 'cliente,conta',
     })
+    const isBaixaRecebimento = data.status === 'recebido'
     auditService.registrar({
-      acao: 'Edição de Conta a Receber',
+      acao: isBaixaRecebimento ? 'Baixa de Conta a Receber' : 'Edição de Conta a Receber',
       area: 'Contas a Receber',
-      detalhe: `Título a Receber "${updated.descricao}" (ID: ${id}) atualizado. Status: ${updated.status}.`,
+      detalhe: isBaixaRecebimento
+        ? `Título "${updated.descricao}" baixado/recebido no valor de R$ ${Number(updated.valor || 0).toFixed(2)}.`
+        : `Título a Receber "${updated.descricao}" (ID: ${id}) atualizado. Status: ${updated.status}.`,
     })
     return updated
   },

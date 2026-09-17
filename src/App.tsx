@@ -30,6 +30,7 @@ import Configuracoes from '@/pages/Configuracoes'
 import Devedores from '@/pages/Devedores'
 import Renegociacoes from '@/pages/Renegociacoes'
 import ImportarDados from '@/pages/ImportarDados'
+import GestaoOperadores from '@/pages/GestaoOperadores'
 import RelatorioTurma from '@/pages/RelatorioTurma'
 import Login from '@/pages/Login'
 import Cadastro from '@/pages/Cadastro'
@@ -126,6 +127,10 @@ const App = () => (
                   </Route>
                   <Route element={<ProtectedRoute requiredArea="importar-dados" />}>
                     <Route path="/importar-dados" element={<ImportarDados />} />
+                  </Route>
+                  {/* Gestão por Operador: restrito a administradores */}
+                  <Route element={<ProtectedRoute adminOnly requiredArea="gestao-operadores" />}>
+                    <Route path="/gestao-operadores" element={<GestaoOperadores />} />
                   </Route>
                   {/* Configurações: restrito a administradores */}
                   <Route element={<ProtectedRoute adminOnly requiredArea="configuracoes" />}>

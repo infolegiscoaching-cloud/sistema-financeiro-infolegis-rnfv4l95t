@@ -31,6 +31,7 @@ import {
   Clock,
   ArrowRight,
   UploadCloud,
+  Award,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -202,6 +203,13 @@ const navItems: NavItemDef[] = [
     path: '/importar-dados',
     icon: UploadCloud,
     areaId: 'importar-dados',
+  },
+  {
+    name: 'Gestão por Operador',
+    path: '/gestao-operadores',
+    icon: Award,
+    areaId: 'gestao-operadores',
+    adminOnly: true,
   },
   {
     name: 'Configurações',

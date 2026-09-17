@@ -22,6 +22,7 @@ import {
   Landmark,
   Wallet,
   ArrowRight,
+  Handshake,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -697,6 +698,12 @@ export default function ContasReceber() {
       .reduce((acc, r) => acc + Number(r.valor || 0), 0)
   }, [receitasFiltradas])
 
+  const totalRenegociado = useMemo(() => {
+    return receitasFiltradas
+      .filter((r) => r.status === 'renegociada')
+      .reduce((acc, r) => acc + Number(r.valor || 0), 0)
+  }, [receitasFiltradas])
+
   // Paginação dos itens filtrados
   const totalPaginas = Math.max(1, Math.ceil(receitasFiltradas.length / itensPorPagina))
   const paginaCorreta = Math.min(paginaAtual, totalPaginas)
@@ -788,8 +795,8 @@ export default function ContasReceber() {
         </div>
       </div>
 
-      {/* Mini Cards de Indicadores (4 Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Mini Cards de Indicadores (5 Cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
           <CardContent className="p-4">
             <span className="text-[11px] font-semibold text-slate-400 uppercase">
@@ -838,15 +845,30 @@ export default function ContasReceber() {
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-amber-700 uppercase">
+                Renegociadas
+              </span>
+              <Handshake className="h-4 w-4 text-amber-600" />
+            </div>
+            <p className="text-xl font-bold text-amber-700 mt-1">
+              {formatarMoeda(totalRenegociado)}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {receitasFiltradas.filter((r) => r.status === 'renegociada').length} em acordo RENEG
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-[#00A3A1] uppercase">
                 Contas Cadastradas
               </span>
               <Wallet className="h-4 w-4 text-[#00A3A1]" />
             </div>
             <p className="text-xl font-bold text-[#00A3A1] mt-1">{contas.length}</p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Destinos bancários e caixas da empresa
-            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Destinos bancários e caixas</p>
           </CardContent>
         </Card>
       </div>
@@ -870,7 +892,7 @@ export default function ContasReceber() {
             <div className="flex flex-wrap items-center gap-2">
               {/* Filtro Status */}
               <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-                <SelectTrigger className="w-[130px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[145px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
                   <SelectValue placeholder="Situação" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
@@ -882,6 +904,9 @@ export default function ContasReceber() {
                   </SelectItem>
                   <SelectItem value="recebido" className="text-xs">
                     Recebido
+                  </SelectItem>
+                  <SelectItem value="renegociada" className="text-xs">
+                    Renegociada
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -992,6 +1017,7 @@ export default function ContasReceber() {
                   const clienteVinculado = r.expand?.cliente
                   const contaVinculada = r.expand?.conta
                   const isRecebido = r.status === 'recebido'
+                  const isRenegociada = r.status === 'renegociada'
                   const isCursos = r.setor === 'cursos_treinamentos'
 
                   return (
@@ -1109,6 +1135,14 @@ export default function ContasReceber() {
                             <CheckCircle2 className="h-3 w-3" />
                             Recebido
                           </Badge>
+                        ) : isRenegociada ? (
+                          <Badge
+                            className="bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-100 text-[10px] font-semibold gap-1 py-0 px-2"
+                            title="Conta original substituída por Acordo de Renegociação (RENEG)"
+                          >
+                            <Handshake className="h-3 w-3 text-amber-700" />
+                            Renegociada
+                          </Badge>
                         ) : (
                           <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
                             <Clock className="h-3 w-3" />
@@ -1125,8 +1159,20 @@ export default function ContasReceber() {
                       {/* Ações */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
-                          {/* Ação Rápida: Recebido ou Reabrir */}
-                          {!isRecebido ? (
+                          {/* Ação Rápida: Recebido, Renegociada ou Reabrir */}
+                          {isRenegociada ? (
+                            <Link to="/renegociacoes">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-[11px] text-amber-800 bg-amber-50 border-amber-300 hover:bg-amber-100 font-semibold shrink-0 gap-1"
+                                title="Ver acordo de renegociação vinculado"
+                              >
+                                <Handshake className="h-3.5 w-3.5 text-amber-700" />
+                                Ver Acordo
+                              </Button>
+                            </Link>
+                          ) : !isRecebido ? (
                             <Button
                               variant="outline"
                               size="sm"
@@ -1549,6 +1595,9 @@ export default function ContasReceber() {
                     </SelectItem>
                     <SelectItem value="recebido" className="text-xs">
                       Recebido (Valor já compensado/em conta)
+                    </SelectItem>
+                    <SelectItem value="renegociada" className="text-xs">
+                      Renegociada (Substituída por Acordo RENEG)
                     </SelectItem>
                   </SelectContent>
                 </Select>

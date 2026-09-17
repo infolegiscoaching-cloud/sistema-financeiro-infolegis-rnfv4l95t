@@ -35,6 +35,7 @@ export type AreaSistemaId =
   | 'recibos'
   | 'relatorios'
   | 'importar-dados'
+  | 'gestao-operadores'
   | 'configuracoes'
 
 export interface DefinicaoArea {
@@ -200,6 +201,14 @@ export const AREAS_SISTEMA: DefinicaoArea[] = [
     path: '/importar-dados',
     descricao: 'Carga em lote de clientes, fornecedores e lançamentos financeiros.',
     acoesDisponiveis: ['consultar', 'cadastrar'],
+  },
+  {
+    id: 'gestao-operadores',
+    nome: 'Gestão por Operador',
+    path: '/gestao-operadores',
+    descricao: 'Ranking e indicadores de eficiência e desempenho da equipe de operadores.',
+    acoesDisponiveis: ['consultar'],
+    apenasAdmin: true,
   },
   {
     id: 'configuracoes',

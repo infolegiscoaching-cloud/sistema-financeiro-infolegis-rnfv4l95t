@@ -52,7 +52,18 @@ export const cobrancasHistoricoService = {
   },
 
   async criar(data: CobrancaHistoricoInput): Promise<CobrancaHistoricoItem> {
-    return await pb.collection('cobrancas_historico').create<CobrancaHistoricoItem>(data)
+    const record = await pb.collection('cobrancas_historico').create<CobrancaHistoricoItem>(data)
+    try {
+      const { auditService } = await import('@/services/audit')
+      await auditService.registrar({
+        acao: 'Registro de Cobrança',
+        area: 'Cobrança',
+        detalhe: `Contato via ${data.canal} com "${data.nome_contato}" registrado. Tom: ${data.tom}. Resultado: ${data.resultado || 'sem_resposta'}.`,
+      })
+    } catch {
+      // Ignora erro de auditoria
+    }
+    return record
   },
 
   async atualizar(

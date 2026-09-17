@@ -438,7 +438,7 @@ export const acordosService = {
       ...parc,
       status: 'paga',
       data_pagamento: input.dataPagamento,
-      formaPagamento: input.formaPagamento,
+      forma_pagamento: input.formaPagamento,
       observacao: input.observacao,
     }
 
