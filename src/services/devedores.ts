@@ -65,8 +65,27 @@ export const devedoresService = {
   },
 
   /**
-   * Reconcilia ou cadastra automaticamente o devedor a partir de uma conta a receber
-   * vencida/pendente, vinculando ao cliente existente para não gerar duplicidade.
+   * Dispara a sincronização de devedores no servidor em uma única requisição em lote.
+   * Evita estouro de rate-limit HTTP 429 e reconcilia todos os títulos pendentes.
+   */
+  async sincronizarEmLote(): Promise<{
+    success: boolean
+    criados: number
+    atualizados: number
+    totalProcessado: number
+  }> {
+    const res = await pb.send<{
+      success: boolean
+      criados: number
+      atualizados: number
+      totalProcessado: number
+    }>('/backend/v1/devedores/sync-batch', { method: 'POST' })
+    return res
+  },
+
+  /**
+   * Reconcilia ou cadastra devedor a partir de uma conta a receber individual (uso pontual).
+   * A sincronização principal ocorre no servidor em lote.
    */
   async sincronizarContaReceber(conta: {
     id: string

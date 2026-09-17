@@ -96,10 +96,27 @@ export default function RelatorioTurma() {
   const carregarDados = useCallback(async () => {
     setAtualizando(true)
     try {
+      // Carrega turmas e alunos com retry suave em caso de taxa excedida temporária
+      const carregarComRetry = async <T,>(
+        fn: () => Promise<T>,
+        retries = 2,
+        delayMs = 600,
+      ): Promise<T> => {
+        try {
+          return await fn()
+        } catch (err) {
+          if (retries > 0) {
+            await new Promise((res) => setTimeout(res, delayMs))
+            return carregarComRetry(fn, retries - 1, delayMs * 1.5)
+          }
+          throw err
+        }
+      }
+
       const [listaTurmas, listaAlunos, listaDevedores] = await Promise.all([
-        turmasService.listar({ sort: 'nome' }),
-        alunosService.listar({ sort: 'nome' }),
-        devedoresService.listar(),
+        carregarComRetry(() => turmasService.listar({ sort: 'nome' })),
+        carregarComRetry(() => alunosService.listar({ sort: 'nome' })),
+        carregarComRetry(() => devedoresService.listar()),
       ])
 
       setTurmas(listaTurmas)

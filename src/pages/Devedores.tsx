@@ -218,55 +218,7 @@ export default function DevedoresECobrancas() {
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
   const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
 
-  // Sincronização automática em background de contas a receber pendentes com a base de devedores
-  const autoReconciliarContas = useCallback(
-    async (receitasPendentes: ContaReceber[], devedoresAtuais: Devedor[]) => {
-      // Cria mapa de devedores existentes por documento (limpo) e por cliente id e por nome
-      const mapPorClienteId = new Map<string, Devedor>()
-      const mapPorDoc = new Map<string, Devedor>()
-      const mapPorNome = new Map<string, Devedor>()
-
-      devedoresAtuais.forEach((d) => {
-        if (d.origem_referencia_id) {
-          mapPorClienteId.set(d.origem_referencia_id, d)
-        }
-        if (d.cpf_cnpj) {
-          const docClean = d.cpf_cnpj.replace(/\D/g, '')
-          if (docClean.length >= 11) mapPorDoc.set(docClean, d)
-        }
-        if (d.nome) {
-          mapPorNome.set(d.nome.trim().toLowerCase(), d)
-        }
-      })
-
-      // Identifica contas pendentes que não possuem devedor correspondente e sincroniza
-      for (const cr of receitasPendentes) {
-        if (cr.status !== 'pendente' || Number(cr.valor || 0) <= 0) continue
-
-        const cId = cr.cliente || cr.expand?.cliente?.id
-        const docCr = cr.expand?.cliente?.cpf_cnpj
-          ? cr.expand.cliente.cpf_cnpj.replace(/\D/g, '')
-          : ''
-        const nomeCr = (cr.expand?.cliente?.nome || cr.descricao || '').trim().toLowerCase()
-
-        const existe =
-          (cId && mapPorClienteId.has(cId)) ||
-          (docCr && docCr.length >= 11 && mapPorDoc.has(docCr)) ||
-          (nomeCr && mapPorNome.has(nomeCr))
-
-        if (!existe && nomeCr) {
-          try {
-            await devedoresService.sincronizarContaReceber(cr)
-          } catch {
-            // falhas pontuais não interrompem o fluxo
-          }
-        }
-      }
-    },
-    [],
-  )
-
-  // Carregar dados
+  // Carregar dados principais de devedores e contas
   const carregarDados = useCallback(async () => {
     setAtualizando(true)
     try {
@@ -287,9 +239,6 @@ export default function DevedoresECobrancas() {
       setClientes(listaClientes)
       setContasBancarias(listaContas)
       setHistoricoGlobal(listaHistorico)
-
-      // Auto-reconcilia contas pendentes sem devedor registrado
-      autoReconciliarContas(listaReceber, listaDevedores)
     } catch (err) {
       console.error('Erro ao carregar dados de devedores e cobranças:', err)
       toast({
@@ -301,7 +250,30 @@ export default function DevedoresECobrancas() {
       setLoading(false)
       setAtualizando(false)
     }
-  }, [toast, autoReconciliarContas])
+  }, [toast])
+
+  // Ação manual de sincronização no servidor em lote
+  const handleSincronizarServidor = useCallback(async () => {
+    setAtualizando(true)
+    try {
+      const res = await devedoresService.sincronizarEmLote()
+      toast({
+        title: 'Sincronização concluída',
+        description: `Servidor processou ${res.totalProcessado} registros (${res.criados} novos, ${res.atualizados} atualizados).`,
+      })
+      await carregarDados()
+    } catch (err) {
+      console.error('Erro ao sincronizar devedores em lote no servidor:', err)
+      toast({
+        title: 'Erro na sincronização',
+        description: 'Não foi possível sincronizar devedores no servidor.',
+        variant: 'destructive',
+      })
+      await carregarDados()
+    } finally {
+      setAtualizando(false)
+    }
+  }, [carregarDados, toast])
 
   useEffect(() => {
     carregarDados()
@@ -1219,12 +1191,13 @@ export default function DevedoresECobrancas() {
           <Button
             variant="outline"
             size="sm"
-            onClick={carregarDados}
+            onClick={handleSincronizarServidor}
             disabled={atualizando}
             className="text-xs h-9 border-[#E5E9F0] text-slate-700 hover:bg-slate-50"
+            title="Sincronizar devedores com contas a receber no servidor em lote"
           >
             <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', atualizando && 'animate-spin')} />
-            Sincronizar
+            Sincronizar Lote
           </Button>
 
           <Link to="/relatorio-turma">
