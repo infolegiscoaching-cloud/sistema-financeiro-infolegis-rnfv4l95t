@@ -67,6 +67,7 @@ import {
   type Recibo,
 } from '@/types/financeiro'
 import { cn } from '@/lib/utils'
+import { calcularUrgenciaConta } from '@/utils/datasFinanceiras'
 
 type AtalhoPeriodo = 'todos' | 'mes_atual' | 'mes_anterior' | 'ano_atual' | 'personalizado'
 type TabVisualizacao = 'todas' | 'vencidas' | 'vencendo_7' | 'vencendo_15' | 'futuras'
@@ -210,87 +211,22 @@ export default function ContasEmAtraso() {
     carregarDados()
   })
 
-  // Cálculo de Urgência por Vencimento (seguindo Dashboard Executivo)
+  // Cálculo de Urgência por Vencimento (utiliza o helper centralizado infalível)
   const calcularUrgencia = useCallback((dataStr: string): UrgenciaConta => {
-    if (!dataStr) {
-      return {
-        dias: 0,
-        diasAbs: 0,
-        nivel: 'futura',
-        textoBadge: 'Sem data',
-        corClass: 'text-slate-600',
-        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
-        rowBorderClass: 'border-l-4 border-l-slate-300',
-      }
-    }
-
-    const hoje = new Date()
-    hoje.setHours(0, 0, 0, 0)
-
-    const [ano, mes, dia] = dataStr.split('T')[0].split('-').map(Number)
-    const dataVenc = new Date(ano, (mes || 1) - 1, dia || 1)
-    dataVenc.setHours(0, 0, 0, 0)
-
-    const diffTempo = dataVenc.getTime() - hoje.getTime()
-    const diffDias = Math.ceil(diffTempo / (1000 * 60 * 60 * 24))
-    const diasAbs = Math.abs(diffDias)
-
-    if (diffDias < 0) {
-      return {
-        dias: diffDias,
-        diasAbs,
-        nivel: 'vencida',
-        textoBadge: diasAbs === 1 ? '1 dia em atraso' : `${diasAbs} dias em atraso`,
-        corClass: 'text-rose-700',
-        badgeClass: 'bg-rose-500 hover:bg-rose-500 text-white font-bold shadow-xs',
-        rowBorderClass: 'border-l-4 border-l-rose-500 bg-rose-50/20',
-      }
-    }
-
-    if (diffDias === 0) {
-      return {
-        dias: 0,
-        diasAbs: 0,
-        nivel: 'hoje',
-        textoBadge: 'Vence hoje!',
-        corClass: 'text-amber-700',
-        badgeClass: 'bg-amber-500 hover:bg-amber-500 text-white font-bold animate-pulse shadow-xs',
-        rowBorderClass: 'border-l-4 border-l-amber-500 bg-amber-50/25',
-      }
-    }
-
-    if (diffDias <= 7) {
-      return {
-        dias: diffDias,
-        diasAbs,
-        nivel: 'urgente_7',
-        textoBadge: diffDias === 1 ? 'Vence amanhã' : `Vence em ${diffDias} dias`,
-        corClass: 'text-amber-700',
-        badgeClass: 'bg-amber-100 text-amber-900 border border-amber-300 font-semibold',
-        rowBorderClass: 'border-l-4 border-l-amber-400 bg-amber-50/15',
-      }
-    }
-
-    if (diffDias <= 15) {
-      return {
-        dias: diffDias,
-        diasAbs,
-        nivel: 'alerta_15',
-        textoBadge: `Vence em ${diffDias} dias`,
-        corClass: 'text-[#0F4C81]',
-        badgeClass: 'bg-blue-50 text-[#0F4C81] border border-blue-200 font-semibold',
-        rowBorderClass: 'border-l-4 border-l-[#0F4C81] bg-blue-50/10',
-      }
-    }
-
+    const urg = calcularUrgenciaConta(dataStr)
     return {
-      dias: diffDias,
-      diasAbs,
-      nivel: 'futura',
-      textoBadge: `Vence em ${diffDias} dias`,
-      corClass: 'text-slate-600',
-      badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
-      rowBorderClass: 'border-l-4 border-l-slate-300',
+      dias: urg.dias,
+      diasAbs: urg.diasAbs,
+      nivel: urg.nivel,
+      textoBadge:
+        urg.dias < 0
+          ? urg.diasAbs === 1
+            ? '1 dia em atraso'
+            : `${urg.diasAbs} dias em atraso`
+          : urg.textoBadge,
+      corClass: urg.corClass,
+      badgeClass: urg.badgeClass,
+      rowBorderClass: urg.rowBorderClass,
     }
   }, [])
 

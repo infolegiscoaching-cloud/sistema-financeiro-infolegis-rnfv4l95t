@@ -38,6 +38,7 @@ import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
 import pb from '@/lib/pocketbase/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { calcularUrgenciaConta } from '@/utils/datasFinanceiras'
 
 export default function Index() {
   const { selectedMonth, currentOption } = useMonthFilter()
@@ -48,9 +49,12 @@ export default function Index() {
   const [operadorLogado, setOperadorLogado] = useState<MetricasOperadorItem | null>(null)
   const [todosOperadores, setTodosOperadores] = useState<MetricasOperadorItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingGestao, setLoadingGestao] = useState(false)
   const [recarregando, setRecarregando] = useState(false)
   const [abaAtiva, setAbaAtiva] = useState<string>('decisao')
 
+  // Carrega os dados principais do painel (contas do mês + decisão financeira)
+  // Sem carregar audit_log pesado de imediato!
   const carregarDados = useCallback(
     async (isSilent = false) => {
       try {
@@ -60,18 +64,15 @@ export default function Index() {
           setLoading(true)
         }
 
-        const [pagar, receber, metricas, gestao] = await Promise.all([
+        const [pagar, receber, metricas] = await Promise.all([
           contasPagarService.listarPorMes(selectedMonth),
           contasReceberService.listarPorMes(selectedMonth),
           metricasDashboardService.calcularPainelDecisao(selectedMonth),
-          metricasDashboardService.calcularIndicadoresGestao(selectedMonth),
         ])
 
         setContasPagar(pagar)
         setContasReceber(receber)
         setMetricasDecisao(metricas)
-        setOperadorLogado(gestao.operadorLogado)
-        setTodosOperadores(gestao.operadores)
       } catch (err) {
         console.error('Erro ao carregar dados do painel:', err)
       } finally {
@@ -82,17 +83,69 @@ export default function Index() {
     [selectedMonth],
   )
 
+  // Carregamento LAZY dos indicadores de gestão por operador apenas quando a aba "gestao" é acionada
+  const carregarGestaoSeNecessario = useCallback(async () => {
+    if (todosOperadores.length > 0 && !recarregando) return
+    try {
+      setLoadingGestao(true)
+      const gestao = await metricasDashboardService.calcularIndicadoresGestao(selectedMonth)
+      setOperadorLogado(gestao.operadorLogado)
+      setTodosOperadores(gestao.operadores)
+    } catch (err) {
+      console.error('Erro ao carregar indicadores de gestão:', err)
+    } finally {
+      setLoadingGestao(false)
+    }
+  }, [selectedMonth, todosOperadores.length, recarregando])
+
+  // Limpar cache de operadores ao mudar mês selecionado
+  useEffect(() => {
+    setTodosOperadores([])
+    setOperadorLogado(null)
+  }, [selectedMonth])
+
   useEffect(() => {
     carregarDados()
   }, [carregarDados])
 
-  // Realtime com debounce centralizado: evita múltiplos listeners refazendo buscas completas
+  // Se o usuário alternar para a aba 'gestao', dispara a busca lazy
+  useEffect(() => {
+    if (abaAtiva === 'gestao') {
+      carregarGestaoSeNecessario()
+    }
+  }, [abaAtiva, carregarGestaoSeNecessario])
+
+  // Realtime seletivo com debounce:
+  // Em vez de redisparar as 4 chamadas pesadas de uma vez, atualiza apenas as listas do mês corrente
+  // e as métricas do painel em segundo plano (silent), sem congelar a tela nem remontar componentes
+  const atualizarRealtimeSilencioso = useCallback(async () => {
+    try {
+      const [pagar, receber, metricas] = await Promise.all([
+        contasPagarService.listarPorMes(selectedMonth),
+        contasReceberService.listarPorMes(selectedMonth),
+        metricasDashboardService.calcularPainelDecisao(selectedMonth),
+      ])
+      setContasPagar(pagar)
+      setContasReceber(receber)
+      setMetricasDecisao(metricas)
+
+      // Se a aba de gestão estiver aberta pelo usuário, recarrega também
+      if (abaAtiva === 'gestao') {
+        const gestao = await metricasDashboardService.calcularIndicadoresGestao(selectedMonth)
+        setOperadorLogado(gestao.operadorLogado)
+        setTodosOperadores(gestao.operadores)
+      }
+    } catch (err) {
+      console.warn('Erro ao sincronizar realtime em segundo plano:', err)
+    }
+  }, [selectedMonth, abaAtiva])
+
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
     const scheduleRefresh = () => {
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
-        carregarDados(true)
+        atualizarRealtimeSilencioso()
       }, 1500)
     }
 
@@ -104,7 +157,7 @@ export default function Index() {
       unsubPagar.then((fn) => fn()).catch(() => {})
       unsubReceber.then((fn) => fn()).catch(() => {})
     }
-  }, [carregarDados])
+  }, [atualizarRealtimeSilencioso])
 
   // Filtrar contas pelo mês selecionado (selectedMonth no formato "YYYY-MM")
   // Excluir lançamentos automáticos de vales/adiantamentos para não distorcer receitas/despesas operacionais
@@ -361,12 +414,26 @@ export default function Index() {
 
         {/* CONTEÚDO DA ABA 2: Indicador de Gestão por Operador */}
         <TabsContent value="gestao" className="mt-6 space-y-6 focus-visible:outline-none">
-          <IndicadorGestaoOperador
-            operadorLogado={operadorLogado}
-            operadores={todosOperadores}
-            isAdmin={isAdmin}
-            periodoLabel={currentOption.label}
-          />
+          {loadingGestao ? (
+            <Card className="border-[#E5E9F0] bg-white p-12 text-center shadow-xs">
+              <div className="flex flex-col items-center justify-center space-y-3">
+                <Loader2 className="h-8 w-8 animate-spin text-[#0F4C81]" />
+                <p className="text-sm font-semibold text-slate-700">
+                  Calculando indicadores de gestão por operador...
+                </p>
+                <p className="text-xs text-slate-400 max-w-md">
+                  Processando histórico de cobranças, acordos e baixas do período.
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <IndicadorGestaoOperador
+              operadorLogado={operadorLogado}
+              operadores={todosOperadores}
+              isAdmin={isAdmin}
+              periodoLabel={currentOption.label}
+            />
+          )}
         </TabsContent>
 
         {/* CONTEÚDO DA ABA 3: Visão Setorial & Caixa Consolidada */}
@@ -761,47 +828,65 @@ export default function Index() {
                           <th className="py-2.5 px-4 text-left">Data</th>
                           <th className="py-2.5 px-4 text-left">Descrição</th>
                           <th className="py-2.5 px-4 text-left">Fornecedor</th>
+                          <th className="py-2.5 px-4 text-left">Status</th>
                           <th className="py-2.5 px-4 text-left">Setor</th>
                           <th className="py-2.5 px-4 text-right">Valor</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {contasPagarDoMes.map((conta) => (
-                          <tr key={conta.id} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2.5 px-4 whitespace-nowrap text-slate-500 font-medium">
-                              {formatarData(conta.data_vencimento)}
-                            </td>
-                            <td className="py-2.5 px-4 text-slate-800 font-medium">
-                              {conta.descricao}
-                            </td>
-                            <td className="py-2.5 px-4 whitespace-nowrap text-slate-600">
-                              {conta.expand?.fornecedor?.nome ? (
+                        {contasPagarDoMes.map((conta) => {
+                          const urg = calcularUrgenciaConta(conta.data_vencimento)
+                          const estaPaga = conta.status === 'pago'
+                          return (
+                            <tr key={conta.id} className="hover:bg-slate-50/60 transition-colors">
+                              <td className="py-2.5 px-4 whitespace-nowrap text-slate-500 font-medium">
+                                {formatarData(conta.data_vencimento)}
+                              </td>
+                              <td className="py-2.5 px-4 text-slate-800 font-medium">
+                                {conta.descricao}
+                              </td>
+                              <td className="py-2.5 px-4 whitespace-nowrap text-slate-600">
+                                {conta.expand?.fornecedor?.nome ? (
+                                  <span
+                                    className="truncate max-w-[130px] block"
+                                    title={conta.expand.fornecedor.nome}
+                                  >
+                                    {conta.expand.fornecedor.nome}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400 italic text-[10px]">-</span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-4 whitespace-nowrap">
+                                {estaPaga ? (
+                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-semibold">
+                                    Pago
+                                  </Badge>
+                                ) : (
+                                  <Badge
+                                    className={cn('text-[10px] font-semibold', urg.badgeClass)}
+                                  >
+                                    {urg.textoBadge}
+                                  </Badge>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-4 whitespace-nowrap">
                                 <span
-                                  className="truncate max-w-[130px] block"
-                                  title={conta.expand.fornecedor.nome}
+                                  className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
+                                  style={{
+                                    backgroundColor: `${SETORES[conta.setor]?.cor}15`,
+                                    color: SETORES[conta.setor]?.cor || '#0F4C81',
+                                  }}
                                 >
-                                  {conta.expand.fornecedor.nome}
+                                  {SETORES[conta.setor]?.nome || conta.setor}
                                 </span>
-                              ) : (
-                                <span className="text-slate-400 italic text-[10px]">-</span>
-                              )}
-                            </td>
-                            <td className="py-2.5 px-4 whitespace-nowrap">
-                              <span
-                                className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
-                                style={{
-                                  backgroundColor: `${SETORES[conta.setor]?.cor}15`,
-                                  color: SETORES[conta.setor]?.cor || '#0F4C81',
-                                }}
-                              >
-                                {SETORES[conta.setor]?.nome || conta.setor}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-4 text-right font-bold text-rose-600 whitespace-nowrap">
-                              {formatarMoeda(conta.valor)}
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                              <td className="py-2.5 px-4 text-right font-bold text-rose-600 whitespace-nowrap">
+                                {formatarMoeda(conta.valor)}
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -848,42 +933,60 @@ export default function Index() {
                         <tr>
                           <th className="py-2.5 px-4 text-left">Data</th>
                           <th className="py-2.5 px-4 text-left">Descrição</th>
+                          <th className="py-2.5 px-4 text-left">Status</th>
                           <th className="py-2.5 px-4 text-left">Setor / Origem</th>
                           <th className="py-2.5 px-4 text-right">Valor</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {contasReceberDoMes.map((conta) => (
-                          <tr key={conta.id} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2.5 px-4 whitespace-nowrap text-slate-500 font-medium">
-                              {formatarData(conta.data_vencimento)}
-                            </td>
-                            <td className="py-2.5 px-4 text-slate-800 font-medium">
-                              {conta.descricao}
-                            </td>
-                            <td className="py-2.5 px-4 whitespace-nowrap">
-                              <div className="flex flex-col">
-                                <span
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold w-fit"
-                                  style={{
-                                    backgroundColor: `${SETORES[conta.setor]?.cor}15`,
-                                    color: SETORES[conta.setor]?.cor || '#0F4C81',
-                                  }}
-                                >
-                                  {SETORES[conta.setor]?.nome || conta.setor}
-                                </span>
-                                <span className="text-[10px] text-slate-500 font-medium mt-0.5">
-                                  {conta.setor === 'cursos_treinamentos' && conta.curso
-                                    ? `🎓 ${conta.curso}`
-                                    : conta.origem}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-4 text-right font-bold text-emerald-600 whitespace-nowrap">
-                              {formatarMoeda(conta.valor)}
-                            </td>
-                          </tr>
-                        ))}
+                        {contasReceberDoMes.map((conta) => {
+                          const urg = calcularUrgenciaConta(conta.data_vencimento)
+                          const estaRecebido = conta.status === 'recebido'
+                          return (
+                            <tr key={conta.id} className="hover:bg-slate-50/60 transition-colors">
+                              <td className="py-2.5 px-4 whitespace-nowrap text-slate-500 font-medium">
+                                {formatarData(conta.data_vencimento)}
+                              </td>
+                              <td className="py-2.5 px-4 text-slate-800 font-medium">
+                                {conta.descricao}
+                              </td>
+                              <td className="py-2.5 px-4 whitespace-nowrap">
+                                {estaRecebido ? (
+                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-semibold">
+                                    Recebido
+                                  </Badge>
+                                ) : (
+                                  <Badge
+                                    className={cn('text-[10px] font-semibold', urg.badgeClass)}
+                                  >
+                                    {urg.textoBadge}
+                                  </Badge>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-4 whitespace-nowrap">
+                                <div className="flex flex-col">
+                                  <span
+                                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold w-fit"
+                                    style={{
+                                      backgroundColor: `${SETORES[conta.setor]?.cor}15`,
+                                      color: SETORES[conta.setor]?.cor || '#0F4C81',
+                                    }}
+                                  >
+                                    {SETORES[conta.setor]?.nome || conta.setor}
+                                  </span>
+                                  <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                                    {conta.setor === 'cursos_treinamentos' && conta.curso
+                                      ? `🎓 ${conta.curso}`
+                                      : conta.origem}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-4 text-right font-bold text-emerald-600 whitespace-nowrap">
+                                {formatarMoeda(conta.valor)}
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>

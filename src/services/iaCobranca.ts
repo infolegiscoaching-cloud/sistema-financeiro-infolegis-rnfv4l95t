@@ -1,5 +1,6 @@
 import type { Devedor, CobrancaHistoricoItem, CanalCobranca, TomCobranca } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
+import { parseDataLocalZerada, obterHojeLocalIso } from '@/utils/datasFinanceiras'
 
 export type PrioridadeCobranca = 'alta' | 'media' | 'baixa'
 
@@ -25,16 +26,15 @@ export interface AlertaCobrancaDia {
 }
 
 /**
- * Calcula dias entre duas datas (ou até hoje se d2 omitido)
+ * Calcula dias entre duas datas (ou até hoje se d2 omitido), imune a fuso UTC
  */
 export function diferencaEmDias(data1Str?: string, data2: Date = new Date()): number {
   if (!data1Str) return 999
-  const d1 = new Date(data1Str)
-  d1.setHours(0, 0, 0, 0)
-  const d2 = new Date(data2)
-  d2.setHours(0, 0, 0, 0)
+  const d1 = parseDataLocalZerada(data1Str)
+  if (!d1) return 999
+  const d2 = new Date(data2.getFullYear(), data2.getMonth(), data2.getDate(), 0, 0, 0, 0)
   const diffMs = d2.getTime() - d1.getTime()
-  return Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  return Math.round(diffMs / (1000 * 60 * 60 * 24))
 }
 
 /**
@@ -248,20 +248,20 @@ export function analisarDevedorComIA(
   }
 
   // 5. Determinação da DATA DO PRÓXIMO CONTATO e se DEVE COBRAR HOJE
-  let dataSugerida = hoje.toISOString().slice(0, 10)
+  const hojeIso = obterHojeLocalIso(hoje)
+  let dataSugerida = hojeIso
   let deveCobrarHoje = false
   let intervaloDiasRecomendado = 3
 
   if (totalContatos === 0) {
     // Nunca contatado e está vencido -> Cobrar HOJE
     deveCobrarHoje = diasAtrasoVencimento > 0
-    dataSugerida = hoje.toISOString().slice(0, 10)
+    dataSugerida = hojeIso
   } else {
     // Se havia uma data agendada no último contato
     if (ultimoContato?.data_proximo_contato) {
       const dataAgendadaIso = ultimoContato.data_proximo_contato.slice(0, 10)
       dataSugerida = dataAgendadaIso
-      const hojeIso = hoje.toISOString().slice(0, 10)
       deveCobrarHoje = dataAgendadaIso <= hojeIso
     } else {
       // Define intervalo baseado no resultado do último
@@ -275,9 +275,10 @@ export function analisarDevedorComIA(
         intervaloDiasRecomendado = 4
       }
 
-      const proximaData = new Date(ultimoContato.data_hora)
+      const ultDate = parseDataLocalZerada(ultimoContato.data_hora) || new Date()
+      const proximaData = new Date(ultDate)
       proximaData.setDate(proximaData.getDate() + intervaloDiasRecomendado)
-      dataSugerida = proximaData.toISOString().slice(0, 10)
+      dataSugerida = obterHojeLocalIso(proximaData)
       deveCobrarHoje = diasSemContato >= intervaloDiasRecomendado
     }
   }

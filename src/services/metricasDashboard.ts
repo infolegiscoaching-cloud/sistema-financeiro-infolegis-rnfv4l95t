@@ -6,8 +6,13 @@ import type {
   CobrancaHistoricoItem,
   AcordoRenegociacao,
 } from '@/types/financeiro'
-import type { AuditLogItem, UserSystemRecord } from '@/types/usuarios'
+import type { AuditLogItem } from '@/types/usuarios'
 import { usersService } from './users'
+import {
+  obterHojeLocalIso,
+  parseDataLocalZerada,
+  calcularUrgenciaConta,
+} from '@/utils/datasFinanceiras'
 
 // Tipos para os indicadores da Área 1 (Painel de Decisão Financeira)
 export interface MetricasPainelDecisao {
@@ -175,18 +180,24 @@ export const metricasDashboardService = {
   /**
    * Coleta dados e calcula os indicadores de decisão financeira (Área 1)
    */
+  // Cache em memória para meses anteriores fechados para não refetch repetidamente
+  _cacheMesFechado: new Map<string, { cr: ContaReceber[]; cp: ContaPagar[] }>(),
+
+  /**
+   * Coleta dados e calcula os indicadores de decisão financeira (Área 1)
+   */
   async calcularPainelDecisao(mesReferencia?: string): Promise<MetricasPainelDecisao> {
-    const hojeIso = new Date().toISOString().slice(0, 10)
+    const hojeIso = obterHojeLocalIso()
     const mesAtualChave = mesReferencia || hojeIso.slice(0, 7)
     const mesAnteriorChave = obterMesAnterior(mesAtualChave)
 
-    // Otimização por servidor: Em vez de baixar o histórico completo de dezenas de milhares de registros,
-    // buscamos apenas os subconjuntos relevantes usando filtros do PocketBase:
-    // 1) Contas a receber pendentes (para total pendente, inadimplência e projeções 7/15/30 dias)
-    // 2) Contas a pagar pendentes
-    // 3) Devedores com status 'Em atraso'
-    // 4) Contas a receber do mês atual e mês anterior (para comparativo mensal)
-    // 5) Contas a pagar do mês atual e mês anterior (para comparativo mensal)
+    // Otimização por servidor com fields (projeção apenas dos campos necessários)
+    // Evita transferência de campos grandes e acelera a serialização PocketBase
+    const fieldsReceberDecisao =
+      'id,valor,status,data_vencimento,data_recebimento,origem_vale,tipo_lancamento'
+    const fieldsPagarDecisao =
+      'id,valor,status,data_vencimento,data_pagamento,origem_vale,tipo_lancamento,tipo_saida'
+    const fieldsDevedores = 'id,valor_em_aberto,valor_total,status'
 
     const [anoAtual, mesAtualNum] = mesAtualChave.split('-').map(Number)
     const ultimoDiaMesAtual = new Date(anoAtual, mesAtualNum, 0).getDate()
@@ -198,6 +209,61 @@ export const metricasDashboardService = {
     const inicioMesAnt = `${mesAnteriorChave}-01`
     const fimMesAnt = `${mesAnteriorChave}-${String(ultimoDiaMesAnt).padStart(2, '0')} 23:59:59`
 
+    // Verificar se o mês anterior já está no cache local
+    const cachedAnt = metricasDashboardService._cacheMesFechado.get(mesAnteriorChave)
+
+    const promessas: [
+      Promise<ContaReceber[]>,
+      Promise<ContaPagar[]>,
+      Promise<Devedor[]>,
+      Promise<ContaReceber[]>,
+      Promise<ContaReceber[]>,
+      Promise<ContaPagar[]>,
+      Promise<ContaPagar[]>,
+    ] = [
+      // Todas as pendentes a receber com projeção de campos
+      pb.collection('contas_receber').getFullList<ContaReceber>({
+        filter: "status = 'pendente'",
+        sort: 'data_vencimento',
+        fields: fieldsReceberDecisao,
+      }),
+      // Todas as pendentes a pagar com projeção de campos
+      pb.collection('contas_pagar').getFullList<ContaPagar>({
+        filter: "status = 'pendente'",
+        sort: 'data_vencimento',
+        fields: fieldsPagarDecisao,
+      }),
+      // Devedores com status 'Em atraso'
+      pb.collection('devedores').getFullList<Devedor>({
+        filter: "status = 'Em atraso'",
+        fields: fieldsDevedores,
+      }),
+      // Contas a receber do mês atual
+      pb.collection('contas_receber').getFullList<ContaReceber>({
+        filter: `(data_vencimento >= '${inicioMesAtual}' && data_vencimento <= '${fimMesAtual}') || (data_recebimento >= '${inicioMesAtual}' && data_recebimento <= '${fimMesAtual}')`,
+        fields: fieldsReceberDecisao,
+      }),
+      // Contas a receber do mês anterior (usa cache se disponível)
+      cachedAnt
+        ? Promise.resolve(cachedAnt.cr)
+        : pb.collection('contas_receber').getFullList<ContaReceber>({
+            filter: `(data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAnt}') || (data_recebimento >= '${inicioMesAnt}' && data_recebimento <= '${fimMesAnt}')`,
+            fields: fieldsReceberDecisao,
+          }),
+      // Contas a pagar do mês atual
+      pb.collection('contas_pagar').getFullList<ContaPagar>({
+        filter: `(data_vencimento >= '${inicioMesAtual}' && data_vencimento <= '${fimMesAtual}') || (data_pagamento >= '${inicioMesAtual}' && data_pagamento <= '${fimMesAtual}')`,
+        fields: fieldsPagarDecisao,
+      }),
+      // Contas a pagar do mês anterior (usa cache se disponível)
+      cachedAnt
+        ? Promise.resolve(cachedAnt.cp)
+        : pb.collection('contas_pagar').getFullList<ContaPagar>({
+            filter: `(data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAnt}') || (data_pagamento >= '${inicioMesAnt}' && data_pagamento <= '${fimMesAnt}')`,
+            fields: fieldsPagarDecisao,
+          }),
+    ]
+
     const [
       crPendentesFull,
       cpPendentesFull,
@@ -206,38 +272,15 @@ export const metricasDashboardService = {
       crMesAnteriorList,
       cpMesAtualList,
       cpMesAnteriorList,
-    ] = await Promise.all([
-      // Todas as pendentes a receber (geralmente uma fração do histórico total de anos passados)
-      pb.collection('contas_receber').getFullList<ContaReceber>({
-        filter: "status = 'pendente'",
-        sort: 'data_vencimento',
-      }),
-      // Todas as pendentes a pagar
-      pb.collection('contas_pagar').getFullList<ContaPagar>({
-        filter: "status = 'pendente'",
-        sort: 'data_vencimento',
-      }),
-      // Devedores com status 'Em atraso'
-      pb.collection('devedores').getFullList<Devedor>({
-        filter: "status = 'Em atraso'",
-      }),
-      // Contas a receber do mês atual (vencimento ou recebimento no mês)
-      pb.collection('contas_receber').getFullList<ContaReceber>({
-        filter: `(data_vencimento >= '${inicioMesAtual}' && data_vencimento <= '${fimMesAtual}') || (data_recebimento >= '${inicioMesAtual}' && data_recebimento <= '${fimMesAtual}')`,
-      }),
-      // Contas a receber do mês anterior
-      pb.collection('contas_receber').getFullList<ContaReceber>({
-        filter: `(data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAnt}') || (data_recebimento >= '${inicioMesAnt}' && data_recebimento <= '${fimMesAnt}')`,
-      }),
-      // Contas a pagar do mês atual (vencimento ou pagamento no mês)
-      pb.collection('contas_pagar').getFullList<ContaPagar>({
-        filter: `(data_vencimento >= '${inicioMesAtual}' && data_vencimento <= '${fimMesAtual}') || (data_pagamento >= '${inicioMesAtual}' && data_pagamento <= '${fimMesAtual}')`,
-      }),
-      // Contas a pagar do mês anterior
-      pb.collection('contas_pagar').getFullList<ContaPagar>({
-        filter: `(data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAnt}') || (data_pagamento >= '${inicioMesAnt}' && data_pagamento <= '${fimMesAnt}')`,
-      }),
-    ])
+    ] = await Promise.all(promessas)
+
+    // Se o mês anterior for um mês já passado em relação ao mês atual corrente, armazena no cache
+    if (!cachedAnt && mesAnteriorChave < hojeIso.slice(0, 7)) {
+      metricasDashboardService._cacheMesFechado.set(mesAnteriorChave, {
+        cr: crMesAnteriorList,
+        cp: cpMesAnteriorList,
+      })
+    }
 
     // Filtrar fora lançamentos automáticos de vales para não distorcer o fluxo de decisão
     const crPendentes = crPendentesFull.filter(
@@ -260,10 +303,11 @@ export const metricasDashboardService = {
     const qtdPagarPendente = cpPendentes.length
 
     // 3. Inadimplência:
-    // Valor total em atraso = contas a receber com vencimento passado (data < hoje) e status pendente
+    // Uma conta só é considerada vencida quando a data de vencimento já passou (diffDias < 0).
+    // Usar cálculo centralizado infalível:
     const titulosEmAtraso = crPendentes.filter((c) => {
-      const venc = (c.data_vencimento || '').slice(0, 10)
-      return venc && venc < hojeIso
+      const urg = calcularUrgenciaConta(c.data_vencimento)
+      return urg.status === 'vencida'
     })
     const valorTotalAtraso = titulosEmAtraso.reduce((acc, c) => acc + Number(c.valor || 0), 0)
     const qtdTitulosAtraso = titulosEmAtraso.length
@@ -275,18 +319,12 @@ export const metricasDashboardService = {
       0,
     )
 
-    // 4. Contas a vencer: quanto entra nos próximos 7, 15 e 30 dias (contas a receber pendentes com vencimento nessas janelas)
-    const hoje = new Date()
-    hoje.setHours(0, 0, 0, 0)
-
+    // 4. Contas a vencer: quanto entra nos próximos 7, 15 e 30 dias (contas a receber pendentes com vencimento futuro nessas janelas)
     const calcularJanela = (diasMax: number) => {
-      const limite = new Date(hoje)
-      limite.setDate(limite.getDate() + diasMax)
-      const limiteIso = limite.toISOString().slice(0, 10)
-
       const itens = crPendentes.filter((c) => {
-        const venc = (c.data_vencimento || '').slice(0, 10)
-        return venc && venc >= hojeIso && venc <= limiteIso
+        const urg = calcularUrgenciaConta(c.data_vencimento)
+        // Inclui títulos que vencem hoje (0) ou nos próximos dias até diasMax
+        return urg.dias >= 0 && urg.dias <= diasMax
       })
       const soma = itens.reduce((acc, c) => acc + Number(c.valor || 0), 0)
       return { soma, qtd: itens.length }
@@ -447,7 +485,7 @@ export const metricasDashboardService = {
    * - Quantidade de lançamentos e cadastros feitos por ele no sistema (audit_log)
    */
   async calcularIndicadoresGestao(mesReferencia?: string): Promise<IndicadoresGestaoResultado> {
-    const hojeIso = new Date().toISOString().slice(0, 10)
+    const hojeIso = obterHojeLocalIso()
     const mesAtualChave = mesReferencia || hojeIso.slice(0, 7)
     const mesAnteriorChave = obterMesAnterior(mesAtualChave)
     const authRecord = pb.authStore.record
@@ -457,26 +495,26 @@ export const metricasDashboardService = {
     const fimMesAtual = `${mesAtualChave}-${String(ultimoDiaMesAtual).padStart(2, '0')} 23:59:59`
     const inicioMesAnt = `${mesAnteriorChave}-01`
 
-    // 1. Carrega usuários do sistema
-    const usuarios = await usersService.listar()
-
-    // 2. Carrega acordos de renegociação
-    const acordos = await pb.collection('acordos_renegociacao').getFullList<AcordoRenegociacao>()
-
-    // 3. Carrega histórico de cobranças
-    const cobrancas = await pb
-      .collection('cobrancas_historico')
-      .getFullList<CobrancaHistoricoItem>()
-
-    // 4. Carrega registros de auditoria
-    const logsAuditoria = await pb.collection('audit_log').getFullList<AuditLogItem>({
-      sort: '-created',
-    })
-
-    // 5. Carrega contas a receber com status recebido para o mês atual ou anterior (otimizado no servidor)
-    const contasRecebidas = await pb.collection('contas_receber').getFullList<ContaReceber>({
-      filter: `status = 'recebido' && ((data_recebimento >= '${inicioMesAnt}' && data_recebimento <= '${fimMesAtual}') || (data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAtual}'))`,
-    })
+    // Otimização: Carrega apenas os logs de auditoria do período (mês atual e anterior),
+    // em vez de baixar o histórico completo de audit_log com milhares de registros que travam a thread
+    const [usuarios, acordos, cobrancas, logsAuditoria, contasRecebidas] = await Promise.all([
+      usersService.listar(),
+      pb.collection('acordos_renegociacao').getFullList<AcordoRenegociacao>({
+        fields: 'id,criado_por,data_acordo,created,valor_renegociado',
+      }),
+      pb.collection('cobrancas_historico').getFullList<CobrancaHistoricoItem>({
+        fields: 'id,data_hora,created',
+      }),
+      pb.collection('audit_log').getFullList<AuditLogItem>({
+        filter: `created >= '${inicioMesAnt}' && created <= '${fimMesAtual}'`,
+        sort: '-created',
+        fields: 'id,usuario,acao,area,detalhe,created',
+      }),
+      pb.collection('contas_receber').getFullList<ContaReceber>({
+        filter: `status = 'recebido' && ((data_recebimento >= '${inicioMesAnt}' && data_recebimento <= '${fimMesAtual}') || (data_vencimento >= '${inicioMesAnt}' && data_vencimento <= '${fimMesAtual}'))`,
+        fields: 'id,valor,status,data_recebimento,data_vencimento',
+      }),
+    ])
 
     // Mapeamento por usuário/operador
     const mapaOperadores: Record<string, MetricasOperadorItem> = {}

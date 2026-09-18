@@ -46,6 +46,7 @@ import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
 import pb from '@/lib/pocketbase/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { calcularUrgenciaConta } from '@/utils/datasFinanceiras'
 
 export default function DashboardExecutivo() {
   const { selectedMonth, currentOption } = useMonthFilter()
@@ -227,61 +228,29 @@ export default function DashboardExecutivo() {
   }, [contasPagarDoMes])
 
   // 3. ALERTAS DE VENCIMENTO EM DESTAQUE COM NÍVEL DE URGÊNCIA
-  // Utiliza a data de hoje como referência (normalizada para 00:00:00 UTC)
+  // Utiliza o cálculo infalível centralizado (data local precisa, sem bugs de UTC nem split('T')[0])
   const calcularUrgencia = useCallback((dataStr: string) => {
-    if (!dataStr) {
-      return {
-        dias: 0,
-        nivel: 'normal' as const,
-        textoBadge: 'Sem data',
-        corClass: 'bg-slate-100 text-slate-600 border-slate-200',
-        badgeClass: 'bg-slate-100 text-slate-700',
-      }
-    }
-    const hoje = new Date()
-    hoje.setHours(0, 0, 0, 0)
+    const urg = calcularUrgenciaConta(dataStr)
+    let nivel: 'vencida' | 'hoje' | 'urgente' | 'normal' = 'normal'
+    let corClass = 'border-l-4 border-l-[#0F4C81] bg-slate-50/60 hover:bg-slate-100/70'
 
-    const [ano, mes, dia] = dataStr.split('T')[0].split('-').map(Number)
-    const dataVenc = new Date(ano, (mes || 1) - 1, dia || 1)
-    dataVenc.setHours(0, 0, 0, 0)
+    if (urg.dias < 0) {
+      nivel = 'vencida'
+      corClass = 'border-l-4 border-l-red-500 bg-red-50/50 hover:bg-red-50/80'
+    } else if (urg.dias === 0) {
+      nivel = 'hoje'
+      corClass = 'border-l-4 border-l-amber-500 bg-amber-50/60 hover:bg-amber-50/90'
+    } else if (urg.dias <= 7) {
+      nivel = 'urgente'
+      corClass = 'border-l-4 border-l-amber-400 bg-amber-50/40 hover:bg-amber-50/70'
+    }
 
-    const diffTempo = dataVenc.getTime() - hoje.getTime()
-    const diffDias = Math.ceil(diffTempo / (1000 * 60 * 60 * 24))
-
-    if (diffDias < 0) {
-      const diasAtraso = Math.abs(diffDias)
-      return {
-        dias: diffDias,
-        nivel: 'vencida' as const,
-        textoBadge: diasAtraso === 1 ? 'Vencida há 1 dia' : `Vencida há ${diasAtraso} dias`,
-        corClass: 'border-l-4 border-l-red-500 bg-red-50/50 hover:bg-red-50/80',
-        badgeClass: 'bg-red-500 text-white font-semibold',
-      }
-    }
-    if (diffDias === 0) {
-      return {
-        dias: 0,
-        nivel: 'hoje' as const,
-        textoBadge: 'Vence hoje!',
-        corClass: 'border-l-4 border-l-amber-500 bg-amber-50/60 hover:bg-amber-50/90',
-        badgeClass: 'bg-amber-500 text-white font-semibold animate-pulse',
-      }
-    }
-    if (diffDias <= 7) {
-      return {
-        dias: diffDias,
-        nivel: 'urgente' as const,
-        textoBadge: diffDias === 1 ? 'Vence amanhã' : `Vence em ${diffDias} dias`,
-        corClass: 'border-l-4 border-l-amber-400 bg-amber-50/40 hover:bg-amber-50/70',
-        badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300 font-semibold',
-      }
-    }
     return {
-      dias: diffDias,
-      nivel: 'normal' as const,
-      textoBadge: `Vence em ${diffDias} dias`,
-      corClass: 'border-l-4 border-l-[#0F4C81] bg-slate-50/60 hover:bg-slate-100/70',
-      badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+      dias: urg.dias,
+      nivel,
+      textoBadge: urg.textoBadge,
+      corClass,
+      badgeClass: urg.badgeClass,
     }
   }, [])
 
