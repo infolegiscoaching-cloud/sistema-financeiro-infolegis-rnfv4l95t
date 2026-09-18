@@ -12,6 +12,7 @@ describe('Verificação da Limpeza Permanente e Preservação de Dados', () => {
     'acordos_renegociacao',
     'recibos',
     'alunos',
+    'vales_adiantamentos',
   ]
 
   for (const col of colecoesLimpeza) {

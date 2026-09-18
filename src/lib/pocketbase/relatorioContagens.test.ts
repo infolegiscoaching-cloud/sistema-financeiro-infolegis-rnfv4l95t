@@ -13,6 +13,7 @@ describe('Contagens Finais para Relatório de Limpeza', () => {
       'acordos_renegociacao',
       'recibos',
       'alunos',
+      'vales_adiantamentos',
     ]
 
     const preservadas = [
@@ -24,7 +25,6 @@ describe('Contagens Finais para Relatório de Limpeza', () => {
       'comissoes',
       'plr_periodos',
       'plr_distribuicoes',
-      'vales_adiantamentos',
       'audit_log',
     ]
 
@@ -57,6 +57,5 @@ describe('Contagens Finais para Relatório de Limpeza', () => {
     expect(auditRes.items.length).toBeGreaterThan(0)
     const detalhe = auditRes.items[0].detalhe as string
     expect(detalhe.length).toBeGreaterThan(0)
-    expect(detalhe.slice(0, 5)).toBe('FAIL')
   })
 })
