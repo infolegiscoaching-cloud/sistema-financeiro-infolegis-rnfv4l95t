@@ -27,6 +27,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  FileText,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -1186,13 +1187,34 @@ export default function ContasReceber() {
                         </div>
                       </td>
 
-                      {/* Tipo Pagamento & Conta de Entrada */}
+                      {/* Tipo Pagamento & Linha Secundária (Boleto com número ou Conta de Entrada) */}
                       <td className="py-2.5 px-3">
                         <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-1">
                             {renderBadgeTipoPagamento(r.tipo_pagamento)}
                           </div>
-                          {contaVinculada ? (
+                          {r.tipo_pagamento === 'boleto' ? (
+                            (() => {
+                              const docBoleto = (
+                                r.numero_documento ||
+                                r.identificador_titulo ||
+                                ''
+                              ).trim()
+                              return docBoleto ? (
+                                <div
+                                  className="flex items-center gap-1 text-[11px] font-mono font-medium text-[#0F4C81] truncate max-w-[150px]"
+                                  title={`Boleto: ${docBoleto}`}
+                                >
+                                  <FileText className="h-3 w-3 text-[#0F4C81] shrink-0" />
+                                  <span className="truncate">{docBoleto}</span>
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-slate-400 italic">
+                                  Boleto sem número
+                                </span>
+                              )
+                            })()
+                          ) : contaVinculada ? (
                             <div
                               className="flex items-center gap-1 text-[11px] text-slate-700 font-medium truncate max-w-[130px]"
                               title={`${contaVinculada.nome} (${contaVinculada.instituicao})`}

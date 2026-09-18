@@ -1122,11 +1122,34 @@ export default function ContasEmAtraso() {
                           )}
                           <div className="flex items-center gap-1 text-[10px] text-slate-400">
                             {r.tipo_pagamento && renderBadgeTipoPagamento(r.tipo_pagamento)}
-                            {contaVinculada && (
-                              <span className="truncate max-w-[130px]" title={contaVinculada.nome}>
-                                &bull; {contaVinculada.nome}
-                              </span>
-                            )}
+                            {r.tipo_pagamento === 'boleto'
+                              ? (() => {
+                                  const docBoleto = (
+                                    r.numero_documento ||
+                                    r.identificador_titulo ||
+                                    ''
+                                  ).trim()
+                                  return docBoleto ? (
+                                    <span
+                                      className="font-mono font-medium text-[#0F4C81] truncate max-w-[160px]"
+                                      title={`Boleto: ${docBoleto}`}
+                                    >
+                                      &bull; {docBoleto}
+                                    </span>
+                                  ) : (
+                                    <span className="italic text-slate-400">
+                                      &bull; Boleto sem número
+                                    </span>
+                                  )
+                                })()
+                              : contaVinculada && (
+                                  <span
+                                    className="truncate max-w-[130px]"
+                                    title={contaVinculada.nome}
+                                  >
+                                    &bull; {contaVinculada.nome}
+                                  </span>
+                                )}
                           </div>
                         </div>
                       </td>
