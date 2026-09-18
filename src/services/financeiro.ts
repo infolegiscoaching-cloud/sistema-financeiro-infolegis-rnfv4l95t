@@ -86,6 +86,8 @@ export const contasPagarService = {
     fornecedor?: string
     tipo_saida?: string
     data_pagamento?: string
+    valor_pago?: number | null
+    numero_documento?: string | null
     conta?: string
     conciliado?: boolean
     data_conciliacao?: string
@@ -115,6 +117,8 @@ export const contasPagarService = {
       fornecedor: string | null
       tipo_saida: string | null
       data_pagamento: string | null
+      valor_pago: number | null
+      numero_documento: string | null
       conta: string | null
       conciliado: boolean
       data_conciliacao: string | null
@@ -305,6 +309,8 @@ export const contasReceberService = {
     conta?: string
     status?: string
     data_recebimento?: string
+    valor_recebido?: number | null
+    numero_documento?: string | null
     centro_custo?: string
     forma_pagamento?: string
     tipo_lancamento?: string
@@ -338,6 +344,8 @@ export const contasReceberService = {
       conta: string | null
       status: string
       data_recebimento: string | null
+      valor_recebido: number | null
+      numero_documento: string | null
       conciliado: boolean
       data_conciliacao: string | null
       centro_custo: string | null

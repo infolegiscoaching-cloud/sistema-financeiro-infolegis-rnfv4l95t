@@ -33,6 +33,8 @@ export interface ContaPagar extends RecordModel {
   fornecedor?: string
   tipo_saida?: TipoSaida
   data_pagamento?: string
+  valor_pago?: number
+  numero_documento?: string
   conta?: string
   conciliado?: boolean
   data_conciliacao?: string
@@ -61,6 +63,7 @@ export interface ClienteSocio {
 export interface Cliente extends RecordModel {
   nome: string
   tipo: TipoCliente
+  nome_socio?: string // Nome do sócio separado e independente da razão social da PJ
   cpf_cnpj?: string // Campo mantido para compatibilidade histórica com recibos/contas
   cpf?: string // Campo individual exclusivo de Pessoa Física
   cnpj?: string // Campo individual exclusivo de Pessoa Jurídica (Empresa)
@@ -258,6 +261,8 @@ export interface ContaReceber extends RecordModel {
   conta?: string
   status?: StatusRecebimento
   data_recebimento?: string
+  valor_recebido?: number
+  numero_documento?: string
   conciliado?: boolean
   data_conciliacao?: string
   origem_vale?: string

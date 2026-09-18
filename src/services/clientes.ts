@@ -4,6 +4,7 @@ import type { Cliente, TipoCliente } from '@/types/financeiro'
 export interface ClienteInput {
   nome: string
   tipo: TipoCliente
+  nome_socio?: string
   cpf_cnpj?: string
   cpf?: string
   cnpj?: string

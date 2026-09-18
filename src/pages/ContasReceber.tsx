@@ -115,6 +115,8 @@ export default function ContasReceber() {
   // Modal rápido de Marcar como Recebido (espelho do Contas a Pagar)
   const [modalMarcarRecebidoAberto, setModalMarcarRecebidoAberto] = useState(false)
   const [itemParaReceber, setItemParaReceber] = useState<ContaReceber | null>(null)
+  const [valorRecebidoModal, setValorRecebidoModal] = useState<string>('')
+  const [numeroDocumentoModal, setNumeroDocumentoModal] = useState<string>('')
   const [dataRecebimentoModal, setDataRecebimentoModal] = useState('')
   const [contaModalId, setContaModalId] = useState<string>('nenhuma')
   const [tipoPagamentoModal, setTipoPagamentoModal] = useState<TipoPagamentoReceber>('pix')
@@ -431,6 +433,11 @@ export default function ContasReceber() {
   // Abrir modal rápido "Marcar como Recebido"
   const handleAbrirMarcarComoRecebido = (item: ContaReceber) => {
     setItemParaReceber(item)
+    const valorInicial = item.valor_recebido !== undefined && item.valor_recebido !== null
+      ? String(item.valor_recebido)
+      : String(item.valor ?? '')
+    setValorRecebidoModal(valorInicial)
+    setNumeroDocumentoModal(item.numero_documento || '')
     const today = new Date().toISOString().slice(0, 10)
     const venc = item.data_vencimento ? item.data_vencimento.slice(0, 10) : today
     setDataRecebimentoModal(venc)
@@ -479,14 +486,30 @@ export default function ContasReceber() {
     e.preventDefault()
     if (!itemParaReceber) return
 
+    const valorRecebidoNum = valorRecebidoModal.trim() !== ''
+      ? parseFloat(valorRecebidoModal.replace(',', '.'))
+      : itemParaReceber.valor
+
+    if (isNaN(valorRecebidoNum) || valorRecebidoNum <= 0) {
+      toast({
+        title: 'Valor recebido inválido',
+        description: 'Informe um valor numérico válido maior que zero.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     setSalvandoRecebimento(true)
     try {
       const dataFinal = dataRecebimentoModal || new Date().toISOString().slice(0, 10)
       const dataRecebimentoIso = `${dataFinal} 12:00:00.000Z`
+      const numeroDocLimpo = tipoPagamentoModal === 'boleto' ? numeroDocumentoModal.trim() : ''
 
       await contasReceberService.atualizar(itemParaReceber.id, {
         status: 'recebido',
         data_recebimento: dataRecebimentoIso,
+        valor_recebido: valorRecebidoNum,
+        numero_documento: numeroDocLimpo || null,
         tipo_pagamento: tipoPagamentoModal,
         conta: contaModalId !== 'nenhuma' ? contaModalId : null,
       })
@@ -506,11 +529,11 @@ export default function ContasReceber() {
               referencia_id: itemParaReceber.id,
               nome_pessoa: clienteNome,
               documento: docCliente,
-              valor: itemParaReceber.valor,
+              valor: valorRecebidoNum,
               data: dataRecebimentoIso,
-              descricao: `Recebimento referente a: ${itemParaReceber.descricao}${itemParaReceber.curso ? ` (${itemParaReceber.curso})` : ''}`,
+              descricao: `Recebimento referente a: ${itemParaReceber.descricao}${itemParaReceber.curso ? ` (${itemParaReceber.curso})` : ''}${numeroDocLimpo ? ` (Boleto: ${numeroDocLimpo})` : ''}`,
               forma_pagamento: tipoPagamentoModal.toUpperCase(),
-              observacao: 'Recibo gerado automaticamente na liquidação de Contas a Receber.',
+              observacao: `Recibo gerado automaticamente na liquidação de Contas a Receber.${numeroDocLimpo ? ` Doc/Boleto: ${numeroDocLimpo}` : ''}`,
             })
           } else {
             reciboGerado = existente
@@ -522,7 +545,7 @@ export default function ContasReceber() {
 
       toast({
         title: 'Recebimento confirmado!',
-        description: `Receita "${itemParaReceber.descricao}" marcada como recebida com sucesso.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} gerado.` : ''}`,
+        description: `Receita "${itemParaReceber.descricao}" marcada como recebida com sucesso no valor de ${formatarMoeda(valorRecebidoNum)}.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} gerado.` : ''}`,
       })
 
       setModalMarcarRecebidoAberto(false)
@@ -536,6 +559,8 @@ export default function ContasReceber() {
                 ...r,
                 status: 'recebido',
                 data_recebimento: dataRecebimentoIso,
+                valor_recebido: valorRecebidoNum,
+                numero_documento: numeroDocLimpo || undefined,
                 tipo_pagamento: tipoPagamentoModal,
                 conta: contaModalId !== 'nenhuma' ? contaModalId : undefined,
               }
@@ -689,7 +714,12 @@ export default function ContasReceber() {
   const totalRecebido = useMemo(() => {
     return receitasFiltradas
       .filter((r) => r.status === 'recebido')
-      .reduce((acc, r) => acc + Number(r.valor || 0), 0)
+      .reduce((acc, r) => {
+        const valRecebido = r.valor_recebido !== undefined && r.valor_recebido !== null
+          ? Number(r.valor_recebido)
+          : Number(r.valor || 0)
+        return acc + valRecebido
+      }, 0)
   }, [receitasFiltradas])
 
   const totalPendente = useMemo(() => {
@@ -1130,30 +1160,57 @@ export default function ContasReceber() {
 
                       {/* Situação (Badge) */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        {isRecebido ? (
-                          <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Recebido
-                          </Badge>
-                        ) : isRenegociada ? (
-                          <Badge
-                            className="bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-100 text-[10px] font-semibold gap-1 py-0 px-2"
-                            title="Conta original substituída por Acordo de Renegociação (RENEG)"
-                          >
-                            <Handshake className="h-3 w-3 text-amber-700" />
-                            Renegociada
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
-                            <Clock className="h-3 w-3" />
-                            Pendente
-                          </Badge>
-                        )}
+                        <div className="flex flex-col items-center gap-0.5">
+                          {isRecebido ? (
+                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Recebido
+                            </Badge>
+                          ) : isRenegociada ? (
+                            <Badge
+                              className="bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-100 text-[10px] font-semibold gap-1 py-0 px-2"
+                              title="Conta original substituída por Acordo de Renegociação (RENEG)"
+                            >
+                              <Handshake className="h-3 w-3 text-amber-700" />
+                              Renegociada
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
+                              <Clock className="h-3 w-3" />
+                              Pendente
+                            </Badge>
+                          )}
+                          {isRecebido && r.data_recebimento && (
+                            <span className="text-[9px] text-emerald-600 font-medium">
+                              Em {formatarData(r.data_recebimento)}
+                            </span>
+                          )}
+                          {isRecebido && r.numero_documento && (
+                            <span className="text-[9px] text-slate-600 bg-slate-100 border border-slate-200 px-1 py-0.2 rounded font-mono" title={`Nº Documento: ${r.numero_documento}`}>
+                              Doc: {r.numero_documento}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Valor */}
-                      <td className="py-2.5 px-3 text-right font-bold text-emerald-600 whitespace-nowrap text-xs sm:text-sm">
-                        {formatarMoeda(r.valor)}
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap text-xs sm:text-sm">
+                        {isRecebido && r.valor_recebido !== undefined && r.valor_recebido !== null ? (
+                          <div>
+                            <span className="font-bold text-emerald-600 block">
+                              {formatarMoeda(r.valor_recebido)}
+                            </span>
+                            {Number(r.valor_recebido) !== Number(r.valor) && (
+                              <span className="text-[10px] text-slate-400 font-normal block">
+                                (Nominal: {formatarMoeda(r.valor)})
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="font-bold text-emerald-600">
+                            {formatarMoeda(r.valor)}
+                          </span>
+                        )}
                       </td>
 
                       {/* Ações */}
@@ -1674,10 +1731,37 @@ export default function ContasReceber() {
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-xs">
+              {/* Valor Realmente Recebido (R$) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="valorRecebidoModal" className="text-xs font-semibold text-slate-700">
+                    Valor Realmente Recebido (R$) *
+                  </Label>
+                  {itemParaReceber && (
+                    <span className="text-[10px] text-slate-400">
+                      Original: {formatarMoeda(itemParaReceber.valor)}
+                    </span>
+                  )}
+                </div>
+                <Input
+                  id="valorRecebidoModal"
+                  type="number"
+                  step="0.01"
+                  placeholder="0,00"
+                  value={valorRecebidoModal}
+                  onChange={(e) => setValorRecebidoModal(e.target.value)}
+                  className="bg-slate-50 border-[#E5E9F0] font-semibold text-emerald-700"
+                  required
+                />
+                <p className="text-[10px] text-slate-400">
+                  Pré-preenchido com o valor original da conta. Altere se houver desconto concedido ou juros/multas cobrados.
+                </p>
+              </div>
+
               {/* Tipo de Pagamento */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Tipo de Pagamento *</Label>
-                <div className="grid grid-cols-3 gap-2">
+                <Label className="text-xs font-semibold text-slate-700">Forma / Meio de Pagamento *</Label>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {TIPOS_PAGAMENTO.map((tp) => (
                     <button
                       key={tp.id}
@@ -1685,7 +1769,7 @@ export default function ContasReceber() {
                       onClick={() => setTipoPagamentoModal(tp.id)}
                       className={`py-2 px-2 rounded-lg border text-xs font-medium text-center transition-colors ${
                         tipoPagamentoModal === tp.id
-                          ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                          ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs font-semibold'
                           : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
                       }`}
                     >
@@ -1694,6 +1778,25 @@ export default function ContasReceber() {
                   ))}
                 </div>
               </div>
+
+              {/* Número do Documento do Boleto (quando forma de pagamento for boleto) */}
+              {tipoPagamentoModal === 'boleto' && (
+                <div className="space-y-1.5 animate-fade-in">
+                  <Label htmlFor="numeroDocumentoModal" className="text-xs font-semibold text-slate-700">
+                    Número do Documento do Boleto
+                  </Label>
+                  <Input
+                    id="numeroDocumentoModal"
+                    placeholder="Ex.: 00190.00009 01234.567890..."
+                    value={numeroDocumentoModal}
+                    onChange={(e) => setNumeroDocumentoModal(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0] font-mono text-[11px]"
+                  />
+                  <p className="text-[10px] text-slate-400">
+                    Número de autenticação ou identificador do documento bancário.
+                  </p>
+                </div>
+              )}
 
               {/* Conta Bancária / Caixa */}
               <div className="space-y-1.5">
