@@ -72,4 +72,41 @@ describe('Validação no banco de dados real: Separação CPF e CNPJ de Clientes
       await clientesService.excluir(pessoa.id)
     }
   })
+
+  it('deve manter razão social da empresa e nome do sócio totalmente desvinculados', async () => {
+    // 1. Cadastrar empresa PJ com Razão Social e Nome do Sócio
+    const cliente = await clientesService.criar({
+      nome: 'INFOLEGIS CONSULTORIA E TREINAMENTO LTDA',
+      tipo: 'pj',
+      nome_socio: 'CLEITON MARTINS',
+      cnpj: '12.345.678/0001-90',
+    })
+
+    try {
+      expect(cliente.id).toBeDefined()
+      expect(cliente.nome).toBe('INFOLEGIS CONSULTORIA E TREINAMENTO LTDA')
+      expect(cliente.nome_socio).toBe('CLEITON MARTINS')
+
+      // 2. Alterar APENAS o nome do sócio -> Razão social NUNCA pode ser alterada
+      const atualizadoSocio = await clientesService.atualizar(cliente.id, {
+        nome_socio: 'ROBERTO ALVES DA SILVA',
+      })
+      expect(atualizadoSocio.nome_socio).toBe('ROBERTO ALVES DA SILVA')
+      expect(atualizadoSocio.nome).toBe('INFOLEGIS CONSULTORIA E TREINAMENTO LTDA')
+
+      // 3. Alterar APENAS a razão social -> Nome do sócio permanece intacto
+      const atualizadoRazao = await clientesService.atualizar(cliente.id, {
+        nome: 'NOVA INFOLEGIS EDUCACIONAL LTDA',
+      })
+      expect(atualizadoRazao.nome).toBe('NOVA INFOLEGIS EDUCACIONAL LTDA')
+      expect(atualizadoRazao.nome_socio).toBe('ROBERTO ALVES DA SILVA')
+
+      // 4. Confirmar persistência no banco
+      const fresco = await clientesService.obterPorId(cliente.id)
+      expect(fresco.nome).toBe('NOVA INFOLEGIS EDUCACIONAL LTDA')
+      expect(fresco.nome_socio).toBe('ROBERTO ALVES DA SILVA')
+    } finally {
+      await clientesService.excluir(cliente.id)
+    }
+  })
 })

@@ -108,6 +108,8 @@ export default function ContasEmAtraso() {
   const [modalMarcarRecebidoAberto, setModalMarcarRecebidoAberto] = useState(false)
   const [itemParaReceber, setItemParaReceber] = useState<ContaReceber | null>(null)
   const [tipoPagamentoModal, setTipoPagamentoModal] = useState<TipoPagamentoReceber>('pix')
+  const [valorRecebidoModal, setValorRecebidoModal] = useState<string>('')
+  const [numeroDocumentoModal, setNumeroDocumentoModal] = useState<string>('')
   const [contaModalId, setContaModalId] = useState<string>('nenhuma')
   const [dataRecebimentoModal, setDataRecebimentoModal] = useState('')
   const [gerarReciboAoReceber, setGerarReciboAoReceber] = useState(true)
@@ -346,6 +348,19 @@ export default function ContasEmAtraso() {
   // Abertura do modal de Quitação / Recebimento
   const handleAbrirMarcarComoRecebido = (item: ContaReceber) => {
     setItemParaReceber(item)
+    const valorNumGravado =
+      item.valor_recebido !== undefined && item.valor_recebido !== null
+        ? Number(item.valor_recebido)
+        : 0
+    const valorInicial = valorNumGravado > 0 ? String(valorNumGravado) : String(item.valor ?? '')
+    setValorRecebidoModal(valorInicial)
+
+    const docBoletoInicial =
+      item.tipo_pagamento === 'boleto'
+        ? item.numero_documento || item.identificador_titulo || ''
+        : item.numero_documento || ''
+    setNumeroDocumentoModal(docBoletoInicial)
+
     const today = new Date().toISOString().slice(0, 10)
     setDataRecebimentoModal(today)
     setContaModalId(item.conta || (contas.length > 0 ? contas[0].id : 'nenhuma'))
@@ -358,14 +373,62 @@ export default function ContasEmAtraso() {
     e.preventDefault()
     if (!itemParaReceber) return
 
+    const parsedModal =
+      valorRecebidoModal.trim() !== '' ? parseFloat(valorRecebidoModal.replace(',', '.')) : NaN
+    // Gravar valor_recebido como o valor digitado se > 0, senão o valor nominal da conta — nunca zero.
+    const valorRecebidoNum =
+      !isNaN(parsedModal) && parsedModal > 0
+        ? parsedModal
+        : itemParaReceber.valor > 0
+          ? itemParaReceber.valor
+          : 0.01
+
+    if (isNaN(valorRecebidoNum) || valorRecebidoNum <= 0) {
+      toast({
+        title: 'Valor recebido inválido',
+        description: 'Informe um valor numérico válido maior que zero.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // Regras de número do documento:
+    // Se boleto: documento digitado ou existente / identificador_titulo; NUNCA conta bancária
+    // Se cartao, pix, dinheiro: referenciar conta bancária / caixa
+    const contaSelecionadaObj = contas.find((c) => c.id === contaModalId)
+    let numeroDocFinal = ''
+    if (tipoPagamentoModal === 'boleto') {
+      numeroDocFinal =
+        numeroDocumentoModal.trim() ||
+        itemParaReceber.numero_documento ||
+        itemParaReceber.identificador_titulo ||
+        ''
+    } else {
+      const nomeContaRef = contaSelecionadaObj
+        ? `${contaSelecionadaObj.nome}${contaSelecionadaObj.instituicao ? ` — ${contaSelecionadaObj.instituicao}` : ''}`
+        : 'Conta Não Informada'
+      const prefixoForma =
+        tipoPagamentoModal === 'pix'
+          ? 'PIX'
+          : tipoPagamentoModal === 'cartao'
+            ? 'Cartão'
+            : tipoPagamentoModal === 'dinheiro'
+              ? 'Dinheiro'
+              : tipoPagamentoModal.toUpperCase()
+      numeroDocFinal = `${prefixoForma} — ${nomeContaRef}`
+    }
+
     setSalvandoRecebimento(true)
     try {
       const dataFinal = dataRecebimentoModal || new Date().toISOString().slice(0, 10)
       const dataRecebimentoIso = `${dataFinal} 12:00:00.000Z`
+      const numeroDocLimpo = numeroDocFinal.trim()
 
       await contasReceberService.atualizar(itemParaReceber.id, {
         status: 'recebido',
         data_recebimento: dataRecebimentoIso,
+        valor_recebido: valorRecebidoNum,
+        numero_documento: numeroDocLimpo || null,
         tipo_pagamento: tipoPagamentoModal,
         conta: contaModalId !== 'nenhuma' ? contaModalId : null,
       })
@@ -385,11 +448,11 @@ export default function ContasEmAtraso() {
               referencia_id: itemParaReceber.id,
               nome_pessoa: clienteNome,
               documento: docCliente,
-              valor: itemParaReceber.valor,
+              valor: valorRecebidoNum,
               data: dataRecebimentoIso,
-              descricao: `Cobrança liquidada: ${itemParaReceber.descricao}${itemParaReceber.curso ? ` (${itemParaReceber.curso})` : ''}`,
+              descricao: `Cobrança liquidada: ${itemParaReceber.descricao}${itemParaReceber.curso ? ` (${itemParaReceber.curso})` : ''}${numeroDocLimpo ? ` (Boleto: ${numeroDocLimpo})` : ''}`,
               forma_pagamento: tipoPagamentoModal.toUpperCase(),
-              observacao: 'Recibo gerado na liquidação do título no painel de Cobranças.',
+              observacao: `Recibo gerado na liquidação do título no painel de Cobranças.${numeroDocLimpo ? ` Doc/Boleto: ${numeroDocLimpo}` : ''}`,
             })
           } else {
             reciboGerado = existente
@@ -401,9 +464,8 @@ export default function ContasEmAtraso() {
 
       toast({
         title: 'Recebimento registrado com sucesso!',
-        description: `Título "${itemParaReceber.descricao}" baixado com sucesso.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} emitido.` : ''}`,
+        description: `Título "${itemParaReceber.descricao}" baixado no valor de ${formatarMoeda(valorRecebidoNum)}.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} emitido.` : ''}`,
       })
-
       setModalMarcarRecebidoAberto(false)
       setItemParaReceber(null)
       await carregarDados()
@@ -1176,6 +1238,37 @@ export default function ContasEmAtraso() {
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-xs">
+              {/* Valor Realmente Recebido (R$) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label
+                    htmlFor="valorRecebidoModalAtraso"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    Valor Realmente Recebido (R$) *
+                  </Label>
+                  {itemParaReceber && (
+                    <span className="text-[10px] text-slate-400">
+                      Original: {formatarMoeda(itemParaReceber.valor)}
+                    </span>
+                  )}
+                </div>
+                <Input
+                  id="valorRecebidoModalAtraso"
+                  type="number"
+                  step="0.01"
+                  placeholder="0,00"
+                  value={valorRecebidoModal}
+                  onChange={(e) => setValorRecebidoModal(e.target.value)}
+                  className="bg-slate-50 border-[#E5E9F0] font-semibold text-emerald-700"
+                  required
+                />
+                <p className="text-[10px] text-slate-400">
+                  Pré-preenchido com o valor nominal do título. Altere se houver desconto ou
+                  juros/multas.
+                </p>
+              </div>
+
               {/* Tipo de Pagamento */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-700">Tipo de Pagamento *</Label>
@@ -1196,6 +1289,29 @@ export default function ContasEmAtraso() {
                   ))}
                 </div>
               </div>
+
+              {/* Número do Documento do Boleto (quando forma de pagamento for boleto) */}
+              {tipoPagamentoModal === 'boleto' && (
+                <div className="space-y-1.5 animate-fade-in">
+                  <Label
+                    htmlFor="numeroDocumentoModalAtraso"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    Número do Documento do Boleto
+                  </Label>
+                  <Input
+                    id="numeroDocumentoModalAtraso"
+                    placeholder="Ex.: 00190.00009 01234.567890..."
+                    value={numeroDocumentoModal}
+                    onChange={(e) => setNumeroDocumentoModal(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0] font-mono text-[11px]"
+                  />
+                  <p className="text-[10px] text-slate-400">
+                    Número de autenticação ou identificador do boleto bancário (nunca a conta
+                    bancária).
+                  </p>
+                </div>
+              )}
 
               {/* Conta Bancária / Caixa */}
               <div className="space-y-1.5">

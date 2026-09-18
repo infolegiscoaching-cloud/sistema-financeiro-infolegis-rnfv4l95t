@@ -127,13 +127,30 @@ export const contasPagarService = {
       observacao: string | null
     }>,
   ): Promise<ContaPagar> {
-    const updated = await pb.collection('contas_pagar').update<ContaPagar>(id, data, {
+    // Blindagem de segurança: ao liquidar como boleto, numero_documento NUNCA deve ser o nome de conta bancária.
+    // Se valor_pago for informado como 0 na liquidação, aplicar fallback para não gravar zero.
+    const payload = { ...data }
+    const isBaixa = payload.status === 'pago'
+    if (
+      isBaixa &&
+      payload.valor_pago !== undefined &&
+      payload.valor_pago !== null &&
+      Number(payload.valor_pago) <= 0
+    ) {
+      if (payload.valor && Number(payload.valor) > 0) {
+        payload.valor_pago = Number(payload.valor)
+      }
+    }
+
+    const updated = await pb.collection('contas_pagar').update<ContaPagar>(id, payload, {
       expand: 'fornecedor,conta',
     })
     auditService.registrar({
-      acao: 'Edição de Conta a Pagar',
+      acao: isBaixa ? 'Baixa de Conta a Pagar' : 'Edição de Conta a Pagar',
       area: 'Contas a Pagar',
-      detalhe: `Conta a Pagar "${updated.descricao}" (ID: ${id}) atualizada. Status: ${updated.status}.`,
+      detalhe: isBaixa
+        ? `Conta a Pagar "${updated.descricao}" (ID: ${id}) quitada no valor de R$ ${Number(updated.valor_pago || updated.valor || 0).toFixed(2)}.`
+        : `Conta a Pagar "${updated.descricao}" (ID: ${id}) atualizada. Status: ${updated.status}.`,
     })
     return updated
   },
@@ -353,15 +370,34 @@ export const contasReceberService = {
       observacao: string | null
     }>,
   ): Promise<ContaReceber> {
-    const updated = await pb.collection('contas_receber').update<ContaReceber>(id, data, {
+    const payload = { ...data }
+    const isBaixaRecebimento = payload.status === 'recebido'
+    // Blindagem anti-zero: se for baixa e valor_recebido for 0 ou <= 0, resgatar valor nominal
+    if (
+      isBaixaRecebimento &&
+      payload.valor_recebido !== undefined &&
+      payload.valor_recebido !== null &&
+      Number(payload.valor_recebido) <= 0
+    ) {
+      if (payload.valor && Number(payload.valor) > 0) {
+        payload.valor_recebido = Number(payload.valor)
+      }
+    }
+
+    const updated = await pb.collection('contas_receber').update<ContaReceber>(id, payload, {
       expand: 'cliente,conta',
     })
-    const isBaixaRecebimento = data.status === 'recebido'
+    const valorAudit =
+      updated.valor_recebido !== undefined &&
+      updated.valor_recebido !== null &&
+      Number(updated.valor_recebido) > 0
+        ? Number(updated.valor_recebido)
+        : Number(updated.valor || 0)
     auditService.registrar({
       acao: isBaixaRecebimento ? 'Baixa de Conta a Receber' : 'Edição de Conta a Receber',
       area: 'Contas a Receber',
       detalhe: isBaixaRecebimento
-        ? `Título "${updated.descricao}" baixado/recebido no valor de R$ ${Number(updated.valor || 0).toFixed(2)}.`
+        ? `Título "${updated.descricao}" baixado/recebido no valor de R$ ${valorAudit.toFixed(2)}.`
         : `Título a Receber "${updated.descricao}" (ID: ${id}) atualizado. Status: ${updated.status}.`,
     })
     return updated

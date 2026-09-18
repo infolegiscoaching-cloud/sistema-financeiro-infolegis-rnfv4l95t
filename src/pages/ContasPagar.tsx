@@ -289,10 +289,10 @@ export default function ContasPagar() {
     setContaParaMarcarPago(conta)
     setTipoSaidaModal(conta.tipo_saida || 'pagamento')
     setFormaPagamentoModal(conta.forma_pagamento || 'pix')
-    // Pré-preenchido com valor_pago existente ou o valor original da conta
-    const valorInicial = conta.valor_pago !== undefined && conta.valor_pago !== null
-      ? String(conta.valor_pago)
-      : String(conta.valor ?? '')
+    // Pré-preenchimento: usar o valor gravado somente se for > 0; caso contrário, conta.valor
+    const valorNumGravado =
+      conta.valor_pago !== undefined && conta.valor_pago !== null ? Number(conta.valor_pago) : 0
+    const valorInicial = valorNumGravado > 0 ? String(valorNumGravado) : String(conta.valor ?? '')
     setValorPagoModal(valorInicial)
     setNumeroDocumentoModal(conta.numero_documento || '')
     const today = new Date().toISOString().slice(0, 10)
@@ -352,9 +352,15 @@ export default function ContasPagar() {
       return
     }
 
-    const valorPagoNum = valorPagoModal.trim() !== ''
-      ? parseFloat(valorPagoModal.replace(',', '.'))
-      : contaParaMarcarPago.valor
+    const parsedPago =
+      valorPagoModal.trim() !== '' ? parseFloat(valorPagoModal.replace(',', '.')) : NaN
+    // Se vier vazio/NaN/<= 0, gravar o valor nominal (fallback; nunca 0)
+    const valorPagoNum =
+      !isNaN(parsedPago) && parsedPago > 0
+        ? parsedPago
+        : contaParaMarcarPago.valor > 0
+          ? contaParaMarcarPago.valor
+          : 0.01
 
     if (isNaN(valorPagoNum) || valorPagoNum <= 0) {
       toast({
@@ -368,7 +374,11 @@ export default function ContasPagar() {
     setSalvandoPagamento(true)
     try {
       const dataPagamentoIso = `${dataPagamentoModal} 12:00:00.000Z`
-      const numeroDocLimpo = formaPagamentoModal === 'boleto' ? numeroDocumentoModal.trim() : ''
+      // Boleto: número digitado ou já existente; NUNCA conta bancária
+      const numeroDocLimpo =
+        formaPagamentoModal === 'boleto'
+          ? numeroDocumentoModal.trim() || contaParaMarcarPago.numero_documento || ''
+          : ''
 
       await contasPagarService.atualizar(contaParaMarcarPago.id, {
         status: 'pago',
@@ -552,9 +562,9 @@ export default function ContasPagar() {
     return contasFiltradas
       .filter((c) => c.status === 'pago')
       .reduce((acc, c) => {
-        const valPago = c.valor_pago !== undefined && c.valor_pago !== null
-          ? Number(c.valor_pago)
-          : Number(c.valor || 0)
+        const numPago =
+          c.valor_pago !== undefined && c.valor_pago !== null ? Number(c.valor_pago) : 0
+        const valPago = numPago > 0 ? numPago : Number(c.valor || 0)
         return acc + valPago
       }, 0)
   }, [contasFiltradas])
@@ -879,22 +889,39 @@ export default function ContasPagar() {
 
                       {/* Valor */}
                       <td className="py-2.5 px-3 text-right whitespace-nowrap text-xs sm:text-sm">
-                        {isPago && conta.valor_pago !== undefined && conta.valor_pago !== null ? (
-                          <div>
-                            <span className="font-bold text-emerald-600 block">
-                              {formatarMoeda(conta.valor_pago)}
+                        {(() => {
+                          const numPago =
+                            conta.valor_pago !== undefined && conta.valor_pago !== null
+                              ? Number(conta.valor_pago)
+                              : 0
+                          const valorExibido =
+                            isPago && numPago > 0 ? numPago : Number(conta.valor || 0)
+                          const divergeNominal =
+                            isPago &&
+                            numPago > 0 &&
+                            Math.abs(numPago - Number(conta.valor || 0)) > 0.01
+
+                          if (isPago) {
+                            return (
+                              <div>
+                                <span className="font-bold text-emerald-600 block">
+                                  {formatarMoeda(valorExibido)}
+                                </span>
+                                {divergeNominal && (
+                                  <span className="text-[10px] text-slate-400 font-normal block line-through">
+                                    Nominal: {formatarMoeda(conta.valor)}
+                                  </span>
+                                )}
+                              </div>
+                            )
+                          }
+
+                          return (
+                            <span className="font-bold text-rose-600">
+                              {formatarMoeda(conta.valor)}
                             </span>
-                            {Number(conta.valor_pago) !== Number(conta.valor) && (
-                              <span className="text-[10px] text-slate-400 font-normal block">
-                                (Nominal: {formatarMoeda(conta.valor)})
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="font-bold text-rose-600">
-                            {formatarMoeda(conta.valor)}
-                          </span>
-                        )}
+                          )
+                        })()}
                       </td>
 
                       {/* Ações */}
@@ -1285,33 +1312,55 @@ export default function ContasPagar() {
                   required
                 />
                 <p className="text-[10px] text-slate-400">
-                  Pré-preenchido com o valor original. Altere em caso de juros, multas ou desconto obtido.
+                  Pré-preenchido com o valor original. Altere em caso de juros, multas ou desconto
+                  obtido.
                 </p>
               </div>
 
               {/* Forma de Pagamento e Número do Documento do Boleto */}
-              <div className={`grid gap-3 ${formaPagamentoModal === 'boleto' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+              <div
+                className={`grid gap-3 ${formaPagamentoModal === 'boleto' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
+              >
                 <div className="space-y-1.5">
-                  <Label htmlFor="formaPagamentoModal" className="text-xs font-semibold text-slate-700">
+                  <Label
+                    htmlFor="formaPagamentoModal"
+                    className="text-xs font-semibold text-slate-700"
+                  >
                     Forma de Pagamento *
                   </Label>
                   <Select value={formaPagamentoModal} onValueChange={setFormaPagamentoModal}>
-                    <SelectTrigger id="formaPagamentoModal" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectTrigger
+                      id="formaPagamentoModal"
+                      className="bg-slate-50 border-[#E5E9F0]"
+                    >
                       <SelectValue placeholder="Selecione a forma" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      <SelectItem value="pix" className="text-xs">PIX</SelectItem>
-                      <SelectItem value="boleto" className="text-xs">Boleto Bancário</SelectItem>
-                      <SelectItem value="transferencia" className="text-xs">Transferência (TED/DOC)</SelectItem>
-                      <SelectItem value="cartao" className="text-xs">Cartão de Crédito / Débito</SelectItem>
-                      <SelectItem value="dinheiro" className="text-xs">Dinheiro em Espécie</SelectItem>
+                      <SelectItem value="pix" className="text-xs">
+                        PIX
+                      </SelectItem>
+                      <SelectItem value="boleto" className="text-xs">
+                        Boleto Bancário
+                      </SelectItem>
+                      <SelectItem value="transferencia" className="text-xs">
+                        Transferência (TED/DOC)
+                      </SelectItem>
+                      <SelectItem value="cartao" className="text-xs">
+                        Cartão de Crédito / Débito
+                      </SelectItem>
+                      <SelectItem value="dinheiro" className="text-xs">
+                        Dinheiro em Espécie
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 {formaPagamentoModal === 'boleto' && (
                   <div className="space-y-1.5 animate-fade-in">
-                    <Label htmlFor="numeroDocumentoModal" className="text-xs font-semibold text-slate-700">
+                    <Label
+                      htmlFor="numeroDocumentoModal"
+                      className="text-xs font-semibold text-slate-700"
+                    >
                       Número do Documento do Boleto
                     </Label>
                     <Input

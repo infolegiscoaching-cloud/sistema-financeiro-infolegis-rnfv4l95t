@@ -75,6 +75,7 @@ export default function Clientes() {
 
   // Formulário - Dados Básicos
   const [nome, setNome] = useState('')
+  const [nomeSocio, setNomeSocio] = useState('')
   const [tipo, setTipo] = useState<TipoCliente>('pj')
   const [cpf, setCpf] = useState('')
   const [cnpj, setCnpj] = useState('')
@@ -237,6 +238,7 @@ export default function Clientes() {
         const d = resultado.dados
 
         // 1. Preencher campos principais se encontrados
+        // IMPORTANTE: Razão social alimenta APENAS a empresa (nome); NUNCA toca em nomeSocio
         if (d.razaoSocial) setNome(d.razaoSocial)
         if (d.nomeFantasia) setNomeFantasia(d.nomeFantasia)
         if (d.telefone && !telefone) setTelefone(d.telefone)
@@ -254,6 +256,10 @@ export default function Clientes() {
         setNaturezaJuridica(d.naturezaJuridica || '')
         setPorte(d.porte || '')
         setQuadroSocios(d.quadroSocios || [])
+        // O primeiro sócio do QSA alimenta APENAS nomeSocio como sugestão (se ainda vazio), sem vínculo reativo com a razão social
+        if (d.quadroSocios && d.quadroSocios.length > 0 && !nomeSocio.trim()) {
+          setNomeSocio(d.quadroSocios[0].nome || '')
+        }
         setDataAbertura(d.dataAbertura || '')
         setCapitalSocial(d.capitalSocial)
 
@@ -331,6 +337,7 @@ export default function Clientes() {
   const handleNovo = () => {
     setItemEmEdicao(null)
     setNome('')
+    setNomeSocio('')
     setTipo('pj')
     setCpf('')
     setCnpj('')
@@ -364,6 +371,11 @@ export default function Clientes() {
   const handleEditar = (item: Cliente) => {
     setItemEmEdicao(item)
     setNome(item.nome || '')
+    // Nome do sócio desvinculado e independente da razão social:
+    // Carrega o campo próprio ou fallback do primeiro sócio do quadro societário se houver
+    const socioInicial =
+      item.nome_socio || (item.quadro_socios && item.quadro_socios[0]?.nome) || ''
+    setNomeSocio(socioInicial)
 
     // Carregar CPF e CNPJ de forma totalmente independente
     // Se os campos dedicados estiverem preenchidos, usa-os diretamente;
@@ -479,8 +491,9 @@ export default function Clientes() {
     setSalvando(true)
     try {
       const payload = {
-        nome: nome.trim(),
+        nome: nome.trim(), // Razão social da PJ ou Nome da PF
         tipo: tipoFinal,
+        nome_socio: tipoFinal === 'pj' ? nomeSocio.trim() || undefined : undefined,
         cpf: cpfParaSalvar || '',
         cnpj: cnpjParaSalvar || '',
         cpf_cnpj: cpfCnpjParaSalvar || '',
@@ -567,6 +580,7 @@ export default function Clientes() {
       if (busca.trim()) {
         const termo = busca.toLowerCase()
         const matchNome = (c.nome || '').toLowerCase().includes(termo)
+        const matchSocio = (c.nome_socio || '').toLowerCase().includes(termo)
         const matchFantasia = (c.nome_fantasia || '').toLowerCase().includes(termo)
         const matchDoc =
           (c.cpf || '').toLowerCase().includes(termo) ||
@@ -578,6 +592,7 @@ export default function Clientes() {
         const matchCnae = (c.cnae_principal_descricao || '').toLowerCase().includes(termo)
         if (
           !matchNome &&
+          !matchSocio &&
           !matchFantasia &&
           !matchDoc &&
           !matchEmail &&
@@ -776,6 +791,15 @@ export default function Clientes() {
                         <div className="font-semibold text-slate-900 text-xs sm:text-sm leading-snug">
                           {c.nome}
                         </div>
+                        {isPJ &&
+                          (c.nome_socio || (c.quadro_socios && c.quadro_socios[0]?.nome)) && (
+                            <div className="text-[11px] text-slate-600 font-normal mt-0.5 flex items-center gap-1">
+                              <span className="text-slate-400 font-medium">Sócio:</span>
+                              <span className="font-medium text-slate-700">
+                                {c.nome_socio || c.quadro_socios![0].nome}
+                              </span>
+                            </div>
+                          )}
                         {c.nome_fantasia && (
                           <div className="text-[11px] text-[#00A3A1] font-medium mt-0.5">
                             Fantasia: {c.nome_fantasia}
@@ -1090,11 +1114,11 @@ export default function Clientes() {
                 </div>
               )}
 
-              {/* Razão Social / Nome e Nome Fantasia */}
+              {/* Razão Social / Nome e Nome Fantasia / Nome do Sócio */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
-                    {tipo === 'pj' ? 'Razão Social *' : 'Nome Completo *'}
+                    {tipo === 'pj' ? 'Razão Social da Empresa *' : 'Nome Completo *'}
                   </Label>
                   <Input
                     id="nome"
@@ -1108,20 +1132,32 @@ export default function Clientes() {
                     className="bg-slate-50 border-[#E5E9F0]"
                     required
                   />
+                  {tipo === 'pj' && (
+                    <p className="text-[10px] text-slate-400">
+                      Nome oficial da pessoa jurídica (empresa). Independente do nome do sócio.
+                    </p>
+                  )}
                 </div>
 
                 {tipo === 'pj' && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="nomeFantasia" className="text-xs font-semibold text-slate-700">
-                      Nome Fantasia
-                    </Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="nomeSocio" className="text-xs font-semibold text-slate-700">
+                        Nome do Sócio / Representante Legal
+                      </Label>
+                      <span className="text-[10px] text-slate-400 font-normal">Independente</span>
+                    </div>
                     <Input
-                      id="nomeFantasia"
-                      placeholder="Ex.: ACME Contabilidade"
-                      value={nomeFantasia}
-                      onChange={(e) => setNomeFantasia(e.target.value)}
+                      id="nomeSocio"
+                      placeholder="Ex.: Carlos Alberto Ferreira"
+                      value={nomeSocio}
+                      onChange={(e) => setNomeSocio(e.target.value)}
                       className="bg-slate-50 border-[#E5E9F0]"
                     />
+                    <p className="text-[10px] text-slate-400">
+                      Campo individual e desvinculado: alterar o sócio NUNCA altera a razão social
+                      da empresa.
+                    </p>
                   </div>
                 )}
 
@@ -1140,6 +1176,21 @@ export default function Clientes() {
                   </div>
                 )}
               </div>
+
+              {tipo === 'pj' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="nomeFantasia" className="text-xs font-semibold text-slate-700">
+                    Nome Fantasia
+                  </Label>
+                  <Input
+                    id="nomeFantasia"
+                    placeholder="Ex.: ACME Contabilidade"
+                    value={nomeFantasia}
+                    onChange={(e) => setNomeFantasia(e.target.value)}
+                    className="bg-slate-50 border-[#E5E9F0]"
+                  />
+                </div>
+              )}
 
               {/* Contatos (Telefone e E-mail) para PJ */}
               {tipo === 'pj' && (

@@ -365,11 +365,19 @@ export default function ContasReceber() {
 
     setSalvando(true)
     try {
+      const valorRecebidoCalculado =
+        status === 'recebido'
+          ? itemEmEdicao?.valor_recebido && Number(itemEmEdicao.valor_recebido) > 0
+            ? Number(itemEmEdicao.valor_recebido)
+            : valorNum
+          : undefined
+
       const payload = {
         descricao: descricao.trim(),
         setor,
         origem: origemCalculada,
         valor: valorNum,
+        valor_recebido: valorRecebidoCalculado,
         data_vencimento: `${dataVencimento} 12:00:00.000Z`,
         cliente: clienteId !== 'nenhum' ? clienteId : undefined,
         curso: setor === 'cursos_treinamentos' ? curso : undefined,
@@ -390,6 +398,12 @@ export default function ContasReceber() {
           cliente: clienteId !== 'nenhum' ? clienteId : null,
           conta: contaId !== 'nenhuma' ? contaId : null,
           curso: setor === 'cursos_treinamentos' ? curso : null,
+          valor_recebido:
+            status === 'recebido'
+              ? itemEmEdicao.valor_recebido && Number(itemEmEdicao.valor_recebido) > 0
+                ? Number(itemEmEdicao.valor_recebido)
+                : valorNum
+              : null,
           data_recebimento:
             status === 'recebido'
               ? dataRecebimento
@@ -433,11 +447,19 @@ export default function ContasReceber() {
   // Abrir modal rápido "Marcar como Recebido"
   const handleAbrirMarcarComoRecebido = (item: ContaReceber) => {
     setItemParaReceber(item)
-    const valorInicial = item.valor_recebido !== undefined && item.valor_recebido !== null
-      ? String(item.valor_recebido)
-      : String(item.valor ?? '')
+    // Se valor_recebido for 0, menor ou igual a 0, ou inexistente, pré-preencher com o valor nominal da conta
+    const valorNumGravado =
+      item.valor_recebido !== undefined && item.valor_recebido !== null
+        ? Number(item.valor_recebido)
+        : 0
+    const valorInicial = valorNumGravado > 0 ? String(valorNumGravado) : String(item.valor ?? '')
     setValorRecebidoModal(valorInicial)
-    setNumeroDocumentoModal(item.numero_documento || '')
+    // Para boleto, pré-preencher com o número do documento existente ou identificador do título
+    const docBoletoInicial =
+      item.tipo_pagamento === 'boleto'
+        ? item.numero_documento || item.identificador_titulo || ''
+        : item.numero_documento || ''
+    setNumeroDocumentoModal(docBoletoInicial)
     const today = new Date().toISOString().slice(0, 10)
     const venc = item.data_vencimento ? item.data_vencimento.slice(0, 10) : today
     setDataRecebimentoModal(venc)
@@ -486,9 +508,15 @@ export default function ContasReceber() {
     e.preventDefault()
     if (!itemParaReceber) return
 
-    const valorRecebidoNum = valorRecebidoModal.trim() !== ''
-      ? parseFloat(valorRecebidoModal.replace(',', '.'))
-      : itemParaReceber.valor
+    const parsedModal =
+      valorRecebidoModal.trim() !== '' ? parseFloat(valorRecebidoModal.replace(',', '.')) : NaN
+    // Gravar valor_recebido como o valor digitado se > 0, senão o valor nominal da conta — nunca zero.
+    const valorRecebidoNum =
+      !isNaN(parsedModal) && parsedModal > 0
+        ? parsedModal
+        : itemParaReceber.valor > 0
+          ? itemParaReceber.valor
+          : 0.01
 
     if (isNaN(valorRecebidoNum) || valorRecebidoNum <= 0) {
       toast({
@@ -499,11 +527,37 @@ export default function ContasReceber() {
       return
     }
 
+    // Definir número do documento de acordo com a forma de pagamento:
+    // 1. BOLETO: campo guarda o número do documento do boleto (com fallback para identificador_titulo) e NUNCA conta bancária
+    // 2. CARTÃO, PIX, DINHEIRO: identificação referenciando conta bancária / caixa (ex.: "PIX — Conta Sicredi", "Dinheiro — Caixa Infolegis")
+    const contaSelecionadaObj = contas.find((c) => c.id === contaModalId)
+    let numeroDocFinal = ''
+    if (tipoPagamentoModal === 'boleto') {
+      numeroDocFinal =
+        numeroDocumentoModal.trim() ||
+        itemParaReceber.numero_documento ||
+        itemParaReceber.identificador_titulo ||
+        ''
+    } else {
+      const nomeContaRef = contaSelecionadaObj
+        ? `${contaSelecionadaObj.nome}${contaSelecionadaObj.instituicao ? ` — ${contaSelecionadaObj.instituicao}` : ''}`
+        : 'Conta Não Informada'
+      const prefixoForma =
+        tipoPagamentoModal === 'pix'
+          ? 'PIX'
+          : tipoPagamentoModal === 'cartao'
+            ? 'Cartão'
+            : tipoPagamentoModal === 'dinheiro'
+              ? 'Dinheiro'
+              : tipoPagamentoModal.toUpperCase()
+      numeroDocFinal = `${prefixoForma} — ${nomeContaRef}`
+    }
+
     setSalvandoRecebimento(true)
     try {
       const dataFinal = dataRecebimentoModal || new Date().toISOString().slice(0, 10)
       const dataRecebimentoIso = `${dataFinal} 12:00:00.000Z`
-      const numeroDocLimpo = tipoPagamentoModal === 'boleto' ? numeroDocumentoModal.trim() : ''
+      const numeroDocLimpo = numeroDocFinal.trim()
 
       await contasReceberService.atualizar(itemParaReceber.id, {
         status: 'recebido',
@@ -715,9 +769,9 @@ export default function ContasReceber() {
     return receitasFiltradas
       .filter((r) => r.status === 'recebido')
       .reduce((acc, r) => {
-        const valRecebido = r.valor_recebido !== undefined && r.valor_recebido !== null
-          ? Number(r.valor_recebido)
-          : Number(r.valor || 0)
+        const numRecebido =
+          r.valor_recebido !== undefined && r.valor_recebido !== null ? Number(r.valor_recebido) : 0
+        const valRecebido = numRecebido > 0 ? numRecebido : Number(r.valor || 0)
         return acc + valRecebido
       }, 0)
   }, [receitasFiltradas])
@@ -1186,7 +1240,10 @@ export default function ContasReceber() {
                             </span>
                           )}
                           {isRecebido && r.numero_documento && (
-                            <span className="text-[9px] text-slate-600 bg-slate-100 border border-slate-200 px-1 py-0.2 rounded font-mono" title={`Nº Documento: ${r.numero_documento}`}>
+                            <span
+                              className="text-[9px] text-slate-600 bg-slate-100 border border-slate-200 px-1 py-0.2 rounded font-mono"
+                              title={`Nº Documento: ${r.numero_documento}`}
+                            >
                               Doc: {r.numero_documento}
                             </span>
                           )}
@@ -1195,22 +1252,38 @@ export default function ContasReceber() {
 
                       {/* Valor */}
                       <td className="py-2.5 px-3 text-right whitespace-nowrap text-xs sm:text-sm">
-                        {isRecebido && r.valor_recebido !== undefined && r.valor_recebido !== null ? (
-                          <div>
-                            <span className="font-bold text-emerald-600 block">
-                              {formatarMoeda(r.valor_recebido)}
+                        {(() => {
+                          const numRecebido =
+                            r.valor_recebido !== undefined && r.valor_recebido !== null
+                              ? Number(r.valor_recebido)
+                              : 0
+                          const valorExibido =
+                            isRecebido && numRecebido > 0 ? numRecebido : Number(r.valor || 0)
+                          const divergeNominal =
+                            isRecebido &&
+                            numRecebido > 0 &&
+                            Math.abs(numRecebido - Number(r.valor || 0)) > 0.01
+
+                          if (isRecebido) {
+                            return (
+                              <div>
+                                <span className="font-bold text-emerald-600 block">
+                                  {formatarMoeda(valorExibido)}
+                                </span>
+                                {divergeNominal && (
+                                  <span className="text-[10px] text-slate-400 font-normal block line-through">
+                                    Nominal: {formatarMoeda(r.valor)}
+                                  </span>
+                                )}
+                              </div>
+                            )
+                          }
+                          return (
+                            <span className="font-bold text-emerald-600">
+                              {formatarMoeda(valorExibido)}
                             </span>
-                            {Number(r.valor_recebido) !== Number(r.valor) && (
-                              <span className="text-[10px] text-slate-400 font-normal block">
-                                (Nominal: {formatarMoeda(r.valor)})
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="font-bold text-emerald-600">
-                            {formatarMoeda(r.valor)}
-                          </span>
-                        )}
+                          )
+                        })()}
                       </td>
 
                       {/* Ações */}
@@ -1734,7 +1807,10 @@ export default function ContasReceber() {
               {/* Valor Realmente Recebido (R$) */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="valorRecebidoModal" className="text-xs font-semibold text-slate-700">
+                  <Label
+                    htmlFor="valorRecebidoModal"
+                    className="text-xs font-semibold text-slate-700"
+                  >
                     Valor Realmente Recebido (R$) *
                   </Label>
                   {itemParaReceber && (
@@ -1754,13 +1830,16 @@ export default function ContasReceber() {
                   required
                 />
                 <p className="text-[10px] text-slate-400">
-                  Pré-preenchido com o valor original da conta. Altere se houver desconto concedido ou juros/multas cobrados.
+                  Pré-preenchido com o valor original da conta. Altere se houver desconto concedido
+                  ou juros/multas cobrados.
                 </p>
               </div>
 
               {/* Tipo de Pagamento */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Forma / Meio de Pagamento *</Label>
+                <Label className="text-xs font-semibold text-slate-700">
+                  Forma / Meio de Pagamento *
+                </Label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {TIPOS_PAGAMENTO.map((tp) => (
                     <button
@@ -1782,7 +1861,10 @@ export default function ContasReceber() {
               {/* Número do Documento do Boleto (quando forma de pagamento for boleto) */}
               {tipoPagamentoModal === 'boleto' && (
                 <div className="space-y-1.5 animate-fade-in">
-                  <Label htmlFor="numeroDocumentoModal" className="text-xs font-semibold text-slate-700">
+                  <Label
+                    htmlFor="numeroDocumentoModal"
+                    className="text-xs font-semibold text-slate-700"
+                  >
                     Número do Documento do Boleto
                   </Label>
                   <Input
