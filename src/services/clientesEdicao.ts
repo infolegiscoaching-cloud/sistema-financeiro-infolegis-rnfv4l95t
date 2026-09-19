@@ -82,8 +82,11 @@ export function mesclarDadosConsultaCnpj(
   const estaVazio = (val: string | undefined | null) => !(val || '').trim()
 
   if (!isEdicao) {
-    // Modo NOVO cadastro: preenche dados obtidos da Receita
-    // ATENÇÃO: a busca de CNPJ é da empresa e NUNCA copia o endereço da PJ para o endereço do sócio (enderecoSocio)!
+    // Modo NOVO cadastro: preenche dados obtidos da Receita para a empresa PJ
+    // REQUISITOS MANDATÓRIOS:
+    // 1. A busca de CNPJ é da empresa e NUNCA preenche automaticamente CPF nem os dados do sócio/PF
+    //    (nomeSocio, cpf, enderecoSocio, cidadeSocio, estadoSocio, cepSocio).
+    // 2. O quadro de sócios (QSA) continua sendo salvo na empresa em quadroSocios.
     return {
       ...formAtual,
       nome: dados.razaoSocial || formAtual.nome,
@@ -105,10 +108,9 @@ export function mesclarDadosConsultaCnpj(
         dados.quadroSocios && dados.quadroSocios.length > 0
           ? dados.quadroSocios
           : formAtual.quadroSocios,
-      nomeSocio:
-        dados.quadroSocios && dados.quadroSocios.length > 0 && !formAtual.nomeSocio.trim()
-          ? dados.quadroSocios[0].nome || formAtual.nomeSocio
-          : formAtual.nomeSocio,
+      // NUNCA preencher nomeSocio nem CPF a partir da busca de CNPJ:
+      nomeSocio: formAtual.nomeSocio,
+      cpf: formAtual.cpf,
       dataAbertura: dados.dataAbertura || formAtual.dataAbertura,
       capitalSocial:
         dados.capitalSocial !== undefined ? dados.capitalSocial : formAtual.capitalSocial,
@@ -116,8 +118,9 @@ export function mesclarDadosConsultaCnpj(
     }
   }
 
-  // Modo EDIÇÃO: SÓ preenche campos vazios!
+  // Modo EDIÇÃO: SÓ preenche campos vazios da EMPRESA!
   // NUNCA sobrescreve nenhum campo que já possua valor (nem razão social, nem QSA, nem CNAE, nem endereço, etc.)
+  // E NUNCA preenche nomeSocio, cpf nem endereço do sócio a partir da consulta de CNPJ!
   const novoForm = { ...formAtual }
 
   if (estaVazio(novoForm.nome) && dados.razaoSocial) {
@@ -169,14 +172,7 @@ export function mesclarDadosConsultaCnpj(
   ) {
     novoForm.quadroSocios = dados.quadroSocios
   }
-  if (
-    estaVazio(novoForm.nomeSocio) &&
-    dados.quadroSocios &&
-    dados.quadroSocios.length > 0 &&
-    dados.quadroSocios[0].nome
-  ) {
-    novoForm.nomeSocio = dados.quadroSocios[0].nome
-  }
+  // nomeSocio, cpf e dados de endereço do sócio NUNCA são preenchidos pela busca de CNPJ
   if (estaVazio(novoForm.dataAbertura) && dados.dataAbertura) {
     novoForm.dataAbertura = dados.dataAbertura
   }

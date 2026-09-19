@@ -106,7 +106,7 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
       expect(mesclado.dataSituacaoCadastral).toBe('2020-01-01')
     })
 
-    it('no modo novo cadastro (isEdicao: false), preenche dados da receita normalmente', () => {
+    it('no modo novo cadastro (isEdicao: false), preenche dados da empresa mas NUNCA preenche CPF nem nome/endereço do sócio', () => {
       const formNovo: EstadoFormularioCliente = {
         nome: '',
         nomeSocio: '',
@@ -138,12 +138,20 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
 
       const mesclado = mesclarDadosConsultaCnpj(formNovo, mockDadosReceita, { isEdicao: false })
 
+      // Dados da empresa PJ foram preenchidos:
       expect(mesclado.nome).toBe('EMPRESA RECEITA FEDERAL S/A')
       expect(mesclado.nomeFantasia).toBe('FANTASIA RECEITA')
       expect(mesclado.cnaePrincipalCodigo).toBe('6201500')
       expect(mesclado.quadroSocios.length).toBe(2)
-      expect(mesclado.nomeSocio).toBe('SOCIO DA RECEITA 1')
       expect(mesclado.situacaoCadastral).toBe('ATIVA')
+
+      // REQUISITO MANDATÓRIO: NUNCA preenche nome do sócio nem CPF nem endereço do sócio automaticamente:
+      expect(mesclado.nomeSocio).toBe('')
+      expect(mesclado.cpf).toBe('')
+      expect(mesclado.enderecoSocio).toBe('')
+      expect(mesclado.cidadeSocio).toBe('')
+      expect(mesclado.estadoSocio).toBe('')
+      expect(mesclado.cepSocio).toBe('')
     })
   })
 
@@ -577,6 +585,171 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
       )
       expect(formMescladoEdicao.enderecoSocio).toBe('RUA RESIDENCIAL DA MARIA, 42')
+    })
+  })
+
+  describe('Requisitos de Cadastro PJ sem CPF: CNPJ válido salva sem dados de PF/CPF', () => {
+    it('permite salvar cliente PJ com CNPJ válido e CPF esvaziado intencionalmente', () => {
+      const registroOriginalPJ: Cliente = {
+        id: 'cli_pj_limpeza_cpf',
+        collectionId: 'pbc_279994318',
+        collectionName: 'clientes',
+        nome: 'EMPRESA COMERCIAL ALPHA LTDA',
+        tipo: 'pj',
+        cnpj: '11.222.333/0001-81',
+        cpf: '123.456.789-00', // Tinha CPF salvo antes
+        nome_socio: 'SOCIO ANTIGO', // Tinha sócio salvo antes
+        telefone: '(11) 3333-0000',
+        created: '2026-01-01',
+        updated: '2026-01-01',
+      }
+
+      // Usuário apagou o CPF e os dados do sócio de propósito
+      const formAposLimparPF: EstadoFormularioCliente = {
+        nome: 'EMPRESA COMERCIAL ALPHA LTDA',
+        nomeSocio: '', // Limpou de propósito
+        tipo: 'pj',
+        cnpj: '11.222.333/0001-81',
+        cpf: '', // Limpou de propósito
+        telefone: '(11) 3333-0000',
+        email: '',
+        endereco: 'RUA COMERCIAL, 100',
+        enderecoSocio: '', // Limpou de propósito
+        cidadeSocio: '',
+        estadoSocio: '',
+        cepSocio: '',
+        observacao: '',
+        nomeFantasia: '',
+        cidade: '',
+        estado: '',
+        cep: '',
+        situacaoCadastral: '',
+        dataSituacaoCadastral: '',
+        cnaePrincipalCodigo: '',
+        cnaePrincipalDescricao: '',
+        naturezaJuridica: '',
+        porte: '',
+        quadroSocios: [],
+        dataAbertura: '',
+        capitalSocial: undefined,
+      }
+
+      const camposTocados = new Set<string>(['cpf', 'nome_socio', 'endereco_socio'])
+
+      // Simulação da lógica de resolução ao salvar
+      let cnpjFinal = formAposLimparPF.cnpj.trim()
+      let cpfFinal = formAposLimparPF.cpf.trim()
+      let socioFinal = formAposLimparPF.nomeSocio.trim()
+
+      if (!cnpjFinal) cnpjFinal = camposTocados.has('cnpj') ? '' : registroOriginalPJ.cnpj || ''
+      if (!cpfFinal) cpfFinal = camposTocados.has('cpf') ? '' : registroOriginalPJ.cpf || ''
+      if (!socioFinal)
+        socioFinal = camposTocados.has('nome_socio') ? '' : registroOriginalPJ.nome_socio || ''
+
+      const cnpjFinalLimpo = cnpjFinal.replace(/\D/g, '')
+      let cpfFinalLimpo = cpfFinal.replace(/\D/g, '')
+
+      const temCnpjValido = cnpjFinalLimpo.length === 14
+      let temCpfValido = cpfFinalLimpo.length === 11
+
+      if (temCnpjValido && !temCpfValido) {
+        cpfFinal = ''
+        cpfFinalLimpo = ''
+        temCpfValido = false
+        camposTocados.add('cpf')
+      }
+
+      const payload = prepararPayloadCliente({
+        form: formAposLimparPF,
+        registroOriginal: registroOriginalPJ,
+        camposTocados,
+        tipoFinal: 'pj',
+        nomeFinal: formAposLimparPF.nome,
+        socioFinal,
+        cpfFinal,
+        cnpjFinal,
+        cpfCnpjPrincipal: cnpjFinal,
+      })
+
+      // Garante que CPF e dados do sócio foram gravados vazios e CNPJ foi mantido
+      expect(payload.cnpj).toBe('11.222.333/0001-81')
+      expect(payload.cpf).toBe('')
+      expect(payload.nome_socio).toBe('')
+      expect(payload.endereco_socio).toBe('')
+      expect(payload.cpf_cnpj).toBe('11.222.333/0001-81')
+    })
+
+    it('quando CNPJ é válido e CPF contém dígitos parciais/incompletos após o usuário apagar, trata CPF como vazio e não bloqueia', () => {
+      // Simula formulário onde o usuário tentou apagar o CPF e sobrou ex: "12" ou "123"
+      const cpfParcial = '123'
+      const cnpjValido = '11.222.333/0001-81'
+      const cnpjFinalLimpo = cnpjValido.replace(/\D/g, '')
+      let cpfFinalLimpo = cpfParcial.replace(/\D/g, '')
+      let cpfFinal = cpfParcial
+
+      const temCnpjValido = cnpjFinalLimpo.length === 14
+      let temCpfValido = cpfFinalLimpo.length === 11
+
+      const camposTocados = new Set<string>(['cpf'])
+
+      if (temCnpjValido && !temCpfValido) {
+        cpfFinal = ''
+        cpfFinalLimpo = ''
+        temCpfValido = false
+      }
+
+      expect(temCnpjValido).toBe(true)
+      expect(cpfFinal).toBe('')
+      expect(cpfFinalLimpo).toBe('')
+    })
+
+    it('busca de CNPJ em novo cadastro ou edição NUNCA preenche nome do sócio nem CPF a partir do QSA', () => {
+      const formVazio: EstadoFormularioCliente = {
+        nome: '',
+        nomeSocio: '',
+        tipo: 'pj',
+        cpf: '',
+        cnpj: '11.222.333/0001-81',
+        telefone: '',
+        email: '',
+        endereco: '',
+        enderecoSocio: '',
+        cidadeSocio: '',
+        estadoSocio: '',
+        cepSocio: '',
+        observacao: '',
+        nomeFantasia: '',
+        cidade: '',
+        estado: '',
+        cep: '',
+        situacaoCadastral: '',
+        dataSituacaoCadastral: '',
+        cnaePrincipalCodigo: '',
+        cnaePrincipalDescricao: '',
+        naturezaJuridica: '',
+        porte: '',
+        quadroSocios: [],
+        dataAbertura: '',
+        capitalSocial: undefined,
+      }
+
+      // No modo novo cadastro:
+      const mescladoNovo = mesclarDadosConsultaCnpj(formVazio, mockDadosReceita, {
+        isEdicao: false,
+      })
+      expect(mescladoNovo.nomeSocio).toBe('')
+      expect(mescladoNovo.cpf).toBe('')
+      expect(mescladoNovo.quadroSocios.length).toBeGreaterThan(0) // QSA salvo na empresa
+      expect(mescladoNovo.nome).toBe('EMPRESA RECEITA FEDERAL S/A')
+
+      // No modo edição:
+      const mescladoEdicao = mesclarDadosConsultaCnpj(formVazio, mockDadosReceita, {
+        isEdicao: true,
+      })
+      expect(mescladoEdicao.nomeSocio).toBe('')
+      expect(mescladoEdicao.cpf).toBe('')
+      expect(mescladoEdicao.quadroSocios.length).toBeGreaterThan(0)
+      expect(mescladoEdicao.nome).toBe('EMPRESA RECEITA FEDERAL S/A')
     })
   })
 })

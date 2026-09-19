@@ -588,14 +588,25 @@ export default function Clientes() {
       socioFinal = camposTocados.has('nome_socio') ? '' : itemEmEdicao.nome_socio || ''
     }
 
-    const cnpjFinalLimpo = cnpjFinal.replace(/\D/g, '')
-    const cpfFinalLimpo = cpfFinal.replace(/\D/g, '')
+    let cnpjFinalLimpo = cnpjFinal.replace(/\D/g, '')
+    let cpfFinalLimpo = cpfFinal.replace(/\D/g, '')
 
     // Validação mínima solicitada:
     // Exigir nome/razão social + pelo menos um documento (CPF ou CNPJ).
     // Se CPF do sócio estiver vazio, não bloquear quando há CNPJ (e vice-versa).
     const temCnpjValido = cnpjFinalLimpo.length === 14 && validarCnpj(cnpjFinalLimpo)
-    const temCpfValido = cpfFinalLimpo.length === 11 && validarCpf(cpfFinalLimpo)
+    let temCpfValido = cpfFinalLimpo.length === 11 && validarCpf(cpfFinalLimpo)
+
+    // Se o CNPJ é válido e o usuário esvaziou o CPF ou sobraram apenas dígitos parciais/inválidos no campo,
+    // tratar o CPF como vazio (não bloquear o salvamento por causa de CPF inválido quando há CNPJ válido).
+    if (temCnpjValido && !temCpfValido) {
+      cpfFinal = ''
+      cpfFinalLimpo = ''
+      temCpfValido = false
+      if (itemEmEdicao) {
+        camposTocados.add('cpf')
+      }
+    }
 
     if (cnpjFinalLimpo && !temCnpjValido) {
       toast({
@@ -635,9 +646,15 @@ export default function Clientes() {
     // Documento principal (cpf_cnpj) para compatibilidade com buscas e recibos legados:
     let cpfCnpjPrincipal = ''
     if (tipoFinal === 'pj') {
-      cpfCnpjPrincipal = cnpjFinal || cpfFinal || itemEmEdicao?.cpf_cnpj || ''
+      cpfCnpjPrincipal =
+        cnpjFinal ||
+        cpfFinal ||
+        (camposTocados.has('cpf') && camposTocados.has('cnpj') ? '' : itemEmEdicao?.cpf_cnpj || '')
     } else {
-      cpfCnpjPrincipal = cpfFinal || cnpjFinal || itemEmEdicao?.cpf_cnpj || ''
+      cpfCnpjPrincipal =
+        cpfFinal ||
+        cnpjFinal ||
+        (camposTocados.has('cpf') && camposTocados.has('cnpj') ? '' : itemEmEdicao?.cpf_cnpj || '')
     }
 
     setSalvando(true)
