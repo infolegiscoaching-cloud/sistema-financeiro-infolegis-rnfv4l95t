@@ -49,6 +49,7 @@ import {
 } from '@/services/conciliacaoSicredi'
 import { contasReceberService } from '@/services/financeiro'
 import { recibosService } from '@/services/recibos'
+import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
 import type { ContaReceber, ContaBancaria } from '@/types/financeiro'
 
 export interface ImportarExtratoSicrediModalProps {
@@ -590,7 +591,10 @@ export function ImportarExtratoSicrediModal({
               referencia_id: conta.id,
               nome_pessoa: clienteNome,
               documento: docCliente,
-              valor: valorRealLiquidado > 0 ? valorRealLiquidado : valorNominal,
+              valor: calcularValorReciboContaReceber({
+                valor: valorNominal,
+                valor_recebido: valorRealLiquidado,
+              }),
               data: dataCreditoIso,
               descricao: `Recebimento Sicredi referente a: ${conta.descricao}${conta.curso ? ` (${conta.curso})` : ''}${docFinal ? ` (Boleto: ${docFinal})` : ''}`,
               forma_pagamento: 'BOLETO',

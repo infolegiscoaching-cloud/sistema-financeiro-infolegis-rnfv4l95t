@@ -67,6 +67,7 @@ import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
+import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
 import { ReciboModal } from '@/components/ReciboModal'
 import { ImportarExtratoSicrediModal } from '@/components/ImportarExtratoSicrediModal'
 import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
@@ -650,6 +651,7 @@ export default function ContasReceber() {
         const clienteNome = item.expand?.cliente?.nome || 'Cliente / Aluno'
         const docCliente = item.expand?.cliente?.cpf_cnpj || ''
         const forma = item.tipo_pagamento ? item.tipo_pagamento.toUpperCase() : 'PIX'
+        const valorRecibo = calcularValorReciboContaReceber(item)
         rec = await recibosService.criar({
           tipo: 'Vinculado',
           origem: 'Contas a Receber',
@@ -657,7 +659,7 @@ export default function ContasReceber() {
           referencia_id: item.id,
           nome_pessoa: clienteNome,
           documento: docCliente,
-          valor: item.valor,
+          valor: valorRecibo,
           data: item.data_recebimento || item.data_vencimento || new Date().toISOString(),
           descricao: `Recebimento referente a: ${item.descricao}${item.curso ? ` (${item.curso})` : ''}`,
           forma_pagamento: forma,
@@ -783,7 +785,10 @@ export default function ContasReceber() {
               referencia_id: itemParaReceber.id,
               nome_pessoa: clienteNome,
               documento: docCliente,
-              valor: valorRecebidoNum,
+              valor: calcularValorReciboContaReceber({
+                valor: itemParaReceber.valor,
+                valor_recebido: valorRecebidoNum,
+              }),
               data: dataRecebimentoIso,
               descricao: `Recebimento referente a: ${itemParaReceber.descricao}${itemParaReceber.curso ? ` (${itemParaReceber.curso})` : ''}${numeroDocLimpo ? ` (Boleto: ${numeroDocLimpo})` : ''}`,
               forma_pagamento: tipoPagamentoModal.toUpperCase(),

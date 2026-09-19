@@ -349,6 +349,9 @@ export default function ContasPagar() {
       if (!rec) {
         const fornecedorNome = conta.expand?.fornecedor?.nome || 'Fornecedor'
         const fornecedorDoc = conta.expand?.fornecedor?.cpf_cnpj || ''
+        const numPago =
+          conta.valor_pago !== undefined && conta.valor_pago !== null ? Number(conta.valor_pago) : 0
+        const valorRecibo = numPago > 0 ? numPago : Number(conta.valor || 0)
         rec = await recibosService.criar({
           tipo: 'Vinculado',
           origem: 'Contas a Pagar',
@@ -356,7 +359,7 @@ export default function ContasPagar() {
           referencia_id: conta.id,
           nome_pessoa: fornecedorNome,
           documento: fornecedorDoc,
-          valor: conta.valor,
+          valor: valorRecibo,
           data: conta.data_pagamento || conta.data_vencimento || new Date().toISOString(),
           descricao: `Pagamento referente a: ${conta.descricao}`,
           forma_pagamento: 'Transferência / PIX',

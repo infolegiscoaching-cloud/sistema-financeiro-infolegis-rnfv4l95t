@@ -68,6 +68,7 @@ import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
+import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
 import { AvisoCobrancaModal } from '@/components/AvisoCobrancaModal'
 import { CobrancaInteligenteModal } from '@/components/CobrancaInteligenteModal'
 import { FichaDevedorHistoricoModal } from '@/components/FichaDevedorHistoricoModal'
@@ -1120,7 +1121,10 @@ export default function DevedoresECobrancas() {
             referencia_id: contaParaReceber.id,
             nome_pessoa: cliNome,
             documento: doc,
-            valor: valorRecebidoNum,
+            valor: calcularValorReciboContaReceber({
+              valor: contaParaReceber.valor,
+              valor_recebido: valorRecebidoNum,
+            }),
             data: dataRecebimentoIso,
             descricao: `Cobrança liquidada: ${contaParaReceber.descricao}${contaParaReceber.curso ? ` (${contaParaReceber.curso})` : ''}`,
             forma_pagamento: tipoPagamentoModal.toUpperCase(),
