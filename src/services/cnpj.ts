@@ -44,6 +44,7 @@ export interface DadosConsultaCnpj {
   uf?: string
   cep?: string
   enderecoCompleto?: string
+  semNumero?: boolean
   // Quadro societário
   quadroSocios: SocioEmpresa[]
   // Metadados da consulta
@@ -121,9 +122,28 @@ export function validarCnpj(cnpj: string): boolean {
 }
 
 /**
- * Monta endereço consolidado amigável para exibição e salvamento.
+ * Verifica se o número informado pela Receita é vazio ou não especificado.
  */
-function comporEnderecoCompleto(partes: {
+export function isNumeroEnderecoVazio(num?: string | null): boolean {
+  if (!num) return true
+  const limpo = num.trim().toUpperCase()
+  return (
+    limpo === '' ||
+    limpo === 'S/N' ||
+    limpo === 'SN' ||
+    limpo === 'SEM NUMERO' ||
+    limpo === 'SEM NÚMERO' ||
+    limpo === '0'
+  )
+}
+
+/**
+ * Monta endereço consolidado amigável para exibição e salvamento.
+ * Nunca perde nome da rua, tipo de via ou número.
+ * Se o logradouro original da Receita estiver vazio mas houver bairro (ex.: LOTEAMENTO PORTO SEGURO),
+ * usa o bairro como logradouro para não perder a referência.
+ */
+export function comporEnderecoCompleto(partes: {
   logradouro?: string
   numero?: string
   complemento?: string
@@ -135,23 +155,34 @@ function comporEnderecoCompleto(partes: {
   const segmentos: string[] = []
 
   let log = (partes.logradouro || '').trim()
-  if (
-    partes.numero &&
-    partes.numero.trim() &&
-    partes.numero.trim() !== 'S/N' &&
-    partes.numero.trim() !== 'SN'
-  ) {
-    log = log ? `${log}, nº ${partes.numero.trim()}` : `Nº ${partes.numero.trim()}`
-  } else if (partes.numero) {
-    log = log ? `${log}, ${partes.numero.trim()}` : partes.numero.trim()
+  const numLimpo = (partes.numero || '').trim()
+
+  if (!log && partes.bairro && partes.bairro.trim()) {
+    // Se a Receita não preencheu logradouro (apenas bairro/loteamento),
+    // o bairro assume o primeiro segmento
+    log = partes.bairro.trim()
   }
+
+  if (numLimpo && !isNumeroEnderecoVazio(numLimpo)) {
+    log = log ? `${log}, nº ${numLimpo}` : `Nº ${numLimpo}`
+  } else if (numLimpo && (numLimpo.toUpperCase() === 'S/N' || numLimpo.toUpperCase() === 'SN')) {
+    log = log ? `${log}, S/N` : 'S/N'
+  }
+
   if (partes.complemento && partes.complemento.trim()) {
     log = log ? `${log} - ${partes.complemento.trim()}` : partes.complemento.trim()
   }
-  if (log) segmentos.push(log)
 
+  if (log) {
+    segmentos.push(log)
+  }
+
+  // Adiciona o bairro se ele não for idêntico ao logradouro já usado
   if (partes.bairro && partes.bairro.trim()) {
-    segmentos.push(partes.bairro.trim())
+    const bTrim = partes.bairro.trim()
+    if (!log || (log !== bTrim && !log.toLowerCase().startsWith(bTrim.toLowerCase()))) {
+      segmentos.push(bTrim)
+    }
   }
 
   return segmentos.join(', ')
@@ -257,9 +288,20 @@ function parseBrasilApiResponse(raw: BrasilApiResponse, cnpjDigits: string): Dad
   const tipoVia = (raw.descricao_tipo_de_logradouro || '').trim()
   const nomeVia = (raw.logradouro || '').trim()
   const logradouroCombinado =
-    tipoVia && !nomeVia.toLowerCase().startsWith(tipoVia.toLowerCase())
+    tipoVia && nomeVia && !nomeVia.toLowerCase().startsWith(tipoVia.toLowerCase())
       ? `${tipoVia} ${nomeVia}`
-      : nomeVia
+      : nomeVia || tipoVia
+
+  const numInformado = (raw.numero || '').trim()
+  const semNumero = isNumeroEnderecoVazio(numInformado)
+
+  let capSocial: number | undefined
+  if (typeof raw.capital_social === 'number' && !isNaN(raw.capital_social)) {
+    capSocial = raw.capital_social
+  } else if (raw.capital_social !== undefined && raw.capital_social !== null) {
+    const parsed = parseFloat(String(raw.capital_social).replace(',', '.'))
+    if (!isNaN(parsed)) capSocial = parsed
+  }
 
   const enderecoCompleto = comporEnderecoCompleto({
     logradouro: logradouroCombinado || undefined,
@@ -284,7 +326,7 @@ function parseBrasilApiResponse(raw: BrasilApiResponse, cnpjDigits: string): Dad
     naturezaJuridica: raw.natureza_juridica || undefined,
     porte: porteTexto || undefined,
     dataAbertura: raw.data_inicio_atividade || undefined,
-    capitalSocial: typeof raw.capital_social === 'number' ? raw.capital_social : undefined,
+    capitalSocial: capSocial,
     telefone: telefoneFinal || undefined,
     email: (raw.email || '').trim().toLowerCase() || undefined,
     logradouro: logradouroCombinado || undefined,
@@ -295,6 +337,7 @@ function parseBrasilApiResponse(raw: BrasilApiResponse, cnpjDigits: string): Dad
     uf: raw.uf ? raw.uf.toUpperCase() : undefined,
     cep: cepFmt || undefined,
     enderecoCompleto: enderecoCompleto || undefined,
+    semNumero,
     quadroSocios,
     fonteUtilizada: 'brasilapi',
     situacaoAtiva,
@@ -370,6 +413,9 @@ function parseReceitaWsResponse(raw: ReceitaWsResponse, cnpjDigits: string): Dad
   const cepLimpo = (raw.cep || '').replace(/\D/g, '')
   const cepFmt = cepLimpo.length === 8 ? cepLimpo.replace(/^(\d{5})(\d{3})$/, '$1-$2') : raw.cep
 
+  const numInformado = (raw.numero || '').trim()
+  const semNumero = isNumeroEnderecoVazio(numInformado)
+
   const enderecoCompleto = comporEnderecoCompleto({
     logradouro: raw.logradouro,
     numero: raw.numero,
@@ -404,6 +450,7 @@ function parseReceitaWsResponse(raw: ReceitaWsResponse, cnpjDigits: string): Dad
     uf: raw.uf ? raw.uf.toUpperCase() : undefined,
     cep: cepFmt || undefined,
     enderecoCompleto: enderecoCompleto || undefined,
+    semNumero,
     quadroSocios,
     fonteUtilizada: 'receitaws',
     situacaoAtiva,

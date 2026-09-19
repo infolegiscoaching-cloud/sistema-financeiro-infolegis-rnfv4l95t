@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { limparCnpj, formatarCnpj, validarCnpj, consultarCnpjPublico } from './cnpj'
+import {
+  limparCnpj,
+  formatarCnpj,
+  validarCnpj,
+  consultarCnpjPublico,
+  comporEnderecoCompleto,
+  isNumeroEnderecoVazio,
+} from './cnpj'
 
 describe('Serviço de CNPJ e Consulta Pública', () => {
   beforeEach(() => {
@@ -135,6 +142,43 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
       expect(res.dados?.enderecoCompleto).toBe('RUA DAS FLORES, nº 123 - SALA 01, JARDIM')
     })
 
+    it('deve montar logradouro sem número e sinalizar semNumero=true quando número for vazio ou não informado', async () => {
+      // Cenário verificado na issue: CNPJ 22.587.394/0001-69 (Sidrolândia/MS)
+      const mockSemNumero = {
+        cnpj: '22587394000169',
+        razao_social: 'CLEITON DA SILVA FRUTUOSO',
+        nome_fantasia: 'INFOLEGIS',
+        descricao_situacao_cadastral: 'ATIVA',
+        data_situacao_cadastral: '2015-06-25',
+        cnae_fiscal: 8599604,
+        cnae_fiscal_descricao: 'Treinamento em desenvolvimento profissional e gerencial',
+        descricao_tipo_de_logradouro: '',
+        logradouro: 'LOTEAMENTO PORTO SEGURO',
+        numero: '',
+        complemento: '',
+        bairro: 'LOTEAMENTO PORTO SEGURO',
+        municipio: 'SIDROLANDIA',
+        uf: 'MS',
+        cep: '79170000',
+        capital_social: 10000,
+      }
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        status: 200,
+        json: async () => mockSemNumero,
+      }) as unknown as typeof fetch
+
+      const res = await consultarCnpjPublico('22.587.394/0001-69')
+
+      expect(res.sucesso).toBe(true)
+      expect(res.dados?.razaoSocial).toBe('CLEITON DA SILVA FRUTUOSO')
+      expect(res.dados?.nomeFantasia).toBe('INFOLEGIS')
+      expect(res.dados?.logradouro).toBe('LOTEAMENTO PORTO SEGURO')
+      expect(res.dados?.semNumero).toBe(true)
+      expect(res.dados?.capitalSocial).toBe(10000)
+      expect(res.dados?.enderecoCompleto).toBe('LOTEAMENTO PORTO SEGURO')
+    })
+
     it('deve usar ReceitaWS como fallback quando a BrasilAPI falhar', async () => {
       // 1ª chamada (BrasilAPI) falha com 500
       // 2ª chamada (ReceitaWS) responde com 200
@@ -226,6 +270,37 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
       expect(res.sucesso).toBe(false)
       expect(res.naoEncontrado).toBe(true)
       expect(res.erro).toContain('manualmente')
+    })
+  })
+
+  describe('comporEnderecoCompleto e validações de endereço', () => {
+    it('monta endereço com logradouro, número e bairro', () => {
+      const end = comporEnderecoCompleto({
+        logradouro: 'AVENIDA BRASIL',
+        numero: '123',
+        bairro: 'CENTRO',
+      })
+      expect(end).toBe('AVENIDA BRASIL, nº 123, CENTRO')
+    })
+
+    it('mantém nome de loteamento sem número sem concatenar vírgulas vazias', () => {
+      const end = comporEnderecoCompleto({
+        logradouro: 'LOTEAMENTO PORTO SEGURO',
+        numero: '',
+        bairro: 'LOTEAMENTO PORTO SEGURO',
+      })
+      expect(end).toBe('LOTEAMENTO PORTO SEGURO')
+    })
+
+    it('identifica corretamente valores vazios de número com isNumeroEnderecoVazio', () => {
+      expect(isNumeroEnderecoVazio('')).toBe(true)
+      expect(isNumeroEnderecoVazio(null)).toBe(true)
+      expect(isNumeroEnderecoVazio('S/N')).toBe(true)
+      expect(isNumeroEnderecoVazio('SN')).toBe(true)
+      expect(isNumeroEnderecoVazio('SEM NUMERO')).toBe(true)
+      expect(isNumeroEnderecoVazio('0')).toBe(true)
+      expect(isNumeroEnderecoVazio('123')).toBe(false)
+      expect(isNumeroEnderecoVazio('500 B')).toBe(false)
     })
   })
 })

@@ -21,7 +21,9 @@ import {
   FileText,
   Briefcase,
   Share2,
+  RefreshCw,
 } from 'lucide-react'
+import { AtualizarCnpjsModal } from '@/components/AtualizarCnpjsModal'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -153,6 +155,7 @@ export default function Clientes() {
   const [buscandoCnpj, setBuscandoCnpj] = useState(false)
   const [cnpjBuscadoComSucesso, setCnpjBuscadoComSucesso] = useState(false)
   const [fonteUtilizada, setFonteUtilizada] = useState<string | null>(null)
+  const [enderecoSemNumero, setEnderecoSemNumero] = useState(false)
   const [avisoSituacao, setAvisoSituacao] = useState<{
     tipo: 'alerta' | 'sucesso' | 'erro'
     texto: string
@@ -174,6 +177,7 @@ export default function Clientes() {
 
   // Modal para visualizar sócios/detalhes
   const [clienteDetalhes, setClienteDetalhes] = useState<Cliente | null>(null)
+  const [modalAtualizarLoteAberto, setModalAtualizarLoteAberto] = useState(false)
 
   const carregarClientes = useCallback(async () => {
     try {
@@ -384,6 +388,7 @@ export default function Clientes() {
         setFonteUtilizada(
           d.fonteUtilizada === 'brasilapi' ? 'BrasilAPI (Federal)' : 'ReceitaWS (Receita Federal)',
         )
+        setEnderecoSemNumero(!!d.semNumero)
         setMostrarSecaoReceita(true)
 
         // Alerta de situação cadastral
@@ -494,6 +499,7 @@ export default function Clientes() {
 
     setCnpjBuscadoComSucesso(false)
     setFonteUtilizada(null)
+    setEnderecoSemNumero(false)
     setAvisoSituacao(null)
     setMostrarSecaoReceita(true)
     setModalAberto(true)
@@ -577,6 +583,7 @@ export default function Clientes() {
 
     setCnpjBuscadoComSucesso(false)
     setFonteUtilizada(null)
+    setEnderecoSemNumero(false)
     setAvisoSituacao(
       item.situacao_cadastral
         ? {
@@ -875,13 +882,26 @@ export default function Clientes() {
             honorários, cursos e serviços
           </p>
         </div>
-        <Button
-          onClick={handleNovo}
-          className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Novo Cliente / Empresa
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setModalAtualizarLoteAberto(true)}
+            className="border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/5 font-medium text-xs sm:text-sm h-10 px-3.5 shadow-2xs"
+            title="Consulta e atualiza os dados na Receita Federal para todos os clientes com CNPJ"
+          >
+            <RefreshCw className="h-4 w-4 mr-1.5 text-[#00A3A1]" />
+            Atualizar CNPJs
+          </Button>
+
+          <Button
+            onClick={handleNovo}
+            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Novo Cliente / Empresa
+          </Button>
+        </div>
       </div>
 
       {/* Cards de Métricas Cadastrais */}
@@ -1584,9 +1604,17 @@ export default function Clientes() {
 
                 {/* Endereço Completo */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="endereco" className="text-[11px] font-medium text-slate-600">
-                    Logradouro Comercial (Rua, Número, Sala/Conjunto, Bairro)
-                  </Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="endereco" className="text-[11px] font-medium text-slate-600">
+                      Logradouro Comercial (Rua, Número, Sala/Conjunto, Bairro)
+                    </Label>
+                    {enderecoSemNumero && (
+                      <span className="text-[10px] text-amber-600 font-medium flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" />
+                        Sem número na Receita
+                      </span>
+                    )}
+                  </div>
                   <Input
                     id="endereco"
                     placeholder="Ex.: Rua das Flores, nº 100, Sala 302, Centro"
@@ -1594,9 +1622,24 @@ export default function Clientes() {
                     onChange={(e) => {
                       marcarCampoTocado('endereco')
                       setEndereco(e.target.value)
+                      if (enderecoSemNumero) {
+                        setEnderecoSemNumero(false)
+                      }
                     }}
-                    className="bg-white border-[#E5E9F0] text-xs h-9"
+                    className={`bg-white text-xs h-9 transition-colors ${
+                      enderecoSemNumero
+                        ? 'border-amber-300 ring-2 ring-amber-100 focus-visible:ring-amber-400'
+                        : 'border-[#E5E9F0]'
+                    }`}
                   />
+                  {enderecoSemNumero && (
+                    <p className="text-[11px] text-amber-700 bg-amber-50/80 border border-amber-200/80 rounded-md p-1.5 flex items-center gap-1.5 mt-1 animate-fade-in">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <span>
+                        Endereço sem número informado pela Receita — complete manualmente.
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 {/* Grid Cidade, Estado e CEP */}
@@ -2121,6 +2164,16 @@ export default function Clientes() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* MODAL DE ATUALIZAÇÃO EM LOTE DOS CNPJS */}
+      <AtualizarCnpjsModal
+        aberto={modalAtualizarLoteAberto}
+        onOpenChange={setModalAtualizarLoteAberto}
+        clientes={clientes}
+        onAtualizacaoConcluida={() => {
+          carregarClientes()
+        }}
+      />
 
       {/* CONFIRMAÇÃO DE EXCLUSÃO */}
       <AlertDialog
