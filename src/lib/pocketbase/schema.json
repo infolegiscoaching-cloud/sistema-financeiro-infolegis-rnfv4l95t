@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-19T03:03:06.407Z",
+  "generatedAt": "2026-09-19T03:44:23.408Z",
   "collections": [
     {
       "name": "users",
@@ -404,6 +404,32 @@
         {
           "name": "numero_documento",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipo_ajuste",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["nenhum", "desconto", "juros"]
+        },
+        {
+          "name": "valor_ajuste",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipo_valor_ajuste",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["reais", "percentual"]
+        },
+        {
+          "name": "ajuste_original_input",
+          "type": "number",
           "required": false,
           "system": false
         }

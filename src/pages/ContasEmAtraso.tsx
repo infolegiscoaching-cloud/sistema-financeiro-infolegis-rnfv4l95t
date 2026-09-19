@@ -115,6 +115,12 @@ export default function ContasEmAtraso() {
   const [gerarReciboAoReceber, setGerarReciboAoReceber] = useState(true)
   const [salvandoRecebimento, setSalvandoRecebimento] = useState(false)
 
+  // Desconto / Juros no Recebimento
+  const [tipoAjusteModal, setTipoAjusteModal] = useState<'nenhum' | 'desconto' | 'juros'>('nenhum')
+  const [modoAjusteModal, setModoAjusteModal] = useState<'reais' | 'percentual'>('reais')
+  const [valorAjusteInputModal, setValorAjusteInputModal] = useState<string>('')
+  const [editouValorManual, setEditouValorManual] = useState<boolean>(false)
+
   // Recibo Modal
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
   const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
@@ -354,6 +360,23 @@ export default function ContasEmAtraso() {
         : 0
     const valorInicial = valorNumGravado > 0 ? String(valorNumGravado) : String(item.valor ?? '')
     setValorRecebidoModal(valorInicial)
+    setEditouValorManual(false)
+
+    if (item.tipo_ajuste && item.tipo_ajuste !== 'nenhum') {
+      setTipoAjusteModal(item.tipo_ajuste)
+      setModoAjusteModal(item.tipo_valor_ajuste || 'reais')
+      setValorAjusteInputModal(
+        item.ajuste_original_input !== undefined && item.ajuste_original_input !== null
+          ? String(item.ajuste_original_input)
+          : item.valor_ajuste !== undefined && item.valor_ajuste !== null
+            ? String(item.valor_ajuste)
+            : '',
+      )
+    } else {
+      setTipoAjusteModal('nenhum')
+      setModoAjusteModal('reais')
+      setValorAjusteInputModal('')
+    }
 
     const docBoletoInicial =
       item.tipo_pagamento === 'boleto'
@@ -366,6 +389,44 @@ export default function ContasEmAtraso() {
     setContaModalId(item.conta || (contas.length > 0 ? contas[0].id : 'nenhuma'))
     setTipoPagamentoModal(item.tipo_pagamento || 'pix')
     setModalMarcarRecebidoAberto(true)
+  }
+
+  // Recalcular valor recebido em tempo real com base no tipo de ajuste e modo (R$ / %)
+  const aplicarCalculoAjuste = (
+    novoTipo: 'nenhum' | 'desconto' | 'juros',
+    novoModo: 'reais' | 'percentual',
+    novoInput: string,
+    manterManual = false,
+  ) => {
+    if (!itemParaReceber) return
+    const valorOriginal = Number(itemParaReceber.valor || 0)
+    const valInput = parseFloat(novoInput.replace(',', '.'))
+
+    if (manterManual && editouValorManual) {
+      return
+    }
+
+    if (novoTipo === 'nenhum' || isNaN(valInput) || valInput <= 0) {
+      setValorRecebidoModal(valorOriginal > 0 ? valorOriginal.toFixed(2) : '')
+      return
+    }
+
+    let deltaEmReais = 0
+    if (novoModo === 'reais') {
+      deltaEmReais = valInput
+    } else {
+      deltaEmReais = (valorOriginal * valInput) / 100
+    }
+
+    let resultadoFinal = valorOriginal
+    if (novoTipo === 'desconto') {
+      resultadoFinal = Math.max(0.01, valorOriginal - deltaEmReais)
+    } else if (novoTipo === 'juros') {
+      resultadoFinal = valorOriginal + deltaEmReais
+    }
+
+    setValorRecebidoModal(resultadoFinal.toFixed(2))
+    setEditouValorManual(false)
   }
 
   // Confirmação do Recebimento (Reutilizando a regra estrita de Contas a Receber)
@@ -424,11 +485,37 @@ export default function ContasEmAtraso() {
       const dataRecebimentoIso = `${dataFinal} 12:00:00.000Z`
       const numeroDocLimpo = numeroDocFinal.trim()
 
+      // Calcular valor_ajuste em reais e guardar input original
+      const valorNominal = Number(itemParaReceber.valor || 0)
+      const inputAjusteNum = parseFloat(valorAjusteInputModal.replace(',', '.'))
+      let valorAjusteReais: number | null = null
+      let ajusteOriginalInputFinal: number | null = null
+
+      if (tipoAjusteModal !== 'nenhum' && !isNaN(inputAjusteNum) && inputAjusteNum > 0) {
+        ajusteOriginalInputFinal = inputAjusteNum
+        if (modoAjusteModal === 'reais') {
+          valorAjusteReais = inputAjusteNum
+        } else {
+          valorAjusteReais = Number(((valorNominal * inputAjusteNum) / 100).toFixed(2))
+        }
+      } else if (Math.abs(valorRecebidoNum - valorNominal) > 0.01) {
+        const dif = valorRecebidoNum - valorNominal
+        if (dif > 0) {
+          valorAjusteReais = Number(dif.toFixed(2))
+        } else {
+          valorAjusteReais = Number(Math.abs(dif).toFixed(2))
+        }
+      }
+
       await contasReceberService.atualizar(itemParaReceber.id, {
         status: 'recebido',
         data_recebimento: dataRecebimentoIso,
         valor_recebido: valorRecebidoNum,
         numero_documento: numeroDocLimpo || null,
+        tipo_ajuste: tipoAjusteModal !== 'nenhum' ? tipoAjusteModal : null,
+        valor_ajuste: valorAjusteReais,
+        tipo_valor_ajuste: tipoAjusteModal !== 'nenhum' ? modoAjusteModal : null,
+        ajuste_original_input: ajusteOriginalInputFinal,
         tipo_pagamento: tipoPagamentoModal,
         conta: contaModalId !== 'nenhuma' ? contaModalId : null,
       })
@@ -1261,6 +1348,166 @@ export default function ContasEmAtraso() {
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-xs">
+              {/* AJUSTE 2: SEÇÃO DE DESCONTO OU JUROS */}
+              <div className="p-3 bg-slate-50 rounded-lg border border-[#E5E9F0] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Ajuste: Desconto ou Juros / Acréscimo
+                  </span>
+                  {itemParaReceber && (
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Original:{' '}
+                      <strong className="text-slate-800">
+                        {formatarMoeda(itemParaReceber.valor)}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+
+                {/* Seletor do tipo de ajuste: Nenhum | Desconto | Juros/Acréscimo */}
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-white rounded-md border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoAjusteModal('nenhum')
+                      setValorAjusteInputModal('')
+                      aplicarCalculoAjuste('nenhum', modoAjusteModal, '')
+                    }}
+                    className={`py-1 text-xs rounded font-medium transition-colors ${
+                      tipoAjusteModal === 'nenhum'
+                        ? 'bg-slate-200 text-slate-800 font-semibold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Nenhum
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoAjusteModal('desconto')
+                      aplicarCalculoAjuste('desconto', modoAjusteModal, valorAjusteInputModal)
+                    }}
+                    className={`py-1 text-xs rounded font-medium transition-colors ${
+                      tipoAjusteModal === 'desconto'
+                        ? 'bg-rose-500 text-white font-semibold'
+                        : 'text-slate-600 hover:text-rose-700'
+                    }`}
+                  >
+                    Desconto (-)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoAjusteModal('juros')
+                      aplicarCalculoAjuste('juros', modoAjusteModal, valorAjusteInputModal)
+                    }}
+                    className={`py-1 text-xs rounded font-medium transition-colors ${
+                      tipoAjusteModal === 'juros'
+                        ? 'bg-amber-600 text-white font-semibold'
+                        : 'text-slate-600 hover:text-amber-700'
+                    }`}
+                  >
+                    Juros/Acrésc. (+)
+                  </button>
+                </div>
+
+                {/* Campo de valor com alternância R$ e % */}
+                {tipoAjusteModal !== 'nenhum' && (
+                  <div className="space-y-2 pt-1 animate-fade-in">
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <Input
+                          id="valorAjusteInputAtraso"
+                          type="number"
+                          step="0.01"
+                          placeholder={modoAjusteModal === 'reais' ? 'Valor em R$' : 'Taxa em %'}
+                          value={valorAjusteInputModal}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setValorAjusteInputModal(val)
+                            aplicarCalculoAjuste(tipoAjusteModal, modoAjusteModal, val)
+                          }}
+                          className="bg-white border-[#E5E9F0] h-8 text-xs font-medium"
+                          autoFocus
+                        />
+                      </div>
+
+                      {/* Alternador de Unidade: R$ / % */}
+                      <div className="flex rounded-md border border-slate-200 bg-white p-0.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModoAjusteModal('reais')
+                            aplicarCalculoAjuste(tipoAjusteModal, 'reais', valorAjusteInputModal)
+                          }}
+                          className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
+                            modoAjusteModal === 'reais'
+                              ? 'bg-[#0F4C81] text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          R$
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModoAjusteModal('percentual')
+                            aplicarCalculoAjuste(
+                              tipoAjusteModal,
+                              'percentual',
+                              valorAjusteInputModal,
+                            )
+                          }}
+                          className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
+                            modoAjusteModal === 'percentual'
+                              ? 'bg-[#0F4C81] text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          %
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Resumo visual do cálculo */}
+                    {itemParaReceber && (
+                      <div className="text-[11px] p-2 rounded bg-white border border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-1">
+                        <span>
+                          Valor original: <strong>{formatarMoeda(itemParaReceber.valor)}</strong>
+                        </span>
+                        <span className="text-slate-300">&bull;</span>
+                        <span
+                          className={
+                            tipoAjusteModal === 'desconto'
+                              ? 'text-rose-600 font-semibold'
+                              : 'text-amber-700 font-semibold'
+                          }
+                        >
+                          {tipoAjusteModal === 'desconto' ? 'Desconto' : 'Juros'}:{' '}
+                          {tipoAjusteModal === 'desconto' ? '−' : '+'}
+                          {(() => {
+                            const valNum = parseFloat(valorAjusteInputModal.replace(',', '.'))
+                            if (isNaN(valNum) || valNum <= 0) return 'R$ 0,00'
+                            const valorOriginal = Number(itemParaReceber.valor || 0)
+                            const delta =
+                              modoAjusteModal === 'reais' ? valNum : (valorOriginal * valNum) / 100
+                            return formatarMoeda(delta)
+                          })()}
+                          {modoAjusteModal === 'percentual' &&
+                            valorAjusteInputModal &&
+                            ` (${valorAjusteInputModal}%)`}
+                        </span>
+                        <span className="text-slate-300">&bull;</span>
+                        <span className="text-emerald-700 font-bold">
+                          A receber:{' '}
+                          {formatarMoeda(parseFloat(valorRecebidoModal.replace(',', '.')) || 0)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Valor Realmente Recebido (R$) */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -1268,7 +1515,7 @@ export default function ContasEmAtraso() {
                     htmlFor="valorRecebidoModalAtraso"
                     className="text-xs font-semibold text-slate-700"
                   >
-                    Valor Realmente Recebido (R$) *
+                    Valor Recebido (R$) *
                   </Label>
                   {itemParaReceber && (
                     <span className="text-[10px] text-slate-400">
@@ -1282,13 +1529,16 @@ export default function ContasEmAtraso() {
                   step="0.01"
                   placeholder="0,00"
                   value={valorRecebidoModal}
-                  onChange={(e) => setValorRecebidoModal(e.target.value)}
+                  onChange={(e) => {
+                    setValorRecebidoModal(e.target.value)
+                    setEditouValorManual(true)
+                  }}
                   className="bg-slate-50 border-[#E5E9F0] font-semibold text-emerald-700"
                   required
                 />
                 <p className="text-[10px] text-slate-400">
-                  Pré-preenchido com o valor nominal do título. Altere se houver desconto ou
-                  juros/multas.
+                  Calculado automaticamente a partir do desconto/juros ou valor original. Você pode
+                  ajustar ou arredondar manualmente se necessário.
                 </p>
               </div>
 

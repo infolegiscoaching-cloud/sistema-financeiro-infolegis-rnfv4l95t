@@ -328,6 +328,10 @@ export const contasReceberService = {
     data_recebimento?: string
     valor_recebido?: number | null
     numero_documento?: string | null
+    tipo_ajuste?: 'nenhum' | 'desconto' | 'juros' | null
+    valor_ajuste?: number | null
+    tipo_valor_ajuste?: 'reais' | 'percentual' | null
+    ajuste_original_input?: number | null
     centro_custo?: string
     forma_pagamento?: string
     tipo_lancamento?: string
@@ -363,6 +367,10 @@ export const contasReceberService = {
       data_recebimento: string | null
       valor_recebido: number | null
       numero_documento: string | null
+      tipo_ajuste: 'nenhum' | 'desconto' | 'juros' | null
+      valor_ajuste: number | null
+      tipo_valor_ajuste: 'reais' | 'percentual' | null
+      ajuste_original_input: number | null
       conciliado: boolean
       data_conciliacao: string | null
       centro_custo: string | null

@@ -209,11 +209,18 @@ export default function DevedoresECobrancas() {
   // Modal Recebimento/Baixa imediata
   const [modalReceberAberto, setModalReceberAberto] = useState(false)
   const [contaParaReceber, setContaParaReceber] = useState<ContaReceber | null>(null)
+  const [valorRecebidoModal, setValorRecebidoModal] = useState('')
   const [dataRecebimentoModal, setDataRecebimentoModal] = useState('')
   const [contaBancariaModalId, setContaBancariaModalId] = useState('nenhuma')
   const [tipoPagamentoModal, setTipoPagamentoModal] = useState<TipoPagamentoReceber>('pix')
   const [gerarReciboAoReceber, setGerarReciboAoReceber] = useState(true)
   const [salvandoRecebimento, setSalvandoRecebimento] = useState(false)
+
+  // Desconto / Juros no Recebimento
+  const [tipoAjusteModal, setTipoAjusteModal] = useState<'nenhum' | 'desconto' | 'juros'>('nenhum')
+  const [modoAjusteModal, setModoAjusteModal] = useState<'reais' | 'percentual'>('reais')
+  const [valorAjusteInputModal, setValorAjusteInputModal] = useState<string>('')
+  const [editouValorManual, setEditouValorManual] = useState<boolean>(false)
 
   // Modal Recibo
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
@@ -970,6 +977,30 @@ export default function DevedoresECobrancas() {
   // Baixa / Recebimento da conta na lista de faixas
   const handleAbrirRecebimentoConta = (conta: ContaReceber) => {
     setContaParaReceber(conta)
+    const valorNumGravado =
+      conta.valor_recebido !== undefined && conta.valor_recebido !== null
+        ? Number(conta.valor_recebido)
+        : 0
+    const valorInicial = valorNumGravado > 0 ? String(valorNumGravado) : String(conta.valor ?? '')
+    setValorRecebidoModal(valorInicial)
+    setEditouValorManual(false)
+
+    if (conta.tipo_ajuste && conta.tipo_ajuste !== 'nenhum') {
+      setTipoAjusteModal(conta.tipo_ajuste)
+      setModoAjusteModal(conta.tipo_valor_ajuste || 'reais')
+      setValorAjusteInputModal(
+        conta.ajuste_original_input !== undefined && conta.ajuste_original_input !== null
+          ? String(conta.ajuste_original_input)
+          : conta.valor_ajuste !== undefined && conta.valor_ajuste !== null
+            ? String(conta.valor_ajuste)
+            : '',
+      )
+    } else {
+      setTipoAjusteModal('nenhum')
+      setModoAjusteModal('reais')
+      setValorAjusteInputModal('')
+    }
+
     setDataRecebimentoModal(new Date().toISOString().slice(0, 10))
     setContaBancariaModalId(
       conta.conta || (contasBancarias.length > 0 ? contasBancarias[0].id : 'nenhuma'),
@@ -978,18 +1009,100 @@ export default function DevedoresECobrancas() {
     setModalReceberAberto(true)
   }
 
+  // Recalcular valor recebido em tempo real com base no tipo de ajuste e modo (R$ / %)
+  const aplicarCalculoAjuste = (
+    novoTipo: 'nenhum' | 'desconto' | 'juros',
+    novoModo: 'reais' | 'percentual',
+    novoInput: string,
+    manterManual = false,
+  ) => {
+    if (!contaParaReceber) return
+    const valorOriginal = Number(contaParaReceber.valor || 0)
+    const valInput = parseFloat(novoInput.replace(',', '.'))
+
+    if (manterManual && editouValorManual) {
+      return
+    }
+
+    if (novoTipo === 'nenhum' || isNaN(valInput) || valInput <= 0) {
+      setValorRecebidoModal(valorOriginal > 0 ? valorOriginal.toFixed(2) : '')
+      return
+    }
+
+    let deltaEmReais = 0
+    if (novoModo === 'reais') {
+      deltaEmReais = valInput
+    } else {
+      deltaEmReais = (valorOriginal * valInput) / 100
+    }
+
+    let resultadoFinal = valorOriginal
+    if (novoTipo === 'desconto') {
+      resultadoFinal = Math.max(0.01, valorOriginal - deltaEmReais)
+    } else if (novoTipo === 'juros') {
+      resultadoFinal = valorOriginal + deltaEmReais
+    }
+
+    setValorRecebidoModal(resultadoFinal.toFixed(2))
+    setEditouValorManual(false)
+  }
+
   const handleConfirmarRecebimentoConta = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!contaParaReceber) return
+
+    const parsedModal =
+      valorRecebidoModal.trim() !== '' ? parseFloat(valorRecebidoModal.replace(',', '.')) : NaN
+    const valorRecebidoNum =
+      !isNaN(parsedModal) && parsedModal > 0
+        ? parsedModal
+        : contaParaReceber.valor > 0
+          ? contaParaReceber.valor
+          : 0.01
+
+    if (isNaN(valorRecebidoNum) || valorRecebidoNum <= 0) {
+      toast({
+        title: 'Valor recebido inválido',
+        description: 'Informe um valor numérico válido maior que zero.',
+        variant: 'destructive',
+      })
+      return
+    }
 
     setSalvandoRecebimento(true)
     try {
       const dataFinal = dataRecebimentoModal || new Date().toISOString().slice(0, 10)
       const dataRecebimentoIso = `${dataFinal} 12:00:00.000Z`
 
+      const valorNominal = Number(contaParaReceber.valor || 0)
+      const inputAjusteNum = parseFloat(valorAjusteInputModal.replace(',', '.'))
+      let valorAjusteReais: number | null = null
+      let ajusteOriginalInputFinal: number | null = null
+
+      if (tipoAjusteModal !== 'nenhum' && !isNaN(inputAjusteNum) && inputAjusteNum > 0) {
+        ajusteOriginalInputFinal = inputAjusteNum
+        if (modoAjusteModal === 'reais') {
+          valorAjusteReais = inputAjusteNum
+        } else {
+          valorAjusteReais = Number(((valorNominal * inputAjusteNum) / 100).toFixed(2))
+        }
+      } else if (Math.abs(valorRecebidoNum - valorNominal) > 0.01) {
+        const dif = valorRecebidoNum - valorNominal
+        if (dif > 0) {
+          valorAjusteReais = Number(dif.toFixed(2))
+        } else {
+          valorAjusteReais = Number(Math.abs(dif).toFixed(2))
+        }
+      }
+
       await contasReceberService.atualizar(contaParaReceber.id, {
         status: 'recebido',
         data_recebimento: dataRecebimentoIso,
+        valor_recebido: valorRecebidoNum,
+        tipo_ajuste: tipoAjusteModal !== 'nenhum' ? tipoAjusteModal : null,
+        valor_ajuste: valorAjusteReais,
+        tipo_valor_ajuste: tipoAjusteModal !== 'nenhum' ? modoAjusteModal : null,
+        ajuste_original_input: ajusteOriginalInputFinal,
         tipo_pagamento: tipoPagamentoModal,
         conta: contaBancariaModalId !== 'nenhuma' ? contaBancariaModalId : null,
       })
@@ -1007,7 +1120,7 @@ export default function DevedoresECobrancas() {
             referencia_id: contaParaReceber.id,
             nome_pessoa: cliNome,
             documento: doc,
-            valor: contaParaReceber.valor,
+            valor: valorRecebidoNum,
             data: dataRecebimentoIso,
             descricao: `Cobrança liquidada: ${contaParaReceber.descricao}${contaParaReceber.curso ? ` (${contaParaReceber.curso})` : ''}`,
             forma_pagamento: tipoPagamentoModal.toUpperCase(),
@@ -1020,7 +1133,7 @@ export default function DevedoresECobrancas() {
 
       toast({
         title: 'Recebimento confirmado!',
-        description: `Título "${contaParaReceber.descricao}" liquidado com sucesso.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} emitido.` : ''}`,
+        description: `Título "${contaParaReceber.descricao}" liquidado com sucesso no valor de ${formatarMoeda(valorRecebidoNum)}.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} emitido.` : ''}`,
       })
 
       setModalReceberAberto(false)

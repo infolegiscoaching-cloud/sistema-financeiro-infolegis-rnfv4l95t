@@ -263,6 +263,10 @@ export interface ContaReceber extends RecordModel {
   data_recebimento?: string
   valor_recebido?: number
   numero_documento?: string
+  tipo_ajuste?: 'nenhum' | 'desconto' | 'juros'
+  valor_ajuste?: number
+  tipo_valor_ajuste?: 'reais' | 'percentual'
+  ajuste_original_input?: number
   conciliado?: boolean
   data_conciliacao?: string
   origem_vale?: string

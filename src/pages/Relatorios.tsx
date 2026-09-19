@@ -224,7 +224,11 @@ export default function Relatorios() {
   }, [contasReceberOperacionais])
 
   const totalReceitasRecebidas = useMemo(() => {
-    return receitasRecebidas.reduce((sum, r) => sum + Number(r.valor || 0), 0)
+    return receitasRecebidas.reduce((sum, r) => {
+      const numRecebido =
+        r.valor_recebido !== undefined && r.valor_recebido !== null ? Number(r.valor_recebido) : 0
+      return sum + (numRecebido > 0 ? numRecebido : Number(r.valor || 0))
+    }, 0)
   }, [receitasRecebidas])
 
   const despesasPendentes = useMemo(() => {
@@ -387,7 +391,13 @@ export default function Relatorios() {
       const receitas = lista.reduce((sum, r) => sum + Number(r.valor || 0), 0)
       const recebido = lista
         .filter((r) => r.status === 'recebido')
-        .reduce((sum, r) => sum + Number(r.valor || 0), 0)
+        .reduce((sum, r) => {
+          const numRecebido =
+            r.valor_recebido !== undefined && r.valor_recebido !== null
+              ? Number(r.valor_recebido)
+              : 0
+          return sum + (numRecebido > 0 ? numRecebido : Number(r.valor || 0))
+        }, 0)
       const pendente = lista
         .filter((r) => (r.status || 'pendente') === 'pendente')
         .reduce((sum, r) => sum + Number(r.valor || 0), 0)
