@@ -110,6 +110,105 @@ describe('Validação no banco de dados real: Separação CPF e CNPJ de Clientes
     }
   })
 
+  it('deve criar cliente PJ com CNPJ válido e CPF do sócio vazio com sucesso no banco real', async () => {
+    // Caso de uso relatado pelo usuário: empresa PJ preenchida via CNPJ com CPF do sócio vazio
+    const cliente = await clientesService.criar({
+      nome: 'CLEITON DA SILVA FRUTUOSO',
+      tipo: 'pj',
+      cnpj: '22.587.394/0001-69',
+      cpf: '',
+      nome_socio: '',
+      cpf_cnpj: '22.587.394/0001-69',
+      cidade: 'Sidrolândia',
+      estado: 'MS',
+    })
+
+    try {
+      expect(cliente.id).toBeDefined()
+      expect(cliente.nome).toBe('CLEITON DA SILVA FRUTUOSO')
+      expect(cliente.cnpj).toBe('22.587.394/0001-69')
+      expect(cliente.tipo).toBe('pj')
+      expect(cliente.cpf || '').toBe('')
+      expect(cliente.nome_socio || '').toBe('')
+
+      // Validar persistência lendo diretamente do banco PocketBase
+      const lido = await clientesService.obterPorId(cliente.id)
+      expect(lido.id).toBe(cliente.id)
+      expect(lido.nome).toBe('CLEITON DA SILVA FRUTUOSO')
+      expect(lido.cnpj).toBe('22.587.394/0001-69')
+      expect(lido.cpf || '').toBe('')
+    } finally {
+      await clientesService.excluir(cliente.id)
+    }
+  })
+
+  it('deve criar cliente PF com CPF válido e sem CNPJ com sucesso no banco real', async () => {
+    // Caso PF exclusivo sem CNPJ
+    const clientePF = await clientesService.criar({
+      nome: 'ANA PAULA FERREIRA',
+      tipo: 'pf',
+      cpf: '987.654.321-00',
+      cnpj: '',
+      cpf_cnpj: '987.654.321-00',
+      cidade: 'Campo Grande',
+      estado: 'MS',
+    })
+
+    try {
+      expect(clientePF.id).toBeDefined()
+      expect(clientePF.nome).toBe('ANA PAULA FERREIRA')
+      expect(clientePF.cpf).toBe('987.654.321-00')
+      expect(clientePF.cnpj || '').toBe('')
+      expect(clientePF.tipo).toBe('pf')
+
+      const lido = await clientesService.obterPorId(clientePF.id)
+      expect(lido.nome).toBe('ANA PAULA FERREIRA')
+      expect(lido.cpf).toBe('987.654.321-00')
+      expect(lido.cnpj || '').toBe('')
+    } finally {
+      await clientesService.excluir(clientePF.id)
+    }
+  })
+
+  it('deve salvar com bloco oposto preenchido e preservar ambos os lados sem exclusão mútua (tipo não condiciona gravação)', async () => {
+    // Requisito 1: Ao selecionar Pessoa Física com dados da PJ preenchidos (ou vice-versa), salvar os dois blocos juntos
+    const clienteMisto = await clientesService.criar({
+      nome: 'FRUTUOSO CONTABILIDADE LTDA',
+      tipo: 'pf', // Selecionou PF mesmo com dados de PJ
+      cnpj: '22.587.394/0001-69',
+      cpf: '123.456.789-00',
+      nome_socio: 'CLEITON DA SILVA FRUTUOSO',
+      cidade: 'Sidrolândia',
+      estado: 'MS',
+    })
+
+    try {
+      expect(clienteMisto.id).toBeDefined()
+      expect(clienteMisto.nome).toBe('FRUTUOSO CONTABILIDADE LTDA')
+      expect(clienteMisto.cnpj).toBe('22.587.394/0001-69')
+      expect(clienteMisto.nome_socio).toBe('CLEITON DA SILVA FRUTUOSO')
+      expect(clienteMisto.cpf).toBe('123.456.789-00')
+
+      // Verificar leitura fresca
+      const lido = await clientesService.obterPorId(clienteMisto.id)
+      expect(lido.nome).toBe('FRUTUOSO CONTABILIDADE LTDA')
+      expect(lido.cnpj).toBe('22.587.394/0001-69')
+      expect(lido.nome_socio).toBe('CLEITON DA SILVA FRUTUOSO')
+      expect(lido.cpf).toBe('123.456.789-00')
+
+      // Alterar tipo para 'pj' via atualização mantendo ambos os blocos
+      const atualizado = await clientesService.atualizar(clienteMisto.id, {
+        tipo: 'pj',
+      })
+      expect(atualizado.tipo).toBe('pj')
+      expect(atualizado.cnpj).toBe('22.587.394/0001-69')
+      expect(atualizado.nome_socio).toBe('CLEITON DA SILVA FRUTUOSO')
+      expect(atualizado.cpf).toBe('123.456.789-00')
+    } finally {
+      await clientesService.excluir(clienteMisto.id)
+    }
+  })
+
   it('deve preservar ambos os dados de PF (nome do sócio e CPF) e PJ (razão social e CNPJ) ao editar outros campos (ex.: telefone)', async () => {
     // Validação mandatória do requisito:
     // Criar cliente gravando razão social, CNPJ, nome do sócio e CPF

@@ -53,11 +53,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { ClientResponseError } from 'pocketbase'
+import { extractFieldErrors } from '@/lib/pocketbase/errors'
 import { useToast } from '@/hooks/use-toast'
 import { clientesService } from '@/services/clientes'
 import type { Cliente, TipoCliente, ClienteSocio } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 import { consultarCnpjPublico, formatarCnpj, limparCnpj, validarCnpj } from '@/services/cnpj'
+import { validarCpf } from '@/services/importacaoParser'
 
 export default function Clientes() {
   const { toast } = useToast()
@@ -438,65 +441,86 @@ export default function Clientes() {
   // Salvar registro
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!nome.trim()) {
+    const nomeInformado = nome.trim()
+    const socioForm = nomeSocio.trim()
+    const cnpjForm = cnpj.trim()
+    const cpfForm = cpf.trim()
+
+    // Nome final obrigatório para o cadastro no PocketBase:
+    // Se 'nome' foi preenchido, usa 'nome' (Razão Social ou Nome PF principal).
+    // Se 'nome' estiver vazio mas 'nomeSocio' foi preenchido, usa 'nomeSocio' como fallback.
+    const nomeFinal = nomeInformado || socioForm
+
+    if (!nomeFinal) {
       toast({
-        title: 'Razão Social / Nome obrigatório',
-        description: 'Por favor, informe a razão social da empresa ou o nome do cliente.',
+        title: 'Nome / Razão Social obrigatório',
+        description: 'Por favor, informe a razão social da empresa ou o nome do cliente / sócio.',
         variant: 'destructive',
       })
       return
     }
 
-    const cnpjLimpo = cnpj.replace(/\D/g, '')
-    const cpfLimpo = cpf.replace(/\D/g, '')
+    const cnpjLimpo = cnpjForm.replace(/\D/g, '')
+    const cpfLimpo = cpfForm.replace(/\D/g, '')
 
-    // Determinar tipo cadastral preservando a natureza existente ou por documento
-    let tipoFinal: TipoCliente = tipo
-    if (itemEmEdicao?.tipo) {
-      tipoFinal = itemEmEdicao.tipo
-      // Se não havia documento antes e agora informou CNPJ ou CPF:
-      if (tipoFinal === 'pf' && cnpjLimpo.length === 14 && (!cpfLimpo || cpfLimpo.length < 11)) {
-        tipoFinal = 'pj'
-      } else if (
-        tipoFinal === 'pj' &&
-        cpfLimpo.length === 11 &&
-        (!cnpjLimpo || cnpjLimpo.length < 14)
-      ) {
-        // Se tinha sido cadastrado como PJ mas agora foi explicitamente colocado como PF
-        tipoFinal = tipo
-      }
-    } else {
-      if (cnpjLimpo.length === 14) {
-        tipoFinal = 'pj'
-      } else if (cpfLimpo.length === 11) {
-        tipoFinal = 'pf'
-      }
-    }
-
-    // REGRA MANDATÓRIA:
-    // Os campos de PF (nome do sócio e CPF) e PJ (razão social e CNPJ) são independentes.
-    // Ao salvar/atualizar, NUNCA zerar o lado oposto.
-    // Se estiver editando, manter os valores já existentes no banco a menos que o usuário
-    // tenha alterado o campo no formulário.
-    const cnpjForm = cnpj.trim()
-    const cpfForm = cpf.trim()
-    const socioForm = nomeSocio.trim()
-
-    // CNPJ para gravar:
-    // Se o usuário digitou no campo, usa o digitado (se estiver vazio '', grava '' se o usuário limpou intencionalmente,
-    // ou preserva o existente se o campo não estiver sendo exibido ou manipulado).
+    // CNPJ e CPF finais a persistir
     const cnpjFinal = cnpjForm || (itemEmEdicao?.cnpj ? itemEmEdicao.cnpj : '')
     const cpfFinal = cpfForm || (itemEmEdicao?.cpf ? itemEmEdicao.cpf : '')
     const socioFinal = socioForm || (itemEmEdicao?.nome_socio ? itemEmEdicao.nome_socio : '')
 
+    const cnpjFinalLimpo = cnpjFinal.replace(/\D/g, '')
+    const cpfFinalLimpo = cpfFinal.replace(/\D/g, '')
+
+    // Validação mínima solicitada:
+    // Exigir nome/razão social + pelo menos um documento (CPF ou CNPJ).
+    // Se CPF do sócio estiver vazio, não bloquear quando há CNPJ (e vice-versa).
+    const temCnpjValido = cnpjFinalLimpo.length === 14 && validarCnpj(cnpjFinalLimpo)
+    const temCpfValido = cpfFinalLimpo.length === 11 && validarCpf(cpfFinalLimpo)
+
+    if (cnpjFinalLimpo && !temCnpjValido) {
+      toast({
+        title: 'CNPJ inválido',
+        description: 'O número de CNPJ informado não é válido. Verifique os dígitos digitados.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (cpfFinalLimpo && !temCpfValido) {
+      toast({
+        title: 'CPF inválido',
+        description: 'O número de CPF informado não é válido. Verifique os dígitos digitados.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!temCnpjValido && !temCpfValido) {
+      toast({
+        title: 'Documento obrigatório',
+        description:
+          'Informe ao menos um documento válido: CNPJ da empresa ou CPF do cliente/sócio.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // O seletor "tipo" é apenas classificatório: ambos os blocos (PJ e PF) coexistem e são salvos juntos
+    const tipoFinal: TipoCliente = tipo || (temCnpjValido ? 'pj' : 'pf')
+
     // Documento principal (cpf_cnpj) para compatibilidade com buscas e recibos legados:
-    // Se tiver CNPJ, prefere CNPJ; se não, CPF; ou preserva o cpf_cnpj já existente.
-    const cpfCnpjPrincipal = cnpjFinal || cpfFinal || itemEmEdicao?.cpf_cnpj || ''
+    // Se tipo for PJ e tiver CNPJ, usa CNPJ; se tipo for PF e tiver CPF, usa CPF; fallback para qualquer disponível
+    let cpfCnpjPrincipal = ''
+    if (tipoFinal === 'pj') {
+      cpfCnpjPrincipal = cnpjFinal || cpfFinal || itemEmEdicao?.cpf_cnpj || ''
+    } else {
+      cpfCnpjPrincipal = cpfFinal || cnpjFinal || itemEmEdicao?.cpf_cnpj || ''
+    }
 
     setSalvando(true)
     try {
       const payload: Record<string, unknown> = {
-        nome: nome.trim(), // Razão social (se PJ) ou Nome completo (se PF)
+        nome: nomeFinal, // Razão social (se PJ) ou Nome completo (se PF)
         tipo: tipoFinal,
         nome_socio: socioFinal || '',
         cpf: cpfFinal || '',
@@ -567,10 +591,24 @@ export default function Clientes() {
       setModalAberto(false)
       await carregarClientes()
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      console.error('Erro detalhado ao salvar cliente:', err)
+      let mensagemErro = 'Falha ao salvar informações no banco de dados.'
+
+      if (err instanceof ClientResponseError) {
+        const fieldErrors = extractFieldErrors(err)
+        const entries = Object.entries(fieldErrors)
+        if (entries.length > 0) {
+          mensagemErro = entries.map(([campo, msg]) => `${campo}: ${msg}`).join(' | ')
+        } else if (err.message) {
+          mensagemErro = err.message
+        }
+      } else if (err instanceof Error) {
+        mensagemErro = err.message
+      }
+
       toast({
         title: 'Erro ao salvar cliente',
-        description: error?.message || 'Falha ao salvar informações no banco de dados.',
+        description: mensagemErro,
         variant: 'destructive',
       })
     } finally {
@@ -1139,7 +1177,7 @@ export default function Clientes() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
-                      Razão Social da Empresa {tipo === 'pj' ? '*' : ''}
+                      Razão Social da Empresa
                     </Label>
                     <Input
                       id="nome"
@@ -1147,7 +1185,6 @@ export default function Clientes() {
                       value={nome}
                       onChange={(e) => setNome(e.target.value)}
                       className="bg-white border-[#E5E9F0]"
-                      required={tipo === 'pj'}
                     />
                     <p className="text-[10px] text-slate-400">
                       Independente do nome do sócio ou pessoa física.
