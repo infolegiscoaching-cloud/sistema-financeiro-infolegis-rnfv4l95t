@@ -61,6 +61,12 @@ import type { Cliente, TipoCliente, ClienteSocio } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 import { consultarCnpjPublico, formatarCnpj, limparCnpj, validarCnpj } from '@/services/cnpj'
 import { validarCpf } from '@/services/importacaoParser'
+import {
+  mesclarDadosConsultaCnpj,
+  prepararPayloadCliente,
+  type CampoClienteRastreavel,
+  type EstadoFormularioCliente,
+} from '@/services/clientesEdicao'
 
 export default function Clientes() {
   const { toast } = useToast()
@@ -112,6 +118,19 @@ export default function Clientes() {
   } | null>(null)
   const [mostrarSecaoReceita, setMostrarSecaoReceita] = useState(true)
 
+  // Rastreamento de campos ativamente tocados/limpos pelo usuário na edição
+  // Para diferenciar "campo vazio que não carregou" de "campo que o usuário limpou de propósito"
+  const [camposTocados, setCamposTocados] = useState<Set<string>>(new Set())
+
+  const marcarCampoTocado = useCallback((campo: CampoClienteRastreavel) => {
+    setCamposTocados((prev) => {
+      if (prev.has(campo)) return prev
+      const next = new Set(prev)
+      next.add(campo)
+      return next
+    })
+  }, [])
+
   // Modal para visualizar sócios/detalhes
   const [clienteDetalhes, setClienteDetalhes] = useState<Cliente | null>(null)
 
@@ -141,6 +160,7 @@ export default function Clientes() {
 
   // Formatador de CPF enquanto digita (exclusivo para Pessoa Física)
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    marcarCampoTocado('cpf')
     const raw = e.target.value.replace(/\D/g, '')
     const digits = raw.slice(0, 11)
     let formatted = digits
@@ -156,6 +176,7 @@ export default function Clientes() {
 
   // Formatador de CNPJ enquanto digita (exclusivo para Pessoa Jurídica / Empresa)
   const handleCnpjChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    marcarCampoTocado('cnpj')
     const raw = e.target.value.replace(/\D/g, '')
     setCnpjBuscadoComSucesso(false)
     setAvisoSituacao(null)
@@ -164,6 +185,7 @@ export default function Clientes() {
 
   // Formatador de telefone brasileiro
   const handleTelefoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    marcarCampoTocado('telefone')
     const raw = e.target.value.replace(/\D/g, '').slice(0, 11)
     let formatted = raw
     if (raw.length > 10) {
@@ -178,6 +200,7 @@ export default function Clientes() {
 
   // Formatador de CEP
   const handleCepChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    marcarCampoTocado('cep')
     const raw = e.target.value.replace(/\D/g, '').slice(0, 8)
     if (raw.length > 5) {
       setCep(raw.replace(/^(\d{5})(\d{1,3})$/, '$1-$2'))
@@ -187,8 +210,13 @@ export default function Clientes() {
   }
 
   /**
-   * Busca automática dos dados da empresa na Receita Federal via CNPJ.
-   * Funciona APENAS para os campos de empresa, NUNCA alterando o campo CPF.
+   * Busca de dados da empresa na Receita Federal via CNPJ.
+   *
+   * REGRAS DE OURO:
+   * 1. No modo edição: a busca só dispara via ação explícita (botão).
+   *    Ao preencher, SÓ preenche campos que estão vazios no formulário.
+   *    NUNCA sobrescreve razão social, sócios, CNAE, situação ou dados já preenchidos/gravados.
+   * 2. No modo novo cadastro: preenche todos os campos vazios da empresa normalmente.
    */
   const executarBuscaCnpj = async (cnpjParaConsultar?: string) => {
     const doc = cnpjParaConsultar || cnpj
@@ -239,34 +267,55 @@ export default function Clientes() {
 
       if (resultado.sucesso && resultado.dados) {
         const d = resultado.dados
+        const isEdicao = !!itemEmEdicao
 
-        // 1. Preencher campos principais da Pessoa Jurídica se encontrados
-        // IMPORTANTE: Razão social alimenta APENAS a empresa (nome); NUNCA apaga nem toca nos dados de PF pré-existentes
-        if (d.razaoSocial) setNome(d.razaoSocial)
-        if (d.nomeFantasia) setNomeFantasia(d.nomeFantasia)
-        if (d.telefone && !telefone) setTelefone(d.telefone)
-        if (d.email && !email) setEmail(d.email)
-        if (d.enderecoCompleto && !endereco) setEndereco(d.enderecoCompleto)
-        if (d.municipio && !cidade) setCidade(d.municipio)
-        if (d.uf && !estado) setEstado(d.uf)
-        if (d.cep && !cep) setCep(d.cep)
-
-        // 2. Preencher dados específicos da Receita
-        setSituacaoCadastral(d.situacaoCadastral || '')
-        setDataSituacaoCadastral(d.dataSituacaoCadastral || '')
-        setCnaePrincipalCodigo(d.cnaePrincipalCodigo || '')
-        setCnaePrincipalDescricao(d.cnaePrincipalDescricao || '')
-        setNaturezaJuridica(d.naturezaJuridica || '')
-        setPorte(d.porte || '')
-        setQuadroSocios(d.quadroSocios || [])
-
-        // O primeiro sócio do QSA preenche nomeSocio APENAS se ainda não estiver preenchido pelo usuário,
-        // preservando o nome do sócio e o CPF já existentes.
-        if (d.quadroSocios && d.quadroSocios.length > 0 && !nomeSocio.trim()) {
-          setNomeSocio(d.quadroSocios[0].nome || '')
+        // Estado atual do formulário antes da mesclagem
+        const formAtual: EstadoFormularioCliente = {
+          nome,
+          nomeSocio,
+          tipo,
+          cpf,
+          cnpj,
+          telefone,
+          email,
+          endereco,
+          observacao,
+          nomeFantasia,
+          cidade,
+          estado,
+          cep,
+          situacaoCadastral,
+          dataSituacaoCadastral,
+          cnaePrincipalCodigo,
+          cnaePrincipalDescricao,
+          naturezaJuridica,
+          porte,
+          quadroSocios,
+          dataAbertura,
+          capitalSocial,
         }
-        setDataAbertura(d.dataAbertura || '')
-        setCapitalSocial(d.capitalSocial)
+
+        // Aplicar mesclagem segura (no modo edição: NUNCA sobrescreve dados preenchidos)
+        const formMesclado = mesclarDadosConsultaCnpj(formAtual, d, { isEdicao })
+
+        setNome(formMesclado.nome)
+        setNomeSocio(formMesclado.nomeSocio)
+        setNomeFantasia(formMesclado.nomeFantasia)
+        setTelefone(formMesclado.telefone)
+        setEmail(formMesclado.email)
+        setEndereco(formMesclado.endereco)
+        setCidade(formMesclado.cidade)
+        setEstado(formMesclado.estado)
+        setCep(formMesclado.cep)
+        setSituacaoCadastral(formMesclado.situacaoCadastral)
+        setDataSituacaoCadastral(formMesclado.dataSituacaoCadastral)
+        setCnaePrincipalCodigo(formMesclado.cnaePrincipalCodigo)
+        setCnaePrincipalDescricao(formMesclado.cnaePrincipalDescricao)
+        setNaturezaJuridica(formMesclado.naturezaJuridica)
+        setPorte(formMesclado.porte)
+        setQuadroSocios(formMesclado.quadroSocios)
+        setDataAbertura(formMesclado.dataAbertura)
+        setCapitalSocial(formMesclado.capitalSocial)
 
         setCnpjBuscadoComSucesso(true)
         setFonteUtilizada(
@@ -274,7 +323,7 @@ export default function Clientes() {
         )
         setMostrarSecaoReceita(true)
 
-        // 3. Checar situação cadastral
+        // Alerta de situação cadastral
         if (!d.situacaoAtiva) {
           const sitUpper = d.situacaoCadastral.toUpperCase()
           setAvisoSituacao({
@@ -288,12 +337,15 @@ export default function Clientes() {
         } else {
           setAvisoSituacao({
             tipo: 'sucesso',
-            texto: `Empresa ATIVA na Receita Federal. ${d.quadroSocios.length > 0 ? `${d.quadroSocios.length} sócio(s) localizado(s).` : ''}`,
+            texto: isEdicao
+              ? `Consulta concluída: apenas campos que estavam vazios foram completados. Dados já existentes foram rigorosamente preservados.`
+              : `Empresa ATIVA na Receita Federal. ${d.quadroSocios.length > 0 ? `${d.quadroSocios.length} sócio(s) localizado(s).` : ''}`,
           })
           toast({
-            title: 'Dados preenchidos automaticamente!',
-            description:
-              'Razão social, endereço, CNAE e sócios obtidos com sucesso. Revise antes de salvar.',
+            title: isEdicao ? 'Campos vazios completados!' : 'Dados preenchidos automaticamente!',
+            description: isEdicao
+              ? 'A busca de CNPJ completou apenas os campos que estavam em branco. Nenhuma informação pré-existente foi sobrescrita.'
+              : 'Razão social, endereço, CNAE e sócios obtidos com sucesso. Revise antes de salvar.',
           })
         }
       } else {
@@ -328,8 +380,15 @@ export default function Clientes() {
     }
   }
 
-  // Ao sair do campo CNPJ (blur), dispara busca automática se tiver 14 dígitos
+  // Ao sair do campo CNPJ (blur):
+  // REQUISITO DO USUÁRIO: "A busca automática de CNPJ ao editar não pode redisparar ao sair do campo nem sobrescrever dados já gravados ou editados".
+  // Portanto, no modo edição (itemEmEdicao !== null), o blur NÃO dispara nada!
+  // Apenas no modo criação (itemEmEdicao === null) dispara ao preencher CNPJ novo.
   const handleCnpjBlur = () => {
+    if (itemEmEdicao) {
+      // No modo edição, NUNCA dispara busca ao sair de campo
+      return
+    }
     const digitos = limparCnpj(cnpj)
     if (digitos.length === 14 && !cnpjBuscadoComSucesso && !buscandoCnpj) {
       executarBuscaCnpj(cnpj)
@@ -339,6 +398,7 @@ export default function Clientes() {
   // Abrir modal para novo cadastro
   const handleNovo = () => {
     setItemEmEdicao(null)
+    setCamposTocados(new Set())
     setNome('')
     setNomeSocio('')
     setTipo('pj')
@@ -373,6 +433,8 @@ export default function Clientes() {
   // Abrir modal para editar
   const handleEditar = (item: Cliente) => {
     setItemEmEdicao(item)
+    // Reseta o conjunto de campos tocados ao abrir a edição
+    setCamposTocados(new Set())
     setNome(item.nome || '')
     // Nome do sócio desvinculado e independente da razão social:
     const socioInicial =
@@ -449,7 +511,11 @@ export default function Clientes() {
     // Nome final obrigatório para o cadastro no PocketBase:
     // Se 'nome' foi preenchido, usa 'nome' (Razão Social ou Nome PF principal).
     // Se 'nome' estiver vazio mas 'nomeSocio' foi preenchido, usa 'nomeSocio' como fallback.
-    const nomeFinal = nomeInformado || socioForm
+    // Se estiver em edição e ambos estiverem vazios mas o usuário NÃO limpou de propósito, preserva original.
+    let nomeFinal = nomeInformado || socioForm
+    if (!nomeFinal && itemEmEdicao && !camposTocados.has('nome') && itemEmEdicao.nome) {
+      nomeFinal = itemEmEdicao.nome
+    }
 
     if (!nomeFinal) {
       toast({
@@ -460,13 +526,21 @@ export default function Clientes() {
       return
     }
 
-    const cnpjLimpo = cnpjForm.replace(/\D/g, '')
-    const cpfLimpo = cpfForm.replace(/\D/g, '')
+    // Resolução de CNPJ, CPF e Sócio com respeito ao rastreamento de campos tocados
+    let cnpjFinal = cnpjForm
+    if (!cnpjFinal && itemEmEdicao) {
+      cnpjFinal = camposTocados.has('cnpj') ? '' : itemEmEdicao.cnpj || ''
+    }
 
-    // CNPJ e CPF finais a persistir
-    const cnpjFinal = cnpjForm || (itemEmEdicao?.cnpj ? itemEmEdicao.cnpj : '')
-    const cpfFinal = cpfForm || (itemEmEdicao?.cpf ? itemEmEdicao.cpf : '')
-    const socioFinal = socioForm || (itemEmEdicao?.nome_socio ? itemEmEdicao.nome_socio : '')
+    let cpfFinal = cpfForm
+    if (!cpfFinal && itemEmEdicao) {
+      cpfFinal = camposTocados.has('cpf') ? '' : itemEmEdicao.cpf || ''
+    }
+
+    let socioFinal = socioForm
+    if (!socioFinal && itemEmEdicao) {
+      socioFinal = camposTocados.has('nome_socio') ? '' : itemEmEdicao.nome_socio || ''
+    }
 
     const cnpjFinalLimpo = cnpjFinal.replace(/\D/g, '')
     const cpfFinalLimpo = cpfFinal.replace(/\D/g, '')
@@ -509,7 +583,6 @@ export default function Clientes() {
     const tipoFinal: TipoCliente = tipo || (temCnpjValido ? 'pj' : 'pf')
 
     // Documento principal (cpf_cnpj) para compatibilidade com buscas e recibos legados:
-    // Se tipo for PJ e tiver CNPJ, usa CNPJ; se tipo for PF e tiver CPF, usa CPF; fallback para qualquer disponível
     let cpfCnpjPrincipal = ''
     if (tipoFinal === 'pj') {
       cpfCnpjPrincipal = cnpjFinal || cpfFinal || itemEmEdicao?.cpf_cnpj || ''
@@ -519,66 +592,49 @@ export default function Clientes() {
 
     setSalvando(true)
     try {
-      const payload: Record<string, unknown> = {
-        nome: nomeFinal, // Razão social (se PJ) ou Nome completo (se PF)
-        tipo: tipoFinal,
-        nome_socio: socioFinal || '',
-        cpf: cpfFinal || '',
-        cnpj: cnpjFinal || '',
-        cpf_cnpj: cpfCnpjPrincipal || '',
-        telefone: telefone.trim() || (itemEmEdicao?.telefone && !telefone ? '' : telefone.trim()),
-        email: email.trim() || (itemEmEdicao?.email && !email ? '' : email.trim()),
-        endereco: endereco.trim() || (itemEmEdicao?.endereco && !endereco ? '' : endereco.trim()),
-        observacao:
-          observacao.trim() || (itemEmEdicao?.observacao && !observacao ? '' : observacao.trim()),
-        cidade: cidade.trim() || (itemEmEdicao?.cidade && !cidade ? '' : cidade.trim()),
-        estado: estado.trim() || (itemEmEdicao?.estado && !estado ? '' : estado.trim()),
-        cep: cep.trim() || (itemEmEdicao?.cep && !cep ? '' : cep.trim()),
-        nome_fantasia:
-          nomeFantasia.trim() ||
-          (itemEmEdicao?.nome_fantasia && !nomeFantasia ? '' : nomeFantasia.trim()),
-        situacao_cadastral:
-          situacaoCadastral.trim() ||
-          (itemEmEdicao?.situacao_cadastral && !situacaoCadastral ? '' : situacaoCadastral.trim()),
-        data_situacao_cadastral:
-          dataSituacaoCadastral.trim() ||
-          (itemEmEdicao?.data_situacao_cadastral && !dataSituacaoCadastral
-            ? ''
-            : dataSituacaoCadastral.trim()),
-        cnae_principal_codigo:
-          cnaePrincipalCodigo.trim() ||
-          (itemEmEdicao?.cnae_principal_codigo && !cnaePrincipalCodigo
-            ? ''
-            : cnaePrincipalCodigo.trim()),
-        cnae_principal_descricao:
-          cnaePrincipalDescricao.trim() ||
-          (itemEmEdicao?.cnae_principal_descricao && !cnaePrincipalDescricao
-            ? ''
-            : cnaePrincipalDescricao.trim()),
-        natureza_juridica:
-          naturezaJuridica.trim() ||
-          (itemEmEdicao?.natureza_juridica && !naturezaJuridica ? '' : naturezaJuridica.trim()),
-        porte: porte.trim() || (itemEmEdicao?.porte && !porte ? '' : porte.trim()),
-        quadro_socios:
-          quadroSocios.length > 0
-            ? quadroSocios
-            : itemEmEdicao?.quadro_socios && itemEmEdicao.quadro_socios.length > 0
-              ? itemEmEdicao.quadro_socios
-              : [],
-        data_abertura:
-          dataAbertura.trim() ||
-          (itemEmEdicao?.data_abertura && !dataAbertura ? '' : dataAbertura.trim()),
-        capital_social:
-          capitalSocial !== undefined && !isNaN(capitalSocial)
-            ? capitalSocial
-            : itemEmEdicao?.capital_social || 0,
+      const estadoAtualForm: EstadoFormularioCliente = {
+        nome,
+        nomeSocio,
+        tipo,
+        cpf,
+        cnpj,
+        telefone,
+        email,
+        endereco,
+        observacao,
+        nomeFantasia,
+        cidade,
+        estado,
+        cep,
+        situacaoCadastral,
+        dataSituacaoCadastral,
+        cnaePrincipalCodigo,
+        cnaePrincipalDescricao,
+        naturezaJuridica,
+        porte,
+        quadroSocios,
+        dataAbertura,
+        capitalSocial,
       }
+
+      // Preparar payload aplicando preservação de campos não tocados
+      const payload = prepararPayloadCliente({
+        form: estadoAtualForm,
+        registroOriginal: itemEmEdicao,
+        camposTocados,
+        tipoFinal,
+        nomeFinal,
+        socioFinal,
+        cpfFinal,
+        cnpjFinal,
+        cpfCnpjPrincipal,
+      })
 
       if (itemEmEdicao) {
         await clientesService.atualizar(itemEmEdicao.id, payload)
         toast({
           title: 'Cliente atualizado!',
-          description: `Os dados do cliente foram alterados com sucesso com independência entre PF e PJ.`,
+          description: `Os dados do cliente foram alterados com sucesso com independência entre PF e PJ e preservação cadastral.`,
         })
       } else {
         await clientesService.criar(payload as any)
@@ -1183,7 +1239,10 @@ export default function Clientes() {
                       id="nome"
                       placeholder="Ex.: ACME Soluções Contábeis Ltda"
                       value={nome}
-                      onChange={(e) => setNome(e.target.value)}
+                      onChange={(e) => {
+                        marcarCampoTocado('nome')
+                        setNome(e.target.value)
+                      }}
                       className="bg-white border-[#E5E9F0]"
                     />
                     <p className="text-[10px] text-slate-400">
@@ -1199,7 +1258,10 @@ export default function Clientes() {
                       id="nomeFantasia"
                       placeholder="Ex.: ACME Contabilidade"
                       value={nomeFantasia}
-                      onChange={(e) => setNomeFantasia(e.target.value)}
+                      onChange={(e) => {
+                        marcarCampoTocado('nome_fantasia')
+                        setNomeFantasia(e.target.value)
+                      }}
                       className="bg-white border-[#E5E9F0]"
                     />
                   </div>
@@ -1225,7 +1287,10 @@ export default function Clientes() {
                       id="nomeSocio"
                       placeholder="Ex.: Carlos Alberto Ferreira"
                       value={nomeSocio}
-                      onChange={(e) => setNomeSocio(e.target.value)}
+                      onChange={(e) => {
+                        marcarCampoTocado('nome_socio')
+                        setNomeSocio(e.target.value)
+                      }}
                       className="bg-white border-[#E5E9F0]"
                     />
                     <p className="text-[10px] text-slate-400">
@@ -1278,7 +1343,10 @@ export default function Clientes() {
                     type="email"
                     placeholder="contato@cliente.com.br"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      marcarCampoTocado('email')
+                      setEmail(e.target.value)
+                    }}
                     className="bg-slate-50 border-[#E5E9F0]"
                   />
                 </div>
@@ -1293,7 +1361,10 @@ export default function Clientes() {
                   id="endereco"
                   placeholder="Ex.: Rua das Flores, nº 100, Sala 302, Centro"
                   value={endereco}
-                  onChange={(e) => setEndereco(e.target.value)}
+                  onChange={(e) => {
+                    marcarCampoTocado('endereco')
+                    setEndereco(e.target.value)
+                  }}
                   className="bg-slate-50 border-[#E5E9F0]"
                 />
               </div>
@@ -1308,7 +1379,10 @@ export default function Clientes() {
                     id="cidade"
                     placeholder="Brasília"
                     value={cidade}
-                    onChange={(e) => setCidade(e.target.value)}
+                    onChange={(e) => {
+                      marcarCampoTocado('cidade')
+                      setCidade(e.target.value)
+                    }}
                     className="bg-slate-50 border-[#E5E9F0]"
                   />
                 </div>
@@ -1322,7 +1396,10 @@ export default function Clientes() {
                     placeholder="DF"
                     maxLength={2}
                     value={estado}
-                    onChange={(e) => setEstado(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      marcarCampoTocado('estado')
+                      setEstado(e.target.value.toUpperCase())
+                    }}
                     className="bg-slate-50 border-[#E5E9F0] uppercase"
                   />
                 </div>
@@ -1389,7 +1466,10 @@ export default function Clientes() {
                             id="situacaoCadastral"
                             placeholder="ATIVA / BAIXADA / SUSPENSA"
                             value={situacaoCadastral}
-                            onChange={(e) => setSituacaoCadastral(e.target.value)}
+                            onChange={(e) => {
+                              marcarCampoTocado('situacao_cadastral')
+                              setSituacaoCadastral(e.target.value)
+                            }}
                             className="bg-white border-[#E5E9F0] text-xs h-8"
                           />
                         </div>
@@ -1405,7 +1485,10 @@ export default function Clientes() {
                             id="dataSituacaoCadastral"
                             placeholder="DD/MM/AAAA"
                             value={dataSituacaoCadastral}
-                            onChange={(e) => setDataSituacaoCadastral(e.target.value)}
+                            onChange={(e) => {
+                              marcarCampoTocado('data_situacao_cadastral')
+                              setDataSituacaoCadastral(e.target.value)
+                            }}
                             className="bg-white border-[#E5E9F0] text-xs h-8"
                           />
                         </div>
@@ -1418,7 +1501,10 @@ export default function Clientes() {
                             id="porte"
                             placeholder="ME / EPP / DEMAIS"
                             value={porte}
-                            onChange={(e) => setPorte(e.target.value)}
+                            onChange={(e) => {
+                              marcarCampoTocado('porte')
+                              setPorte(e.target.value)
+                            }}
                             className="bg-white border-[#E5E9F0] text-xs h-8"
                           />
                         </div>
@@ -1436,7 +1522,10 @@ export default function Clientes() {
                           id="naturezaJuridica"
                           placeholder="Ex.: 206-2 - Sociedade Empresária Limitada"
                           value={naturezaJuridica}
-                          onChange={(e) => setNaturezaJuridica(e.target.value)}
+                          onChange={(e) => {
+                            marcarCampoTocado('natureza_juridica')
+                            setNaturezaJuridica(e.target.value)
+                          }}
                           className="bg-white border-[#E5E9F0] text-xs h-8"
                         />
                       </div>
@@ -1454,7 +1543,10 @@ export default function Clientes() {
                             id="cnaeCodigo"
                             placeholder="Ex.: 6920-6/01"
                             value={cnaePrincipalCodigo}
-                            onChange={(e) => setCnaePrincipalCodigo(e.target.value)}
+                            onChange={(e) => {
+                              marcarCampoTocado('cnae_principal_codigo')
+                              setCnaePrincipalCodigo(e.target.value)
+                            }}
                             className="bg-white border-[#E5E9F0] text-xs h-8 font-mono"
                           />
                         </div>
@@ -1470,7 +1562,10 @@ export default function Clientes() {
                             id="cnaeDesc"
                             placeholder="Descrição da atividade..."
                             value={cnaePrincipalDescricao}
-                            onChange={(e) => setCnaePrincipalDescricao(e.target.value)}
+                            onChange={(e) => {
+                              marcarCampoTocado('cnae_principal_descricao')
+                              setCnaePrincipalDescricao(e.target.value)
+                            }}
                             className="bg-white border-[#E5E9F0] text-xs h-8"
                           />
                         </div>
@@ -1489,7 +1584,10 @@ export default function Clientes() {
                             id="dataAbertura"
                             placeholder="DD/MM/AAAA"
                             value={dataAbertura}
-                            onChange={(e) => setDataAbertura(e.target.value)}
+                            onChange={(e) => {
+                              marcarCampoTocado('data_abertura')
+                              setDataAbertura(e.target.value)
+                            }}
                             className="bg-white border-[#E5E9F0] text-xs h-8"
                           />
                         </div>
@@ -1507,11 +1605,12 @@ export default function Clientes() {
                             step="0.01"
                             placeholder="0.00"
                             value={capitalSocial !== undefined ? capitalSocial : ''}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              marcarCampoTocado('capital_social')
                               setCapitalSocial(
                                 e.target.value ? parseFloat(e.target.value) : undefined,
                               )
-                            }
+                            }}
                             className="bg-white border-[#E5E9F0] text-xs h-8 font-mono"
                           />
                         </div>
@@ -1560,9 +1659,10 @@ export default function Clientes() {
                                   type="button"
                                   variant="ghost"
                                   size="icon"
-                                  onClick={() =>
+                                  onClick={() => {
+                                    marcarCampoTocado('quadro_socios')
                                     setQuadroSocios(quadroSocios.filter((_, i) => i !== idx))
-                                  }
+                                  }}
                                   className="h-6 w-6 text-slate-400 hover:text-rose-600 rounded shrink-0"
                                   title="Remover sócio"
                                 >
@@ -1588,7 +1688,10 @@ export default function Clientes() {
                   rows={2}
                   placeholder="Anotações comerciais, detalhes do contrato, histórico..."
                   value={observacao}
-                  onChange={(e) => setObservacao(e.target.value)}
+                  onChange={(e) => {
+                    marcarCampoTocado('observacao')
+                    setObservacao(e.target.value)
+                  }}
                   className="bg-slate-50 border-[#E5E9F0] text-xs resize-none"
                 />
               </div>

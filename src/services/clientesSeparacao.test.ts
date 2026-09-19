@@ -271,4 +271,85 @@ describe('Validação no banco de dados real: Separação CPF e CNPJ de Clientes
       await clientesService.excluir(cliente.id)
     }
   })
+
+  it('deve validar no banco real que alterar endereço de cliente PJ existente preserva razão social, CNPJ, sócio, CPF e contatos intactos', async () => {
+    // Cenário real reportado pelo usuário:
+    // "quando vai editar o campo do endereço porque puxou os dados apaga a outra parte também"
+    // Criamos um cliente PJ com dados completos:
+    const clienteOriginal = await clientesService.criar({
+      nome: 'INFOLEGIS TECNOLOGIA E AUDITORIA LTDA',
+      tipo: 'pj',
+      cnpj: '11.222.333/0001-81',
+      nome_socio: 'CLEITON MARTINS DO VALE',
+      cpf: '123.456.789-00',
+      telefone: '(67) 98765-4321',
+      email: 'financeiro@infolegis.com.br',
+      endereco: 'RUA ORIGINAL, 100 - CENTRO',
+      cidade: 'CAMPO GRANDE',
+      estado: 'MS',
+      cep: '79000-000',
+      nome_fantasia: 'INFOLEGIS AUDITORIA',
+      situacao_cadastral: 'ATIVA',
+      cnae_principal_codigo: '6920-6/01',
+      cnae_principal_descricao: 'Atividades de contabilidade',
+    })
+
+    try {
+      expect(clienteOriginal.id).toBeDefined()
+      expect(clienteOriginal.nome).toBe('INFOLEGIS TECNOLOGIA E AUDITORIA LTDA')
+      expect(clienteOriginal.cnpj).toBe('11.222.333/0001-81')
+      expect(clienteOriginal.nome_socio).toBe('CLEITON MARTINS DO VALE')
+      expect(clienteOriginal.cpf).toBe('123.456.789-00')
+      expect(clienteOriginal.telefone).toBe('(67) 98765-4321')
+      expect(clienteOriginal.email).toBe('financeiro@infolegis.com.br')
+      expect(clienteOriginal.endereco).toBe('RUA ORIGINAL, 100 - CENTRO')
+
+      // Simular a edição onde o usuário altera APENAS o endereço:
+      const payloadAtualizacao = {
+        endereco: 'NOVO ENDEREÇO ALTERADO: AV AFONSO PENA, 3500 - JARDIM DOS ESTADOS',
+        // Campos preservados do original:
+        nome: clienteOriginal.nome,
+        nome_socio: clienteOriginal.nome_socio,
+        cnpj: clienteOriginal.cnpj,
+        cpf: clienteOriginal.cpf,
+        telefone: clienteOriginal.telefone,
+        email: clienteOriginal.email,
+        cidade: clienteOriginal.cidade,
+        estado: clienteOriginal.estado,
+        cep: clienteOriginal.cep,
+        nome_fantasia: clienteOriginal.nome_fantasia,
+        situacao_cadastral: clienteOriginal.situacao_cadastral,
+      }
+
+      const atualizado = await clientesService.atualizar(clienteOriginal.id, payloadAtualizacao)
+
+      // Verificar que o endereço mudou:
+      expect(atualizado.endereco).toBe(
+        'NOVO ENDEREÇO ALTERADO: AV AFONSO PENA, 3500 - JARDIM DOS ESTADOS',
+      )
+      // Conferir que razão social, CNPJ, sócio, CPF e contatos permanecem intactos:
+      expect(atualizado.nome).toBe('INFOLEGIS TECNOLOGIA E AUDITORIA LTDA')
+      expect(atualizado.cnpj).toBe('11.222.333/0001-81')
+      expect(atualizado.nome_socio).toBe('CLEITON MARTINS DO VALE')
+      expect(atualizado.cpf).toBe('123.456.789-00')
+      expect(atualizado.telefone).toBe('(67) 98765-4321')
+      expect(atualizado.email).toBe('financeiro@infolegis.com.br')
+      expect(atualizado.cidade).toBe('CAMPO GRANDE')
+      expect(atualizado.estado).toBe('MS')
+
+      // Verificar buscando diretamente do banco de dados PocketBase:
+      const lidoDoBanco = await clientesService.obterPorId(clienteOriginal.id)
+      expect(lidoDoBanco.endereco).toBe(
+        'NOVO ENDEREÇO ALTERADO: AV AFONSO PENA, 3500 - JARDIM DOS ESTADOS',
+      )
+      expect(lidoDoBanco.nome).toBe('INFOLEGIS TECNOLOGIA E AUDITORIA LTDA')
+      expect(lidoDoBanco.cnpj).toBe('11.222.333/0001-81')
+      expect(lidoDoBanco.nome_socio).toBe('CLEITON MARTINS DO VALE')
+      expect(lidoDoBanco.cpf).toBe('123.456.789-00')
+      expect(lidoDoBanco.telefone).toBe('(67) 98765-4321')
+      expect(lidoDoBanco.email).toBe('financeiro@infolegis.com.br')
+    } finally {
+      await clientesService.excluir(clienteOriginal.id)
+    }
+  })
 })
