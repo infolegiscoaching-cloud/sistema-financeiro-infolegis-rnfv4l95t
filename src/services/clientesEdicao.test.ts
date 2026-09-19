@@ -4,7 +4,7 @@ import {
   prepararPayloadCliente,
   type EstadoFormularioCliente,
 } from './clientesEdicao'
-import type { Cliente } from '@/types/financeiro'
+import type { Cliente, TipoCliente } from '@/types/financeiro'
 import type { DadosConsultaCnpj } from './cnpj'
 
 describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Campos Não Tocados', () => {
@@ -55,6 +55,10 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         telefone: '', // VAZIO: deve preencher com a Receita
         email: 'email.antigo@empresa.com.br', // PREENCHIDO: não sobrescrever
         endereco: 'RUA ORIGINAL 50', // PREENCHIDO (ex: editado pelo usuário): não sobrescrever!
+        enderecoSocio: '',
+        cidadeSocio: '',
+        estadoSocio: '',
+        cepSocio: '',
         observacao: 'Cliente VIP',
         nomeFantasia: 'MINHA FANTASIA', // PREENCHIDO: não sobrescrever
         cidade: '', // VAZIO: deve preencher
@@ -112,6 +116,10 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         telefone: '',
         email: '',
         endereco: '',
+        enderecoSocio: '',
+        cidadeSocio: '',
+        estadoSocio: '',
+        cepSocio: '',
         observacao: '',
         nomeFantasia: '',
         cidade: '',
@@ -178,6 +186,10 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         cnpj: '11.222.333/0001-81',
         cpf: '987.654.321-00',
         endereco: 'NOVO ENDEREÇO: RUA DAS PALMEIRAS, 500', // Campo tocado/alterado
+        enderecoSocio: '',
+        cidadeSocio: '',
+        estadoSocio: '',
+        cepSocio: '',
         telefone: '', // Vazio no form (ex: não carregou ou não foi preenchido)
         email: '', // Vazio no form
         cidade: '', // Vazio
@@ -522,6 +534,7 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
 
       const dadosReceita: DadosConsultaCnpj = {
         cnpj: '11.222.333/0001-81',
+        cnpjFormatado: '11.222.333/0001-81',
         razaoSocial: 'EMPRESA COMERCIAL LTDA',
         nomeFantasia: 'COMERCIAL',
         situacaoCadastral: 'ATIVA',
@@ -534,6 +547,7 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         cep: '01000-000',
         enderecoCompleto: 'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
         quadroSocios: [{ nome: 'MARIA APARECIDA', qualificacao: 'Sócio-Administrador' }],
+        fonteUtilizada: 'brasilapi',
       }
 
       // Tanto no modo novo (isEdicao = false) quanto no modo edição (isEdicao = true):
