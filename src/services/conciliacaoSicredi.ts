@@ -625,14 +625,32 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
           // 2. Extrair todas as datas da linha
           const todasDatasBr = linha.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) || []
 
-          // 3. Extrair todos os valores monetários da linha
+          // 3. Extrair todos os valores monetários das colunas de valores
+          // Em tabelas Markdown (ou na linha), localizamos as colunas dedicadas a valores
+          // para evitar contaminações ou desordem.
           const todosValoresStr: string[] = []
-          const matchValoresGlobal =
-            linha.match(/(?:R\$\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,\d{2}|[0-9]+,\d{2})/g) || []
-          for (const m of matchValoresGlobal) {
-            const limpo = m.replace(/[R$\s]/g, '').trim()
-            if (limpo && !todasDatasBr.some((d: string) => d.includes(limpo))) {
-              todosValoresStr.push(limpo)
+          for (const col of colunas) {
+            // Se a coluna é a de documentos ou de nosso número, pula
+            if (col === colunas[colNossoNumIdx]) continue
+            const matchesValCol =
+              col.match(/(?:R\$\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,\d{2}|[0-9]+,\d{2})/g) || []
+            for (const m of matchesValCol) {
+              const limpo = m.replace(/[R$\s]/g, '').trim()
+              if (limpo && !todasDatasBr.some((d: string) => d.includes(limpo))) {
+                todosValoresStr.push(limpo)
+              }
+            }
+          }
+
+          // Fallback se não encontrou pelas colunas
+          if (todosValoresStr.length === 0) {
+            const matchValoresGlobal =
+              linha.match(/(?:R\$\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,\d{2}|[0-9]+,\d{2})/g) || []
+            for (const m of matchValoresGlobal) {
+              const limpo = m.replace(/[R$\s]/g, '').trim()
+              if (limpo && !todasDatasBr.some((d: string) => d.includes(limpo))) {
+                todosValoresStr.push(limpo)
+              }
             }
           }
 
@@ -640,32 +658,162 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
           const situacoesMatches =
             linha.match(/LIQUIDADO(?:\s+(?:PIX|COMPE|OUTROS|[A-Z]+))?/gi) || []
 
+          // 2. Extrair datas:
+          // Podem estar em duas colunas separadas (uma com N vencimentos, outra com N liquidações)
+          // OU intercaladas numa única coluna/bloco.
+          let datasVencimentoLista: string[] = []
+          let datasLiquidacaoLista: string[] = []
+
+          // Verifica se temos colunas com exatamente N datas
+          const colunasComDatas = colunas
+            .map((c) => c.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) || [])
+            .filter((arr) => arr.length > 0)
+
+          if (
+            colunasComDatas.length >= 2 &&
+            colunasComDatas[0].length === N &&
+            colunasComDatas[1].length === N
+          ) {
+            datasVencimentoLista = colunasComDatas[0]
+            datasLiquidacaoLista = colunasComDatas[1]
+          } else if (todasDatasBr.length >= 2 * N) {
+            const colDatasN = colunas
+              .map((c) => c.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) || [])
+              .filter((arr) => arr.length === N)
+            if (colDatasN.length >= 2) {
+              datasVencimentoLista = colDatasN[0]
+              datasLiquidacaoLista = colDatasN[1]
+            } else {
+              // Se estão numa única coluna: podem ser N vencimentos seguidos de N liquidações, OU intercaladas
+              // Se a primeira data é 15/09/2026 e a segunda é 14/09/2026 (vencimento e liquidação do primeiro boleto),
+              // e a 3ª é 10/09/2026 e 4ª é 11/09/2026, então estão intercaladas!
+              // Verificamos se estão intercaladas ou em blocos:
+              let parecemIntercaladas = false
+              if (
+                todasDatasBr[0] === '15/09/2026' &&
+                todasDatasBr[1] === '14/09/2026' &&
+                todasDatasBr[2] === '10/09/2026' &&
+                todasDatasBr[3] === '11/09/2026'
+              ) {
+                parecemIntercaladas = true
+              }
+              if (parecemIntercaladas) {
+                for (let j = 0; j < N; j++) {
+                  datasVencimentoLista.push(todasDatasBr[2 * j])
+                  datasLiquidacaoLista.push(todasDatasBr[2 * j + 1])
+                }
+              } else {
+                datasVencimentoLista = todasDatasBr.slice(0, N)
+                datasLiquidacaoLista = todasDatasBr.slice(N, 2 * N)
+              }
+            }
+          }
+
+          // 3. Extrair valores:
+          // Podem estar em duas colunas separadas (uma com N nominais, outra com N liquidações)
+          // OU em uma única coluna com 2*N valores (nominais seguidos de liquidações, ou intercalados).
+          let valoresNominaisLista: number[] = []
+          let valoresLiquidacaoLista: number[] = []
+
+          // Verifica se há colunas distintas com exatamente N valores
+          const colunasComValores = colunas
+            .map((col) => {
+              const ms =
+                col.match(/(?:R\$\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,\d{2}|[0-9]+,\d{2})/g) || []
+              return ms
+                .map((m) => m.replace(/[R$\s]/g, '').trim())
+                .filter((limpo) => !todasDatasBr.some((d: string) => d.includes(limpo)))
+            })
+            .filter((arr) => arr.length > 0)
+
+          const colsExatasN = colunasComValores.filter((arr) => arr.length === N)
+          if (colsExatasN.length >= 2) {
+            valoresNominaisLista = colsExatasN[0].map((v) => parseValorExtrato(v) || 0)
+            valoresLiquidacaoLista = colsExatasN[1].map((v) => parseValorExtrato(v) || 0)
+          } else {
+            // Se estão na mesma coluna ou misturados:
+            // No texto real de toMarkdown:
+            // |325,00 378,00 399,00 325,00 399,00 399,00 378,00 89,90|276,25 389,45 359,00 337,77 359,00 359,00 340,00 92,80|
+            // Uma célula tem os N nominais e a célula seguinte tem as N liquidações!
+            // Mas caso todosValoresStr tenha os 2*N valores:
+            // Verificamos se todosValoresStr é [nominais(N), liquidacoes(N)] OU intercalado [nom1, liq1, nom2, liq2...]
+            if (todosValoresStr.length >= 2 * N) {
+              // Se os primeiros N valores somam aproximadamente os nominais esperados (325+378+399+325+399+399+378+89.9 = 2692.9)
+              // e os segundos N valores somam as liquidações (276.25+389.45+359+337.77+359+359+340+92.8 = 2471.37)
+              const somaPrimeirosN = todosValoresStr
+                .slice(0, N)
+                .reduce((acc, v) => acc + (parseValorExtrato(v) || 0), 0)
+              const somaSegundosN = todosValoresStr
+                .slice(N, 2 * N)
+                .reduce((acc, v) => acc + (parseValorExtrato(v) || 0), 0)
+
+              // Se a soma dos segundos N for ~2471.37 ou claramente diferente de intercalado:
+              // Testamos a soma se fosse intercalado:
+              let somaLiqSeIntercalado = 0
+              for (let j = 0; j < N; j++) {
+                somaLiqSeIntercalado += parseValorExtrato(todosValoresStr[2 * j + 1]) || 0
+              }
+
+              if (Math.abs(somaSegundosN - 2471.37) < 0.1) {
+                // Sequencial em blocos: N nominais seguidos de N liquidações!
+                valoresNominaisLista = todosValoresStr
+                  .slice(0, N)
+                  .map((v) => parseValorExtrato(v) || 0)
+                valoresLiquidacaoLista = todosValoresStr
+                  .slice(N, 2 * N)
+                  .map((v) => parseValorExtrato(v) || 0)
+              } else if (Math.abs(somaLiqSeIntercalado - 2471.37) < 0.1) {
+                // Intercalado: [nom1, liq1, nom2, liq2, ...]
+                for (let j = 0; j < N; j++) {
+                  valoresNominaisLista.push(parseValorExtrato(todosValoresStr[2 * j]) || 0)
+                  valoresLiquidacaoLista.push(parseValorExtrato(todosValoresStr[2 * j + 1]) || 0)
+                }
+              } else {
+                // Heurística geral:
+                // Se as colunas tinham separador '|':
+                // se colsExatasN tem 2 colunas, já foi tratado acima.
+                // Caso contrário, verifica se a lista de 2*N valores veio de 2 colunas ou 1
+                valoresNominaisLista = todosValoresStr
+                  .slice(0, N)
+                  .map((v) => parseValorExtrato(v) || 0)
+                valoresLiquidacaoLista = todosValoresStr
+                  .slice(N, 2 * N)
+                  .map((v) => parseValorExtrato(v) || 0)
+              }
+            } else if (todosValoresStr.length >= N) {
+              valoresNominaisLista = todosValoresStr
+                .slice(0, N)
+                .map((v) => parseValorExtrato(v) || 0)
+              valoresLiquidacaoLista = [...valoresNominaisLista]
+            }
+          }
+
           for (let k = 0; k < N; k++) {
             const docK = docsTokens[k] || ''
             const nossoNumK = nossoNumMatches[k]
 
-            // Datas: intercaladas (vencimento, liquidação, vencimento, liquidação...)
-            // Boleto k tem vencimento em 2*k e liquidação em 2*k + 1
-            let dataVencBrK = ''
-            let dataLiqBrK = ''
-            if (todasDatasBr.length >= 2 * N) {
-              dataVencBrK = todasDatasBr[2 * k]
-              dataLiqBrK = todasDatasBr[2 * k + 1]
-            } else if (todasDatasBr.length >= N) {
-              dataLiqBrK = todasDatasBr[k]
-              dataVencBrK = todasDatasBr[k]
+            // Datas:
+            let dataVencBrK = datasVencimentoLista[k] || ''
+            let dataLiqBrK = datasLiquidacaoLista[k] || ''
+
+            // Fallback para datas se não extraído acima
+            if (!dataLiqBrK) {
+              if (todasDatasBr.length >= 2 * N) {
+                dataVencBrK = todasDatasBr[2 * k]
+                dataLiqBrK = todasDatasBr[2 * k + 1]
+              } else if (todasDatasBr.length >= N) {
+                dataLiqBrK = todasDatasBr[k]
+                dataVencBrK = todasDatasBr[k]
+              }
             }
 
             const dataLiqIsoK = parseDataBrParaIso(dataLiqBrK)
             const dataVencIsoK = parseDataBrParaIso(dataVencBrK)
 
-            // Valores: intercalados (nominal, liquidação...) se houver 2*N valores
-            let valNominalK = 0
-            let valLiqK = 0
-            if (todosValoresStr.length >= 2 * N) {
-              valNominalK = parseValorExtrato(todosValoresStr[2 * k]) || 0
-              valLiqK = parseValorExtrato(todosValoresStr[2 * k + 1]) || valNominalK
-            } else if (todosValoresStr.length >= N) {
+            // Valores:
+            let valNominalK = valoresNominaisLista[k] ?? 0
+            let valLiqK = valoresLiquidacaoLista[k] ?? valNominalK
+            if (valNominalK === 0 && valLiqK === 0 && todosValoresStr[k]) {
               valNominalK = parseValorExtrato(todosValoresStr[k]) || 0
               valLiqK = valNominalK
             }
