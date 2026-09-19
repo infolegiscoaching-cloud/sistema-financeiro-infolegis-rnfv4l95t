@@ -846,4 +846,225 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
     expect(mapaCasamentos.get('INGLES3650')).toBe('INGLES 3650')
     expect(mapaCasamentos.get('ADM2026006')).toBe('ADM 2026006')
   })
+
+  it('garante EXCLUSIVIDADE estrita 1-para-1 impedindo casamento duplo com a mesma linha (caso real INGLES 2739 e INGLES 3626)', () => {
+    // Cenário do bug reportado:
+    // Temos uma linha do extrato de R$ 337,77 referente a INGLES 2739
+    // E duas contas pendentes: INGLES 2739 (R$ 324,94) e INGLES 3626 (R$ 378,00)
+    // Jamais ambas podem ser casadas com essa mesma única linha de extrato!
+    const lancamentoUnico: LancamentoSicredi = {
+      id: 'l_2739',
+      linhaOriginal:
+        'SIMPLES INGLES2739 26/102047-3 CLEIDIANE ALVES CORREA 10/09/2026 17/09/2026 324,94 337,77 LIQUIDADO',
+      data: '2026-09-17',
+      dataOriginal: '17/09/2026',
+      descricao: 'CLEIDIANE ALVES CORREA',
+      pagador: 'CLEIDIANE ALVES CORREA',
+      numeroDocumento: 'INGLES2739',
+      prefixoDoc: 'INGLES',
+      sufixoNumeroDoc: '2739',
+      nossoNumero: '26/102047-3',
+      sequenciaNossoNumero: '102047',
+      valor: 324.94,
+      valorLiquidado: 337.77,
+      sequenciasNumericas: ['2739', '102047'],
+    }
+
+    const conta2739: ContaReceber = {
+      id: 'cr_2739',
+      collectionId: 'contas_receber',
+      collectionName: 'contas_receber',
+      descricao: 'Mensalidade Curso de Inglês - Cleidiane Alves Correa',
+      valor: 324.94,
+      data_vencimento: '2026-09-10',
+      status: 'pendente',
+      setor: 'cursos_treinamentos',
+      origem: 'Inglês',
+      curso: 'Inglês',
+      tipo_pagamento: 'boleto',
+      numero_documento: 'INGLES 2739',
+    }
+
+    const conta3626: ContaReceber = {
+      id: 'cr_3626',
+      collectionId: 'contas_receber',
+      collectionName: 'contas_receber',
+      descricao: 'Mensalidade Curso de Inglês - Maria Santos',
+      valor: 378.0,
+      data_vencimento: '2026-09-10',
+      status: 'pendente',
+      setor: 'cursos_treinamentos',
+      origem: 'Inglês',
+      curso: 'Inglês',
+      tipo_pagamento: 'boleto',
+      numero_documento: 'INGLES 3626',
+    }
+
+    // Executa a conciliação com 1 único lançamento no extrato e as duas contas pendentes
+    const resultado = conciliarExtratoComContas([lancamentoUnico], [conta2739, conta3626])
+
+    expect(resultado.length).toBe(1)
+    const item = resultado[0]
+
+    // A linha do extrato deve ser atribuída com exclusividade para INGLES 2739 (melhor score exato)
+    expect(item.contaSugerida).not.toBeNull()
+    expect(item.contaSugerida!.id).toBe('cr_2739')
+    expect(item.contaSugerida!.numero_documento).toBe('INGLES 2739')
+    expect(item.statusConferencia).toBe('aceito')
+
+    // Se houver 2 lançamentos no extrato (um de 337,77 e outro de 389,45), cada um casa exclusivamente com a sua conta
+    const lancamento3626: LancamentoSicredi = {
+      id: 'l_3626',
+      linhaOriginal:
+        'SIMPLES INGLES3626 26/102068-6 MARIA SANTOS 10/09/2026 17/09/2026 378,00 389,45 LIQUIDADO',
+      data: '2026-09-17',
+      dataOriginal: '17/09/2026',
+      descricao: 'MARIA SANTOS',
+      pagador: 'MARIA SANTOS',
+      numeroDocumento: 'INGLES3626',
+      prefixoDoc: 'INGLES',
+      sufixoNumeroDoc: '3626',
+      nossoNumero: '26/102068-6',
+      sequenciaNossoNumero: '102068',
+      valor: 378.0,
+      valorLiquidado: 389.45,
+      sequenciasNumericas: ['3626', '102068'],
+    }
+
+    const resultadoDois = conciliarExtratoComContas(
+      [lancamentoUnico, lancamento3626],
+      [conta2739, conta3626],
+    )
+    expect(resultadoDois.length).toBe(2)
+
+    // IDs de contas atribuídas devem ser estritamente únicos
+    const contasAtribuidas = resultadoDois.map((it) => it.contaSugerida?.id)
+    expect(new Set(contasAtribuidas).size).toBe(2)
+    expect(resultadoDois[0].contaSugerida?.id).toBe('cr_2739')
+    expect(resultadoDois[1].contaSugerida?.id).toBe('cr_3626')
+  })
+
+  it('marca linhas cujas contas já estão com status recebido como "ja_baixado" em vez de "sem correspondência"', () => {
+    const lancamentoJaBaixado: LancamentoSicredi = {
+      id: 'l_pago',
+      linhaOriginal:
+        'SIMPLES INGLES3626 26/102068-6 MARIA SANTOS 10/09/2026 17/09/2026 378,00 389,45 LIQUIDADO',
+      data: '2026-09-17',
+      dataOriginal: '17/09/2026',
+      descricao: 'MARIA SANTOS',
+      pagador: 'MARIA SANTOS',
+      numeroDocumento: 'INGLES3626',
+      prefixoDoc: 'INGLES',
+      sufixoNumeroDoc: '3626',
+      nossoNumero: '26/102068-6',
+      sequenciaNossoNumero: '102068',
+      valor: 378.0,
+      valorLiquidado: 389.45,
+      sequenciasNumericas: ['3626', '102068'],
+    }
+
+    const lancamentoPendenteNovo: LancamentoSicredi = {
+      id: 'l_novo',
+      linhaOriginal:
+        'SIMPLES INGLES3630 26/102100-3 CARLA SOUZA 10/09/2026 17/09/2026 324,94 337,77 LIQUIDADO',
+      data: '2026-09-17',
+      dataOriginal: '17/09/2026',
+      descricao: 'CARLA SOUZA',
+      pagador: 'CARLA SOUZA',
+      numeroDocumento: 'INGLES3630',
+      prefixoDoc: 'INGLES',
+      sufixoNumeroDoc: '3630',
+      nossoNumero: '26/102100-3',
+      sequenciaNossoNumero: '102100',
+      valor: 324.94,
+      valorLiquidado: 337.77,
+      sequenciasNumericas: ['3630', '102100'],
+    }
+
+    const contaJaRecebida: ContaReceber = {
+      id: 'cr_ja_paga',
+      collectionId: 'contas_receber',
+      collectionName: 'contas_receber',
+      descricao: 'Mensalidade Curso de Inglês - Maria Santos',
+      valor: 378.0,
+      valor_recebido: 389.45,
+      data_vencimento: '2026-09-10',
+      data_recebimento: '2026-09-17',
+      status: 'recebido',
+      setor: 'cursos_treinamentos',
+      origem: 'Inglês',
+      curso: 'Inglês',
+      tipo_pagamento: 'boleto',
+      numero_documento: 'INGLES 3626',
+    }
+
+    const contaPendente: ContaReceber = {
+      id: 'cr_pendente',
+      collectionId: 'contas_receber',
+      collectionName: 'contas_receber',
+      descricao: 'Mensalidade Curso de Inglês - Carla Souza',
+      valor: 324.94,
+      data_vencimento: '2026-09-10',
+      status: 'pendente',
+      setor: 'cursos_treinamentos',
+      origem: 'Inglês',
+      curso: 'Inglês',
+      tipo_pagamento: 'boleto',
+      numero_documento: 'INGLES 3630',
+    }
+
+    // Concilia passando tanto contas pendentes quanto contas já recebidas
+    const resultado = conciliarExtratoComContas(
+      [lancamentoJaBaixado, lancamentoPendenteNovo],
+      [contaPendente],
+      undefined,
+      [contaJaRecebida],
+    )
+
+    expect(resultado.length).toBe(2)
+
+    // O lançamento já baixado deve ter status 'ja_baixado' e jaBaixadoAnteriormente = true
+    const itemJaBaixado = resultado[0]
+    expect(itemJaBaixado.statusConferencia).toBe('ja_baixado')
+    expect(itemJaBaixado.jaBaixadoAnteriormente).toBe(true)
+    expect(itemJaBaixado.contaJaBaixada?.id).toBe('cr_ja_paga')
+
+    // O lançamento novo pendente deve casar normalmente com a conta pendente
+    const itemNovo = resultado[1]
+    expect(itemNovo.statusConferencia).toBe('aceito')
+    expect(itemNovo.jaBaixadoAnteriormente).toBe(false)
+    expect(itemNovo.contaSugerida?.id).toBe('cr_pendente')
+  })
+
+  it('identifica corretamente lançamentos faltantes (sem baixa confirmada) para a lista de conferência', () => {
+    const lancamentoSemConta: LancamentoSicredi = {
+      id: 'l_desconhecido',
+      linhaOriginal:
+        'SIMPLES MKT9999 26/999999-0 CLIENTE DESCONHECIDO 10/09/2026 17/09/2026 500,00 500,00 LIQUIDADO',
+      data: '2026-09-17',
+      dataOriginal: '17/09/2026',
+      descricao: 'CLIENTE DESCONHECIDO',
+      pagador: 'CLIENTE DESCONHECIDO',
+      numeroDocumento: 'MKT9999',
+      prefixoDoc: 'MKT',
+      sufixoNumeroDoc: '9999',
+      nossoNumero: '26/999999-0',
+      sequenciaNossoNumero: '999999',
+      valor: 500.0,
+      valorLiquidado: 500.0,
+      sequenciasNumericas: ['9999', '999999'],
+    }
+
+    const resultado = conciliarExtratoComContas([lancamentoSemConta], [])
+    expect(resultado.length).toBe(1)
+    expect(resultado[0].contaSugerida).toBeNull()
+    expect(resultado[0].statusConferencia).toBe('pendente')
+
+    // Lançamentos faltantes são aqueles com status diferente de 'aceito' e diferente de 'ja_baixado'
+    const faltantes = resultado.filter(
+      (it) => it.statusConferencia !== 'aceito' && it.statusConferencia !== 'ja_baixado',
+    )
+    expect(faltantes.length).toBe(1)
+    expect(faltantes[0].lancamento.id).toBe('l_desconhecido')
+  })
 })

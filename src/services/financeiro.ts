@@ -226,6 +226,51 @@ export const contasReceberService = {
   },
 
   /**
+   * Obtém as contas a receber já com status 'recebido' (excluindo origem_vale),
+   * com ordenação pelas mais recentes, para checar na conciliação do extrato
+   * se algum lançamento já foi baixado em importação anterior.
+   */
+  async listarRecebidasParaConciliacao(limite = 500): Promise<ContaReceber[]> {
+    const filter = "status = 'recebido' && (origem_vale = '' || origem_vale = null)"
+    const records = await pb.collection('contas_receber').getList<ContaReceber>(1, limite, {
+      sort: '-data_recebimento,-updated',
+      filter,
+      expand: 'cliente,conta',
+    })
+    return records.items
+  },
+
+  /**
+   * Reabre uma conta a receber que foi baixada erroneamente, voltando o status
+   * para 'pendente' e limpando data_recebimento, valor_recebido, descontos/juros e conciliação.
+   */
+  async reabrirComoPendente(id: string): Promise<ContaReceber> {
+    const atualizada = await pb.collection('contas_receber').update<ContaReceber>(
+      id,
+      {
+        status: 'pendente',
+        data_recebimento: null,
+        valor_recebido: 0,
+        tipo_ajuste: 'nenhum',
+        valor_ajuste: 0,
+        tipo_valor_ajuste: null,
+        ajuste_original_input: 0,
+        conciliado: false,
+        data_conciliacao: null,
+      },
+      {
+        expand: 'cliente,conta',
+      },
+    )
+    auditService.registrar({
+      acao: 'Reabertura de Conta a Receber',
+      area: 'Contas a Receber',
+      detalhe: `Título "${atualizada.descricao}" (ID: ${id}) reaberto como pendente. Campos de recebimento e conciliação resetados.`,
+    })
+    return atualizada
+  },
+
+  /**
    * Lista contas a receber com paginação e filtro por mês opcional.
    * Quando mesAno é fornecido (ex: '2026-09'), filtra os registros cuja data_vencimento
    * esteja no intervalo desse mês, carregando os dados sob demanda de forma instantânea.

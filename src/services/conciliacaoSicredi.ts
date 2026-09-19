@@ -52,13 +52,19 @@ export interface MatchDetalhes {
   sequenciasCoincidentes: string[]
 }
 
+export type StatusItemConciliacao = 'aceito' | 'ignorado' | 'pendente' | 'ja_baixado'
+
 export interface ItemConciliacaoSicredi {
   lancamento: LancamentoSicredi
   // Candidato atualmente selecionado (ou null se ignorado/sem correspondência)
   contaSugerida: ContaReceber | null
   matchInfo: MatchDetalhes | null
   // Status de aceitação pelo usuário na tela de conferência
-  statusConferencia: 'aceito' | 'ignorado' | 'pendente'
+  statusConferencia: StatusItemConciliacao
+  // Indica se este lançamento corresponde a uma conta que já foi baixada anteriormente
+  jaBaixadoAnteriormente?: boolean
+  // Conta já baixada correspondente (se status for 'ja_baixado')
+  contaJaBaixada?: ContaReceber | null
   // Outros possíveis candidatos encontrados caso o usuário queira trocar
   candidatosAlternativos: Array<{
     conta: ContaReceber
@@ -937,81 +943,170 @@ export function avaliarMatch(
  * Executa a conciliação completa entre todos os lançamentos extraídos do Sicredi
  * e a lista de contas a receber em aberto (status pendente).
  */
+/**
+ * Executa a conciliação completa entre todos os lançamentos extraídos do Sicredi,
+ * a lista de contas a receber pendentes e opcionalmente contas já recebidas/baixadas.
+ *
+ * GARANTIAS DE EXCLUSIVIDADE E INTEGRIDADE:
+ * 1) Atribuição estrita 1-para-1: cada lançamento do extrato casa com NO MÁXIMO UMA
+ *    conta a receber pendente, e cada conta com no máximo um lançamento.
+ * 2) O casamento guloso é global pelo melhor par (maior score). O segundo melhor
+ *    candidato perde a vaga para outro lançamento se aquele par for melhor.
+ * 3) Contas com status 'recebido' que casam com o lançamento são identificadas e marcadas
+ *    como 'ja_baixado' ("já baixado em importação anterior"), nunca oferecendo baixa dupla.
+ */
 export function conciliarExtratoComContas(
   lancamentos: LancamentoSicredi[],
   contasEmAberto: ContaReceber[],
   opcoes?: OpcoesConciliacao,
+  contasJaRecebidas?: ContaReceber[],
 ): ItemConciliacaoSicredi[] {
   const itensResultado: ItemConciliacaoSicredi[] = []
-  const contasJaAtribuidas = new Set<string>()
 
-  // 1ª PASSAGEM: Casamentos Fortes Exatos
-  const resultadosPreliminares: Array<{
-    lancamento: LancamentoSicredi
-    candidatos: Array<{ conta: ContaReceber; matchInfo: MatchDetalhes }>
-  }> = []
+  // 1. Identificar lançamentos que correspondem a contas JÁ BAIXADAS anteriormente
+  // Mapeia lançamento index -> conta recebida casada
+  const indicesJaBaixados = new Map<number, { conta: ContaReceber; matchInfo: MatchDetalhes }>()
+  const contasRecebidasUsadas = new Set<string>()
 
-  for (const lanc of lancamentos) {
-    const candidatos: Array<{ conta: ContaReceber; matchInfo: MatchDetalhes }> = []
+  if (contasJaRecebidas && contasJaRecebidas.length > 0) {
+    // Avalia todos os pares (lancIdx, contaRecebida)
+    interface ParRecebido {
+      lancIdx: number
+      conta: ContaReceber
+      match: MatchDetalhes
+    }
+    const paresRecebidos: ParRecebido[] = []
+
+    for (let lIdx = 0; lIdx < lancamentos.length; lIdx++) {
+      const lanc = lancamentos[lIdx]
+      for (const cr of contasJaRecebidas) {
+        const match = avaliarMatch(lanc, cr, opcoes)
+        // Só considera como já baixado se houver casamento razoável (score >= 45 ou forte)
+        if (match.score >= 45 || match.nivel === 'forte') {
+          paresRecebidos.push({ lancIdx: lIdx, conta: cr, match })
+        }
+      }
+    }
+
+    // Ordena pares por melhor score
+    paresRecebidos.sort((a, b) => b.match.score - a.match.score)
+
+    for (const par of paresRecebidos) {
+      if (!indicesJaBaixados.has(par.lancIdx) && !contasRecebidasUsadas.has(par.conta.id)) {
+        indicesJaBaixados.set(par.lancIdx, {
+          conta: par.conta,
+          matchInfo: par.match,
+        })
+        contasRecebidasUsadas.add(par.conta.id)
+      }
+    }
+  }
+
+  // 2. Conciliação com contas pendentes para os lançamentos NÃO baixados anteriormente
+  // Monta matriz de scores de todos os pares (lancamentoIdx, conta)
+  interface ParPendente {
+    lancIdx: number
+    conta: ContaReceber
+    match: MatchDetalhes
+  }
+
+  const todosParesPendentes: ParPendente[] = []
+  const candidatosPorLancamento = new Map<
+    number,
+    Array<{ conta: ContaReceber; matchInfo: MatchDetalhes }>
+  >()
+
+  for (let lIdx = 0; lIdx < lancamentos.length; lIdx++) {
+    // Se o lançamento já casou com uma conta baixada anteriormente, não concilia com pendentes
+    if (indicesJaBaixados.has(lIdx)) continue
+
+    const lanc = lancamentos[lIdx]
+    const listaCandidatos: Array<{ conta: ContaReceber; matchInfo: MatchDetalhes }> = []
 
     for (const conta of contasEmAberto) {
       const match = avaliarMatch(lanc, conta, opcoes)
       if (match.score >= 30) {
-        candidatos.push({ conta, matchInfo: match })
+        listaCandidatos.push({ conta, matchInfo: match })
+        todosParesPendentes.push({ lancIdx: lIdx, conta, match })
       }
     }
 
-    // Ordena candidatos por maior score
-    candidatos.sort((a, b) => b.matchInfo.score - a.matchInfo.score)
-    resultadosPreliminares.push({ lancamento: lanc, candidatos })
+    listaCandidatos.sort((a, b) => b.matchInfo.score - a.matchInfo.score)
+    candidatosPorLancamento.set(lIdx, listaCandidatos)
   }
 
-  // Ordena lançamentos para atribuir primeiro os que têm casamento mais forte
-  const indicesOrdenados = resultadosPreliminares
-    .map((item, idx) => ({
-      idx,
-      topScore: item.candidatos[0]?.matchInfo.score || 0,
-      tipo: item.candidatos[0]?.matchInfo.tipo || 'nenhum',
-    }))
-    .sort((a, b) => b.topScore - a.topScore)
+  // Atribuição EXCLUSIVA 1-para-1 gulosa por score global:
+  // Ordena todos os pares por score decrescente.
+  // O melhor par vence e consome tanto o lançamento quanto a conta.
+  // Casos de empate priorizam menor diferença de valor, depois menor diferença de dias.
+  todosParesPendentes.sort((a, b) => {
+    if (b.match.score !== a.match.score) {
+      return b.match.score - a.match.score
+    }
+    if (a.match.diferencaValor !== b.match.diferencaValor) {
+      return a.match.diferencaValor - b.match.diferencaValor
+    }
+    return a.match.diferencaDias - b.match.diferencaDias
+  })
 
-  const itensMapeados = new Map<number, ItemConciliacaoSicredi>()
+  const lancamentosAtribuidos = new Map<number, { conta: ContaReceber; matchInfo: MatchDetalhes }>()
+  const contasPendentesConsumidas = new Set<string>()
 
-  for (const { idx } of indicesOrdenados) {
-    const { lancamento, candidatos } = resultadosPreliminares[idx]
+  for (const par of todosParesPendentes) {
+    if (lancamentosAtribuidos.has(par.lancIdx)) continue
+    if (contasPendentesConsumidas.has(par.conta.id)) continue
 
-    // Pega o melhor candidato que ainda não foi atribuído a outro lançamento
-    const melhorDisponivel = candidatos.find((c) => !contasJaAtribuidas.has(c.conta.id))
+    lancamentosAtribuidos.set(par.lancIdx, {
+      conta: par.conta,
+      matchInfo: par.match,
+    })
+    contasPendentesConsumidas.add(par.conta.id)
+  }
 
-    if (melhorDisponivel) {
-      contasJaAtribuidas.add(melhorDisponivel.conta.id)
+  // 3. Monta o resultado final mantendo a ordem original dos lançamentos do extrato
+  for (let i = 0; i < lancamentos.length; i++) {
+    const lanc = lancamentos[i]
 
-      const outrosCandidatos = candidatos.filter((c) => c.conta.id !== melhorDisponivel.conta.id)
+    // Caso A: Já baixado em importação anterior
+    if (indicesJaBaixados.has(i)) {
+      const jb = indicesJaBaixados.get(i)!
+      itensResultado.push({
+        lancamento: lanc,
+        contaSugerida: jb.conta,
+        matchInfo: jb.matchInfo,
+        statusConferencia: 'ja_baixado',
+        jaBaixadoAnteriormente: true,
+        contaJaBaixada: jb.conta,
+        candidatosAlternativos: [],
+      })
+      continue
+    }
 
-      itensMapeados.set(idx, {
-        lancamento,
-        contaSugerida: melhorDisponivel.conta,
-        matchInfo: melhorDisponivel.matchInfo,
-        statusConferencia: melhorDisponivel.matchInfo.nivel === 'forte' ? 'aceito' : 'pendente',
-        candidatosAlternativos: outrosCandidatos,
+    // Caso B: Casamento exclusivo com conta pendente
+    const atribuicao = lancamentosAtribuidos.get(i)
+    const todosCandidatos = candidatosPorLancamento.get(i) || []
+
+    if (atribuicao) {
+      const outros = todosCandidatos.filter((c) => c.conta.id !== atribuicao.conta.id)
+
+      itensResultado.push({
+        lancamento: lanc,
+        contaSugerida: atribuicao.conta,
+        matchInfo: atribuicao.matchInfo,
+        statusConferencia: atribuicao.matchInfo.nivel === 'forte' ? 'aceito' : 'pendente',
+        jaBaixadoAnteriormente: false,
+        candidatosAlternativos: outros,
       })
     } else {
-      // Sem correspondência disponível
-      itensMapeados.set(idx, {
-        lancamento,
+      // Caso C: Sem correspondência disponível (ou perdeu todos os candidatos para pares com score maior)
+      itensResultado.push({
+        lancamento: lanc,
         contaSugerida: null,
         matchInfo: null,
         statusConferencia: 'pendente',
-        candidatosAlternativos: candidatos,
+        jaBaixadoAnteriormente: false,
+        candidatosAlternativos: todosCandidatos,
       })
-    }
-  }
-
-  // Mantém a ordem original dos lançamentos do extrato
-  for (let i = 0; i < lancamentos.length; i++) {
-    const item = itensMapeados.get(i)
-    if (item) {
-      itensResultado.push(item)
     }
   }
 

@@ -35,6 +35,7 @@ import {
   X,
   SlidersHorizontal,
   Info,
+  RotateCcw,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -67,26 +68,29 @@ export function ImportarExtratoSicrediModal({
 }: ImportarExtratoSicrediModalProps) {
   const { toast } = useToast()
 
-  // Base completa de contas pendentes buscada diretamente do backend sem filtro de mês
+  // Base completa de contas pendentes e recebidas buscadas diretamente do backend
   const [contasPendentesBackend, setContasPendentesBackend] = useState<ContaReceber[]>([])
+  const [contasRecebidasBackend, setContasRecebidasBackend] = useState<ContaReceber[]>([])
   const [carregandoContasBackend, setCarregandoContasBackend] = useState<boolean>(false)
 
-  // Ao abrir o modal, busca TODAS as contas pendentes diretamente do backend (sem filtro de mês, excluindo origem_vale)
+  // Ao abrir o modal, busca TODAS as contas pendentes e recebidas para conciliação completa
   React.useEffect(() => {
     let ativo = true
     if (open) {
       setCarregandoContasBackend(true)
-      contasReceberService
-        .listarPendentesParaConciliacao()
-        .then((records) => {
+      Promise.all([
+        contasReceberService.listarPendentesParaConciliacao(),
+        contasReceberService.listarRecebidasParaConciliacao(500),
+      ])
+        .then(([pendentes, recebidas]) => {
           if (ativo) {
-            setContasPendentesBackend(records)
+            setContasPendentesBackend(pendentes)
+            setContasRecebidasBackend(recebidas)
           }
         })
         .catch((err) => {
-          console.error('Erro ao buscar contas pendentes para conciliação:', err)
+          console.error('Erro ao buscar contas para conciliação:', err)
           if (ativo) {
-            // Em caso de falha de rede/backend, utiliza a prop como fallback de segurança
             if (contasReceberEmAbertoProp) {
               setContasPendentesBackend(contasReceberEmAbertoProp)
             }
@@ -141,9 +145,10 @@ export function ImportarExtratoSicrediModal({
   // Itens em conferência
   const [itensConferencia, setItensConferencia] = useState<ItemConciliacaoSicredi[]>([])
   const [buscaConferencia, setBuscaConferencia] = useState('')
-  const [filtroNivel, setFiltroNivel] = useState<'todos' | 'fortes' | 'duvidosos' | 'sem_match'>(
-    'todos',
-  )
+  const [filtroNivel, setFiltroNivel] = useState<
+    'todos' | 'fortes' | 'duvidosos' | 'sem_match' | 'ja_baixados' | 'faltantes'
+  >('todos')
+  const [abaConferencia, setAbaConferencia] = useState<'todos' | 'faltantes'>('todos')
 
   // Modal para escolher/trocar conta de um lançamento específico
   const [itemParaTrocar, setItemParaTrocar] = useState<{
@@ -173,17 +178,32 @@ export function ImportarExtratoSicrediModal({
   // Resumo de contagens
   const resumo = useMemo(() => {
     const total = itensConferencia.length
-    const fortes = itensConferencia.filter((i) => i.matchInfo?.nivel === 'forte').length
-    const duvidosos = itensConferencia.filter((i) => i.matchInfo?.nivel === 'duvidoso').length
-    const semMatch = itensConferencia.filter((i) => !i.contaSugerida).length
+    const jaBaixados = itensConferencia.filter((i) => i.statusConferencia === 'ja_baixado').length
+    const fortes = itensConferencia.filter(
+      (i) => i.statusConferencia !== 'ja_baixado' && i.matchInfo?.nivel === 'forte',
+    ).length
+    const duvidosos = itensConferencia.filter(
+      (i) => i.statusConferencia !== 'ja_baixado' && i.matchInfo?.nivel === 'duvidoso',
+    ).length
+    const semMatch = itensConferencia.filter(
+      (i) => i.statusConferencia !== 'ja_baixado' && !i.contaSugerida,
+    ).length
 
     const aceitos = itensConferencia.filter(
       (i) => i.statusConferencia === 'aceito' && i.contaSugerida,
     ).length
     const ignorados = itensConferencia.filter((i) => i.statusConferencia === 'ignorado').length
     const pendentes = itensConferencia.filter(
-      (i) => i.statusConferencia === 'pendente' || !i.contaSugerida,
+      (i) =>
+        i.statusConferencia !== 'ja_baixado' &&
+        (i.statusConferencia === 'pendente' || !i.contaSugerida),
     ).length
+
+    // Boletos do relatório que continuam sem baixa confirmada nesta importação
+    // (itens não aceitos e não já baixados: ignorados ou pendentes sem match)
+    const faltantes = itensConferencia.filter(
+      (i) => i.statusConferencia !== 'aceito' && i.statusConferencia !== 'ja_baixado',
+    )
 
     // A soma da liquidação das contas aceitas usa o valor efetivo de liquidação recebido
     const valorTotalAceito = itensConferencia
@@ -219,9 +239,11 @@ export function ImportarExtratoSicrediModal({
       fortes,
       duvidosos,
       semMatch,
+      jaBaixados,
       aceitos,
       ignorados,
       pendentes,
+      faltantes,
       valorTotalAceito,
       somaLiquidacaoTodosLancamentos,
       somaNominalTodosLancamentos,
@@ -244,6 +266,62 @@ export function ImportarExtratoSicrediModal({
     setModoDebugTexto(false)
     setItemParaTrocar(null)
     setContaDestinoId(idContaPadrao)
+    setAbaConferencia('todos')
+    setFiltroNivel('todos')
+  }
+
+  // Ação de reabertura de uma conta já baixada erroneamente diretamente a partir do modal
+  const handleReabrirContaJaBaixada = async (conta: ContaReceber, lancamentoId: string) => {
+    try {
+      await contasReceberService.reabrirComoPendente(conta.id)
+      toast({
+        title: 'Baixa desfeita com sucesso',
+        description: `A conta "${conta.descricao}" voltou para pendente e está pronta para nova conciliação.`,
+      })
+
+      // Atualiza localmente a lista de contas pendentes e recebidas
+      const contaReaberta: ContaReceber = {
+        ...conta,
+        status: 'pendente',
+        data_recebimento: undefined,
+        valor_recebido: 0,
+        tipo_ajuste: undefined,
+        valor_ajuste: 0,
+        conciliado: false,
+        data_conciliacao: undefined,
+      }
+
+      setContasRecebidasBackend((prev) => prev.filter((c) => c.id !== conta.id))
+      setContasPendentesBackend((prev) => [contaReaberta, ...prev.filter((c) => c.id !== conta.id)])
+
+      // Atualiza o item correspondente no modal para pendente/aceito com a conta reaberta
+      setItensConferencia((prev) =>
+        prev.map((it) => {
+          if (it.lancamento.id === lancamentoId) {
+            const match = avaliarMatch(it.lancamento, contaReaberta, {
+              toleranciaValor,
+              janelaDiasVencimento,
+            })
+            return {
+              ...it,
+              contaSugerida: contaReaberta,
+              matchInfo: match,
+              statusConferencia: match.nivel === 'forte' ? 'aceito' : 'pendente',
+              jaBaixadoAnteriormente: false,
+              contaJaBaixada: null,
+            }
+          }
+          return it
+        }),
+      )
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao reabrir conta',
+        description: error?.message || 'Falha ao reabrir conta no backend.',
+        variant: 'destructive',
+      })
+    }
   }
 
   const handleOpenChange = (novoOpen: boolean) => {
@@ -301,11 +379,16 @@ export function ImportarExtratoSicrediModal({
         })
       }
 
-      // Executa a conciliação em 2 níveis com as contas a receber em aberto
-      const itensConciliados = conciliarExtratoComContas(lancamentos, contasReceberEmAberto, {
-        toleranciaValor,
-        janelaDiasVencimento,
-      })
+      // Executa a conciliação exclusiva com pendentes e identificação de já baixados
+      const itensConciliados = conciliarExtratoComContas(
+        lancamentos,
+        contasReceberEmAberto,
+        {
+          toleranciaValor,
+          janelaDiasVencimento,
+        },
+        contasRecebidasBackend,
+      )
 
       setItensConferencia(itensConciliados)
       setEtapa('conferencia')
@@ -331,10 +414,15 @@ export function ImportarExtratoSicrediModal({
 
     const resultado = parseExtratoSicrediCompleto(textoParaUsar)
     setTotaisEsperadosRelatorio(resultado.totaisRelatorio)
-    const reconciliados = conciliarExtratoComContas(resultado.lancamentos, contasReceberEmAberto, {
-      toleranciaValor,
-      janelaDiasVencimento,
-    })
+    const reconciliados = conciliarExtratoComContas(
+      resultado.lancamentos,
+      contasReceberEmAberto,
+      {
+        toleranciaValor,
+        janelaDiasVencimento,
+      },
+      contasRecebidasBackend,
+    )
 
     setItensConferencia(reconciliados)
     toast({
@@ -347,21 +435,31 @@ export function ImportarExtratoSicrediModal({
   const handleAceitarItem = (index: number) => {
     setItensConferencia((prev) =>
       prev.map((item, idx) =>
-        idx === index && item.contaSugerida ? { ...item, statusConferencia: 'aceito' } : item,
+        idx === index && item.contaSugerida && item.statusConferencia !== 'ja_baixado'
+          ? { ...item, statusConferencia: 'aceito' }
+          : item,
       ),
     )
   }
 
   const handleIgnorarItem = (index: number) => {
     setItensConferencia((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, statusConferencia: 'ignorado' } : item)),
+      prev.map((item, idx) =>
+        idx === index && item.statusConferencia !== 'ja_baixado'
+          ? { ...item, statusConferencia: 'ignorado' }
+          : item,
+      ),
     )
   }
 
   const handleAceitarTodosFortes = () => {
     setItensConferencia((prev) =>
       prev.map((item) => {
-        if (item.matchInfo?.nivel === 'forte' && item.contaSugerida) {
+        if (
+          item.statusConferencia !== 'ja_baixado' &&
+          item.matchInfo?.nivel === 'forte' &&
+          item.contaSugerida
+        ) {
           return { ...item, statusConferencia: 'aceito' }
         }
         return item
@@ -522,10 +620,35 @@ export function ImportarExtratoSicrediModal({
   // Filtragem dos itens exibidos na conferência
   const itensFiltrados = useMemo(() => {
     return itensConferencia.filter((item) => {
-      // Filtro por nível
-      if (filtroNivel === 'fortes' && item.matchInfo?.nivel !== 'forte') return false
-      if (filtroNivel === 'duvidosos' && item.matchInfo?.nivel !== 'duvidoso') return false
-      if (filtroNivel === 'sem_match' && item.contaSugerida !== null) return false
+      // Filtro de aba rápida
+      if (abaConferencia === 'faltantes') {
+        const isFaltante =
+          item.statusConferencia !== 'aceito' && item.statusConferencia !== 'ja_baixado'
+        if (!isFaltante) return false
+      }
+
+      // Filtro por nível / status
+      if (
+        filtroNivel === 'fortes' &&
+        (item.statusConferencia === 'ja_baixado' || item.matchInfo?.nivel !== 'forte')
+      )
+        return false
+      if (
+        filtroNivel === 'duvidosos' &&
+        (item.statusConferencia === 'ja_baixado' || item.matchInfo?.nivel !== 'duvidoso')
+      )
+        return false
+      if (
+        filtroNivel === 'sem_match' &&
+        (item.statusConferencia === 'ja_baixado' || item.contaSugerida !== null)
+      )
+        return false
+      if (filtroNivel === 'ja_baixados' && item.statusConferencia !== 'ja_baixado') return false
+      if (
+        filtroNivel === 'faltantes' &&
+        (item.statusConferencia === 'aceito' || item.statusConferencia === 'ja_baixado')
+      )
+        return false
 
       // Busca por texto
       if (buscaConferencia.trim()) {
@@ -547,7 +670,7 @@ export function ImportarExtratoSicrediModal({
 
       return true
     })
-  }, [itensConferencia, filtroNivel, buscaConferencia])
+  }, [itensConferencia, filtroNivel, buscaConferencia, abaConferencia])
 
   // Contas candidatas para troca manual
   const contasDisponiveisParaTroca = useMemo(() => {
@@ -803,22 +926,58 @@ export function ImportarExtratoSicrediModal({
                   <span className="text-slate-300">•</span>
                   <Badge
                     variant="outline"
-                    className="bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold text-[10px]"
+                    className="bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold text-[10px] cursor-pointer"
+                    onClick={() => {
+                      setAbaConferencia('todos')
+                      setFiltroNivel('fortes')
+                    }}
                   >
                     {resumo.fortes} Fortes
                   </Badge>
                   <Badge
                     variant="outline"
-                    className="bg-amber-50 text-amber-700 border-amber-300 font-semibold text-[10px]"
+                    className="bg-amber-50 text-amber-700 border-amber-300 font-semibold text-[10px] cursor-pointer"
+                    onClick={() => {
+                      setAbaConferencia('todos')
+                      setFiltroNivel('duvidosos')
+                    }}
                   >
                     {resumo.duvidosos} Duvidosos
                   </Badge>
                   {resumo.semMatch > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-rose-50 text-rose-700 border-rose-300 font-semibold text-[10px]"
+                      className="bg-rose-50 text-rose-700 border-rose-300 font-semibold text-[10px] cursor-pointer"
+                      onClick={() => {
+                        setAbaConferencia('todos')
+                        setFiltroNivel('sem_match')
+                      }}
                     >
                       {resumo.semMatch} Sem Match
+                    </Badge>
+                  )}
+                  {resumo.jaBaixados > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="bg-slate-100 text-slate-700 border-slate-300 font-semibold text-[10px] cursor-pointer"
+                      onClick={() => {
+                        setAbaConferencia('todos')
+                        setFiltroNivel('ja_baixados')
+                      }}
+                    >
+                      ✅ {resumo.jaBaixados} Já baixados
+                    </Badge>
+                  )}
+                  {resumo.faltantes.length > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="bg-orange-50 text-orange-700 border-orange-300 font-semibold text-[10px] cursor-pointer"
+                      onClick={() => {
+                        setAbaConferencia('faltantes')
+                        setFiltroNivel('todos')
+                      }}
+                    >
+                      ⚠️ {resumo.faltantes.length} Faltantes
                     </Badge>
                   )}
                   <span className="text-slate-300">•</span>
@@ -916,29 +1075,66 @@ export function ImportarExtratoSicrediModal({
                 </div>
               </div>
 
-              {/* Filtros da tabela de conferência */}
+              {/* Abas e Filtros da tabela de conferência */}
               <div className="p-3 bg-slate-50 border-b border-[#E5E9F0] flex flex-col sm:flex-row gap-2 items-center justify-between">
-                <div className="relative flex-1 w-full sm:w-auto">
-                  <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
-                  <Input
-                    placeholder="Filtrar por descrição, cliente, boleto ou documento..."
-                    value={buscaConferencia}
-                    onChange={(e) => setBuscaConferencia(e.target.value)}
-                    className="pl-8 text-xs bg-white h-7.5 border-[#E5E9F0]"
-                  />
+                {/* Abas Rápidas: Todos os Lançamentos vs Boletos Faltantes */}
+                <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={abaConferencia === 'todos' ? 'default' : 'outline'}
+                    onClick={() => {
+                      setAbaConferencia('todos')
+                      setFiltroNivel('todos')
+                    }}
+                    className={`h-7.5 text-xs ${
+                      abaConferencia === 'todos'
+                        ? 'bg-[#0F4C81] text-white'
+                        : 'bg-white border-[#E5E9F0] text-slate-700'
+                    }`}
+                  >
+                    Todos ({resumo.total})
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={abaConferencia === 'faltantes' ? 'default' : 'outline'}
+                    onClick={() => {
+                      setAbaConferencia('faltantes')
+                      setFiltroNivel('todos')
+                    }}
+                    className={`h-7.5 text-xs gap-1.5 ${
+                      abaConferencia === 'faltantes'
+                        ? 'bg-orange-600 hover:bg-orange-700 text-white font-semibold'
+                        : 'bg-white border-orange-200 text-orange-700 hover:bg-orange-50'
+                    }`}
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Boletos Faltantes ({resumo.faltantes.length})
+                  </Button>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto flex-1 max-w-lg">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                    <Input
+                      placeholder="Filtrar por descrição, cliente, boleto ou documento..."
+                      value={buscaConferencia}
+                      onChange={(e) => setBuscaConferencia(e.target.value)}
+                      className="pl-8 text-xs bg-white h-7.5 border-[#E5E9F0]"
+                    />
+                  </div>
+
                   <Select
                     value={filtroNivel}
                     onValueChange={(val) => setFiltroNivel(val as typeof filtroNivel)}
                   >
-                    <SelectTrigger className="w-[140px] h-7.5 text-xs bg-white border-[#E5E9F0]">
+                    <SelectTrigger className="w-[160px] h-7.5 text-xs bg-white border-[#E5E9F0]">
                       <SelectValue placeholder="Situação" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
                       <SelectItem value="todos" className="text-xs">
-                        Todos os Níveis
+                        Todos os Status
                       </SelectItem>
                       <SelectItem value="fortes" className="text-xs">
                         Apenas Fortes
@@ -948,6 +1144,12 @@ export function ImportarExtratoSicrediModal({
                       </SelectItem>
                       <SelectItem value="sem_match" className="text-xs">
                         Sem Correspondência
+                      </SelectItem>
+                      <SelectItem value="ja_baixados" className="text-xs">
+                        Já Baixados Anteriormente
+                      </SelectItem>
+                      <SelectItem value="faltantes" className="text-xs">
+                        Apenas Faltantes
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -1045,9 +1247,66 @@ export function ImportarExtratoSicrediModal({
                             <ArrowRight className="h-4 w-4 text-slate-300 hidden lg:block" />
                           </div>
 
-                          {/* Lado Direito: Conta a Receber Sugerida */}
+                          {/* Lado Direito: Conta a Receber Sugerida OU Já Baixada */}
                           <div className="flex-1 space-y-1 bg-slate-50/80 p-2.5 rounded-lg border border-slate-200/80">
-                            {conta ? (
+                            {item.statusConferencia === 'ja_baixado' ? (
+                              <>
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[11px] font-semibold text-slate-700">
+                                      {item.contaJaBaixada?.expand?.cliente?.nome ||
+                                        conta?.expand?.cliente?.nome ||
+                                        'Cliente'}
+                                    </span>
+                                    {(item.contaJaBaixada?.numero_documento ||
+                                      conta?.numero_documento) && (
+                                      <Badge
+                                        variant="outline"
+                                        className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 border-slate-300"
+                                      >
+                                        🏷️{' '}
+                                        {item.contaJaBaixada?.numero_documento ||
+                                          conta?.numero_documento}
+                                      </Badge>
+                                    )}
+                                  </div>
+
+                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold gap-1">
+                                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />✅ já
+                                    baixado em importação anterior
+                                  </Badge>
+                                </div>
+
+                                <div className="text-xs text-slate-800 font-medium">
+                                  {item.contaJaBaixada?.descricao || conta?.descricao}
+                                </div>
+
+                                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                  <span>
+                                    Baixado em:{' '}
+                                    {formatarData(
+                                      item.contaJaBaixada?.data_recebimento ||
+                                        conta?.data_recebimento ||
+                                        item.contaJaBaixada?.updated,
+                                    )}
+                                  </span>
+                                  <span className="font-semibold text-emerald-800">
+                                    Valor recebido:{' '}
+                                    {formatarMoeda(
+                                      item.contaJaBaixada?.valor_recebido ||
+                                        conta?.valor_recebido ||
+                                        lanc.valorLiquidado ||
+                                        lanc.valor,
+                                    )}
+                                  </span>
+                                </div>
+
+                                <div className="text-[10px] text-slate-500 pt-0.5 border-t border-slate-200/60 mt-1">
+                                  Esta conta já consta liquidada no sistema. Não será oferecida para
+                                  baixa novamente para evitar duplicidades.
+                                </div>
+                              </>
+                            ) : conta ? (
                               <>
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1112,59 +1371,87 @@ export function ImportarExtratoSicrediModal({
                               <div className="py-2 text-center text-xs text-rose-600 font-medium flex items-center justify-center gap-1.5">
                                 <HelpCircle className="h-4 w-4" />
                                 <span>
-                                  Nenhuma conta correspondente encontrada com score suficiente.
+                                  Nenhuma conta pendente correspondente encontrada com score
+                                  suficiente.
                                 </span>
                               </div>
                             )}
                           </div>
 
-                          {/* Ações por Linha: Aceitar / Trocar / Ignorar */}
+                          {/* Ações por Linha: Aceitar / Trocar / Ignorar / Reabrir */}
                           <div className="flex items-center gap-1.5 shrink-0 justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                            {conta && (
+                            {item.statusConferencia === 'ja_baixado' ? (
                               <Button
                                 type="button"
                                 size="sm"
-                                variant={isAceito ? 'default' : 'outline'}
-                                onClick={() => handleAceitarItem(originalIndex)}
-                                className={`h-8 text-xs gap-1 ${
-                                  isAceito
-                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white font-semibold'
-                                    : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
-                                }`}
+                                variant="outline"
+                                onClick={() => {
+                                  const c = item.contaJaBaixada || conta
+                                  if (c) {
+                                    if (
+                                      window.confirm(
+                                        `Deseja desfazer a baixa e reabrir a conta "${c.descricao}" como pendente para refazer a conciliação?`,
+                                      )
+                                    ) {
+                                      handleReabrirContaJaBaixada(c, lanc.id)
+                                    }
+                                  }
+                                }}
+                                className="h-8 text-xs border-amber-300 text-amber-800 hover:bg-amber-50 gap-1 font-semibold"
+                                title="Desfazer baixa errada e tornar a conta pendente novamente"
                               >
-                                <Check className="h-3.5 w-3.5" />
-                                <span>{isAceito ? 'Aceito' : 'Aceitar'}</span>
+                                <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
+                                Reabrir como pendente
                               </Button>
+                            ) : (
+                              <>
+                                {conta && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={isAceito ? 'default' : 'outline'}
+                                    onClick={() => handleAceitarItem(originalIndex)}
+                                    className={`h-8 text-xs gap-1 ${
+                                      isAceito
+                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white font-semibold'
+                                        : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
+                                    }`}
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                    <span>{isAceito ? 'Aceito' : 'Aceitar'}</span>
+                                  </Button>
+                                )}
+
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setItemParaTrocar({ index: originalIndex, item })
+                                    setTermoBuscaTroca('')
+                                  }}
+                                  className="h-8 text-xs border-[#E5E9F0] text-slate-700 hover:bg-slate-100"
+                                  title="Escolher outra conta em aberto para este lançamento"
+                                >
+                                  Trocar...
+                                </Button>
+
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleIgnorarItem(originalIndex)}
+                                  className={`h-8 text-xs ${
+                                    isIgnorado
+                                      ? 'text-slate-400 font-semibold'
+                                      : 'text-slate-500 hover:text-slate-800'
+                                  }`}
+                                >
+                                  <X className="h-3.5 w-3.5 mr-0.5" />
+                                  Ignorar
+                                </Button>
+                              </>
                             )}
-
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setItemParaTrocar({ index: originalIndex, item })
-                                setTermoBuscaTroca('')
-                              }}
-                              className="h-8 text-xs border-[#E5E9F0] text-slate-700 hover:bg-slate-100"
-                              title="Escolher outra conta em aberto para este lançamento"
-                            >
-                              Trocar...
-                            </Button>
-
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleIgnorarItem(originalIndex)}
-                              className={`h-8 text-xs ${
-                                isIgnorado
-                                  ? 'text-slate-400 font-semibold'
-                                  : 'text-slate-500 hover:text-slate-800'
-                              }`}
-                            >
-                              <X className="h-3.5 w-3.5 mr-0.5" />
-                              Ignorar
-                            </Button>
                           </div>
                         </div>
                       </div>
