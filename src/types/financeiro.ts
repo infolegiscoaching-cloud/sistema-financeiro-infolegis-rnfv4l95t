@@ -598,3 +598,54 @@ export function formatarDataHora(dataStr: string): string {
     return dataStr
   }
 }
+
+// -------------------------------------------------------------
+// Prestação de Contas (Repasse a Parceiros & Fechamento Mensal)
+// -------------------------------------------------------------
+export type BaseCalculoParceiro = 'lucro' | 'receita'
+export type StatusFechamento = 'confirmado' | 'estornado'
+
+export interface ParceiroPrestacaoContas extends RecordModel {
+  nome: string
+  percentual: number // Ex: 50 para 50%
+  base_calculo: BaseCalculoParceiro
+  setores?: Setor[] // Setores selecionados
+  subsetores?: string[] // Subsetores/origens específicas (ex: "Curso de Inglês")
+  ativo?: boolean
+  observacao?: string
+  chave_identificador?: string
+}
+
+export interface DetalhamentoParceiroCalculado {
+  parceiroId: string
+  parceiroNome: string
+  percentual: number
+  baseCalculo: BaseCalculoParceiro
+  setores: Setor[]
+  subsetores: string[]
+  receitasTotal: number
+  despesasTotal: number
+  lucroCalculado: number
+  baseAplicada: number
+  valorRepasse: number
+  lucroNegativo?: boolean
+  quantidadeReceitas: number
+  quantidadeDespesas: number
+  contaPagarGeradaId?: string
+}
+
+export interface FechamentoPrestacaoContas extends RecordModel {
+  mes_referencia: string // ex: "2026-09"
+  status: StatusFechamento
+  data_fechamento: string
+  data_vencimento_padrao?: string
+  itens_detalhamento: DetalhamentoParceiroCalculado[]
+  total_repasse: number
+  total_receitas_apuradas: number
+  total_despesas_apuradas: number
+  total_lucro_apurado: number
+  observacao?: string
+  contas_pagar_geradas_ids?: string[]
+  fechado_por?: string
+  fechado_por_nome?: string
+}

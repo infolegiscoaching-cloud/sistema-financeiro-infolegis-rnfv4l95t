@@ -1,0 +1,279 @@
+import { describe, it, expect } from 'vitest'
+import {
+  calcularRepasseParceiro,
+  calcularFechamentoMensal,
+  lancamentoPertenceAoParceiro,
+  extrairSubsetorReceita,
+  extrairSubsetorDespesa,
+} from './prestacaoContasCalculo'
+import type { ContaReceber, ContaPagar, ParceiroPrestacaoContas } from '@/types/financeiro'
+
+describe('Motor de Cálculo de Prestação de Contas', () => {
+  const criarReceita = (dados: Partial<ContaReceber>): ContaReceber =>
+    ({
+      id: 'rec_1',
+      descricao: 'Teste Receita',
+      setor: 'contabil',
+      origem: 'Honorários',
+      valor: 1000,
+      data_vencimento: '2026-09-10',
+      status: 'pendente',
+      created: '2026-09-01',
+      updated: '2026-09-01',
+      collectionId: 'c1',
+      collectionName: 'contas_receber',
+      ...dados,
+    }) as ContaReceber
+
+  const criarDespesa = (dados: Partial<ContaPagar>): ContaPagar =>
+    ({
+      id: 'desp_1',
+      descricao: 'Teste Despesa',
+      setor: 'contabil',
+      origem: 'Sistemas',
+      valor: 400,
+      data_vencimento: '2026-09-15',
+      status: 'pendente',
+      created: '2026-09-01',
+      updated: '2026-09-01',
+      collectionId: 'c2',
+      collectionName: 'contas_pagar',
+      ...dados,
+    }) as ContaPagar
+
+  it('deve extrair subsetor e curso corretamente', () => {
+    const rec1 = criarReceita({ curso: 'Curso de Inglês', origem: 'Cursos' })
+    expect(extrairSubsetorReceita(rec1)).toBe('Curso de Inglês')
+
+    const rec2 = criarReceita({ curso: undefined, origem: 'Honorários' })
+    expect(extrairSubsetorReceita(rec2)).toBe('Honorários')
+
+    const desp1 = criarDespesa({ curso: 'Curso de Informática', origem: 'Material' })
+    expect(extrairSubsetorDespesa(desp1)).toBe('Curso de Informática')
+
+    const desp2 = criarDespesa({ curso: undefined, origem: 'Aluguel' })
+    expect(extrairSubsetorDespesa(desp2)).toBe('Aluguel')
+  })
+
+  it('deve verificar pertencimento com ou sem filtro de subsetor', () => {
+    // Sem filtro de subsetor: aceita qualquer subsetor do setor
+    expect(
+      lancamentoPertenceAoParceiro(
+        'contabil',
+        'Honorários',
+        ['contabil', 'certificado_digital'],
+        [],
+      ),
+    ).toBe(true)
+    expect(
+      lancamentoPertenceAoParceiro(
+        'marketing',
+        'Anúncios',
+        ['contabil', 'certificado_digital'],
+        [],
+      ),
+    ).toBe(false)
+
+    // Com filtro de subsetor: aceita apenas se subsetor bater
+    expect(
+      lancamentoPertenceAoParceiro(
+        'cursos_treinamentos',
+        'Curso de Inglês',
+        ['cursos_treinamentos'],
+        ['Curso de Inglês'],
+      ),
+    ).toBe(true)
+
+    expect(
+      lancamentoPertenceAoParceiro(
+        'cursos_treinamentos',
+        'Curso de Informática',
+        ['cursos_treinamentos'],
+        ['Curso de Inglês'],
+      ),
+    ).toBe(false)
+  })
+
+  describe('Parceiro Adão — 50% do LUCRO de Contábil + Certificado Digital', () => {
+    const adao: ParceiroPrestacaoContas = {
+      id: 'adao_1',
+      nome: 'Adão',
+      percentual: 50,
+      base_calculo: 'lucro',
+      setores: ['contabil', 'certificado_digital'],
+      subsetores: [],
+      ativo: true,
+      created: '2026-09-01',
+      updated: '2026-09-01',
+      collectionId: 'cp',
+      collectionName: 'prestacao_contas_parceiros',
+    }
+
+    it('calcula repasse de 50% sobre o lucro (receitas - despesas)', () => {
+      const receitas = [
+        criarReceita({ setor: 'contabil', valor: 10000 }),
+        criarReceita({ setor: 'certificado_digital', valor: 2000 }),
+        criarReceita({ setor: 'marketing', valor: 5000 }), // Não deve entrar
+      ]
+
+      const despesas = [
+        criarDespesa({ setor: 'contabil', valor: 3000 }),
+        criarDespesa({ setor: 'certificado_digital', valor: 1000 }),
+        criarDespesa({ setor: 'marketing', valor: 2000 }), // Não deve entrar
+      ]
+
+      const resultado = calcularRepasseParceiro(adao, receitas, despesas)
+
+      expect(resultado.receitasTotal).toBe(12000)
+      expect(resultado.despesasTotal).toBe(4000)
+      expect(resultado.lucroCalculado).toBe(8000)
+      expect(resultado.baseAplicada).toBe(8000)
+      expect(resultado.valorRepasse).toBe(4000) // 50% de 8000
+      expect(resultado.lucroNegativo).toBe(false)
+      expect(resultado.quantidadeReceitas).toBe(2)
+      expect(resultado.quantidadeDespesas).toBe(2)
+    })
+
+    it('retorna repasse 0 e marca lucroNegativo quando as despesas superam receitas', () => {
+      const receitas = [criarReceita({ setor: 'contabil', valor: 2000 })]
+      const despesas = [criarDespesa({ setor: 'contabil', valor: 3500 })]
+
+      const resultado = calcularRepasseParceiro(adao, receitas, despesas)
+
+      expect(resultado.receitasTotal).toBe(2000)
+      expect(resultado.despesasTotal).toBe(3500)
+      expect(resultado.lucroCalculado).toBe(-1500)
+      expect(resultado.baseAplicada).toBe(-1500)
+      expect(resultado.valorRepasse).toBe(0)
+      expect(resultado.lucroNegativo).toBe(true)
+    })
+
+    it('permite percentual alterável a qualquer momento', () => {
+      const adao60 = { ...adao, percentual: 60 }
+      const receitas = [criarReceita({ setor: 'contabil', valor: 10000 })]
+      const despesas = [criarDespesa({ setor: 'contabil', valor: 2000 })]
+
+      const resultado = calcularRepasseParceiro(adao60, receitas, despesas)
+      expect(resultado.lucroCalculado).toBe(8000)
+      expect(resultado.valorRepasse).toBe(4800) // 60% de 8000
+    })
+  })
+
+  describe('Parceira Jael — 30% da RECEITA do setor Cursos e Treinamentos restrito a Curso de Inglês', () => {
+    const jael: ParceiroPrestacaoContas = {
+      id: 'jael_1',
+      nome: 'Jael',
+      percentual: 30,
+      base_calculo: 'receita',
+      setores: ['cursos_treinamentos'],
+      subsetores: ['Curso de Inglês'],
+      ativo: true,
+      created: '2026-09-01',
+      updated: '2026-09-01',
+      collectionId: 'cp',
+      collectionName: 'prestacao_contas_parceiros',
+    }
+
+    it('calcula repasse de 30% sobre as receitas do Curso de Inglês ignorando outras turmas e despesas', () => {
+      const receitas = [
+        criarReceita({
+          setor: 'cursos_treinamentos',
+          curso: 'Curso de Inglês',
+          origem: 'Curso de Inglês',
+          valor: 5000,
+        }),
+        criarReceita({
+          setor: 'cursos_treinamentos',
+          curso: 'Curso de Informática', // Não deve entrar!
+          origem: 'Curso de Informática',
+          valor: 3000,
+        }),
+        criarReceita({
+          setor: 'cursos_treinamentos',
+          origem: 'Curso de Inglês', // Deve entrar via origem
+          valor: 1500,
+        }),
+      ]
+
+      const despesas = [
+        // Despesas do mesmo curso — NÃO devem reduzir o repasse pois a base é RECEITA
+        criarDespesa({
+          setor: 'cursos_treinamentos',
+          curso: 'Curso de Inglês',
+          origem: 'Curso de Inglês',
+          valor: 2000,
+        }),
+      ]
+
+      const resultado = calcularRepasseParceiro(jael, receitas, despesas)
+
+      expect(resultado.receitasTotal).toBe(6500) // 5000 + 1500
+      expect(resultado.baseAplicada).toBe(6500)
+      expect(resultado.valorRepasse).toBe(1950) // 30% de 6500
+      expect(resultado.lucroNegativo).toBe(false)
+      expect(resultado.quantidadeReceitas).toBe(2)
+      // Despesas ainda são rastreadas informativamente para o subsetor se configuradas
+      expect(resultado.despesasTotal).toBe(2000)
+    })
+  })
+
+  describe('Fechamento Mensal Consolidado', () => {
+    it('consolida múltiplos parceiros em um fechamento', () => {
+      const adao: ParceiroPrestacaoContas = {
+        id: 'adao_1',
+        nome: 'Adão',
+        percentual: 50,
+        base_calculo: 'lucro',
+        setores: ['contabil'],
+        subsetores: [],
+        ativo: true,
+        created: '2026-09-01',
+        updated: '2026-09-01',
+        collectionId: 'cp',
+        collectionName: 'prestacao_contas_parceiros',
+      }
+
+      const jael: ParceiroPrestacaoContas = {
+        id: 'jael_1',
+        nome: 'Jael',
+        percentual: 30,
+        base_calculo: 'receita',
+        setores: ['cursos_treinamentos'],
+        subsetores: ['Curso de Inglês'],
+        ativo: true,
+        created: '2026-09-01',
+        updated: '2026-09-01',
+        collectionId: 'cp',
+        collectionName: 'prestacao_contas_parceiros',
+      }
+
+      const receitas = [
+        criarReceita({ setor: 'contabil', valor: 10000 }),
+        criarReceita({
+          setor: 'cursos_treinamentos',
+          curso: 'Curso de Inglês',
+          valor: 4000,
+        }),
+      ]
+
+      const despesas = [
+        criarDespesa({ setor: 'contabil', valor: 2000 }),
+        criarDespesa({
+          setor: 'cursos_treinamentos',
+          curso: 'Curso de Inglês',
+          valor: 1000,
+        }),
+      ]
+
+      const fechamento = calcularFechamentoMensal([adao, jael], receitas, despesas)
+
+      expect(fechamento.itens).toHaveLength(2)
+      // Adão: (10000 - 2000) * 50% = 4000
+      expect(fechamento.itens[0].valorRepasse).toBe(4000)
+      // Jael: 4000 * 30% = 1200
+      expect(fechamento.itens[1].valorRepasse).toBe(1200)
+
+      expect(fechamento.totalRepasse).toBe(5200)
+    })
+  })
+})

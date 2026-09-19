@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-19T22:00:09.456Z",
+  "generatedAt": "2026-09-19T23:11:39.814Z",
   "collections": [
     {
       "name": "users",
@@ -2303,6 +2303,197 @@
         "CREATE INDEX idx_acordos_devedor ON acordos_renegociacao (devedor)",
         "CREATE INDEX idx_acordos_status ON acordos_renegociacao (status)",
         "CREATE INDEX idx_acordos_created ON acordos_renegociacao (created DESC)"
+      ]
+    },
+    {
+      "name": "prestacao_contas_parceiros",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "percentual",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "base_calculo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["lucro", "receita"]
+        },
+        {
+          "name": "setores",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "subsetores",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "chave_identificador",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_pc_parceiros_nome ON prestacao_contas_parceiros (nome)",
+        "CREATE INDEX idx_pc_parceiros_base ON prestacao_contas_parceiros (base_calculo)"
+      ]
+    },
+    {
+      "name": "prestacao_contas_fechamentos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "mes_referencia",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["confirmado", "estornado"]
+        },
+        {
+          "name": "data_fechamento",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_vencimento_padrao",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "itens_detalhamento",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_repasse",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_receitas_apuradas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_despesas_apuradas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_lucro_apurado",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contas_pagar_geradas_ids",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fechado_por",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "fechado_por_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_pc_fechamentos_mes ON prestacao_contas_fechamentos (mes_referencia)",
+        "CREATE INDEX idx_pc_fechamentos_status ON prestacao_contas_fechamentos (status)"
       ]
     }
   ]

@@ -193,6 +193,12 @@ const navItems: NavItemDef[] = [
     areaId: 'relatorios',
   },
   {
+    name: 'Prestação de Contas',
+    path: '/prestacao-contas',
+    icon: Handshake,
+    areaId: 'prestacao-contas',
+  },
+  {
     name: 'Importar Dados',
     path: '/importar-dados',
     icon: UploadCloud,

@@ -36,6 +36,7 @@ export type AreaSistemaId =
   | 'relatorios'
   | 'importar-dados'
   | 'gestao-operadores'
+  | 'prestacao-contas'
   | 'configuracoes'
 
 export interface DefinicaoArea {
@@ -195,6 +196,14 @@ export const AREAS_SISTEMA: DefinicaoArea[] = [
     path: '/importar-dados',
     descricao: 'Carga em lote de clientes, fornecedores e lançamentos financeiros.',
     acoesDisponiveis: ['consultar', 'cadastrar'],
+  },
+  {
+    id: 'prestacao-contas',
+    nome: 'Prestação de Contas',
+    path: '/prestacao-contas',
+    descricao:
+      'Configuração de parceiros, apuração mensal de repasses sobre lucro ou receita e fechamento de contas a pagar.',
+    acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
   },
   {
     id: 'gestao-operadores',
