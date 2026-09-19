@@ -211,6 +211,21 @@ export const contasReceberService = {
   },
 
   /**
+   * Obtém todas as contas a receber com status pendente (sem filtro de data/mês),
+   * excluindo automaticamente os registros de origem_vale.
+   * Utilizado especialmente pela conciliação de extratos bancários (ex.: Sicredi).
+   */
+  async listarPendentesParaConciliacao(): Promise<ContaReceber[]> {
+    const filter = "status = 'pendente' && (origem_vale = '' || origem_vale = null)"
+    const records = await pb.collection('contas_receber').getFullList<ContaReceber>({
+      sort: 'data_vencimento',
+      filter,
+      expand: 'cliente,conta',
+    })
+    return records
+  },
+
+  /**
    * Lista contas a receber com paginação e filtro por mês opcional.
    * Quando mesAno é fornecido (ex: '2026-09'), filtra os registros cuja data_vencimento
    * esteja no intervalo desse mês, carregando os dados sob demanda de forma instantânea.

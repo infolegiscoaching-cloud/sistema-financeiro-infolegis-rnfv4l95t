@@ -521,4 +521,329 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
     expect(resultado[2].contaSugerida).toBeNull()
     expect(resultado[2].statusConferencia).toBe('pendente')
   })
+
+  it('6) Conciliação dos 9 boletos específicos com vencimentos em meses distantes (ex: ago/set 2026 vs meses anteriores/posteriores)', () => {
+    // Casos reais relatados pelo usuário com numero_documento gravado no banco:
+    // INGLES 2739 (venc 15/08/2026), INGLES 3494, INGLES 3626, INGLES 3630, TREIN 369, INGLES 2673, TREIN 248, INGLES 3650, ADM 2026006
+    const contas9Reais: ContaReceber[] = [
+      {
+        id: 'c_2739',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | LUIGI',
+        valor: 324.94,
+        data_vencimento: '2026-08-15 12:00:00.000Z', // Mês anterior: Agosto/2026
+        numero_documento: 'INGLES 2739',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        created: '2026-08-01',
+        updated: '2026-08-01',
+      },
+      {
+        id: 'c_3494',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'MATERIAL INGLÊS | MARIA VALENTINA',
+        valor: 115.0,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        numero_documento: 'INGLES 3494',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+      {
+        id: 'c_3626',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | JOÃO OTÁVIO',
+        valor: 378.0,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        numero_documento: 'INGLES 3626',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+      {
+        id: 'c_3630',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'MATERIAL INGLÊS | JOÃO OTÁVIO',
+        valor: 114.94,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        numero_documento: 'INGLES 3630',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+      {
+        id: 'c_369',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'TREINAMENTO CÓDIGO DA INFLUÊNCIA JUL/26 | FERNANDO',
+        valor: 296.67,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        numero_documento: 'TREIN 369',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Treinamentos',
+        origem: 'Treinamentos',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+      {
+        id: 'c_2673',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS',
+        valor: 378.0,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        numero_documento: 'INGLES 2673',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+      {
+        id: 'c_248',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'TREINAMENTO CÓDIGO DA INFLUÊNCIA FEV/26',
+        valor: 89.9,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        numero_documento: 'TREIN 248',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Treinamentos',
+        origem: 'Treinamentos',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+      {
+        id: 'c_3650',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'MATERIAL INGLÊS | MATEUS',
+        valor: 115.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        numero_documento: 'INGLES 3650',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+      {
+        id: 'c_2026006',
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA ADM 2026',
+        valor: 239.9,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        numero_documento: 'ADM 2026006',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Assistente Administrativo',
+        origem: 'Assistente Administrativo',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+      },
+    ]
+
+    // Lançamentos no extrato Sicredi com datas em Setembro/2026 (mesmo que a conta c_2739 seja de Agosto/2026)
+    const lancamentosSicredi9: LancamentoSicredi[] = [
+      {
+        id: 'l_2739',
+        linhaOriginal:
+          'SIMPLES INGLES2739 26/100214-6 REGIANE ZIGART 15/08/2026 15/09/2026 325,00 337,77 LIQUIDADO COMPE',
+        data: '2026-09-15',
+        dataOriginal: '15/09/2026',
+        dataVencimento: '2026-08-15',
+        dataVencimentoOriginal: '15/08/2026',
+        descricao: 'REGIANE ZIGART',
+        pagador: 'REGIANE ZIGART',
+        numeroDocumento: 'INGLES2739',
+        prefixoDoc: 'INGLES',
+        sufixoNumeroDoc: '2739',
+        nossoNumero: '26/100214-6',
+        sequenciaNossoNumero: '100214',
+        valor: 325.0,
+        valorLiquidado: 337.77,
+        sequenciasNumericas: ['2739', '100214'],
+      },
+      {
+        id: 'l_3494',
+        linhaOriginal:
+          'SIMPLES INGLES3494 26/101763-1 EDUARDA PUERTA PEREIRA 10/09/2026 11/09/2026 115,00 118,48 LIQUIDADO PIX',
+        data: '2026-09-11',
+        dataOriginal: '11/09/2026',
+        descricao: 'EDUARDA PUERTA PEREIRA',
+        pagador: 'EDUARDA PUERTA PEREIRA',
+        numeroDocumento: 'INGLES3494',
+        prefixoDoc: 'INGLES',
+        sufixoNumeroDoc: '3494',
+        nossoNumero: '26/101763-1',
+        sequenciaNossoNumero: '101763',
+        valor: 115.0,
+        valorLiquidado: 118.48,
+        sequenciasNumericas: ['3494', '101763'],
+      },
+      {
+        id: 'l_3626',
+        linhaOriginal:
+          'SIMPLES INGLES3626 26/102073-0 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 378,00 350,71 LIQUIDADO PIX',
+        data: '2026-09-15',
+        dataOriginal: '15/09/2026',
+        descricao: 'ISABELA PUERTA PEREIRA MAIHACK',
+        pagador: 'ISABELA PUERTA PEREIRA MAIHACK',
+        numeroDocumento: 'INGLES3626',
+        prefixoDoc: 'INGLES',
+        sufixoNumeroDoc: '3626',
+        nossoNumero: '26/102073-0',
+        sequenciaNossoNumero: '102073',
+        valor: 378.0,
+        valorLiquidado: 350.71,
+        sequenciasNumericas: ['3626', '102073'],
+      },
+      {
+        id: 'l_3630',
+        linhaOriginal:
+          'SIMPLES INGLES3630 26/102077-2 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 115,00 118,62 LIQUIDADO PIX',
+        data: '2026-09-15',
+        dataOriginal: '15/09/2026',
+        descricao: 'ISABELA PUERTA PEREIRA MAIHACK',
+        pagador: 'ISABELA PUERTA PEREIRA MAIHACK',
+        numeroDocumento: 'INGLES3630',
+        prefixoDoc: 'INGLES',
+        sufixoNumeroDoc: '3630',
+        nossoNumero: '26/102077-2',
+        sequenciaNossoNumero: '102077',
+        valor: 115.0,
+        valorLiquidado: 118.62,
+        sequenciasNumericas: ['3630', '102077'],
+      },
+      {
+        id: 'l_369',
+        linhaOriginal:
+          'SIMPLES TR369 26/101714-3 MARMORARIA SIDROLANDIA 10/09/2026 11/09/2026 296,67 305,65 LIQUIDADO COMPE',
+        data: '2026-09-11',
+        dataOriginal: '11/09/2026',
+        descricao: 'MARMORARIA SIDROLANDIA',
+        pagador: 'MARMORARIA SIDROLANDIA',
+        numeroDocumento: 'TR369',
+        prefixoDoc: 'TR',
+        sufixoNumeroDoc: '369',
+        nossoNumero: '26/101714-3',
+        sequenciaNossoNumero: '101714',
+        valor: 296.67,
+        valorLiquidado: 305.65,
+        sequenciasNumericas: ['369', '101714'],
+      },
+      {
+        id: 'l_2673',
+        linhaOriginal:
+          'SIMPLES INGLES2673 26/100136-0 ROSIMERI DA CRUZ FARIA 10/09/2026 11/09/2026 378,00 389,45 LIQUIDADO COMPE',
+        data: '2026-09-11',
+        dataOriginal: '11/09/2026',
+        descricao: 'ROSIMERI DA CRUZ FARIA',
+        pagador: 'ROSIMERI DA CRUZ FARIA',
+        numeroDocumento: 'INGLES2673',
+        prefixoDoc: 'INGLES',
+        sufixoNumeroDoc: '2673',
+        nossoNumero: '26/100136-0',
+        sequenciaNossoNumero: '100136',
+        valor: 378.0,
+        valorLiquidado: 389.45,
+        sequenciasNumericas: ['2673', '100136'],
+      },
+      {
+        id: 'l_248',
+        linhaOriginal:
+          'SIMPLES TR248 26/101013-0 TEILA MARIA RODOLPHO FERREIRA 10/09/2026 18/09/2026 89,90 92,80 LIQUIDADO PIX',
+        data: '2026-09-18',
+        dataOriginal: '18/09/2026',
+        descricao: 'TEILA MARIA RODOLPHO FERREIRA',
+        pagador: 'TEILA MARIA RODOLPHO FERREIRA',
+        numeroDocumento: 'TR248',
+        prefixoDoc: 'TR',
+        sufixoNumeroDoc: '248',
+        nossoNumero: '26/101013-0',
+        sequenciaNossoNumero: '101013',
+        valor: 89.9,
+        valorLiquidado: 92.8,
+        sequenciasNumericas: ['248', '101013'],
+      },
+      {
+        id: 'l_3650',
+        linhaOriginal:
+          'SIMPLES INGLES3650 26/102207-4 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 115,00 115,00 LIQUIDADO PIX',
+        data: '2026-09-14',
+        dataOriginal: '14/09/2026',
+        descricao: 'DENILSA MUNIZ FRANCO',
+        pagador: 'DENILSA MUNIZ FRANCO',
+        numeroDocumento: 'INGLES3650',
+        prefixoDoc: 'INGLES',
+        sufixoNumeroDoc: '3650',
+        nossoNumero: '26/102207-4',
+        sequenciaNossoNumero: '102207',
+        valor: 115.0,
+        valorLiquidado: 115.0,
+        sequenciasNumericas: ['3650', '102207'],
+      },
+      {
+        id: 'l_2026006',
+        linhaOriginal:
+          'SIMPLES ADM2026006 26/101185-4 DIANIFFER MARTINS CAPELLESSO 15/09/2026 17/09/2026 239,90 247,23 LIQUIDADO PIX',
+        data: '2026-09-17',
+        dataOriginal: '17/09/2026',
+        descricao: 'DIANIFFER MARTINS CAPELLESSO',
+        pagador: 'DIANIFFER MARTINS CAPELLESSO',
+        numeroDocumento: 'ADM2026006',
+        prefixoDoc: 'ADM',
+        sufixoNumeroDoc: '2026006',
+        nossoNumero: '26/101185-4',
+        sequenciaNossoNumero: '101185',
+        valor: 239.9,
+        valorLiquidado: 247.23,
+        sequenciasNumericas: ['2026006', '101185'],
+      },
+    ]
+
+    const resultado = conciliarExtratoComContas(lancamentosSicredi9, contas9Reais)
+
+    expect(resultado.length).toBe(9)
+
+    // Todos os 9 lançamentos devem casar com forte e status aceito
+    const mapaCasamentos = new Map<string, string>()
+    for (const item of resultado) {
+      expect(item.contaSugerida).not.toBeNull()
+      expect(item.matchInfo?.nivel).toBe('forte')
+      expect(item.statusConferencia).toBe('aceito')
+      mapaCasamentos.set(item.lancamento.numeroDocumento, item.contaSugerida!.numero_documento!)
+    }
+
+    // Validação específica dos 9 numero_documento
+    expect(mapaCasamentos.get('INGLES2739')).toBe('INGLES 2739')
+    expect(mapaCasamentos.get('INGLES3494')).toBe('INGLES 3494')
+    expect(mapaCasamentos.get('INGLES3626')).toBe('INGLES 3626')
+    expect(mapaCasamentos.get('INGLES3630')).toBe('INGLES 3630')
+    expect(mapaCasamentos.get('TR369')).toBe('TREIN 369')
+    expect(mapaCasamentos.get('INGLES2673')).toBe('INGLES 2673')
+    expect(mapaCasamentos.get('TR248')).toBe('TREIN 248')
+    expect(mapaCasamentos.get('INGLES3650')).toBe('INGLES 3650')
+    expect(mapaCasamentos.get('ADM2026006')).toBe('ADM 2026006')
+  })
 })

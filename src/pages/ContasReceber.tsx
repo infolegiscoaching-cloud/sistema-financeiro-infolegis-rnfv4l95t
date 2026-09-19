@@ -2490,9 +2490,6 @@ export default function ContasReceber() {
       <ImportarExtratoSicrediModal
         open={modalImportarExtratoAberto}
         onOpenChange={setModalImportarExtratoAberto}
-        contasReceberEmAberto={receitas.filter(
-          (r) => (r.status || 'pendente') === 'pendente' && !r.origem_vale,
-        )}
         contasBancarias={contas}
         onBaixaConcluida={async () => {
           await carregarReceitas()

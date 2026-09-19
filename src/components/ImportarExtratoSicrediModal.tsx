@@ -53,7 +53,7 @@ import type { ContaReceber, ContaBancaria } from '@/types/financeiro'
 export interface ImportarExtratoSicrediModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  contasReceberEmAberto: ContaReceber[]
+  contasReceberEmAberto?: ContaReceber[]
   contasBancarias: ContaBancaria[]
   onBaixaConcluida: () => Promise<void>
 }
@@ -61,11 +61,55 @@ export interface ImportarExtratoSicrediModalProps {
 export function ImportarExtratoSicrediModal({
   open,
   onOpenChange,
-  contasReceberEmAberto,
+  contasReceberEmAberto: contasReceberEmAbertoProp,
   contasBancarias,
   onBaixaConcluida,
 }: ImportarExtratoSicrediModalProps) {
   const { toast } = useToast()
+
+  // Base completa de contas pendentes buscada diretamente do backend sem filtro de mês
+  const [contasPendentesBackend, setContasPendentesBackend] = useState<ContaReceber[]>([])
+  const [carregandoContasBackend, setCarregandoContasBackend] = useState<boolean>(false)
+
+  // Ao abrir o modal, busca TODAS as contas pendentes diretamente do backend (sem filtro de mês, excluindo origem_vale)
+  React.useEffect(() => {
+    let ativo = true
+    if (open) {
+      setCarregandoContasBackend(true)
+      contasReceberService
+        .listarPendentesParaConciliacao()
+        .then((records) => {
+          if (ativo) {
+            setContasPendentesBackend(records)
+          }
+        })
+        .catch((err) => {
+          console.error('Erro ao buscar contas pendentes para conciliação:', err)
+          if (ativo) {
+            // Em caso de falha de rede/backend, utiliza a prop como fallback de segurança
+            if (contasReceberEmAbertoProp) {
+              setContasPendentesBackend(contasReceberEmAbertoProp)
+            }
+          }
+        })
+        .finally(() => {
+          if (ativo) {
+            setCarregandoContasBackend(false)
+          }
+        })
+    }
+    return () => {
+      ativo = false
+    }
+  }, [open, contasReceberEmAbertoProp])
+
+  // Lista de conciliação prioritária: base global de contas pendentes do backend
+  const contasReceberEmAberto = useMemo(() => {
+    if (contasPendentesBackend.length > 0) {
+      return contasPendentesBackend
+    }
+    return contasReceberEmAbertoProp || []
+  }, [contasPendentesBackend, contasReceberEmAbertoProp])
 
   // Etapas do fluxo: 1: 'upload' -> 2: 'conferencia' -> 3: 'executando'
   const [etapa, setEtapa] = useState<'upload' | 'conferencia' | 'executando'>('upload')
@@ -541,9 +585,15 @@ export function ImportarExtratoSicrediModal({
                       Bancário / Cobrança
                     </Badge>
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  <DialogDescription className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
                     Upload de PDF bancário Sicredi, leitura resiliente e conciliação em 2 níveis
                     (Exato + Semelhança)
+                    {carregandoContasBackend && (
+                      <span className="inline-flex items-center text-slate-400 text-[11px]">
+                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                        Carregando base completa...
+                      </span>
+                    )}
                   </DialogDescription>
                 </div>
               </div>
