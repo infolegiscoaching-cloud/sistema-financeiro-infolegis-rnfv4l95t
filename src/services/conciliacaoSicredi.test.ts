@@ -1067,4 +1067,323 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
     expect(faltantes.length).toBe(1)
     expect(faltantes[0].lancamento.id).toBe('l_desconhecido')
   })
+
+  it('validação dos 19 boletos pós-limpeza: 18 contas prontas para baixa (casamento forte) + 1 já baixado (TR282) e 0 duvidosas', () => {
+    // Texto do relatório do Sicredi com os 19 boletos
+    const fixture19 = `
+Cooperativa: 0911
+Conta Corrente: 044281
+Impresso em 19/09/2026 13:58:17
+Relatório de Boletos
+Dados Referentes ao período de:11/09/2026 a 18/09/2026
+Consulta Por:Data de Liquidação
+Carteira:Todas
+Situação do Boleto: Liquidado
+Quantidade de Boletos:19
+Valor Total R$:4.827,51
+Valor Total Liquidação R$:4.606,00
+SIMPLES INGLES2950 26/100107-7 JULINDA ANGELICA DOS SANTOS 15/09/2026 14/09/2026 325,00 276,25 LIQUIDADO PIX
+SIMPLES INGLES2673 26/100136-0 ROSIMERI DA CRUZ FARIA 10/09/2026 11/09/2026 378,00 389,45 LIQUIDADO COMPE
+SIMPLES INGLES2728 26/100191-3 WILCELENE PEREIRA FRANCA SOARES 15/09/2026 15/09/2026 399,00 359,00 LIQUIDADO PIX
+SIMPLES INGLES2739 26/100214-6 REGIANE ZIGART 15/08/2026 15/09/2026 325,00 337,77 LIQUIDADO COMPE
+SIMPLES INGLES2926 26/100439-4 GENARUSE PORTELA 15/09/2026 14/09/2026 399,00 359,00 LIQUIDADO COMPE
+SIMPLES INGLES3043 26/100566-8 HUMBERTO LUIZ BISOGNIN 15/09/2026 14/09/2026 399,00 359,00 LIQUIDADO PIX
+SIMPLES INGLES3139 26/100676-1 VALERIA ZENI 16/09/2026 16/09/2026 378,00 340,00 LIQUIDADO COMPE
+SIMPLES TR248 26/101013-0 TEILA MARIA RODOLPHO FERREIRA 10/09/2026 18/09/2026 89,90 92,80 LIQUIDADO PIX
+SIMPLES TR282 26/101167-6 PATRICIA BARRETOS PRETE 20/09/2026 16/09/2026 69,90 69,90 LIQUIDADO COMPE
+SIMPLES ADM2026006 26/101185-4 DIANIFFER MARTINS CAPELLESSO 15/09/2026 17/09/2026 239,90 247,23 LIQUIDADO PIX
+SIMPLES INGLES3446 26/101516-7 HUMBERTO LUIZ BISOGNIN 15/09/2026 14/09/2026 115,00 115,00 LIQUIDADO PIX
+SIMPLES TR369 26/101714-3 MARMORARIA SIDROLANDIA 10/09/2026 11/09/2026 296,67 305,65 LIQUIDADO COMPE
+SIMPLES INGLES3494 26/101763-1 EDUARDA PUERTA PEREIRA 10/09/2026 11/09/2026 115,00 118,48 LIQUIDADO PIX
+SIMPLES INFORM361 26/102019-5 MARCIA DE CASTRO ORTEGA 15/09/2026 14/09/2026 112,14 112,14 LIQUIDADO COMPE
+SIMPLES 2026197 26/102041-1 LUCILENE JARA LOPES ACOSTA 15/09/2026 15/09/2026 200,00 200,00 LIQUIDADO PIX
+SIMPLES INGLES3626 26/102073-0 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 378,00 350,71 LIQUIDADO PIX
+SIMPLES INGLES3630 26/102077-2 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 115,00 118,62 LIQUIDADO PIX
+SIMPLES INGLES3646 26/102203-1 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 378,00 340,00 LIQUIDADO PIX
+SIMPLES INGLES3650 26/102207-4 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 115,00 115,00 LIQUIDADO PIX
+`
+
+    const lancamentos = parseExtratoSicredi(fixture19)
+    expect(lancamentos.length).toBe(19)
+
+    // A única conta já baixada anteriormente é TREIN 282 (R$ 69,90)
+    const contaJaBaixadaTr282: ContaReceber = {
+      id: '6zhhclkqgm7l01x',
+      collectionId: 'pbc_3347874657',
+      collectionName: 'contas_receber',
+      descricao: 'TREINAMENTO CÓDIGO DA INFLUÊNCIA',
+      numero_documento: 'TREIN 282',
+      valor: 69.9,
+      valor_recebido: 69.9,
+      data_vencimento: '2026-09-20 12:00:00.000Z',
+      data_recebimento: '2026-09-16 12:00:00.000Z',
+      status: 'recebido',
+      setor: 'cursos_treinamentos',
+      curso: 'Treinamentos',
+      origem: 'Treinamentos',
+      conciliado: true,
+    }
+
+    // As 18 contas pendentes reais da base limpa e deduplicada
+    const contas18Pendentes: ContaReceber[] = [
+      {
+        id: '66vqx5wejdwg29p',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | LUIGI',
+        numero_documento: 'INGLES 2739',
+        valor: 324.94,
+        data_vencimento: '2026-08-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'w36g7mojfcdowkq',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | MATEUS',
+        numero_documento: 'INGLES 3646',
+        valor: 378.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'la0123nyds3l35u',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | HELOÍSA',
+        numero_documento: 'INGLES 2926',
+        valor: 399.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'e3a5r4vtjjhypxe',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | SARAH',
+        numero_documento: 'INGLES 3043',
+        valor: 399.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'mhx02bczvxfznwk',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'MATERIAL INGLÊS | SARAH',
+        numero_documento: 'INGLES 3446',
+        valor: 115.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'drgtbn6p952xvhc',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | GIULIA',
+        numero_documento: 'INGLES 2950',
+        valor: 325.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'fgbo7jayif9u31z',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'REGULARIZAÇÃO DA IE',
+        numero_documento: 'CONT 2026197',
+        valor: 200.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'contabil',
+        origem: 'Serviços Contábeis',
+      },
+      {
+        id: 'kyx3klv389mklrb',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INFORMÁTICA',
+        numero_documento: 'INFO 361',
+        valor: 112.14,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Informática',
+        origem: 'Curso de Informática',
+      },
+      {
+        id: 'gp47d2r9gmveuqd',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | ISABELA',
+        numero_documento: 'INGLES 2728',
+        valor: 399.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'rlr088zutqw3flz',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS',
+        numero_documento: 'INGLES 3139',
+        valor: 378.0,
+        data_vencimento: '2026-09-16 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'dg8qusg0bnxnjnc',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'MATERIAL INGLÊS | MARIA VALENTINA',
+        numero_documento: 'INGLES 3494',
+        valor: 115.0,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'lv5dogi6r7snoze',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS | JOÃO OTÁVIO',
+        numero_documento: 'INGLES 3626',
+        valor: 378.0,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'tcrehfm9cdcdvff',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'MATERIAL INGLÊS | JOÃO OTÁVIO',
+        numero_documento: 'INGLES 3630',
+        valor: 114.94,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'of6a8td04zbyq9w',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'TREINAMENTO CÓDIGO DA INFLUÊNCIA JUL/26 | FERNANDO',
+        numero_documento: 'TREIN 369',
+        valor: 296.67,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Treinamentos',
+        origem: 'Treinamentos',
+      },
+      {
+        id: 'lz5qwe1363i7bbh',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA INGLÊS',
+        numero_documento: 'INGLES 2673',
+        valor: 378.0,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'd1n0azjieqrfkj2',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'TREINAMENTO CÓDIGO DA INFLUÊNCIA FEV/26',
+        numero_documento: 'TREIN 248',
+        valor: 89.9,
+        data_vencimento: '2026-09-10 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Treinamentos',
+        origem: 'Treinamentos',
+      },
+      {
+        id: 'hvbqks473sr179r',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'MATERIAL INGLÊS | MATEUS',
+        numero_documento: 'INGLES 3650',
+        valor: 115.0,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+      },
+      {
+        id: 'pv51gw9dbzdhesq',
+        collectionId: 'pbc_3347874657',
+        collectionName: 'contas_receber',
+        descricao: 'PARCELA ADM 2026',
+        numero_documento: 'ADM 2026006',
+        valor: 239.9,
+        data_vencimento: '2026-09-15 12:00:00.000Z',
+        status: 'pendente',
+        setor: 'cursos_treinamentos',
+        curso: 'Assistente Administrativo',
+        origem: 'Assistente Administrativo',
+      },
+    ]
+
+    const resultado = conciliarExtratoComContas(lancamentos, contas18Pendentes, undefined, [
+      contaJaBaixadaTr282,
+    ])
+
+    expect(resultado.length).toBe(19)
+
+    const itensJaBaixados = resultado.filter((r) => r.statusConferencia === 'ja_baixado')
+    const itensAceitos = resultado.filter((r) => r.statusConferencia === 'aceito')
+    const itensDuvidosos = resultado.filter((r) => r.matchInfo?.nivel === 'duvidoso')
+
+    // Exatamente 1 já baixado (TR282)
+    expect(itensJaBaixados.length).toBe(1)
+    expect(itensJaBaixados[0].lancamento.numeroDocumento).toBe('TR282')
+    expect(itensJaBaixados[0].contaJaBaixada?.numero_documento).toBe('TREIN 282')
+
+    // Exatamente 18 contas prontas para baixa (casamento forte com status aceito)
+    expect(itensAceitos.length).toBe(18)
+    for (const item of itensAceitos) {
+      expect(item.matchInfo?.nivel).toBe('forte')
+      expect(item.contaSugerida).not.toBeNull()
+    }
+
+    // ZERO duvidosas
+    expect(itensDuvidosos.length).toBe(0)
+  })
 })

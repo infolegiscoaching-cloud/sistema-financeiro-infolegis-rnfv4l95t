@@ -744,6 +744,7 @@ export function avaliarMatch(
   // Extração das partes do documento da conta
   const numContaRaw = (conta.numero_documento || conta.identificador_titulo || '').trim()
   const trechoConta = extrairTrechoNumericoPrincipal(numContaRaw)
+  const numContaCompacto = numContaRaw.replace(/\s+/g, '').toUpperCase()
   const seqsConta = extrairSequenciasNumericas(
     `${numContaRaw} ${conta.descricao || ''} ${conta.curso || ''}`,
   )
@@ -756,9 +757,28 @@ export function avaliarMatch(
   const sufixoDoc =
     lancamento.sufixoNumeroDoc || extrairTrechoNumericoPrincipal(lancamento.numeroDocumento)
 
+  // Comparação de prefixos com tolerância a nomenclaturas antigas (ex: INFORM vs INFO, TR vs TREIN)
+  const prefixoDocNorm = normalizarPrefixoHistorico(lancamento.prefixoDoc)
+  const prefixoConta = decomporNumeroDocumento(numContaRaw).prefixo
+  const prefixoContaNorm = normalizarPrefixoHistorico(prefixoConta)
+  const matchPrefixoHistorico = Boolean(
+    prefixoDocNorm && prefixoContaNorm && prefixoDocNorm === prefixoContaNorm,
+  )
+
   // 1. CASAMENTO FORTE EXATO:
   // - O trecho numérico do Nosso Nº (ex: "100107" ou "102007") bate com o numero_documento da conta
   // - OU o sufixo numérico do Nº Doc (ex: "2950" ou "2026197") bate com a conta
+  // - OU o número do documento normalizado bate ("INGLES 2728" vs "INGLES2728", "CONT 2026197" vs "2026197")
+  const numLancCompacto = (lancamento.numeroDocumento || '').replace(/\s+/g, '').toUpperCase()
+  const matchDocCompleto = Boolean(
+    numLancCompacto &&
+    numContaCompacto &&
+    (numLancCompacto === numContaCompacto ||
+      (matchPrefixoHistorico &&
+        sufixoDoc &&
+        (trechoConta === sufixoDoc || numContaCompacto.endsWith(sufixoDoc)))),
+  )
+
   const matchNossoNumero = Boolean(
     seqNossoNum &&
     seqNossoNum.length >= 4 &&
@@ -768,18 +788,13 @@ export function avaliarMatch(
   const matchSufixoDoc = Boolean(
     sufixoDoc &&
     sufixoDoc.length >= 3 &&
-    (trechoConta === sufixoDoc || numContaRaw.includes(sufixoDoc) || seqsConta.includes(sufixoDoc)),
+    (trechoConta === sufixoDoc ||
+      matchDocCompleto ||
+      (matchPrefixoHistorico &&
+        (numContaRaw.includes(sufixoDoc) || seqsConta.includes(sufixoDoc)))),
   )
 
-  // Comparação de prefixos com tolerância a nomenclaturas antigas (ex: INFORM vs INFO, TR vs TREIN)
-  const prefixoDocNorm = normalizarPrefixoHistorico(lancamento.prefixoDoc)
-  const prefixoConta = decomporNumeroDocumento(numContaRaw).prefixo
-  const prefixoContaNorm = normalizarPrefixoHistorico(prefixoConta)
-  const matchPrefixoHistorico = Boolean(
-    prefixoDocNorm && prefixoContaNorm && prefixoDocNorm === prefixoContaNorm,
-  )
-
-  if (matchNossoNumero || matchSufixoDoc) {
+  if (matchNossoNumero || matchSufixoDoc || matchDocCompleto) {
     tipo = 'exato'
     score += 70
 

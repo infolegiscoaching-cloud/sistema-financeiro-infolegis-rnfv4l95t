@@ -849,21 +849,32 @@ export default function ContasReceber() {
     }
   }
 
-  // Ação rápida "Reabrir Receita" (volta para status: pendente)
+  // Ação rápida "Reabrir Receita" (volta para status: pendente com reset completo)
   const handleReabrirReceita = async (item: ContaReceber) => {
     try {
-      await contasReceberService.atualizar(item.id, {
-        status: 'pendente',
-        data_recebimento: null,
-      })
+      const atualizada = await contasReceberService.reabrirComoPendente(item.id)
       toast({
         title: 'Receita reaberta',
-        description: `Status da receita "${item.descricao}" alterado para pendente.`,
+        description: `Status da receita "${item.descricao}" alterado para pendente e valores resetados.`,
       })
       // Atualização imediata no estado local
       setReceitas((prev) =>
         prev.map((r) =>
-          r.id === item.id ? { ...r, status: 'pendente', data_recebimento: undefined } : r,
+          r.id === item.id
+            ? {
+                ...r,
+                ...atualizada,
+                status: 'pendente',
+                data_recebimento: undefined,
+                valor_recebido: 0,
+                tipo_ajuste: 'nenhum',
+                valor_ajuste: 0,
+                tipo_valor_ajuste: undefined,
+                ajuste_original_input: 0,
+                conciliado: false,
+                data_conciliacao: undefined,
+              }
+            : r,
         ),
       )
       await carregarReceitas()
