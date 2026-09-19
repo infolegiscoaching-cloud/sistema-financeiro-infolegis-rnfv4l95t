@@ -143,6 +143,142 @@ export function isNumeroEnderecoVazio(num?: string | null): boolean {
  * Se o logradouro original da Receita estiver vazio mas houver bairro (ex.: LOTEAMENTO PORTO SEGURO),
  * usa o bairro como logradouro para não perder a referência.
  */
+/**
+ * Mapeamento e detecção de tipos de via / logradouros comuns no Brasil.
+ */
+export const TIPOS_DE_LOGRADOURO_MAP: Record<string, string> = {
+  R: 'RUA',
+  RUA: 'RUA',
+  AV: 'AVENIDA',
+  AVENIDA: 'AVENIDA',
+  AL: 'ALAMEDA',
+  ALAMEDA: 'ALAMEDA',
+  TRAV: 'TRAVESSA',
+  TRAVESSA: 'TRAVESSA',
+  TRV: 'TRAVESSA',
+  ROD: 'RODOVIA',
+  RODOVIA: 'RODOVIA',
+  EST: 'ESTRADA',
+  ESTRADA: 'ESTRADA',
+  PC: 'PRAÇA',
+  PCA: 'PRAÇA',
+  PRACA: 'PRAÇA',
+  PRAÇA: 'PRAÇA',
+  QD: 'QUADRA',
+  QDA: 'QUADRA',
+  QUADRA: 'QUADRA',
+  ST: 'SETOR',
+  SETOR: 'SETOR',
+  LGO: 'LARGO',
+  LARGO: 'LARGO',
+  VIA: 'VIA',
+  VIAD: 'VIADUTO',
+  VIADUTO: 'VIADUTO',
+  PASS: 'PASSAGEM',
+  PASSAGEM: 'PASSAGEM',
+  PRQ: 'PARQUE',
+  PARQUE: 'PARQUE',
+  BL: 'BLOCO',
+  BLOCO: 'BLOCO',
+  LOT: 'LOTEAMENTO',
+  LOTEAMENTO: 'LOTEAMENTO',
+  COND: 'CONDOMÍNIO',
+  CONDOMINIO: 'CONDOMÍNIO',
+  CHAC: 'CHÁCARA',
+  CHACARA: 'CHÁCARA',
+  FAZ: 'FAZENDA',
+  FAZENDA: 'FAZENDA',
+  SIT: 'SÍTIO',
+  SITIO: 'SÍTIO',
+  REC: 'RECANTO',
+  RECANTO: 'RECANTO',
+  VER: 'VEREDA',
+  VEREDA: 'VEREDA',
+  CALC: 'CALÇADA',
+  CALCADA: 'CALÇADA',
+  ESPL: 'ESPLANADA',
+  ESPLANADA: 'ESPLANADA',
+  TREV: 'TREVO',
+  TREVO: 'TREVO',
+  BVD: 'BOULEVARD',
+  BOULEVARD: 'BOULEVARD',
+}
+
+/**
+ * Normaliza abreviações comuns de tipo de via para o nome por extenso em caixa alta.
+ */
+export function normalizarTipoLogradouro(tipo?: string | null): string {
+  if (!tipo) return ''
+  const limpo = tipo.trim().toUpperCase().replace(/[.,]/g, '')
+  return TIPOS_DE_LOGRADOURO_MAP[limpo] || tipo.trim().toUpperCase()
+}
+
+/**
+ * Garante que o logradouro venha sempre prefixado com o tipo de via (RUA, AVENIDA, etc.).
+ * Trata:
+ * 1. Se veio tipoVia explícito (ex.: descricao_tipo_de_logradouro da BrasilAPI):
+ *    - Se nomeVia já começa com tipoVia ou sua abreviação, substitui pela versão canônica.
+ *    - Caso contrário, prefixa: `${tipoViaNormalizado} ${nomeVia}`
+ * 2. Se NÃO veio tipoVia explícito:
+ *    - Verifica se a primeira palavra de nomeVia já é um tipo de via (ex.: "AV", "RUA", "RODOVIA", "AVENIDA").
+ *      Se for abreviação (ex.: "AV BRASIL"), expande para "AVENIDA BRASIL".
+ *    - Se não contiver nenhum tipo de via conhecido, aplica o padrão "RUA" antes do nome.
+ */
+export function comporLogradouroComTipoVia(
+  tipoViaRaw?: string | null,
+  nomeViaRaw?: string | null,
+): string {
+  const tipoViaNorm = normalizarTipoLogradouro(tipoViaRaw)
+  let nomeVia = (nomeViaRaw || '').trim()
+
+  if (!nomeVia && !tipoViaNorm) {
+    return ''
+  }
+
+  if (!nomeVia) {
+    return tipoViaNorm
+  }
+
+  // Extrai a primeira palavra do nome da via
+  const matchPrimeiraPalavra = nomeVia.match(/^([A-Za-zÀ-ÿ0-9]+)[.,]?\s*(.*)$/)
+  const primeiraPalavra = matchPrimeiraPalavra ? matchPrimeiraPalavra[1].toUpperCase() : ''
+  const restoNome = matchPrimeiraPalavra ? matchPrimeiraPalavra[2].trim() : ''
+
+  // Caso 1: Foi fornecido tipo de via explícito
+  if (tipoViaNorm) {
+    // Se o nome da via já começa com o próprio tipoViaNorm (ex.: "AVENIDA BRASIL" com tipo "AVENIDA")
+    if (
+      nomeVia.toUpperCase().startsWith(tipoViaNorm + ' ') ||
+      nomeVia.toUpperCase() === tipoViaNorm
+    ) {
+      return nomeVia
+    }
+
+    // Se o nome da via começa com uma abreviação ou sinônimo do mesmo tipo ou de outro
+    if (primeiraPalavra && TIPOS_DE_LOGRADOURO_MAP[primeiraPalavra]) {
+      const tipoDetectadoNoNome = TIPOS_DE_LOGRADOURO_MAP[primeiraPalavra]
+      if (tipoDetectadoNoNome === tipoViaNorm) {
+        // Ex.: tipoVia="AVENIDA", nomeVia="AV BRASIL" -> expande para "AVENIDA BRASIL"
+        return restoNome ? `${tipoViaNorm} ${restoNome}` : tipoViaNorm
+      }
+      // Se já começa com outro tipo válido (ex.: tipoVia="RUA", mas nome="AVENIDA BRASIL"), respeita o nome existente
+      return `${tipoDetectadoNoNome} ${restoNome}`
+    }
+
+    return `${tipoViaNorm} ${nomeVia}`
+  }
+
+  // Caso 2: Não foi fornecido tipo de via explícito
+  // Verifica se o nome da via já começa com um tipo de logradouro reconhecido
+  if (primeiraPalavra && TIPOS_DE_LOGRADOURO_MAP[primeiraPalavra]) {
+    const tipoExpandido = TIPOS_DE_LOGRADOURO_MAP[primeiraPalavra]
+    return restoNome ? `${tipoExpandido} ${restoNome}` : tipoExpandido
+  }
+
+  // Não tem nenhum tipo de via identificável -> prefixa com "RUA" por padrão
+  return `RUA ${nomeVia}`
+}
+
 export function comporEnderecoCompleto(partes: {
   logradouro?: string
   numero?: string
@@ -287,10 +423,7 @@ function parseBrasilApiResponse(raw: BrasilApiResponse, cnpjDigits: string): Dad
 
   const tipoVia = (raw.descricao_tipo_de_logradouro || '').trim()
   const nomeVia = (raw.logradouro || '').trim()
-  const logradouroCombinado =
-    tipoVia && nomeVia && !nomeVia.toLowerCase().startsWith(tipoVia.toLowerCase())
-      ? `${tipoVia} ${nomeVia}`
-      : nomeVia || tipoVia
+  const logradouroCombinado = comporLogradouroComTipoVia(tipoVia, nomeVia)
 
   const numInformado = (raw.numero || '').trim()
   const semNumero = isNumeroEnderecoVazio(numInformado)
@@ -416,8 +549,10 @@ function parseReceitaWsResponse(raw: ReceitaWsResponse, cnpjDigits: string): Dad
   const numInformado = (raw.numero || '').trim()
   const semNumero = isNumeroEnderecoVazio(numInformado)
 
+  const logradouroReceitaWs = comporLogradouroComTipoVia('', raw.logradouro || '')
+
   const enderecoCompleto = comporEnderecoCompleto({
-    logradouro: raw.logradouro,
+    logradouro: logradouroReceitaWs || undefined,
     numero: raw.numero,
     complemento: raw.complemento,
     bairro: raw.bairro,
@@ -432,7 +567,7 @@ function parseReceitaWsResponse(raw: ReceitaWsResponse, cnpjDigits: string): Dad
     razaoSocial: (raw.nome || '').trim(),
     nomeFantasia: (raw.fantasia || '').trim() || undefined,
     situacaoCadastral: situacaoTexto,
-    dataSituacaoCadastral: raw.data_situacao || undefined,
+    dataSituacaoCadastral: raw.data_situacao,
     motivoSituacaoCadastral: raw.motivo_situacao || undefined,
     cnaePrincipalCodigo: cnaeCod,
     cnaePrincipalDescricao: cnaeDesc || undefined,
@@ -442,7 +577,7 @@ function parseReceitaWsResponse(raw: ReceitaWsResponse, cnpjDigits: string): Dad
     capitalSocial: capSocial,
     telefone: normalizarTelefone(raw.telefone) || undefined,
     email: (raw.email || '').trim().toLowerCase() || undefined,
-    logradouro: raw.logradouro || undefined,
+    logradouro: logradouroReceitaWs || undefined,
     numero: raw.numero || undefined,
     complemento: raw.complemento || undefined,
     bairro: raw.bairro || undefined,

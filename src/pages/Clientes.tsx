@@ -179,6 +179,74 @@ export default function Clientes() {
   const [clienteDetalhes, setClienteDetalhes] = useState<Cliente | null>(null)
   const [modalAtualizarLoteAberto, setModalAtualizarLoteAberto] = useState(false)
 
+  // Estado para inclusão/edição manual de sócios no bloco QSA
+  const [modalSocioAberto, setModalSocioAberto] = useState(false)
+  const [indiceSocioEmEdicao, setIndiceSocioEmEdicao] = useState<number | null>(null)
+  const [socioFormNome, setSocioFormNome] = useState('')
+  const [socioFormQualificacao, setSocioFormQualificacao] = useState('')
+  const [socioFormFaixaEtaria, setSocioFormFaixaEtaria] = useState('')
+
+  const abrirModalNovoSocio = () => {
+    setIndiceSocioEmEdicao(null)
+    setSocioFormNome('')
+    setSocioFormQualificacao('')
+    setSocioFormFaixaEtaria('')
+    setModalSocioAberto(true)
+  }
+
+  const abrirModalEditarSocio = (index: number) => {
+    const socio = quadroSocios[index]
+    if (!socio) return
+    setIndiceSocioEmEdicao(index)
+    setSocioFormNome(socio.nome || '')
+    setSocioFormQualificacao(socio.qualificacao || '')
+    setSocioFormFaixaEtaria(socio.faixa_etaria || '')
+    setModalSocioAberto(true)
+  }
+
+  const salvarSocioManual = (e: React.FormEvent) => {
+    e.preventDefault()
+    const nomeLimpo = socioFormNome.trim()
+    if (!nomeLimpo) {
+      toast({
+        title: 'Nome obrigatório',
+        description: 'Informe o nome do sócio ou administrador.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    marcarCampoTocado('quadro_socios')
+    const novoSocioObj: ClienteSocio = {
+      nome: nomeLimpo,
+      qualificacao: socioFormQualificacao.trim() || undefined,
+      faixa_etaria: socioFormFaixaEtaria.trim() || undefined,
+    }
+
+    if (indiceSocioEmEdicao !== null && indiceSocioEmEdicao >= 0) {
+      // Editar existente preservando outros campos caso existissem (ex. pais)
+      const copia = [...quadroSocios]
+      copia[indiceSocioEmEdicao] = {
+        ...copia[indiceSocioEmEdicao],
+        ...novoSocioObj,
+      }
+      setQuadroSocios(copia)
+      toast({
+        title: 'Sócio atualizado',
+        description: `Dados de "${nomeLimpo}" atualizados no quadro de sócios.`,
+      })
+    } else {
+      // Adicionar novo
+      setQuadroSocios((prev) => [...prev, novoSocioObj])
+      toast({
+        title: 'Sócio adicionado',
+        description: `"${nomeLimpo}" incluído no quadro de sócios.`,
+      })
+    }
+
+    setModalSocioAberto(false)
+  }
+
   const carregarClientes = useCallback(async () => {
     try {
       const records = await clientesService.listar()
@@ -355,8 +423,8 @@ export default function Clientes() {
           capitalSocial,
         }
 
-        // Aplicar mesclagem segura (no modo edição: NUNCA sobrescreve dados preenchidos)
-        // E NUNCA copia dados de endereço da PJ para os campos de endereço do sócio!
+        // Aplicar atualização dos dados da empresa PJ a partir da consulta oficial
+        // Mantendo CPF, CNPJ e todo o bloco PF/sócio rigorosamente preservados!
         const formMesclado = mesclarDadosConsultaCnpj(formAtual, d, { isEdicao })
 
         setNome(formMesclado.nome)
@@ -384,6 +452,27 @@ export default function Clientes() {
             : '',
         )
 
+        // Marcar campos da empresa como tocados para que o salvamento grave os novos valores oficiais
+        if (isEdicao) {
+          marcarCampoTocado('nome')
+          marcarCampoTocado('nome_fantasia')
+          marcarCampoTocado('endereco')
+          marcarCampoTocado('cidade')
+          marcarCampoTocado('estado')
+          marcarCampoTocado('cep')
+          marcarCampoTocado('situacao_cadastral')
+          marcarCampoTocado('data_situacao_cadastral')
+          marcarCampoTocado('cnae_principal_codigo')
+          marcarCampoTocado('cnae_principal_descricao')
+          marcarCampoTocado('natureza_juridica')
+          marcarCampoTocado('porte')
+          marcarCampoTocado('quadro_socios')
+          marcarCampoTocado('data_abertura')
+          marcarCampoTocado('capital_social')
+          if (d.telefone) marcarCampoTocado('telefone')
+          if (d.email) marcarCampoTocado('email')
+        }
+
         setCnpjBuscadoComSucesso(true)
         setFonteUtilizada(
           d.fonteUtilizada === 'brasilapi' ? 'BrasilAPI (Federal)' : 'ReceitaWS (Receita Federal)',
@@ -400,19 +489,21 @@ export default function Clientes() {
           })
           toast({
             title: `Atenção: Situação ${sitUpper}`,
-            description: `Empresa com situação cadastral diferente de Ativa na Receita Federal (${sitUpper}). Dados preenchidos para revisão.`,
+            description: `Empresa com situação cadastral diferente de Ativa na Receita Federal (${sitUpper}). Dados atualizados para revisão.`,
           })
         } else {
           setAvisoSituacao({
             tipo: 'sucesso',
             texto: isEdicao
-              ? `Consulta concluída: apenas campos que estavam vazios foram completados. Dados já existentes foram rigorosamente preservados.`
+              ? `Dados da empresa atualizados com sucesso via Receita Federal. O bloco de PF/sócio e os documentos foram rigorosamente preservados.`
               : `Empresa ATIVA na Receita Federal. ${d.quadroSocios.length > 0 ? `${d.quadroSocios.length} sócio(s) localizado(s).` : ''}`,
           })
           toast({
-            title: isEdicao ? 'Campos vazios completados!' : 'Dados preenchidos automaticamente!',
+            title: isEdicao
+              ? 'Dados da empresa atualizados!'
+              : 'Dados preenchidos automaticamente!',
             description: isEdicao
-              ? 'A busca de CNPJ completou apenas os campos que estavam em branco. Nenhuma informação pré-existente foi sobrescrita.'
+              ? 'Razão social, fantasia, endereço, CNAE e QSA foram atualizados. Nome do sócio, CPF e dados residenciais foram mantidos.'
               : 'Razão social, endereço, CNAE e sócios obtidos com sucesso. Revise antes de salvar.',
           })
         }
@@ -1886,56 +1977,88 @@ export default function Clientes() {
 
                       {/* Quadro de Sócios e Administradores (QSA) */}
                       <div className="space-y-1.5 pt-1">
-                        <Label className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
-                          <span className="flex items-center gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
                             <Share2 className="h-3 w-3 text-[#0F4C81]" />
-                            Quadro de Sócios e Administradores (QSA)
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-normal">
-                            {quadroSocios.length} sócio(s) cadastrado(s)
-                          </span>
-                        </Label>
+                            <span>Quadro de Sócios e Administradores (QSA)</span>
+                            <span className="text-[10px] text-slate-400 font-normal">
+                              ({quadroSocios.length} cadastrado
+                              {quadroSocios.length === 1 ? '' : 's'})
+                            </span>
+                          </Label>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={abrirModalNovoSocio}
+                            className="h-6 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 hover:border-[#0F4C81] gap-1 font-medium"
+                          >
+                            <Plus className="h-3 w-3" />
+                            Adicionar Sócio
+                          </Button>
+                        </div>
 
                         {quadroSocios.length === 0 ? (
-                          <div className="p-3 bg-white border border-dashed border-slate-200 rounded-lg text-center text-slate-400 text-[11px]">
-                            Nenhum sócio informado ou obtido na consulta. Você pode buscar pelo CNPJ
-                            para carregar o quadro societário automaticamente.
+                          <div className="p-3 bg-white border border-dashed border-slate-200 rounded-lg text-center text-slate-400 text-[11px] space-y-1">
+                            <div>
+                              Nenhum sócio informado ou obtido na consulta da Receita Federal.
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              Clique em <strong>+ Adicionar Sócio</strong> acima para incluir
+                              manualmente ou busque pelo CNPJ.
+                            </div>
                           </div>
                         ) : (
-                          <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                             {quadroSocios.map((s, idx) => (
                               <div
                                 key={idx}
-                                className="p-2.5 bg-white border border-slate-200 rounded-lg flex items-center justify-between gap-2 shadow-2xs"
+                                className="p-2.5 bg-white border border-slate-200 rounded-lg flex items-center justify-between gap-2 shadow-2xs hover:border-slate-300 transition-colors"
                               >
-                                <div className="space-y-0.5">
-                                  <div className="font-semibold text-slate-800 text-[11px] flex items-center gap-1.5">
+                                <div className="space-y-0.5 min-w-0 flex-1">
+                                  <div className="font-semibold text-slate-800 text-[11px] flex items-center gap-1.5 truncate">
                                     <User className="h-3 w-3 text-slate-400 shrink-0" />
-                                    {s.nome}
+                                    <span className="truncate">{s.nome}</span>
                                   </div>
-                                  <div className="text-[10px] text-slate-500 flex items-center gap-2">
-                                    {s.qualificacao && (
-                                      <span className="text-[#0F4C81] font-medium">
+                                  <div className="text-[10px] text-slate-500 flex items-center gap-2 flex-wrap">
+                                    {s.qualificacao ? (
+                                      <span className="text-[#0F4C81] font-medium bg-[#0F4C81]/10 px-1.5 py-0.5 rounded">
                                         {s.qualificacao}
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400 italic">
+                                        Sem qualificação
                                       </span>
                                     )}
                                     {s.faixa_etaria && <span>Faixa: {s.faixa_etaria}</span>}
                                     {s.pais && <span>País: {s.pais}</span>}
                                   </div>
                                 </div>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => {
-                                    marcarCampoTocado('quadro_socios')
-                                    setQuadroSocios(quadroSocios.filter((_, i) => i !== idx))
-                                  }}
-                                  className="h-6 w-6 text-slate-400 hover:text-rose-600 rounded shrink-0"
-                                  title="Remover sócio"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => abrirModalEditarSocio(idx)}
+                                    className="h-6 w-6 text-slate-400 hover:text-[#0F4C81] hover:bg-slate-100 rounded"
+                                    title="Editar sócio"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => {
+                                      marcarCampoTocado('quadro_socios')
+                                      setQuadroSocios(quadroSocios.filter((_, i) => i !== idx))
+                                    }}
+                                    className="h-6 w-6 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                    title="Remover sócio"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -2162,6 +2285,89 @@ export default function Clientes() {
               Fechar
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL INCLUIR / EDITAR SÓCIO MANUALMENTE NO QSA */}
+      <Dialog open={modalSocioAberto} onOpenChange={setModalSocioAberto}>
+        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-[#0F4C81]">
+              <User className="h-5 w-5" />
+              <DialogTitle className="text-base font-bold text-slate-800">
+                {indiceSocioEmEdicao !== null
+                  ? 'Editar Sócio / Administrador'
+                  : 'Incluir Sócio no QSA'}
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-slate-500">
+              {indiceSocioEmEdicao !== null
+                ? 'Atualize o nome e a qualificação do sócio no quadro societário.'
+                : 'Adicione um novo sócio ou administrador manualmente ao quadro societário da empresa.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={salvarSocioManual} className="space-y-3.5 py-2">
+            <div className="space-y-1">
+              <Label htmlFor="socioNome" className="text-xs font-semibold text-slate-700">
+                Nome do Sócio / Administrador <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                id="socioNome"
+                placeholder="Ex.: Carlos Eduardo Pereira"
+                value={socioFormNome}
+                onChange={(e) => setSocioFormNome(e.target.value)}
+                className="bg-slate-50 border-[#E5E9F0] text-xs h-9"
+                autoFocus
+                required
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="socioQualificacao" className="text-xs font-semibold text-slate-700">
+                Qualificação / Cargo
+              </Label>
+              <Input
+                id="socioQualificacao"
+                placeholder="Ex.: Sócio-Administrador, Diretor, Sócio Capitalista..."
+                value={socioFormQualificacao}
+                onChange={(e) => setSocioFormQualificacao(e.target.value)}
+                className="bg-slate-50 border-[#E5E9F0] text-xs h-9"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="socioFaixaEtaria" className="text-xs font-medium text-slate-600">
+                Faixa Etária (opcional)
+              </Label>
+              <Input
+                id="socioFaixaEtaria"
+                placeholder="Ex.: 31 a 40 anos"
+                value={socioFormFaixaEtaria}
+                onChange={(e) => setSocioFormFaixaEtaria(e.target.value)}
+                className="bg-slate-50 border-[#E5E9F0] text-xs h-9"
+              />
+            </div>
+
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModalSocioAberto(false)}
+                className="text-xs border-[#E5E9F0]"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+              >
+                {indiceSocioEmEdicao !== null ? 'Atualizar Sócio' : 'Incluir Sócio'}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

@@ -5,6 +5,8 @@ import {
   validarCnpj,
   consultarCnpjPublico,
   comporEnderecoCompleto,
+  comporLogradouroComTipoVia,
+  normalizarTipoLogradouro,
   isNumeroEnderecoVazio,
 } from './cnpj'
 
@@ -270,6 +272,46 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
       expect(res.sucesso).toBe(false)
       expect(res.naoEncontrado).toBe(true)
       expect(res.erro).toContain('manualmente')
+    })
+  })
+
+  describe('comporLogradouroComTipoVia e normalização de tipo de via', () => {
+    it('normaliza tipos e abreviações de logradouro comuns', () => {
+      expect(normalizarTipoLogradouro('R')).toBe('RUA')
+      expect(normalizarTipoLogradouro('av')).toBe('AVENIDA')
+      expect(normalizarTipoLogradouro('AL.')).toBe('ALAMEDA')
+      expect(normalizarTipoLogradouro('ROD')).toBe('RODOVIA')
+      expect(normalizarTipoLogradouro('ESTRADA')).toBe('ESTRADA')
+    })
+
+    it('combina tipo de via explícito com nome da via', () => {
+      expect(comporLogradouroComTipoVia('RUA', 'DAS FLORES')).toBe('RUA DAS FLORES')
+      expect(comporLogradouroComTipoVia('AVENIDA', 'PAULISTA')).toBe('AVENIDA PAULISTA')
+    })
+
+    it('não duplica tipo de via se o nome já começar com o mesmo tipo', () => {
+      expect(comporLogradouroComTipoVia('AVENIDA', 'AVENIDA PAULISTA')).toBe('AVENIDA PAULISTA')
+      expect(comporLogradouroComTipoVia('RUA', 'RUA 15 DE NOVEMBRO')).toBe('RUA 15 DE NOVEMBRO')
+    })
+
+    it('expande abreviação presente no nome da via', () => {
+      expect(comporLogradouroComTipoVia('AVENIDA', 'AV BRASIL')).toBe('AVENIDA BRASIL')
+      expect(comporLogradouroComTipoVia('', 'AV BRASIL')).toBe('AVENIDA BRASIL')
+      expect(comporLogradouroComTipoVia('', 'R DAS FLORES')).toBe('RUA DAS FLORES')
+    })
+
+    it('garante tipo de via padrão RUA quando nenhum tipo for informado', () => {
+      expect(comporLogradouroComTipoVia('', 'SETE DE SETEMBRO')).toBe('RUA SETE DE SETEMBRO')
+      expect(comporLogradouroComTipoVia(undefined, 'XV DE NOVEMBRO')).toBe('RUA XV DE NOVEMBRO')
+    })
+
+    it('reconhece outros tipos de via já contidos no início sem adicionar RUA', () => {
+      expect(comporLogradouroComTipoVia('', 'RODOVIA BR 101')).toBe('RODOVIA BR 101')
+      expect(comporLogradouroComTipoVia('', 'PRAÇA DA SÉ')).toBe('PRAÇA DA SÉ')
+      expect(comporLogradouroComTipoVia('', 'LOTEAMENTO PORTO SEGURO')).toBe(
+        'LOTEAMENTO PORTO SEGURO',
+      )
+      expect(comporLogradouroComTipoVia('', 'QUADRA 10')).toBe('QUADRA 10')
     })
   })
 

@@ -61,129 +61,62 @@ export interface EstadoFormularioCliente {
  * Aplica os dados retornados pela consulta da Receita Federal (BrasilAPI / ReceitaWS).
  *
  * REQUISITO MANDATÓRIO:
- * No modo edição (isEdicao = true):
- * "só preencher campos vazios — nunca sobrescreve razão social, nome fantasia,
- * quadro de sócios (QSA), situação cadastral, CNAE, natureza jurídica, porte,
- * data de abertura, capital social nem nenhum dado que o usuário já tenha digitado
- * ou que já esteja gravado no registro".
+ * O botão "Buscar CNPJ" deve atualizar e substituir os dados da empresa mesmo se já estiverem
+ * preenchidos: razão social (nome), nome fantasia, situação cadastral, data da situação,
+ * endereço comercial, cidade, UF, CEP, CNAE (código e descrição), natureza jurídica,
+ * porte, data de abertura, capital social e QSA (quadro de sócios).
  *
- * No modo criação (isEdicao = false):
- * preenche todos os dados normalmente vindos da Receita Federal,
- * mantendo o nome do sócio e CPF se o usuário já tiver preenchido.
+ * PRESERVAÇÕES INEGOCIÁVEIS:
+ * 1. NUNCA substituir CPF e CNPJ já gravados ou informados.
+ * 2. Bloco PF / Sócio 100% INTACTO: nomeSocio, cpf, enderecoSocio, cidadeSocio, estadoSocio, cepSocio
+ *    permanecem rigorosamente com os valores que estavam no formulário.
+ * 3. Telefone e email: substitui se a Receita trouxer novos dados válidos, ou mantém o que já existia
+ *    se a Receita não informar contato comercial.
+ * 4. Observações internas: permanecem 100% intactas.
  */
 export function mesclarDadosConsultaCnpj(
   formAtual: EstadoFormularioCliente,
   dados: DadosConsultaCnpj,
-  opcoes: { isEdicao: boolean },
+  _opcoes?: { isEdicao?: boolean },
 ): EstadoFormularioCliente {
-  const { isEdicao } = opcoes
+  return {
+    ...formAtual,
+    // 1. Dados da empresa PJ: substituídos pelos dados oficiais da consulta
+    nome: dados.razaoSocial || formAtual.nome,
+    nomeFantasia: dados.nomeFantasia || '',
+    situacaoCadastral: dados.situacaoCadastral || formAtual.situacaoCadastral,
+    dataSituacaoCadastral: dados.dataSituacaoCadastral || '',
+    cnaePrincipalCodigo: dados.cnaePrincipalCodigo || '',
+    cnaePrincipalDescricao: dados.cnaePrincipalDescricao || '',
+    naturezaJuridica: dados.naturezaJuridica || '',
+    porte: dados.porte || '',
+    dataAbertura: dados.dataAbertura || '',
+    capitalSocial:
+      dados.capitalSocial !== undefined ? dados.capitalSocial : formAtual.capitalSocial,
+    endereco: dados.enderecoCompleto || formAtual.endereco,
+    cidade: dados.municipio || formAtual.cidade,
+    estado: dados.uf || formAtual.estado,
+    cep: dados.cep || formAtual.cep,
+    quadroSocios:
+      dados.quadroSocios && dados.quadroSocios.length > 0
+        ? dados.quadroSocios
+        : formAtual.quadroSocios,
+    telefone: dados.telefone || formAtual.telefone,
+    email: dados.email || formAtual.email,
 
-  // Helper para verificar se um campo está vazio
-  const estaVazio = (val: string | undefined | null) => !(val || '').trim()
+    // 2. DOCUMENTOS E BLOCO PF / SÓCIO NUNCA SUBSTITUÍDOS:
+    cnpj: formAtual.cnpj, // CNPJ já gravado/digitado mantido intacto
+    cpf: formAtual.cpf, // CPF já gravado/digitado mantido intacto
+    nomeSocio: formAtual.nomeSocio, // Nome do sócio mantido intacto
+    enderecoSocio: formAtual.enderecoSocio, // Endereço residencial do sócio mantido intacto
+    cidadeSocio: formAtual.cidadeSocio,
+    estadoSocio: formAtual.estadoSocio,
+    cepSocio: formAtual.cepSocio,
 
-  if (!isEdicao) {
-    // Modo NOVO cadastro: preenche dados obtidos da Receita para a empresa PJ
-    // REQUISITOS MANDATÓRIOS:
-    // 1. A busca de CNPJ é da empresa e NUNCA preenche automaticamente CPF nem os dados do sócio/PF
-    //    (nomeSocio, cpf, enderecoSocio, cidadeSocio, estadoSocio, cepSocio).
-    // 2. O quadro de sócios (QSA) continua sendo salvo na empresa em quadroSocios.
-    return {
-      ...formAtual,
-      nome: dados.razaoSocial || formAtual.nome,
-      nomeFantasia: dados.nomeFantasia || formAtual.nomeFantasia,
-      telefone: dados.telefone && !formAtual.telefone ? dados.telefone : formAtual.telefone,
-      email: dados.email && !formAtual.email ? dados.email : formAtual.email,
-      endereco:
-        dados.enderecoCompleto && !formAtual.endereco ? dados.enderecoCompleto : formAtual.endereco,
-      cidade: dados.municipio && !formAtual.cidade ? dados.municipio : formAtual.cidade,
-      estado: dados.uf && !formAtual.estado ? dados.uf : formAtual.estado,
-      cep: dados.cep && !formAtual.cep ? dados.cep : formAtual.cep,
-      situacaoCadastral: dados.situacaoCadastral || formAtual.situacaoCadastral,
-      dataSituacaoCadastral: dados.dataSituacaoCadastral || formAtual.dataSituacaoCadastral,
-      cnaePrincipalCodigo: dados.cnaePrincipalCodigo || formAtual.cnaePrincipalCodigo,
-      cnaePrincipalDescricao: dados.cnaePrincipalDescricao || formAtual.cnaePrincipalDescricao,
-      naturezaJuridica: dados.naturezaJuridica || formAtual.naturezaJuridica,
-      porte: dados.porte || formAtual.porte,
-      quadroSocios:
-        dados.quadroSocios && dados.quadroSocios.length > 0
-          ? dados.quadroSocios
-          : formAtual.quadroSocios,
-      // NUNCA preencher nomeSocio nem CPF a partir da busca de CNPJ:
-      nomeSocio: formAtual.nomeSocio,
-      cpf: formAtual.cpf,
-      dataAbertura: dados.dataAbertura || formAtual.dataAbertura,
-      capitalSocial:
-        dados.capitalSocial !== undefined ? dados.capitalSocial : formAtual.capitalSocial,
-      // enderecoSocio, cidadeSocio, estadoSocio, cepSocio NÃO são tocados pela busca de CNPJ
-    }
+    // 3. Outros campos
+    tipo: formAtual.tipo,
+    observacao: formAtual.observacao,
   }
-
-  // Modo EDIÇÃO: SÓ preenche campos vazios da EMPRESA!
-  // NUNCA sobrescreve nenhum campo que já possua valor (nem razão social, nem QSA, nem CNAE, nem endereço, etc.)
-  // E NUNCA preenche nomeSocio, cpf nem endereço do sócio a partir da consulta de CNPJ!
-  const novoForm = { ...formAtual }
-
-  if (estaVazio(novoForm.nome) && dados.razaoSocial) {
-    novoForm.nome = dados.razaoSocial
-  }
-  if (estaVazio(novoForm.nomeFantasia) && dados.nomeFantasia) {
-    novoForm.nomeFantasia = dados.nomeFantasia
-  }
-  if (estaVazio(novoForm.telefone) && dados.telefone) {
-    novoForm.telefone = dados.telefone
-  }
-  if (estaVazio(novoForm.email) && dados.email) {
-    novoForm.email = dados.email
-  }
-  if (estaVazio(novoForm.endereco) && dados.enderecoCompleto) {
-    novoForm.endereco = dados.enderecoCompleto
-  }
-  if (estaVazio(novoForm.cidade) && dados.municipio) {
-    novoForm.cidade = dados.municipio
-  }
-  if (estaVazio(novoForm.estado) && dados.uf) {
-    novoForm.estado = dados.uf
-  }
-  if (estaVazio(novoForm.cep) && dados.cep) {
-    novoForm.cep = dados.cep
-  }
-  if (estaVazio(novoForm.situacaoCadastral) && dados.situacaoCadastral) {
-    novoForm.situacaoCadastral = dados.situacaoCadastral
-  }
-  if (estaVazio(novoForm.dataSituacaoCadastral) && dados.dataSituacaoCadastral) {
-    novoForm.dataSituacaoCadastral = dados.dataSituacaoCadastral
-  }
-  if (estaVazio(novoForm.cnaePrincipalCodigo) && dados.cnaePrincipalCodigo) {
-    novoForm.cnaePrincipalCodigo = dados.cnaePrincipalCodigo
-  }
-  if (estaVazio(novoForm.cnaePrincipalDescricao) && dados.cnaePrincipalDescricao) {
-    novoForm.cnaePrincipalDescricao = dados.cnaePrincipalDescricao
-  }
-  if (estaVazio(novoForm.naturezaJuridica) && dados.naturezaJuridica) {
-    novoForm.naturezaJuridica = dados.naturezaJuridica
-  }
-  if (estaVazio(novoForm.porte) && dados.porte) {
-    novoForm.porte = dados.porte
-  }
-  if (
-    (!novoForm.quadroSocios || novoForm.quadroSocios.length === 0) &&
-    dados.quadroSocios &&
-    dados.quadroSocios.length > 0
-  ) {
-    novoForm.quadroSocios = dados.quadroSocios
-  }
-  // nomeSocio, cpf e dados de endereço do sócio NUNCA são preenchidos pela busca de CNPJ
-  if (estaVazio(novoForm.dataAbertura) && dados.dataAbertura) {
-    novoForm.dataAbertura = dados.dataAbertura
-  }
-  if (
-    (novoForm.capitalSocial === undefined || isNaN(novoForm.capitalSocial)) &&
-    dados.capitalSocial !== undefined
-  ) {
-    novoForm.capitalSocial = dados.capitalSocial
-  }
-
-  return novoForm
 }
 
 export interface PrepararPayloadEdicaoParams {

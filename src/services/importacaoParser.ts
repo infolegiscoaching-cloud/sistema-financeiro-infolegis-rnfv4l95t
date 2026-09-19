@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx'
 import type { TipoImportacao } from './importacaoModelos'
 import { MODELOS_IMPORTACAO } from './importacaoModelos'
+import { comporLogradouroComTipoVia } from './cnpj'
 import type { Setor } from '@/types/financeiro'
 
 export interface ProblemaValidacao {
@@ -472,12 +473,7 @@ export function validarLinhaClienteFornecedor(
     'tipo via',
     'tipo',
   ])
-  const endereco =
-    tipoViaPlanilha &&
-    enderecoRaw &&
-    !enderecoRaw.toLowerCase().startsWith(tipoViaPlanilha.toLowerCase())
-      ? `${tipoViaPlanilha} ${enderecoRaw}`
-      : enderecoRaw
+  const endereco = enderecoRaw ? comporLogradouroComTipoVia(tipoViaPlanilha, enderecoRaw) : ''
 
   const cidade = obterValorColuna(valores, 'cidade', ['municipio'])
   const estado = obterValorColuna(valores, 'estado', ['uf'])

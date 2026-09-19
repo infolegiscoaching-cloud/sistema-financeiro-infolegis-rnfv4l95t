@@ -43,67 +43,71 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
     situacaoAtiva: true,
   }
 
-  describe('Requisito (a): Busca de CNPJ no modo edição SÓ preenche campos vazios', () => {
-    it('não deve sobrescrever razão social, sócios, situação, CNAE ou qualquer dado já gravado/editado', () => {
-      // Cliente já gravado com dados customizados pelo usuário
+  describe('Requisito: Busca de CNPJ substitui dados da empresa preservando bloco PF/sócio e documentos', () => {
+    it('o botão Buscar CNPJ atualiza e substitui os dados da empresa mesmo preenchidos, preservando estritamente bloco PF/sócio e documentos', () => {
+      // Cliente já gravado com dados anteriores
       const formAtualEdicao: EstadoFormularioCliente = {
-        nome: 'MEU CLIENTE CUSTOMIZADO LTDA',
+        nome: 'NOME ANTIGO DESATUALIZADO LTDA',
         nomeSocio: 'MEU SOCIO GRAVADO',
         tipo: 'pj',
         cpf: '123.456.789-00',
         cnpj: '11.222.333/0001-81',
-        telefone: '', // VAZIO: deve preencher com a Receita
-        email: 'email.antigo@empresa.com.br', // PREENCHIDO: não sobrescrever
-        endereco: 'RUA ORIGINAL 50', // PREENCHIDO (ex: editado pelo usuário): não sobrescrever!
-        enderecoSocio: '',
-        cidadeSocio: '',
-        estadoSocio: '',
-        cepSocio: '',
+        telefone: '(67) 3333-0000',
+        email: 'email.antigo@empresa.com.br',
+        endereco: 'RUA ANTIGA 50',
+        enderecoSocio: 'RUA RESIDENCIAL DO SOCIO 10',
+        cidadeSocio: 'CAMPO GRANDE',
+        estadoSocio: 'MS',
+        cepSocio: '79000-001',
         observacao: 'Cliente VIP',
-        nomeFantasia: 'MINHA FANTASIA', // PREENCHIDO: não sobrescrever
-        cidade: '', // VAZIO: deve preencher
-        estado: '', // VAZIO: deve preencher
-        cep: '', // VAZIO: deve preencher
-        situacaoCadastral: 'REGULAR INFOTESTE', // PREENCHIDO: não sobrescrever
-        dataSituacaoCadastral: '', // VAZIO: deve preencher
-        cnaePrincipalCodigo: '9999999', // PREENCHIDO: não sobrescrever
-        cnaePrincipalDescricao: 'Atividade Original', // PREENCHIDO: não sobrescrever
-        naturezaJuridica: 'Minha Natureza', // PREENCHIDO: não sobrescrever
-        porte: 'ME', // PREENCHIDO: não sobrescrever
-        quadroSocios: [{ nome: 'SOCIO MEU JA EXISTENTE', qualificacao: 'Administrador' }], // PREENCHIDO: não sobrescrever
-        dataAbertura: '2010-01-01', // PREENCHIDO: não sobrescrever
-        capitalSocial: 10000, // PREENCHIDO: não sobrescrever
+        nomeFantasia: 'FANTASIA ANTIGA',
+        cidade: 'CIDADE ANTIGA',
+        estado: 'MS',
+        cep: '79000-000',
+        situacaoCadastral: 'PENDENTE',
+        dataSituacaoCadastral: '2010-01-01',
+        cnaePrincipalCodigo: '9999999',
+        cnaePrincipalDescricao: 'Atividade Original',
+        naturezaJuridica: 'Natureza Antiga',
+        porte: 'ME',
+        quadroSocios: [{ nome: 'SOCIO MEU JA EXISTENTE', qualificacao: 'Administrador' }],
+        dataAbertura: '2010-01-01',
+        capitalSocial: 10000,
       }
 
       const mesclado = mesclarDadosConsultaCnpj(formAtualEdicao, mockDadosReceita, {
         isEdicao: true,
       })
 
-      // 1. Dados gravados/editados NUNCA foram sobrescritos
-      expect(mesclado.nome).toBe('MEU CLIENTE CUSTOMIZADO LTDA')
-      expect(mesclado.nomeSocio).toBe('MEU SOCIO GRAVADO')
-      expect(mesclado.cpf).toBe('123.456.789-00')
-      expect(mesclado.cnpj).toBe('11.222.333/0001-81')
-      expect(mesclado.email).toBe('email.antigo@empresa.com.br')
-      expect(mesclado.endereco).toBe('RUA ORIGINAL 50') // Endereço editado foi preservado!
-      expect(mesclado.nomeFantasia).toBe('MINHA FANTASIA')
-      expect(mesclado.situacaoCadastral).toBe('REGULAR INFOTESTE')
-      expect(mesclado.cnaePrincipalCodigo).toBe('9999999')
-      expect(mesclado.cnaePrincipalDescricao).toBe('Atividade Original')
-      expect(mesclado.naturezaJuridica).toBe('Minha Natureza')
-      expect(mesclado.porte).toBe('ME')
-      expect(mesclado.dataAbertura).toBe('2010-01-01')
-      expect(mesclado.capitalSocial).toBe(10000)
-      expect(mesclado.quadroSocios).toEqual([
-        { nome: 'SOCIO MEU JA EXISTENTE', qualificacao: 'Administrador' },
-      ])
-
-      // 2. Apenas os campos que estavam vazores foram preenchidos
-      expect(mesclado.telefone).toBe('(61) 3333-4444')
+      // 1. DADOS DA EMPRESA ATUALIZADOS / SUBSTITUÍDOS PELOS DADOS OFICIAIS:
+      expect(mesclado.nome).toBe('EMPRESA RECEITA FEDERAL S/A')
+      expect(mesclado.nomeFantasia).toBe('FANTASIA RECEITA')
+      expect(mesclado.situacaoCadastral).toBe('ATIVA')
+      expect(mesclado.dataSituacaoCadastral).toBe('2020-01-01')
+      expect(mesclado.cnaePrincipalCodigo).toBe('6201500')
+      expect(mesclado.cnaePrincipalDescricao).toBe(
+        'Desenvolvimento de programas de computador sob encomenda',
+      )
+      expect(mesclado.naturezaJuridica).toBe('205-4 - Sociedade Anônima Fechada')
+      expect(mesclado.porte).toBe('DEMAIS')
+      expect(mesclado.dataAbertura).toBe('2015-05-10')
+      expect(mesclado.capitalSocial).toBe(500000)
+      expect(mesclado.endereco).toBe('SBS QUADRA 02 BLOCO E, nº 12, ASA SUL')
       expect(mesclado.cidade).toBe('Brasília')
       expect(mesclado.estado).toBe('DF')
       expect(mesclado.cep).toBe('70000-000')
-      expect(mesclado.dataSituacaoCadastral).toBe('2020-01-01')
+      expect(mesclado.quadroSocios).toEqual(mockDadosReceita.quadroSocios)
+      expect(mesclado.telefone).toBe('(61) 3333-4444')
+
+      // 2. DOCUMENTOS E BLOCO PF / SÓCIO RIGOROSAMENTE PRESERVADOS:
+      expect(mesclado.cnpj).toBe('11.222.333/0001-81')
+      expect(mesclado.cpf).toBe('123.456.789-00')
+      expect(mesclado.nomeSocio).toBe('MEU SOCIO GRAVADO')
+      expect(mesclado.enderecoSocio).toBe('RUA RESIDENCIAL DO SOCIO 10')
+      expect(mesclado.cidadeSocio).toBe('CAMPO GRANDE')
+      expect(mesclado.estadoSocio).toBe('MS')
+      expect(mesclado.cepSocio).toBe('79000-001')
+      expect(mesclado.observacao).toBe('Cliente VIP')
     })
 
     it('no modo novo cadastro (isEdicao: false), preenche dados da empresa mas NUNCA preenche CPF nem nome/endereço do sócio', () => {
