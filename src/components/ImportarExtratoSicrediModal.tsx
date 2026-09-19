@@ -1,0 +1,1236 @@
+import React, { useState, useMemo } from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  UploadCloud,
+  FileText,
+  CheckCircle2,
+  AlertTriangle,
+  HelpCircle,
+  ArrowRight,
+  Loader2,
+  RefreshCw,
+  Search,
+  Eye,
+  Settings2,
+  ShieldCheck,
+  Check,
+  X,
+  SlidersHorizontal,
+  Info,
+} from 'lucide-react'
+import { useToast } from '@/hooks/use-toast'
+import {
+  LancamentoSicredi,
+  ItemConciliacaoSicredi,
+  parseExtratoSicredi,
+  conciliarExtratoComContas,
+  extratoSicrediService,
+  avaliarMatch,
+} from '@/services/conciliacaoSicredi'
+import { contasReceberService } from '@/services/financeiro'
+import { recibosService } from '@/services/recibos'
+import type { ContaReceber, ContaBancaria } from '@/types/financeiro'
+
+export interface ImportarExtratoSicrediModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  contasReceberEmAberto: ContaReceber[]
+  contasBancarias: ContaBancaria[]
+  onBaixaConcluida: () => Promise<void>
+}
+
+export function ImportarExtratoSicrediModal({
+  open,
+  onOpenChange,
+  contasReceberEmAberto,
+  contasBancarias,
+  onBaixaConcluida,
+}: ImportarExtratoSicrediModalProps) {
+  const { toast } = useToast()
+
+  // Etapas do fluxo: 1: 'upload' -> 2: 'conferencia' -> 3: 'executando'
+  const [etapa, setEtapa] = useState<'upload' | 'conferencia' | 'executando'>('upload')
+
+  // Arquivo e extração
+  const [arquivoSelecionado, setArquivoSelecionado] = useState<File | null>(null)
+  const [processandoPdf, setProcessandoPdf] = useState(false)
+  const [markdownExtraido, setMarkdownExtraido] = useState<string>('')
+  const [modoDebugTexto, setModoDebugTexto] = useState(false)
+
+  // Opções de conciliação
+  const [toleranciaValor, setToleranciaValor] = useState<number>(0.05)
+  const [janelaDiasVencimento, setJanelaDiasVencimento] = useState<number>(15)
+  const [mostrarConfiguracoes, setMostrarConfiguracoes] = useState(false)
+
+  // Conta bancária de destino padrão (ex: Conta Sicredi se existir)
+  const idContaPadrao = useMemo(() => {
+    const sicredi = contasBancarias.find((c) =>
+      `${c.nome} ${c.instituicao}`.toLowerCase().includes('sicred'),
+    )
+    return sicredi?.id || (contasBancarias.length > 0 ? contasBancarias[0].id : 'nenhuma')
+  }, [contasBancarias])
+
+  const [contaDestinoId, setContaDestinoId] = useState<string>(idContaPadrao)
+  const [gerarRecibosLote, setGerarRecibosLote] = useState(false)
+
+  // Itens em conferência
+  const [itensConferencia, setItensConferencia] = useState<ItemConciliacaoSicredi[]>([])
+  const [buscaConferencia, setBuscaConferencia] = useState('')
+  const [filtroNivel, setFiltroNivel] = useState<'todos' | 'fortes' | 'duvidosos' | 'sem_match'>(
+    'todos',
+  )
+
+  // Modal para escolher/trocar conta de um lançamento específico
+  const [itemParaTrocar, setItemParaTrocar] = useState<{
+    index: number
+    item: ItemConciliacaoSicredi
+  } | null>(null)
+  const [termoBuscaTroca, setTermoBuscaTroca] = useState('')
+
+  // Estado de execução de baixa
+  const [progressoBaixa, setProgressoBaixa] = useState<{
+    atual: number
+    total: number
+    mensagem: string
+  }>({ atual: 0, total: 0, mensagem: '' })
+
+  const formatarMoeda = (val: number) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val)
+
+  const formatarData = (dataStr?: string) => {
+    if (!dataStr) return '—'
+    const limpa = dataStr.slice(0, 10)
+    const partes = limpa.split('-')
+    if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`
+    return dataStr
+  }
+
+  // Resumo de contagens
+  const resumo = useMemo(() => {
+    const total = itensConferencia.length
+    const fortes = itensConferencia.filter((i) => i.matchInfo?.nivel === 'forte').length
+    const duvidosos = itensConferencia.filter((i) => i.matchInfo?.nivel === 'duvidoso').length
+    const semMatch = itensConferencia.filter((i) => !i.contaSugerida).length
+
+    const aceitos = itensConferencia.filter(
+      (i) => i.statusConferencia === 'aceito' && i.contaSugerida,
+    ).length
+    const ignorados = itensConferencia.filter((i) => i.statusConferencia === 'ignorado').length
+    const pendentes = itensConferencia.filter(
+      (i) => i.statusConferencia === 'pendente' || !i.contaSugerida,
+    ).length
+
+    const valorTotalAceito = itensConferencia
+      .filter((i) => i.statusConferencia === 'aceito' && i.contaSugerida)
+      .reduce((acc, i) => acc + i.lancamento.valor, 0)
+
+    return {
+      total,
+      fortes,
+      duvidosos,
+      semMatch,
+      aceitos,
+      ignorados,
+      pendentes,
+      valorTotalAceito,
+    }
+  }, [itensConferencia])
+
+  // Resetar estado quando abrir/fechar
+  const handleReset = () => {
+    setEtapa('upload')
+    setArquivoSelecionado(null)
+    setMarkdownExtraido('')
+    setItensConferencia([])
+    setModoDebugTexto(false)
+    setItemParaTrocar(null)
+    setContaDestinoId(idContaPadrao)
+  }
+
+  const handleOpenChange = (novoOpen: boolean) => {
+    if (!novoOpen && etapa === 'executando') {
+      return // Não fechar no meio da gravação
+    }
+    if (!novoOpen) {
+      handleReset()
+    }
+    onOpenChange(novoOpen)
+  }
+
+  // Processar envio do PDF
+  const handleUploadPdf = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!arquivoSelecionado) {
+      toast({
+        title: 'Selecione um arquivo PDF',
+        description: 'Envie o relatório ou extrato bancário do Sicredi em formato .pdf.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setProcessandoPdf(true)
+    try {
+      const res = await extratoSicrediService.extrairTextoPdf(arquivoSelecionado)
+      if (!res.success || !res.markdown) {
+        throw new Error('Não foi possível extrair o conteúdo textual do arquivo PDF.')
+      }
+
+      setMarkdownExtraido(res.markdown)
+
+      // Executa o parser resiliente
+      const lancamentos = parseExtratoSicredi(res.markdown)
+
+      if (lancamentos.length === 0) {
+        toast({
+          title: 'Nenhum lançamento de crédito identificado',
+          description:
+            'O PDF foi lido, mas não foram identificadas linhas de crédito compatíveis com o padrão Sicredi. Você pode conferir o texto extraído no modo Depuração.',
+          variant: 'destructive',
+        })
+        setModoDebugTexto(true)
+      } else {
+        toast({
+          title: 'Extrato processado com sucesso!',
+          description: `${lancamentos.length} lançamento(s) de crédito extraído(s) do relatório. Iniciando conciliação inteligente...`,
+        })
+      }
+
+      // Executa a conciliação em 2 níveis com as contas a receber em aberto
+      const itensConciliados = conciliarExtratoComContas(lancamentos, contasReceberEmAberto, {
+        toleranciaValor,
+        janelaDiasVencimento,
+      })
+
+      setItensConferencia(itensConciliados)
+      setEtapa('conferencia')
+    } catch (err: unknown) {
+      const error = err as { message?: string; error?: string }
+      toast({
+        title: 'Erro ao processar PDF do Sicredi',
+        description:
+          error?.error ||
+          error?.message ||
+          'Falha na extração do PDF. Verifique se o documento possui camada de texto pesquisável.',
+        variant: 'destructive',
+      })
+    } finally {
+      setProcessandoPdf(false)
+    }
+  }
+
+  // Reexecutar conciliação com novas opções de tolerância ou recalibrar
+  const handleRecalcularConciliacao = (novoTexto?: string) => {
+    const textoParaUsar = novoTexto !== undefined ? novoTexto : markdownExtraido
+    if (!textoParaUsar) return
+
+    const lancamentos = parseExtratoSicredi(textoParaUsar)
+    const reconciliados = conciliarExtratoComContas(lancamentos, contasReceberEmAberto, {
+      toleranciaValor,
+      janelaDiasVencimento,
+    })
+
+    setItensConferencia(reconciliados)
+    toast({
+      title: 'Conciliação recalculada',
+      description: `Parâmetros aplicados: tolerância de R$ ${toleranciaValor.toFixed(2)} e janela de ${janelaDiasVencimento} dias.`,
+    })
+  }
+
+  // Ações na conferência
+  const handleAceitarItem = (index: number) => {
+    setItensConferencia((prev) =>
+      prev.map((item, idx) =>
+        idx === index && item.contaSugerida ? { ...item, statusConferencia: 'aceito' } : item,
+      ),
+    )
+  }
+
+  const handleIgnorarItem = (index: number) => {
+    setItensConferencia((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, statusConferencia: 'ignorado' } : item)),
+    )
+  }
+
+  const handleAceitarTodosFortes = () => {
+    setItensConferencia((prev) =>
+      prev.map((item) => {
+        if (item.matchInfo?.nivel === 'forte' && item.contaSugerida) {
+          return { ...item, statusConferencia: 'aceito' }
+        }
+        return item
+      }),
+    )
+    toast({
+      title: 'Correspondências fortes aceitas',
+      description: 'Todos os casamentos de alta confiança foram marcados para confirmação.',
+    })
+  }
+
+  // Atribuir outra conta a um lançamento
+  const handleSelecionarOutraConta = (contaEscolhida: ContaReceber) => {
+    if (!itemParaTrocar) return
+    const { index, item } = itemParaTrocar
+
+    const novoMatch = avaliarMatch(item.lancamento, contaEscolhida, {
+      toleranciaValor,
+      janelaDiasVencimento,
+    })
+
+    setItensConferencia((prev) =>
+      prev.map((it, idx) =>
+        idx === index
+          ? {
+              ...it,
+              contaSugerida: contaEscolhida,
+              matchInfo: novoMatch,
+              statusConferencia: 'aceito',
+            }
+          : it,
+      ),
+    )
+
+    setItemParaTrocar(null)
+    setTermoBuscaTroca('')
+  }
+
+  // Executar a baixa das contas confirmadas
+  const handleConfirmarBaixaEmLote = async () => {
+    const itensParaBaixar = itensConferencia.filter(
+      (i) => i.statusConferencia === 'aceito' && i.contaSugerida,
+    )
+
+    if (itensParaBaixar.length === 0) {
+      toast({
+        title: 'Nenhum lançamento aceito',
+        description: 'Aceite ao menos uma correspondência para efetuar a baixa das contas.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setEtapa('executando')
+    setProgressoBaixa({
+      atual: 0,
+      total: itensParaBaixar.length,
+      mensagem: 'Iniciando baixa de contas a receber...',
+    })
+
+    let baixadosComSucesso = 0
+    const erros: string[] = []
+
+    for (let i = 0; i < itensParaBaixar.length; i++) {
+      const item = itensParaBaixar[i]
+      const conta = item.contaSugerida!
+      const lanc = item.lancamento
+
+      setProgressoBaixa({
+        atual: i + 1,
+        total: itensParaBaixar.length,
+        mensagem: `Baixando [${i + 1}/${itensParaBaixar.length}]: ${conta.descricao}...`,
+      })
+
+      try {
+        // Data do crédito do extrato como data de recebimento (no meio do dia UTC)
+        const dataCreditoIso = `${lanc.data} 12:00:00.000Z`
+
+        // Número do documento: prioriza o doc do extrato ou o doc da conta
+        const docFinal =
+          lanc.numeroDocumento.trim() ||
+          conta.numero_documento ||
+          conta.identificador_titulo ||
+          null
+
+        // Cálculo de desconto/juros ou tarifa se houver divergência
+        const valorNominal = Number(conta.valor || 0)
+        const valorReal = Number(lanc.valor || 0)
+        let tipoAjuste: 'nenhum' | 'desconto' | 'juros' | null = null
+        let valorAjuste: number | null = null
+
+        const dif = valorReal - valorNominal
+        if (Math.abs(dif) > 0.01) {
+          if (dif > 0) {
+            tipoAjuste = 'juros'
+            valorAjuste = Number(dif.toFixed(2))
+          } else {
+            tipoAjuste = 'desconto'
+            valorAjuste = Number(Math.abs(dif).toFixed(2))
+          }
+        }
+
+        // Executa a baixa com os MESMOS campos e regras do modal Confirmar Recebimento
+        await contasReceberService.atualizar(conta.id, {
+          status: 'recebido',
+          data_recebimento: dataCreditoIso,
+          valor_recebido: valorReal > 0 ? valorReal : valorNominal,
+          tipo_pagamento: 'boleto',
+          numero_documento: docFinal,
+          tipo_ajuste: tipoAjuste,
+          valor_ajuste: valorAjuste,
+          tipo_valor_ajuste: tipoAjuste ? 'reais' : null,
+          conta: contaDestinoId !== 'nenhuma' ? contaDestinoId : null,
+          conciliado: true,
+          data_conciliacao: new Date().toISOString(),
+        })
+
+        // Geração opcional de recibo em lote
+        if (gerarRecibosLote) {
+          try {
+            const clienteNome = conta.expand?.cliente?.nome || 'Cliente / Aluno'
+            const docCliente = conta.expand?.cliente?.cpf_cnpj || ''
+            await recibosService.criar({
+              tipo: 'Vinculado',
+              origem: 'Contas a Receber',
+              natureza: 'Entrada',
+              referencia_id: conta.id,
+              nome_pessoa: clienteNome,
+              documento: docCliente,
+              valor: valorReal > 0 ? valorReal : valorNominal,
+              data: dataCreditoIso,
+              descricao: `Recebimento Sicredi referente a: ${conta.descricao}${conta.curso ? ` (${conta.curso})` : ''}${docFinal ? ` (Boleto: ${docFinal})` : ''}`,
+              forma_pagamento: 'BOLETO',
+              observacao: `Baixa via Importação de Extrato Sicredi. Linha extrato: "${lanc.linhaOriginal}"`,
+            })
+          } catch (recErr) {
+            console.warn('Erro ao auto-gerar recibo em lote:', recErr)
+          }
+        }
+
+        baixadosComSucesso++
+      } catch (errRec: unknown) {
+        const error = errRec as { message?: string }
+        erros.push(`${conta.descricao}: ${error?.message || String(errRec)}`)
+      }
+    }
+
+    toast({
+      title: 'Importação e baixa concluídas!',
+      description: `${baixadosComSucesso} conta(s) baixada(s) com sucesso com data de crédito do Sicredi.${erros.length > 0 ? ` (${erros.length} com falha)` : ''}`,
+    })
+
+    await onBaixaConcluida()
+    handleOpenChange(false)
+  }
+
+  // Filtragem dos itens exibidos na conferência
+  const itensFiltrados = useMemo(() => {
+    return itensConferencia.filter((item) => {
+      // Filtro por nível
+      if (filtroNivel === 'fortes' && item.matchInfo?.nivel !== 'forte') return false
+      if (filtroNivel === 'duvidosos' && item.matchInfo?.nivel !== 'duvidoso') return false
+      if (filtroNivel === 'sem_match' && item.contaSugerida !== null) return false
+
+      // Busca por texto
+      if (buscaConferencia.trim()) {
+        const termo = buscaConferencia.toLowerCase()
+        const matchDescLanc = item.lancamento.descricao.toLowerCase().includes(termo)
+        const matchDocLanc = item.lancamento.numeroDocumento.toLowerCase().includes(termo)
+        const matchDescConta = (item.contaSugerida?.descricao || '').toLowerCase().includes(termo)
+        const matchDocConta = (item.contaSugerida?.numero_documento || '')
+          .toLowerCase()
+          .includes(termo)
+        const matchCliente = (item.contaSugerida?.expand?.cliente?.nome || '')
+          .toLowerCase()
+          .includes(termo)
+
+        if (!matchDescLanc && !matchDocLanc && !matchDescConta && !matchDocConta && !matchCliente) {
+          return false
+        }
+      }
+
+      return true
+    })
+  }, [itensConferencia, filtroNivel, buscaConferencia])
+
+  // Contas candidatas para troca manual
+  const contasDisponiveisParaTroca = useMemo(() => {
+    if (!termoBuscaTroca.trim()) return contasReceberEmAberto.slice(0, 20)
+    const t = termoBuscaTroca.toLowerCase()
+    return contasReceberEmAberto
+      .filter((c) => {
+        const desc = (c.descricao || '').toLowerCase()
+        const doc = (c.numero_documento || '').toLowerCase()
+        const cli = (c.expand?.cliente?.nome || '').toLowerCase()
+        const curso = (c.curso || '').toLowerCase()
+        return desc.includes(t) || doc.includes(t) || cli.includes(t) || curso.includes(t)
+      })
+      .slice(0, 30)
+  }, [contasReceberEmAberto, termoBuscaTroca])
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white border-[#E5E9F0]">
+          {/* Header */}
+          <div className="p-5 border-b border-[#E5E9F0] bg-slate-50/70">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+                    Importar Extrato Sicredi
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
+                    >
+                      Bancário / Cobrança
+                    </Badge>
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                    Upload de PDF bancário Sicredi, leitura resiliente e conciliação em 2 níveis
+                    (Exato + Semelhança)
+                  </DialogDescription>
+                </div>
+              </div>
+
+              {/* Botões do topo: Alternar Modo Depuração e Configurações */}
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setMostrarConfiguracoes(!mostrarConfiguracoes)}
+                  className={`h-8 text-xs border-[#E5E9F0] gap-1 ${mostrarConfiguracoes ? 'bg-slate-100 text-[#0F4C81] font-semibold' : 'text-slate-600'}`}
+                  title="Configurar tolerância de valor e janela de vencimento"
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Ajustar Parâmetros</span>
+                </Button>
+
+                {markdownExtraido && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setModoDebugTexto(!modoDebugTexto)}
+                    className={`h-8 text-xs border-[#E5E9F0] gap-1 ${modoDebugTexto ? 'bg-[#0F4C81] text-white' : 'text-slate-600'}`}
+                    title="Exibir texto bruto extraído para depuração e calibração de layout"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{modoDebugTexto ? 'Ocultar Texto Bruto' : 'Texto Bruto (Debug)'}</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Painel expansível de configurações de conciliação */}
+            {mostrarConfiguracoes && (
+              <div className="mt-3 p-3 bg-white rounded-lg border border-[#E5E9F0] animate-fade-in text-xs space-y-3">
+                <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
+                  <SlidersHorizontal className="h-4 w-4 text-[#00A3A1]" />
+                  <span>Parâmetros de Tolerância e Calibração da Conciliação</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-[11px] text-slate-600 font-medium">
+                      Tolerância de Valor (± R$)
+                    </Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={toleranciaValor}
+                      onChange={(e) => setToleranciaValor(parseFloat(e.target.value) || 0)}
+                      className="h-8 text-xs bg-slate-50 mt-1"
+                      placeholder="0.05"
+                    />
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      Padrão ± R$ 0,05 (diferenças de até R$ 3,50 são consideradas tarifas
+                      bancárias).
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="text-[11px] text-slate-600 font-medium">
+                      Janela de Dias entre Vencimento e Crédito (± dias)
+                    </Label>
+                    <Input
+                      type="number"
+                      value={janelaDiasVencimento}
+                      onChange={(e) => setJanelaDiasVencimento(parseInt(e.target.value, 10) || 0)}
+                      className="h-8 text-xs bg-slate-50 mt-1"
+                      placeholder="15"
+                    />
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      Padrão 15 dias para cobrir pagamentos em atraso ou antecipados.
+                    </p>
+                  </div>
+                </div>
+
+                {markdownExtraido && (
+                  <div className="flex justify-end pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleRecalcularConciliacao()}
+                      className="h-7 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]"
+                    >
+                      <RefreshCw className="h-3 w-3 mr-1" />
+                      Recalcular com Novos Parâmetros
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Modo Debug do Texto Bruto */}
+          {modoDebugTexto && markdownExtraido && (
+            <div className="p-4 bg-slate-900 text-slate-100 border-b border-slate-800 text-xs max-h-56 overflow-y-auto font-mono space-y-2">
+              <div className="flex items-center justify-between text-slate-400 pb-1 border-b border-slate-700">
+                <span className="font-semibold text-emerald-400">
+                  Visualização do Texto Bruto Extraído (Markdown / PDF):
+                </span>
+                <span className="text-[10px]">
+                  Use esta área para inspecionar as colunas e formatos do relatório real do Sicredi.
+                </span>
+              </div>
+              <textarea
+                value={markdownExtraido}
+                onChange={(e) => {
+                  setMarkdownExtraido(e.target.value)
+                }}
+                className="w-full h-32 bg-slate-950 text-slate-200 text-[11px] p-2 rounded border border-slate-700 focus:outline-none"
+              />
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => handleRecalcularConciliacao(markdownExtraido)}
+                  className="h-6 text-[10px] gap-1"
+                >
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  Reprocessar Texto Editado Acima
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* CORPO: ETAPA 1 (UPLOAD) */}
+          {etapa === 'upload' && (
+            <div className="p-6 flex-1 overflow-y-auto space-y-5">
+              <div className="border-2 border-dashed border-[#E5E9F0] rounded-xl p-8 text-center bg-slate-50/50 hover:bg-slate-50 transition-colors">
+                <input
+                  id="arquivoPdfSicredi"
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) setArquivoSelecionado(f)
+                  }}
+                />
+                <label
+                  htmlFor="arquivoPdfSicredi"
+                  className="cursor-pointer flex flex-col items-center justify-center space-y-3"
+                >
+                  <div className="h-14 w-14 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+                    <UploadCloud className="h-7 w-7" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-semibold text-[#0F4C81] hover:underline">
+                      Clique para selecionar o PDF do Sicredi
+                    </span>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Relatório de Liquidação de Cobrança ou Extrato de Conta Corrente (.pdf)
+                    </p>
+                  </div>
+                </label>
+
+                {arquivoSelecionado && (
+                  <div className="mt-4 p-3 bg-white rounded-lg border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between max-w-md mx-auto">
+                    <div className="flex items-center gap-2 truncate">
+                      <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span className="font-semibold truncate">{arquivoSelecionado.name}</span>
+                    </div>
+                    <span className="text-[10px] text-slate-500 shrink-0 ml-2">
+                      {(arquivoSelecionado.size / 1024).toFixed(1)} KB
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Dica sobre a conciliação */}
+              <div className="p-4 bg-teal-50/60 rounded-xl border border-teal-200 text-xs text-teal-900 space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-teal-800">
+                  <ShieldCheck className="h-4 w-4 text-[#00A3A1]" />
+                  <span>Como funciona a conciliação inteligente do Sicredi:</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1 text-teal-800/90 text-[11px]">
+                  <li>
+                    <strong>1) Correspondência Exata:</strong> Trecho numérico do boleto (ex.:
+                    extrato <code>102007</code> casa com <code>INGLES 26/102007</code>) —
+                    pré-marcado como <strong>casamento forte</strong>.
+                  </li>
+                  <li>
+                    <strong>2) Conciliação por Semelhança:</strong> Para boletos antigos ou
+                    nomenclaturas alteradas, analisa sequências numéricas parciais (3+ dígitos),
+                    similaridade do nome do cliente/curso, tolerância de valor (incluindo possíveis
+                    tarifas) e proximidade de datas — classificando em <strong>forte</strong> ou{' '}
+                    <strong>duvidoso</strong>.
+                  </li>
+                  <li>
+                    <strong>Conferência Prévia Garantida:</strong> Nenhuma conta é alterada ou
+                    baixada sem que você revise e confirme na tela seguinte.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* CORPO: ETAPA 2 (CONFERÊNCIA) */}
+          {etapa === 'conferencia' && (
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              {/* Barra de Ações e Resumo */}
+              <div className="p-4 border-b border-[#E5E9F0] bg-white flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Indicadores rápidos */}
+                <div className="flex items-center gap-2 flex-wrap text-xs">
+                  <span className="font-semibold text-slate-700">Lançamentos: {resumo.total}</span>
+                  <span className="text-slate-300">•</span>
+                  <Badge
+                    variant="outline"
+                    className="bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold text-[10px]"
+                  >
+                    {resumo.fortes} Fortes
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className="bg-amber-50 text-amber-700 border-amber-300 font-semibold text-[10px]"
+                  >
+                    {resumo.duvidosos} Duvidosos
+                  </Badge>
+                  {resumo.semMatch > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="bg-rose-50 text-rose-700 border-rose-300 font-semibold text-[10px]"
+                    >
+                      {resumo.semMatch} Sem Match
+                    </Badge>
+                  )}
+                  <span className="text-slate-300">•</span>
+                  <span className="text-emerald-700 font-bold">
+                    Prontos para baixa: {resumo.aceitos} ({formatarMoeda(resumo.valorTotalAceito)})
+                  </span>
+                </div>
+
+                {/* Botão de aceitar todos os fortes */}
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleAceitarTodosFortes}
+                    className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-xs gap-1.5"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    Aceitar Todos os Fortes ({resumo.fortes})
+                  </Button>
+                </div>
+              </div>
+
+              {/* Filtros da tabela de conferência */}
+              <div className="p-3 bg-slate-50 border-b border-[#E5E9F0] flex flex-col sm:flex-row gap-2 items-center justify-between">
+                <div className="relative flex-1 w-full sm:w-auto">
+                  <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                  <Input
+                    placeholder="Filtrar por descrição, cliente, boleto ou documento..."
+                    value={buscaConferencia}
+                    onChange={(e) => setBuscaConferencia(e.target.value)}
+                    className="pl-8 text-xs bg-white h-7.5 border-[#E5E9F0]"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Select
+                    value={filtroNivel}
+                    onValueChange={(val) => setFiltroNivel(val as typeof filtroNivel)}
+                  >
+                    <SelectTrigger className="w-[140px] h-7.5 text-xs bg-white border-[#E5E9F0]">
+                      <SelectValue placeholder="Situação" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="todos" className="text-xs">
+                        Todos os Níveis
+                      </SelectItem>
+                      <SelectItem value="fortes" className="text-xs">
+                        Apenas Fortes
+                      </SelectItem>
+                      <SelectItem value="duvidosos" className="text-xs">
+                        Apenas Duvidosos
+                      </SelectItem>
+                      <SelectItem value="sem_match" className="text-xs">
+                        Sem Correspondência
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Tabela de Conferência com Rolagem */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {itensFiltrados.length === 0 ? (
+                  <div className="text-center py-12 text-slate-400 text-xs">
+                    Nenhum lançamento corresponde ao filtro aplicado.
+                  </div>
+                ) : (
+                  itensFiltrados.map((item) => {
+                    const originalIndex = itensConferencia.findIndex(
+                      (it) => it.lancamento.id === item.lancamento.id,
+                    )
+                    const lanc = item.lancamento
+                    const conta = item.contaSugerida
+                    const match = item.matchInfo
+                    const isAceito = item.statusConferencia === 'aceito'
+                    const isIgnorado = item.statusConferencia === 'ignorado'
+
+                    return (
+                      <div
+                        key={lanc.id}
+                        className={`p-3.5 rounded-xl border transition-all ${
+                          isIgnorado
+                            ? 'bg-slate-50/60 border-slate-200 opacity-60'
+                            : isAceito
+                              ? 'bg-white border-emerald-300 shadow-xs'
+                              : 'bg-white border-[#E5E9F0]'
+                        }`}
+                      >
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                          {/* Lado Esquerdo: Lançamento do Extrato */}
+                          <div className="flex-1 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                📅 Crédito: {formatarData(lanc.data)}
+                              </span>
+                              {lanc.numeroDocumento && (
+                                <Badge
+                                  variant="outline"
+                                  className="font-mono text-[10px] bg-slate-100 text-slate-700 border-slate-300"
+                                >
+                                  Nº Doc: {lanc.numeroDocumento}
+                                </Badge>
+                              )}
+                              <span className="text-xs font-bold text-emerald-700">
+                                {formatarMoeda(lanc.valor)}
+                              </span>
+                            </div>
+                            <div className="text-xs font-medium text-slate-800 break-words">
+                              {lanc.descricao}
+                            </div>
+                            <div className="text-[10px] text-slate-400 font-mono truncate">
+                              Linha original: "{lanc.linhaOriginal}"
+                            </div>
+                          </div>
+
+                          {/* Centro: Seta de Casamento */}
+                          <div className="flex items-center justify-center shrink-0 px-2">
+                            <ArrowRight className="h-4 w-4 text-slate-300 hidden lg:block" />
+                          </div>
+
+                          {/* Lado Direito: Conta a Receber Sugerida */}
+                          <div className="flex-1 space-y-1 bg-slate-50/80 p-2.5 rounded-lg border border-slate-200/80">
+                            {conta ? (
+                              <>
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[11px] font-semibold text-slate-700">
+                                      {conta.expand?.cliente?.nome || 'Cliente não atribuído'}
+                                    </span>
+                                    {conta.numero_documento && (
+                                      <Badge
+                                        variant="outline"
+                                        className="font-mono text-[10px] font-bold text-[#0F4C81] bg-[#0F4C81]/10 border-[#0F4C81]/30"
+                                      >
+                                        🏷️ {conta.numero_documento}
+                                      </Badge>
+                                    )}
+                                  </div>
+
+                                  {/* Badge de Nível de Match */}
+                                  {match?.nivel === 'forte' ? (
+                                    <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] font-semibold gap-1">
+                                      <CheckCircle2 className="h-3 w-3" />
+                                      Forte ({match.score} pts
+                                      {match.tipo === 'exato' ? ' • Exato' : ' • Semelhança'})
+                                    </Badge>
+                                  ) : match?.nivel === 'duvidoso' ? (
+                                    <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px] font-semibold gap-1">
+                                      <AlertTriangle className="h-3 w-3" />
+                                      Duvidoso ({match?.score || 0} pts)
+                                    </Badge>
+                                  ) : null}
+                                </div>
+
+                                <div className="text-xs text-slate-800 font-medium">
+                                  {conta.descricao}
+                                  {conta.curso && (
+                                    <span className="text-[10px] text-[#EA580C] ml-1">
+                                      ({conta.curso})
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                  <span>Vencimento: {formatarData(conta.data_vencimento)}</span>
+                                  <span className="font-semibold text-slate-700">
+                                    Valor conta: {formatarMoeda(conta.valor)}
+                                  </span>
+                                </div>
+
+                                {match?.motivos && match.motivos.length > 0 && (
+                                  <div className="text-[10px] text-slate-500 pt-0.5 border-t border-slate-200/60 mt-1 flex flex-wrap gap-1">
+                                    {match.motivos.map((m, mIdx) => (
+                                      <span
+                                        key={mIdx}
+                                        className="bg-white px-1.5 py-0.2 rounded border border-slate-200"
+                                      >
+                                        ✓ {m}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="py-2 text-center text-xs text-rose-600 font-medium flex items-center justify-center gap-1.5">
+                                <HelpCircle className="h-4 w-4" />
+                                <span>
+                                  Nenhuma conta correspondente encontrada com score suficiente.
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Ações por Linha: Aceitar / Trocar / Ignorar */}
+                          <div className="flex items-center gap-1.5 shrink-0 justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                            {conta && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={isAceito ? 'default' : 'outline'}
+                                onClick={() => handleAceitarItem(originalIndex)}
+                                className={`h-8 text-xs gap-1 ${
+                                  isAceito
+                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white font-semibold'
+                                    : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
+                                }`}
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                <span>{isAceito ? 'Aceito' : 'Aceitar'}</span>
+                              </Button>
+                            )}
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setItemParaTrocar({ index: originalIndex, item })
+                                setTermoBuscaTroca('')
+                              }}
+                              className="h-8 text-xs border-[#E5E9F0] text-slate-700 hover:bg-slate-100"
+                              title="Escolher outra conta em aberto para este lançamento"
+                            >
+                              Trocar...
+                            </Button>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleIgnorarItem(originalIndex)}
+                              className={`h-8 text-xs ${
+                                isIgnorado
+                                  ? 'text-slate-400 font-semibold'
+                                  : 'text-slate-500 hover:text-slate-800'
+                              }`}
+                            >
+                              <X className="h-3.5 w-3.5 mr-0.5" />
+                              Ignorar
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+
+              {/* Parâmetros Finais de Baixa (Conta Destino e Recibo) */}
+              <div className="p-4 bg-slate-50 border-t border-[#E5E9F0] space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                  <div>
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Conta bancária / destino do crédito *
+                    </Label>
+                    <Select value={contaDestinoId} onValueChange={setContaDestinoId}>
+                      <SelectTrigger className="bg-white border-[#E5E9F0] h-8 text-xs mt-1">
+                        <SelectValue placeholder="Selecione a conta" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white">
+                        <SelectItem value="nenhuma" className="text-xs text-slate-400">
+                          Nenhuma conta
+                        </SelectItem>
+                        {contasBancarias.map((c) => (
+                          <SelectItem key={c.id} value={c.id} className="text-xs">
+                            {c.nome} ({c.tipo === 'caixa' ? 'Caixa' : c.instituicao})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="pt-4 sm:pt-0">
+                    <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={gerarRecibosLote}
+                        onChange={(e) => setGerarRecibosLote(e.target.checked)}
+                        className="rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                      />
+                      <span className="font-medium">
+                        Gerar recibos oficiais vinculados para as contas baixadas
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* CORPO: ETAPA 3 (EXECUTANDO BAIXA) */}
+          {etapa === 'executando' && (
+            <div className="p-12 flex-1 flex flex-col items-center justify-center text-center space-y-4">
+              <Loader2 className="h-10 w-10 text-emerald-600 animate-spin" />
+              <div>
+                <h3 className="text-base font-bold text-slate-800">
+                  Executando Baixa das Contas a Receber...
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">{progressoBaixa.mensagem}</p>
+              </div>
+              <div className="w-64 bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
+                <div
+                  className="bg-emerald-600 h-2 transition-all duration-300"
+                  style={{
+                    width: `${
+                      progressoBaixa.total > 0
+                        ? (progressoBaixa.atual / progressoBaixa.total) * 100
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+              <span className="text-[11px] font-semibold text-slate-600">
+                {progressoBaixa.atual} de {progressoBaixa.total} baixas efetuadas
+              </span>
+            </div>
+          )}
+
+          {/* Footer do Modal Principal */}
+          <DialogFooter className="p-4 border-t border-[#E5E9F0] bg-white gap-2 flex justify-between items-center">
+            {etapa === 'conferencia' ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEtapa('upload')}
+                  className="text-xs border-[#E5E9F0]"
+                >
+                  Voltar ao Upload
+                </Button>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => handleOpenChange(false)}
+                    className="text-xs border-[#E5E9F0]"
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleConfirmarBaixaEmLote}
+                    disabled={resumo.aceitos === 0}
+                    className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                  >
+                    Confirmar Baixa de {resumo.aceitos} Conta(s) (
+                    {formatarMoeda(resumo.valorTotalAceito)})
+                  </Button>
+                </div>
+              </>
+            ) : etapa === 'upload' ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleOpenChange(false)}
+                  className="text-xs border-[#E5E9F0]"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleUploadPdf}
+                  disabled={!arquivoSelecionado || processandoPdf}
+                  className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs"
+                >
+                  {processandoPdf ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                      Lendo PDF e Conciliando...
+                    </>
+                  ) : (
+                    'Processar e Conciliar Extrato'
+                  )}
+                </Button>
+              </>
+            ) : null}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL AUXILIAR: TROCAR CONTA CANDIDATA */}
+      <Dialog open={!!itemParaTrocar} onOpenChange={(op) => !op && setItemParaTrocar(null)}>
+        <DialogContent className="max-w-xl bg-white border-[#E5E9F0]">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-800">
+              Escolher Conta a Receber para Vincular
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Lançamento Sicredi: <strong>{itemParaTrocar?.item.lancamento.descricao}</strong> (
+              <span className="text-emerald-700 font-bold">
+                {formatarMoeda(itemParaTrocar?.item.lancamento.valor || 0)}
+              </span>
+              )
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2 text-xs">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                placeholder="Buscar por descrição, número do boleto ou cliente..."
+                value={termoBuscaTroca}
+                onChange={(e) => setTermoBuscaTroca(e.target.value)}
+                className="pl-8 text-xs bg-slate-50 border-[#E5E9F0] h-8.5"
+                autoFocus
+              />
+            </div>
+
+            {/* Sugestões alternativas já encontradas */}
+            {itemParaTrocar?.item.candidatosAlternativos &&
+              itemParaTrocar.item.candidatosAlternativos.length > 0 &&
+              !termoBuscaTroca && (
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                    <Info className="h-3 w-3 text-[#0F4C81]" />
+                    Outros candidatos sugeridos por similaridade:
+                  </span>
+                  <div className="space-y-1 max-h-40 overflow-y-auto">
+                    {itemParaTrocar.item.candidatosAlternativos.map((alt) => (
+                      <div
+                        key={alt.conta.id}
+                        onClick={() => handleSelecionarOutraConta(alt.conta)}
+                        className="p-2 rounded-lg border border-[#E5E9F0] hover:bg-slate-50 cursor-pointer flex items-center justify-between text-xs"
+                      >
+                        <div className="truncate pr-2">
+                          <span className="font-semibold text-slate-800">
+                            {alt.conta.expand?.cliente?.nome || alt.conta.descricao}
+                          </span>
+                          <div className="text-[10px] text-slate-500 truncate">
+                            {alt.conta.numero_documento && `Doc: ${alt.conta.numero_documento} • `}
+                            Venc: {formatarData(alt.conta.data_vencimento)}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-bold text-slate-800">
+                            {formatarMoeda(alt.conta.valor)}
+                          </span>
+                          <div className="text-[9px] text-[#0F4C81] font-semibold">
+                            Score: {alt.matchInfo.score} pts
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {/* Lista geral de contas a receber em aberto */}
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-semibold text-slate-600">
+                Todas as Contas a Receber em Aberto:
+              </span>
+              <div className="space-y-1 max-h-60 overflow-y-auto divide-y divide-slate-100">
+                {contasDisponiveisParaTroca.length === 0 ? (
+                  <div className="p-4 text-center text-slate-400 text-xs">
+                    Nenhuma conta em aberto encontrada.
+                  </div>
+                ) : (
+                  contasDisponiveisParaTroca.map((c) => (
+                    <div
+                      key={c.id}
+                      onClick={() => handleSelecionarOutraConta(c)}
+                      className="p-2 hover:bg-slate-50 cursor-pointer flex items-center justify-between text-xs transition-colors rounded"
+                    >
+                      <div className="truncate pr-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-slate-800">
+                            {c.expand?.cliente?.nome || c.descricao}
+                          </span>
+                          {c.numero_documento && (
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-[9px] text-[#0F4C81] border-[#0F4C81]/30 py-0 px-1"
+                            >
+                              {c.numero_documento}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {c.descricao} • Venc: {formatarData(c.data_vencimento)}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 font-bold text-slate-800">
+                        {formatarMoeda(c.valor)}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setItemParaTrocar(null)}
+              className="text-xs border-[#E5E9F0]"
+            >
+              Cancelar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}

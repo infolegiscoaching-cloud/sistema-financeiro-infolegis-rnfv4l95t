@@ -68,6 +68,7 @@ import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
 import { ReciboModal } from '@/components/ReciboModal'
+import { ImportarExtratoSicrediModal } from '@/components/ImportarExtratoSicrediModal'
 import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
 import { useClassificacaoInteligente } from '@/hooks/useClassificacaoInteligente'
 import {
@@ -141,6 +142,9 @@ export default function ContasReceber() {
   const [modoAjusteModal, setModoAjusteModal] = useState<'reais' | 'percentual'>('reais')
   const [valorAjusteInputModal, setValorAjusteInputModal] = useState<string>('')
   const [editouValorManual, setEditouValorManual] = useState<boolean>(false)
+
+  // Importação e Conciliação de Extrato Sicredi
+  const [modalImportarExtratoAberto, setModalImportarExtratoAberto] = useState(false)
 
   // Visualização de Recibo
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
@@ -1059,7 +1063,15 @@ export default function ContasReceber() {
             Gestão de receitas por setor, cursos específicos, tipo de pagamento e conta de destino
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <Button
+            variant="outline"
+            onClick={() => setModalImportarExtratoAberto(true)}
+            className="text-xs sm:text-sm h-10 border-emerald-300 text-emerald-800 bg-emerald-50/60 hover:bg-emerald-100 hover:text-emerald-900 shadow-xs font-semibold"
+          >
+            <FileText className="h-4 w-4 mr-1.5 text-emerald-700" />
+            Importar Extrato Sicredi
+          </Button>
           <Link to="/contas">
             <Button
               variant="outline"
@@ -2472,6 +2484,19 @@ export default function ContasReceber() {
         recibo={reciboSelecionado}
         open={reciboModalAberto}
         onOpenChange={setReciboModalAberto}
+      />
+
+      {/* MODAL DE IMPORTAÇÃO E CONCILIAÇÃO DE EXTRATO SICREDI */}
+      <ImportarExtratoSicrediModal
+        open={modalImportarExtratoAberto}
+        onOpenChange={setModalImportarExtratoAberto}
+        contasReceberEmAberto={receitas.filter(
+          (r) => (r.status || 'pendente') === 'pendente' && !r.origem_vale,
+        )}
+        contasBancarias={contas}
+        onBaixaConcluida={async () => {
+          await carregarReceitas()
+        }}
       />
     </div>
   )
