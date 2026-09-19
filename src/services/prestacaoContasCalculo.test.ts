@@ -276,4 +276,115 @@ describe('Motor de Cálculo de Prestação de Contas', () => {
       expect(fechamento.totalRepasse).toBe(5200)
     })
   })
+
+  describe('Validação de Regras Solicitadas na Tarefa', () => {
+    it('regra 1: setor marcado sem nenhuma origem específica = considera TODAS as origens daquele setor no cálculo', () => {
+      // Parceiro com Contábil sem nenhum subsetor/origem restrita
+      const parceiroContabilGeral: ParceiroPrestacaoContas = {
+        collectionId: 'pbc_parceiros',
+        collectionName: 'prestacao_contas_parceiros',
+        id: 'p_contabil_todos',
+        nome: 'Parceiro Contábil Geral',
+        percentual: 50,
+        base_calculo: 'lucro',
+        setores: ['contabil'],
+        subsetores: [], // VAZIO = todas as origens
+        ativo: true,
+      }
+
+      const receitas = [
+        criarReceita({ setor: 'contabil', origem: 'Honorários', valor: 2000 }),
+        criarReceita({ setor: 'contabil', origem: 'Consultoria', valor: 3000 }),
+        criarReceita({ setor: 'contabil', origem: 'Serviços Contábeis', valor: 5000 }),
+        criarReceita({ setor: 'contabil', origem: 'Outra Origem Nova', valor: 1000 }),
+        criarReceita({ setor: 'marketing', origem: 'Consultoria', valor: 4000 }), // Setor diferente, ignora
+      ]
+
+      const despesas = [
+        criarDespesa({ setor: 'contabil', origem: 'Honorários', valor: 1000 }),
+        criarDespesa({ setor: 'contabil', origem: 'Consultoria', valor: 500 }),
+      ]
+
+      const resultado = calcularRepasseParceiro(parceiroContabilGeral, receitas, despesas)
+
+      // Total receitas = 2000 + 3000 + 5000 + 1000 = 11000
+      expect(resultado.receitasTotal).toBe(11000)
+      expect(resultado.quantidadeReceitas).toBe(4)
+      // Total despesas = 1000 + 500 = 1500
+      expect(resultado.despesasTotal).toBe(1500)
+      expect(resultado.quantidadeDespesas).toBe(2)
+      // Lucro = 11000 - 1500 = 9500 -> 50% = 4750
+      expect(resultado.lucroCalculado).toBe(9500)
+      expect(resultado.valorRepasse).toBe(4750)
+    })
+
+    it('regra 2: setor com origem específica (ex: Contábil restrito a "Consultoria") = apura SOMENTE ela', () => {
+      const parceiroConsultoria: ParceiroPrestacaoContas = {
+        collectionId: 'pbc_parceiros',
+        collectionName: 'prestacao_contas_parceiros',
+        id: 'p_consultoria',
+        nome: 'Especialista Consultoria',
+        percentual: 50,
+        base_calculo: 'lucro',
+        setores: ['contabil'],
+        subsetores: ['Consultoria'], // Somente Consultoria
+        ativo: true,
+      }
+
+      const receitas = [
+        criarReceita({ setor: 'contabil', origem: 'Honorários', valor: 8000 }), // Ignora
+        criarReceita({ setor: 'contabil', origem: 'Consultoria', valor: 4000 }), // Entra!
+        criarReceita({ setor: 'contabil', origem: 'Serviços Contábeis', valor: 2000 }), // Ignora
+        criarReceita({ setor: 'marketing', origem: 'Consultoria', valor: 5000 }), // Ignora pois setor é marketing
+      ]
+
+      const despesas = [
+        criarDespesa({ setor: 'contabil', origem: 'Honorários', valor: 2000 }), // Ignora
+        criarDespesa({ setor: 'contabil', origem: 'Consultoria', valor: 1000 }), // Entra!
+        criarDespesa({ setor: 'contabil', origem: 'Sistemas', valor: 500 }), // Ignora
+      ]
+
+      const resultado = calcularRepasseParceiro(parceiroConsultoria, receitas, despesas)
+
+      // Somente Consultoria de Contábil
+      expect(resultado.receitasTotal).toBe(4000)
+      expect(resultado.quantidadeReceitas).toBe(1)
+      expect(resultado.despesasTotal).toBe(1000)
+      expect(resultado.quantidadeDespesas).toBe(1)
+      expect(resultado.lucroCalculado).toBe(3000)
+      expect(resultado.valorRepasse).toBe(1500) // 50% de 3000
+    })
+
+    it('regra 3: origem digitada que ainda não existe em lançamentos = apura R$ 0 sem lançar erro', () => {
+      const parceiroNovaOrigem: ParceiroPrestacaoContas = {
+        collectionId: 'pbc_parceiros',
+        collectionName: 'prestacao_contas_parceiros',
+        id: 'p_nova_origem',
+        nome: 'Parceiro Origem Inexistente',
+        percentual: 40,
+        base_calculo: 'lucro',
+        setores: ['contabil'],
+        subsetores: ['Assessoria Tributária Especial 2026'], // Não existe nos lançamentos
+        ativo: true,
+      }
+
+      const receitas = [
+        criarReceita({ setor: 'contabil', origem: 'Honorários', valor: 15000 }),
+        criarReceita({ setor: 'contabil', origem: 'Consultoria', valor: 6000 }),
+      ]
+
+      const despesas = [criarDespesa({ setor: 'contabil', origem: 'Aluguel', valor: 2000 })]
+
+      expect(() => {
+        const resultado = calcularRepasseParceiro(parceiroNovaOrigem, receitas, despesas)
+        expect(resultado.receitasTotal).toBe(0)
+        expect(resultado.despesasTotal).toBe(0)
+        expect(resultado.lucroCalculado).toBe(0)
+        expect(resultado.valorRepasse).toBe(0)
+        expect(resultado.quantidadeReceitas).toBe(0)
+        expect(resultado.quantidadeDespesas).toBe(0)
+        expect(resultado.lucroNegativo).toBe(false)
+      }).not.toThrow()
+    })
+  })
 })
