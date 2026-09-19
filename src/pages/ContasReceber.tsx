@@ -62,6 +62,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { Link } from 'react-router-dom'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
@@ -69,6 +70,11 @@ import { recibosService } from '@/services/recibos'
 import { ReciboModal } from '@/components/ReciboModal'
 import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
 import { useClassificacaoInteligente } from '@/hooks/useClassificacaoInteligente'
+import {
+  obterPrefixoCurso,
+  listarOpcoesNomenclaturas,
+  decomporNumeroDocumento,
+} from '@/lib/nomenclaturaBoletos'
 import type {
   ContaReceber,
   Cliente,
@@ -91,6 +97,12 @@ import { useRealtime } from '@/hooks/use-realtime'
 export default function ContasReceber() {
   const { currentOption, selectedMonth } = useMonthFilter()
   const { toast } = useToast()
+  const { nomenclaturasBoletos } = useConfiguracoes()
+
+  // Opções de nomenclatura por curso obtidas dinamicamente das configurações
+  const opcoesNomenclaturas = useMemo(() => {
+    return listarOpcoesNomenclaturas(nomenclaturasBoletos)
+  }, [nomenclaturasBoletos])
 
   const [receitas, setReceitas] = useState<ContaReceber[]>([])
   const [clientes, setClientes] = useState<Cliente[]>([])
@@ -147,6 +159,11 @@ export default function ContasReceber() {
   const [status, setStatus] = useState<StatusRecebimento>('pendente')
   const [dataRecebimento, setDataRecebimento] = useState<string>('')
 
+  // Boleto no Cadastro / Edição da Receita (Nomenclatura por curso + Número do documento)
+  const [nomenclaturaBoleto, setNomenclaturaBoleto] = useState<string>('INGLES')
+  const [numeroDocBoleto, setNumeroDocBoleto] = useState<string>('')
+  const [editouNomenclaturaManual, setEditouNomenclaturaManual] = useState<boolean>(false)
+
   // Classificação Automática Inteligente
   const {
     sugestaoAtual,
@@ -163,14 +180,20 @@ export default function ContasReceber() {
     onAplicarSugestao: ({ setor: novoSetor, curso: novoCurso }) => {
       setSetor(novoSetor)
       const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
+      let cursoOuSub = ''
       if (novoSetor === 'cursos_treinamentos') {
         const c = novoCurso || 'Curso de Inglês'
         setCurso(c)
         setOrigem(c)
+        cursoOuSub = c
       } else if (subdivisoes.length > 0) {
         setOrigem(subdivisoes[0])
+        cursoOuSub = subdivisoes[0]
       } else {
         setOrigem('')
+      }
+      if (!editouNomenclaturaManual) {
+        setNomenclaturaBoleto(sugerirPrefixoBoleto(novoSetor, cursoOuSub))
       }
     },
   })
@@ -282,17 +305,41 @@ export default function ContasReceber() {
       .catch(() => {})
   })
 
-  // Ao alterar o setor no modal, sincroniza subdivisão e curso quando aplicável
+  // Sugere o prefixo de nomenclatura com base no setor e curso/subdivisão atual
+  const sugerirPrefixoBoleto = useCallback(
+    (novoSetor: Setor, novoCursoOuSub?: string) => {
+      if (novoSetor === 'cursos_treinamentos') {
+        return obterPrefixoCurso(novoCursoOuSub || curso, nomenclaturasBoletos)
+      }
+      if (novoSetor === 'contabil') {
+        return nomenclaturasBoletos['Serviços Contábeis'] || 'CONT'
+      }
+      if (novoSetor === 'marketing') {
+        return nomenclaturasBoletos['Marketing'] || 'MKT'
+      }
+      return obterPrefixoCurso(novoCursoOuSub || novoSetor, nomenclaturasBoletos)
+    },
+    [curso, nomenclaturasBoletos],
+  )
+
+  // Ao alterar o setor no modal, sincroniza subdivisão, curso e sugere prefixo de boleto
   const handleSetorChange = (novoSetor: Setor) => {
     setSetor(novoSetor)
     const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
+    let cursoOuSubDefinido = ''
     if (novoSetor === 'cursos_treinamentos') {
       setCurso('Curso de Inglês')
       setOrigem('Curso de Inglês')
+      cursoOuSubDefinido = 'Curso de Inglês'
     } else if (subdivisoes.length > 0) {
       setOrigem(subdivisoes[0])
+      cursoOuSubDefinido = subdivisoes[0]
     } else {
       setOrigem('')
+    }
+
+    if (!editouNomenclaturaManual) {
+      setNomenclaturaBoleto(sugerirPrefixoBoleto(novoSetor, cursoOuSubDefinido))
     }
   }
 
@@ -300,6 +347,9 @@ export default function ContasReceber() {
   const handleCursoChange = (novoCurso: CursoEspecifico) => {
     setCurso(novoCurso)
     setOrigem(novoCurso)
+    if (!editouNomenclaturaManual) {
+      setNomenclaturaBoleto(sugerirPrefixoBoleto('cursos_treinamentos', novoCurso))
+    }
   }
 
   // Abrir modal para novo registro
@@ -320,6 +370,12 @@ export default function ContasReceber() {
     setContaId(contas.length > 0 ? contas[0].id : 'nenhuma')
     setStatus('pendente')
     setDataRecebimento('')
+
+    // Resetar bloco do Boleto
+    setEditouNomenclaturaManual(false)
+    setNumeroDocBoleto('')
+    setNomenclaturaBoleto(sugerirPrefixoBoleto('contabil', SETORES.contabil.subdivisoes[0]))
+
     setModalAberto(true)
   }
 
@@ -342,6 +398,37 @@ export default function ContasReceber() {
     setStatus(st)
     const dr = item.data_recebimento ? item.data_recebimento.slice(0, 10) : ''
     setDataRecebimento(dr)
+
+    // Pré-preencher campos de Boleto a partir de numero_documento existente
+    const docOriginal = item.numero_documento || item.identificador_titulo || ''
+    const { prefixo: prefDoc, numero: numDoc } = decomporNumeroDocumento(
+      docOriginal,
+      opcoesNomenclaturas,
+    )
+
+    if (prefDoc) {
+      setNomenclaturaBoleto(prefDoc)
+      setNumeroDocBoleto(numDoc)
+      setEditouNomenclaturaManual(true)
+    } else if (numDoc) {
+      // Tem número mas sem prefixo salvo: sugere pelo curso/setor da conta
+      const sugerido = sugerirPrefixoBoleto(
+        item.setor,
+        item.setor === 'cursos_treinamentos' ? itemCurso : item.origem,
+      )
+      setNomenclaturaBoleto(sugerido)
+      setNumeroDocBoleto(numDoc)
+      setEditouNomenclaturaManual(false)
+    } else {
+      const sugerido = sugerirPrefixoBoleto(
+        item.setor,
+        item.setor === 'cursos_treinamentos' ? itemCurso : item.origem,
+      )
+      setNomenclaturaBoleto(sugerido)
+      setNumeroDocBoleto('')
+      setEditouNomenclaturaManual(false)
+    }
+
     setModalAberto(true)
   }
 
@@ -370,6 +457,23 @@ export default function ContasReceber() {
     const origemCalculada =
       setor === 'cursos_treinamentos' ? curso : origem || SETORES[setor]?.subdivisoes[0] || ''
 
+    // Montagem do numero_documento quando tipo_pagamento for 'boleto'
+    let numeroDocFinalModal: string | null = null
+    if (tipoPagamento === 'boleto') {
+      const numTrim = numeroDocBoleto.trim()
+      const prefTrim = (nomenclaturaBoleto || '').trim().toUpperCase()
+      if (prefTrim && numTrim) {
+        numeroDocFinalModal = `${prefTrim} ${numTrim}`
+      } else if (numTrim) {
+        numeroDocFinalModal = numTrim
+      } else {
+        numeroDocFinalModal = null
+      }
+    } else {
+      // Se não for boleto, mantém o que já existia em edição ou nulo
+      numeroDocFinalModal = itemEmEdicao?.numero_documento || null
+    }
+
     setSalvando(true)
     try {
       const valorRecebidoCalculado =
@@ -391,6 +495,7 @@ export default function ContasReceber() {
         tipo_pagamento: tipoPagamento,
         conta: contaId !== 'nenhuma' ? contaId : undefined,
         status,
+        numero_documento: numeroDocFinalModal || undefined,
         data_recebimento:
           status === 'recebido'
             ? dataRecebimento
@@ -1775,7 +1880,17 @@ export default function ContasReceber() {
                   </Label>
                   <Select
                     value={tipoPagamento}
-                    onValueChange={(val: TipoPagamentoReceber) => setTipoPagamento(val)}
+                    onValueChange={(val: TipoPagamentoReceber) => {
+                      setTipoPagamento(val)
+                      if (val === 'boleto' && !editouNomenclaturaManual) {
+                        setNomenclaturaBoleto(
+                          sugerirPrefixoBoleto(
+                            setor,
+                            setor === 'cursos_treinamentos' ? curso : origem,
+                          ),
+                        )
+                      }
+                    }}
                   >
                     <SelectTrigger id="tipoPagamento" className="bg-slate-50 border-[#E5E9F0]">
                       <SelectValue placeholder="Selecione o tipo" />
@@ -1820,6 +1935,88 @@ export default function ContasReceber() {
                   </Select>
                 </div>
               </div>
+
+              {/* Bloco de Boleto: Nomenclatura por curso + Número do documento */}
+              {tipoPagamento === 'boleto' && (
+                <div className="p-3.5 bg-blue-50/60 border border-blue-200/80 rounded-lg space-y-3 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-[#0F4C81] flex items-center gap-1">
+                        <FileText className="h-3.5 w-3.5" />
+                        Identificação do Boleto Bancário
+                      </span>
+                    </div>
+                    {numeroDocBoleto.trim() && (
+                      <span className="text-[11px] font-mono text-blue-900 bg-white/80 border border-blue-200 px-2 py-0.5 rounded">
+                        Identificador:{' '}
+                        <strong>
+                          {nomenclaturaBoleto ? `${nomenclaturaBoleto} ` : ''}
+                          {numeroDocBoleto.trim()}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    {/* Seletor de Nomenclatura por Curso */}
+                    <div className="sm:col-span-5 space-y-1">
+                      <Label
+                        htmlFor="nomenclaturaBoleto"
+                        className="text-[11px] font-semibold text-slate-700"
+                      >
+                        Nomenclatura por Curso
+                      </Label>
+                      <Select
+                        value={nomenclaturaBoleto}
+                        onValueChange={(val) => {
+                          setNomenclaturaBoleto(val)
+                          setEditouNomenclaturaManual(true)
+                        }}
+                      >
+                        <SelectTrigger
+                          id="nomenclaturaBoleto"
+                          className="bg-white border-[#E5E9F0] h-9 text-xs"
+                        >
+                          <SelectValue placeholder="Selecione o prefixo" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white max-h-56">
+                          {opcoesNomenclaturas.map((op) => (
+                            <SelectItem key={op.prefixo} value={op.prefixo} className="text-xs">
+                              <span className="font-mono font-bold text-[#0F4C81] mr-1.5">
+                                {op.prefixo}
+                              </span>
+                              <span className="text-slate-500">({op.label})</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[10px] text-slate-500">
+                        Sugerido pelo setor/curso selecionado.
+                      </p>
+                    </div>
+
+                    {/* Número do Documento */}
+                    <div className="sm:col-span-7 space-y-1">
+                      <Label
+                        htmlFor="numeroDocBoleto"
+                        className="text-[11px] font-semibold text-slate-700"
+                      >
+                        Número do Documento
+                      </Label>
+                      <Input
+                        id="numeroDocBoleto"
+                        placeholder="Ex.: 26/102007 ou 00190.00009..."
+                        value={numeroDocBoleto}
+                        onChange={(e) => setNumeroDocBoleto(e.target.value)}
+                        className="bg-white border-[#E5E9F0] h-9 text-xs font-mono"
+                      />
+                      <p className="text-[10px] text-slate-500">
+                        Gravado em <code className="font-mono">numero_documento</code> da conta.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Situação da Receita */}
               <div className="space-y-1.5">

@@ -35,7 +35,7 @@ export function obterPrefixoCurso(
   cursoOuTurma?: string | null,
   configMap?: Record<string, string>,
 ): string {
-  if (!cursoOuTurma) return 'BOL'
+  if (!cursoOuTurma) return 'INGLES'
   const map = configMap || NOMENCLATURAS_PADRAO
 
   // 1. Busca exata
@@ -46,7 +46,7 @@ export function obterPrefixoCurso(
   if (c.includes('inglês') || c.includes('ingles')) return map['Curso de Inglês'] || 'INGLES'
   if (c.includes('informát') || c.includes('informat')) return map['Curso de Informática'] || 'INFO'
   if (c.includes('administra') || c.includes('assistente'))
-    return map['Assistente Administrativo'] || 'ADM'
+    return map['Assistente Administrativo'] || map['Curso de Assistente Administrativo'] || 'ADM'
   if (c.includes('contáb') || c.includes('contab')) return map['Serviços Contábeis'] || 'CONT'
   if (c.includes('marketing') || c.includes('mkt')) return map['Marketing'] || 'MKT'
   if (c.includes('negocia') || c.includes('reneg')) return map['Negociação'] || 'RENEG'
@@ -56,7 +56,87 @@ export function obterPrefixoCurso(
 
   // Fallback: sigla limpa
   const limpo = cursoOuTurma.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
-  return limpo.substring(0, 6) || 'BOL'
+  return limpo.substring(0, 6) || 'INGLES'
+}
+
+/**
+ * Obtém a lista de opções de nomenclaturas (chave descritiva e prefixo),
+ * combinando os padrões com as personalizações salvas nas configurações.
+ */
+export function listarOpcoesNomenclaturas(
+  configMap?: Record<string, string>,
+): Array<{ label: string; prefixo: string }> {
+  const map = configMap ? { ...NOMENCLATURAS_PADRAO, ...configMap } : { ...NOMENCLATURAS_PADRAO }
+  const itens: Array<{ label: string; prefixo: string }> = []
+  const prefixosVistos = new Set<string>()
+
+  // Ordem de apresentação consistente com a interface de Configurações
+  const chavesOrdenadas = [
+    'Curso de Inglês',
+    'Curso de Informática',
+    'Assistente Administrativo',
+    'Serviços Contábeis',
+    'Marketing',
+    'Negociação',
+    'Treinamentos',
+    'Palestras',
+  ]
+
+  for (const chave of chavesOrdenadas) {
+    const prefixo = (map[chave] || '').trim().toUpperCase()
+    if (prefixo && !prefixosVistos.has(prefixo)) {
+      itens.push({ label: chave, prefixo })
+      prefixosVistos.add(prefixo)
+    }
+  }
+
+  // Adiciona outras chaves personalizadas caso existam na configuração
+  for (const [chave, prefixoBruto] of Object.entries(map)) {
+    const prefixo = (prefixoBruto || '').trim().toUpperCase()
+    if (prefixo && !prefixosVistos.has(prefixo)) {
+      itens.push({ label: chave, prefixo })
+      prefixosVistos.add(prefixo)
+    }
+  }
+
+  return itens
+}
+
+/**
+ * Separa um `numero_documento` completo existente em prefixo de nomenclatura e número base.
+ * Exemplo: "INGLES 26/102007" -> { prefixo: 'INGLES', numero: '26/102007' }
+ *          "26/102007"        -> { prefixo: '',       numero: '26/102007' }
+ */
+export function decomporNumeroDocumento(
+  numeroDoc?: string | null,
+  opcoesValidas?: Array<{ prefixo: string }>,
+): { prefixo: string; numero: string } {
+  if (!numeroDoc || !numeroDoc.trim()) {
+    return { prefixo: '', numero: '' }
+  }
+
+  const str = numeroDoc.trim()
+  const espacoIndex = str.indexOf(' ')
+
+  if (espacoIndex > 0) {
+    const possivelPrefixo = str.substring(0, espacoIndex).trim().toUpperCase()
+    const resto = str.substring(espacoIndex + 1).trim()
+
+    // Se temos opções válidas, verifica se o prefixo bate com uma delas
+    if (opcoesValidas && opcoesValidas.length > 0) {
+      const encontrou = opcoesValidas.some((o) => o.prefixo === possivelPrefixo)
+      if (encontrou) {
+        return { prefixo: possivelPrefixo, numero: resto }
+      }
+    } else {
+      // Sem lista de opções fornecida, se a primeira parte não contiver dígitos puros, assume prefixo
+      if (/^[A-Z0-9_\-.]+$/i.test(possivelPrefixo) && !/^\d+$/.test(possivelPrefixo)) {
+        return { prefixo: possivelPrefixo, numero: resto }
+      }
+    }
+  }
+
+  return { prefixo: '', numero: str }
 }
 
 /**
