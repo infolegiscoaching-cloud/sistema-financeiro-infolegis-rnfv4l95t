@@ -475,7 +475,11 @@ export default function Clientes() {
 
         setCnpjBuscadoComSucesso(true)
         setFonteUtilizada(
-          d.fonteUtilizada === 'brasilapi' ? 'BrasilAPI (Federal)' : 'ReceitaWS (Receita Federal)',
+          d.fonteUtilizada === 'brasilapi+receitaws'
+            ? 'BrasilAPI + ReceitaWS (Consolidado)'
+            : d.fonteUtilizada === 'brasilapi'
+              ? 'BrasilAPI (Federal)'
+              : 'ReceitaWS (Receita Federal)',
         )
         setEnderecoSemNumero(!!d.semNumero)
         setMostrarSecaoReceita(true)

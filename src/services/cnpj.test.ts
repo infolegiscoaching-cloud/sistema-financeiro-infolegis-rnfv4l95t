@@ -8,6 +8,7 @@ import {
   comporLogradouroComTipoVia,
   normalizarTipoLogradouro,
   isNumeroEnderecoVazio,
+  mesclarDadosCnpjFontes,
 } from './cnpj'
 
 describe('Serviço de CNPJ e Consulta Pública', () => {
@@ -66,7 +67,7 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
       expect(res.erro).toContain('CNPJ inválido')
     })
 
-    it('deve buscar na BrasilAPI com sucesso e mapear campos completos', async () => {
+    it('deve buscar na BrasilAPI com sucesso e mapear campos completos sem chamar ReceitaWS', async () => {
       const mockBrasilApiResponse = {
         cnpj: '33000167000101',
         razao_social: 'PETROLEO BRASILEIRO S A PETROBRAS',
@@ -81,7 +82,8 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
         capital_social: 205000000000,
         ddd_telefone_1: '2132244477',
         email: 'sac@petrobras.com.br',
-        logradouro: 'AVENIDA REPUBLICA DO CHILE',
+        descricao_tipo_de_logradouro: 'AVENIDA',
+        logradouro: 'REPUBLICA DO CHILE',
         numero: '65',
         bairro: 'CENTRO',
         municipio: 'RIO DE JANEIRO',
@@ -95,10 +97,11 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
         ],
       }
 
-      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      const fetchMock = vi.fn().mockResolvedValueOnce({
         status: 200,
         json: async () => mockBrasilApiResponse,
-      }) as unknown as typeof fetch
+      })
+      globalThis.fetch = fetchMock as unknown as typeof fetch
 
       const res = await consultarCnpjPublico('33.000.167/0001-01')
 
@@ -116,6 +119,8 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
       expect(res.dados?.uf).toBe('RJ')
       // Logradouro comercial sem duplicação de município/UF/CEP
       expect(res.dados?.enderecoCompleto).toBe('AVENIDA REPUBLICA DO CHILE, nº 65, CENTRO')
+      // BrasilAPI estava completa: ReceitaWS NÃO deve ser chamada
+      expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
     it('deve combinar tipo de logradouro da BrasilAPI caso não venha no nome do logradouro', async () => {
@@ -144,9 +149,9 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
       expect(res.dados?.enderecoCompleto).toBe('RUA DAS FLORES, nº 123 - SALA 01, JARDIM')
     })
 
-    it('deve montar logradouro sem número e sinalizar semNumero=true quando número for vazio ou não informado', async () => {
-      // Cenário verificado na issue: CNPJ 22.587.394/0001-69 (Sidrolândia/MS)
-      const mockSemNumero = {
+    it('deve consultar ReceitaWS e mesclar quando a BrasilAPI vier incompleta (caso real CNPJ 22.587.394/0001-69)', async () => {
+      // Caso real: BrasilAPI responde 200 mas com logradouro "", numero "", sem telefone e sem email
+      const mockBrasilApiIncompleta = {
         cnpj: '22587394000169',
         razao_social: 'CLEITON DA SILVA FRUTUOSO',
         nome_fantasia: 'INFOLEGIS',
@@ -155,7 +160,7 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
         cnae_fiscal: 8599604,
         cnae_fiscal_descricao: 'Treinamento em desenvolvimento profissional e gerencial',
         descricao_tipo_de_logradouro: '',
-        logradouro: 'LOTEAMENTO PORTO SEGURO',
+        logradouro: '',
         numero: '',
         complemento: '',
         bairro: 'LOTEAMENTO PORTO SEGURO',
@@ -163,22 +168,118 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
         uf: 'MS',
         cep: '79170000',
         capital_social: 10000,
+        ddd_telefone_1: '',
+        email: '',
       }
 
-      globalThis.fetch = vi.fn().mockResolvedValueOnce({
-        status: 200,
-        json: async () => mockSemNumero,
-      }) as unknown as typeof fetch
+      // ReceitaWS traz os dados completos: logradouro "RUA MATO GROSSO", número "199", telefone e e-mail
+      const mockReceitaWsCompleta = {
+        status: 'OK',
+        cnpj: '22.587.394/0001-69',
+        nome: 'CLEITON DA SILVA FRUTUOSO',
+        fantasia: 'INFOLEGIS',
+        situacao: 'ATIVA',
+        data_situacao: '25/06/2015',
+        logradouro: 'RUA MATO GROSSO',
+        numero: '199',
+        bairro: 'LOTEAMENTO PORTO SEGURO',
+        municipio: 'SIDROLANDIA',
+        uf: 'MS',
+        cep: '79.170-000',
+        telefone: '(67) 3272-1234',
+        email: 'contato@infolegis.com.br',
+        atividade_principal: [
+          {
+            code: '85.99-6-04',
+            text: 'Treinamento em desenvolvimento profissional e gerencial',
+          },
+        ],
+      }
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          status: 200,
+          json: async () => mockBrasilApiIncompleta,
+        })
+        .mockResolvedValueOnce({
+          status: 200,
+          json: async () => mockReceitaWsCompleta,
+        })
+      globalThis.fetch = fetchMock as unknown as typeof fetch
+
+      const res = await consultarCnpjPublico('22.587.394/0001-69')
+
+      // Verificações essenciais solicitadas:
+      expect(res.sucesso).toBe(true)
+      expect(fetchMock).toHaveBeenCalledTimes(2) // Consultou ambas as fontes
+      expect(res.dados?.razaoSocial).toBe('CLEITON DA SILVA FRUTUOSO')
+      expect(res.dados?.nomeFantasia).toBe('INFOLEGIS')
+      // Logradouro e número vieram da ReceitaWS preenchendo a lacuna da BrasilAPI:
+      expect(res.dados?.logradouro).toBe('RUA MATO GROSSO')
+      expect(res.dados?.numero).toBe('199')
+      // O aviso "semNumero" NÃO deve ser emitido pois a ReceitaWS trouxe o número 199
+      expect(res.dados?.semNumero).toBe(false)
+      // Telefone e e-mail preenchidos da ReceitaWS
+      expect(res.dados?.telefone).toBe('(67) 3272-1234')
+      expect(res.dados?.email).toBe('contato@infolegis.com.br')
+      // Endereço completo com rua, número e bairro
+      expect(res.dados?.enderecoCompleto).toBe('RUA MATO GROSSO, nº 199, LOTEAMENTO PORTO SEGURO')
+      // Fonte utilizada sinaliza integração consolidada
+      expect(res.dados?.fonteUtilizada).toBe('brasilapi+receitaws')
+    })
+
+    it('deve marcar semNumero=true e manter aviso apenas quando AMBAS as fontes vierem sem número', async () => {
+      // 1. BrasilAPI sem número
+      const mockBrasilApiSemNumero = {
+        cnpj: '22587394000169',
+        razao_social: 'EMPRESA SEM NUMERO LTDA',
+        descricao_situacao_cadastral: 'ATIVA',
+        logradouro: 'RODOVIA BR 060',
+        numero: '',
+        bairro: 'ZONA RURAL',
+        municipio: 'CAMPO GRANDE',
+        uf: 'MS',
+        cep: '79000000',
+        ddd_telefone_1: '6733221100',
+        email: 'empresa@rural.com',
+      }
+
+      // 2. ReceitaWS também sem número (ou S/N)
+      const mockReceitaWsSemNumero = {
+        status: 'OK',
+        cnpj: '22.587.394/0001-69',
+        nome: 'EMPRESA SEM NUMERO LTDA',
+        situacao: 'ATIVA',
+        logradouro: 'RODOVIA BR 060',
+        numero: 'S/N',
+        bairro: 'ZONA RURAL',
+        municipio: 'CAMPO GRANDE',
+        uf: 'MS',
+        cep: '79.000-000',
+        telefone: '(67) 3322-1100',
+        email: 'empresa@rural.com',
+      }
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          status: 200,
+          json: async () => mockBrasilApiSemNumero,
+        })
+        .mockResolvedValueOnce({
+          status: 200,
+          json: async () => mockReceitaWsSemNumero,
+        })
+      globalThis.fetch = fetchMock as unknown as typeof fetch
 
       const res = await consultarCnpjPublico('22.587.394/0001-69')
 
       expect(res.sucesso).toBe(true)
-      expect(res.dados?.razaoSocial).toBe('CLEITON DA SILVA FRUTUOSO')
-      expect(res.dados?.nomeFantasia).toBe('INFOLEGIS')
-      expect(res.dados?.logradouro).toBe('LOTEAMENTO PORTO SEGURO')
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      // Ambas as fontes vieram sem número -> semNumero DEVE ser true
       expect(res.dados?.semNumero).toBe(true)
-      expect(res.dados?.capitalSocial).toBe(10000)
-      expect(res.dados?.enderecoCompleto).toBe('LOTEAMENTO PORTO SEGURO')
+      expect(res.dados?.enderecoCompleto).toBe('RODOVIA BR 060, S/N, ZONA RURAL')
     })
 
     it('deve usar ReceitaWS como fallback quando a BrasilAPI falhar', async () => {
@@ -312,6 +413,56 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
         'LOTEAMENTO PORTO SEGURO',
       )
       expect(comporLogradouroComTipoVia('', 'QUADRA 10')).toBe('QUADRA 10')
+    })
+  })
+
+  describe('mesclarDadosCnpjFontes', () => {
+    it('mescla campos vazios da primária com dados da secundária sem sobrescrever dados preenchidos', () => {
+      const primaria = {
+        cnpj: '22587394000169',
+        cnpjFormatado: '22.587.394/0001-69',
+        razaoSocial: 'CLEITON DA SILVA FRUTUOSO',
+        situacaoCadastral: 'ATIVA',
+        situacaoAtiva: true,
+        quadroSocios: [],
+        fonteUtilizada: 'brasilapi' as const,
+        logradouro: 'LOTEAMENTO PORTO SEGURO',
+        numero: '',
+        bairro: 'LOTEAMENTO PORTO SEGURO',
+        municipio: 'SIDROLANDIA',
+        uf: 'MS',
+        cep: '79170-000',
+        semNumero: true,
+      }
+
+      const secundaria = {
+        cnpj: '22587394000169',
+        cnpjFormatado: '22.587.394/0001-69',
+        razaoSocial: 'CLEITON DA SILVA FRUTUOSO',
+        situacaoCadastral: 'ATIVA',
+        situacaoAtiva: true,
+        quadroSocios: [],
+        fonteUtilizada: 'receitaws' as const,
+        logradouro: 'RUA MATO GROSSO',
+        numero: '199',
+        bairro: 'LOTEAMENTO PORTO SEGURO',
+        municipio: 'SIDROLANDIA',
+        uf: 'MS',
+        cep: '79170-000',
+        telefone: '(67) 3272-1234',
+        email: 'contato@infolegis.com.br',
+        semNumero: false,
+      }
+
+      const mesclado = mesclarDadosCnpjFontes(primaria, secundaria)
+
+      expect(mesclado.logradouro).toBe('RUA MATO GROSSO')
+      expect(mesclado.numero).toBe('199')
+      expect(mesclado.semNumero).toBe(false)
+      expect(mesclado.telefone).toBe('(67) 3272-1234')
+      expect(mesclado.email).toBe('contato@infolegis.com.br')
+      expect(mesclado.enderecoCompleto).toBe('RUA MATO GROSSO, nº 199, LOTEAMENTO PORTO SEGURO')
+      expect(mesclado.fonteUtilizada).toBe('brasilapi+receitaws')
     })
   })
 

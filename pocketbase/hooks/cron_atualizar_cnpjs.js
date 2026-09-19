@@ -187,8 +187,28 @@ cronAdd('atualizacao_semanal_cnpjs', '0 3 * * 0', function () {
 
       if (res.statusCode === 200 && res.raw) {
         dadosReceita = JSON.parse(res.raw)
-      } else {
-        console.log('[CRON] BrasilAPI status ' + res.statusCode + ', tentando ReceitaWS...')
+      }
+
+      // Se a BrasilAPI não respondeu com sucesso, OU se respondeu mas logradouro ou número vieram vazios,
+      // consulta a ReceitaWS para completar as lacunas
+      var logradouroVazio =
+        !dadosReceita || !dadosReceita.logradouro || !dadosReceita.logradouro.trim()
+      var numeroVazio =
+        !dadosReceita ||
+        !dadosReceita.numero ||
+        dadosReceita.numero.trim() === '' ||
+        dadosReceita.numero.trim().toUpperCase() === 'S/N' ||
+        dadosReceita.numero.trim().toUpperCase() === 'SN' ||
+        dadosReceita.numero.trim().toUpperCase() === 'SEM NUMERO' ||
+        dadosReceita.numero.trim().toUpperCase() === 'SEM NÚMERO' ||
+        dadosReceita.numero.trim() === '0'
+
+      if (!dadosReceita || logradouroVazio || numeroVazio) {
+        console.log(
+          '[CRON] BrasilAPI incompleta ou indisponível para ' +
+            cnpjDigits +
+            ', consultando ReceitaWS...',
+        )
         var resFallback = $http.send({
           url: 'https://www.receitaws.com.br/v1/cnpj/' + cnpjDigits,
           method: 'GET',
@@ -200,7 +220,7 @@ cronAdd('atualizacao_semanal_cnpjs', '0 3 * * 0', function () {
         if (resFallback.statusCode === 200 && resFallback.raw) {
           var fb = JSON.parse(resFallback.raw)
           if (fb.status !== 'ERROR') {
-            dadosReceita = {
+            var fbMapeado = {
               razao_social: fb.nome,
               nome_fantasia: fb.fantasia,
               descricao_situacao_cadastral: fb.situacao,
@@ -226,6 +246,33 @@ cronAdd('atualizacao_semanal_cnpjs', '0 3 * * 0', function () {
               municipio: fb.municipio,
               uf: fb.uf,
               cep: fb.cep,
+            }
+
+            if (!dadosReceita) {
+              dadosReceita = fbMapeado
+            } else {
+              // Mescla preenchendo lacunas vazias da BrasilAPI com ReceitaWS
+              if (logradouroVazio && fbMapeado.logradouro) {
+                dadosReceita.logradouro = fbMapeado.logradouro
+              }
+              if (numeroVazio && fbMapeado.numero) {
+                dadosReceita.numero = fbMapeado.numero
+              }
+              if (!dadosReceita.bairro && fbMapeado.bairro) {
+                dadosReceita.bairro = fbMapeado.bairro
+              }
+              if (!dadosReceita.complemento && fbMapeado.complemento) {
+                dadosReceita.complemento = fbMapeado.complemento
+              }
+              if (!dadosReceita.cidade && fbMapeado.municipio) {
+                dadosReceita.municipio = fbMapeado.municipio
+              }
+              if (!dadosReceita.uf && fbMapeado.uf) {
+                dadosReceita.uf = fbMapeado.uf
+              }
+              if (!dadosReceita.cep && fbMapeado.cep) {
+                dadosReceita.cep = fbMapeado.cep
+              }
             }
           }
         }

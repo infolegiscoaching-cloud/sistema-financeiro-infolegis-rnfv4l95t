@@ -48,7 +48,7 @@ export interface DadosConsultaCnpj {
   // Quadro societário
   quadroSocios: SocioEmpresa[]
   // Metadados da consulta
-  fonteUtilizada: 'brasilapi' | 'receitaws'
+  fonteUtilizada: 'brasilapi' | 'receitaws' | 'brasilapi+receitaws'
   situacaoAtiva: boolean
 }
 
@@ -277,6 +277,122 @@ export function comporLogradouroComTipoVia(
 
   // Não tem nenhum tipo de via identificável -> prefixa com "RUA" por padrão
   return `RUA ${nomeVia}`
+}
+
+/**
+ * Mescla dados da consulta pública unindo a resposta da BrasilAPI com dados complementares da ReceitaWS.
+ * A fonte primária (BrasilAPI) é preservada, preenchendo apenas as lacunas (campos vazios/indefinidos)
+ * com os dados trazidos pela ReceitaWS.
+ *
+ * O aviso / indicador "semNumero" só permanece true se AMBAS as fontes vierem sem número válido!
+ */
+export function mesclarDadosCnpjFontes(
+  primaria: DadosConsultaCnpj,
+  secundaria: DadosConsultaCnpj,
+): DadosConsultaCnpj {
+  // Número do endereço
+  const numPrimaria = (primaria.numero || '').trim()
+  const numSecundaria = (secundaria.numero || '').trim()
+  const primariaTemNum = !isNumeroEnderecoVazio(numPrimaria)
+  const secundariaTemNum = !isNumeroEnderecoVazio(numSecundaria)
+
+  const numeroFinal = primariaTemNum
+    ? primaria.numero
+    : secundariaTemNum
+      ? secundaria.numero
+      : primaria.numero || secundaria.numero
+
+  // semNumero só deve ser true se NENHUMA das duas fontes informou número válido
+  const semNumero = !primariaTemNum && !secundariaTemNum
+
+  // Logradouro (nome da via / tipo de via)
+  // Se o logradouro da primária estiver vazio ou for apenas igual ao bairro (fallback genérico),
+  // e a secundária trouxe um logradouro específico, dá preferência ao logradouro específico da secundária.
+  const logPrimaria = (primaria.logradouro || '').trim()
+  const logSecundaria = (secundaria.logradouro || '').trim()
+  const bairroPrimaria = (primaria.bairro || '').trim().toUpperCase()
+  const bairroSecundaria = (secundaria.bairro || '').trim().toUpperCase()
+  const refBairro = bairroPrimaria || bairroSecundaria
+
+  let logradouroFinal: string | undefined
+  if (!logPrimaria) {
+    logradouroFinal = logSecundaria || undefined
+  } else if (
+    refBairro &&
+    logPrimaria.toUpperCase() === refBairro &&
+    logSecundaria &&
+    logSecundaria.toUpperCase() !== refBairro
+  ) {
+    // Ex.: BrasilAPI trouxe "LOTEAMENTO PORTO SEGURO" tanto no bairro quanto no logradouro (pois veio logradouro: ""),
+    // enquanto a ReceitaWS trouxe o logradouro real "RUA MATO GROSSO"
+    logradouroFinal = logSecundaria
+  } else {
+    logradouroFinal = logPrimaria
+  }
+
+  // Complemento
+  const complementoFinal = primaria.complemento || secundaria.complemento
+
+  // Bairro
+  const bairroFinal = primaria.bairro || secundaria.bairro
+
+  // Município, UF, CEP
+  const municipioFinal = primaria.municipio || secundaria.municipio
+  const ufFinal = primaria.uf || secundaria.uf
+  const cepFinal = primaria.cep || secundaria.cep
+
+  // Contato: telefone e e-mail
+  const telefoneFinal = primaria.telefone || secundaria.telefone
+  const emailFinal = primaria.email || secundaria.email
+
+  // Quadro de sócios (QSA)
+  const quadroSocios =
+    primaria.quadroSocios && primaria.quadroSocios.length > 0
+      ? primaria.quadroSocios
+      : secundaria.quadroSocios || []
+
+  // Recompor endereço completo consolidado com os dados mesclados
+  const enderecoCompleto = comporEnderecoCompleto({
+    logradouro: logradouroFinal,
+    numero: numeroFinal,
+    complemento: complementoFinal,
+    bairro: bairroFinal,
+    municipio: municipioFinal,
+    uf: ufFinal,
+    cep: cepFinal,
+  })
+
+  return {
+    ...primaria,
+    logradouro: logradouroFinal,
+    numero: numeroFinal,
+    complemento: complementoFinal,
+    bairro: bairroFinal,
+    municipio: municipioFinal,
+    uf: ufFinal,
+    cep: cepFinal,
+    enderecoCompleto: enderecoCompleto || primaria.enderecoCompleto,
+    semNumero,
+    telefone: telefoneFinal,
+    email: emailFinal,
+    quadroSocios,
+    // Situação, CNAE, porte, natureza jurídica, data abertura, capital social etc.:
+    // preservam primária caso presentes, preenchem com secundária se vazios
+    razaoSocial: primaria.razaoSocial || secundaria.razaoSocial,
+    nomeFantasia: primaria.nomeFantasia || secundaria.nomeFantasia,
+    situacaoCadastral: primaria.situacaoCadastral || secundaria.situacaoCadastral,
+    dataSituacaoCadastral: primaria.dataSituacaoCadastral || secundaria.dataSituacaoCadastral,
+    motivoSituacaoCadastral: primaria.motivoSituacaoCadastral || secundaria.motivoSituacaoCadastral,
+    cnaePrincipalCodigo: primaria.cnaePrincipalCodigo || secundaria.cnaePrincipalCodigo,
+    cnaePrincipalDescricao: primaria.cnaePrincipalDescricao || secundaria.cnaePrincipalDescricao,
+    naturezaJuridica: primaria.naturezaJuridica || secundaria.naturezaJuridica,
+    porte: primaria.porte || secundaria.porte,
+    dataAbertura: primaria.dataAbertura || secundaria.dataAbertura,
+    capitalSocial:
+      primaria.capitalSocial !== undefined ? primaria.capitalSocial : secundaria.capitalSocial,
+    situacaoAtiva: primaria.situacaoAtiva || secundaria.situacaoAtiva,
+    fonteUtilizada: 'brasilapi+receitaws',
+  }
 }
 
 export function comporEnderecoCompleto(partes: {
@@ -524,7 +640,7 @@ function parseReceitaWsResponse(raw: ReceitaWsResponse, cnpjDigits: string): Dad
   const situacaoAtiva = situacaoTexto.includes('ATIVA')
 
   let capSocial: number | undefined
-  if (raw.capital_social) {
+  if (raw.capital_social !== undefined && raw.capital_social !== null) {
     const parsed = parseFloat(String(raw.capital_social).replace(',', '.'))
     if (!isNaN(parsed)) capSocial = parsed
   }
@@ -615,6 +731,8 @@ export async function consultarCnpjPublico(cnpjInput: string): Promise<Resultado
   }
 
   // 1. Tentar fonte principal: BrasilAPI
+  let dadosBrasilApi: DadosConsultaCnpj | null = null
+
   try {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 9000)
@@ -630,10 +748,7 @@ export async function consultarCnpjPublico(cnpjInput: string): Promise<Resultado
     if (resp.status === 200) {
       const data = (await resp.json()) as BrasilApiResponse
       if (data && (data.razao_social || data.cnpj)) {
-        return {
-          sucesso: true,
-          dados: parseBrasilApiResponse(data, digits),
-        }
+        dadosBrasilApi = parseBrasilApiResponse(data, digits)
       }
     } else if (resp.status === 404) {
       // Tenta fallback mesmo assim, caso BrasilAPI esteja desatualizada
@@ -642,7 +757,35 @@ export async function consultarCnpjPublico(cnpjInput: string): Promise<Resultado
     console.warn('Falha na consulta BrasilAPI para CNPJ:', digits, err)
   }
 
-  // 2. Fallback: ReceitaWS
+  // Se a BrasilAPI respondeu 200 mas faltam campos essenciais (logradouro, número, telefone, e-mail),
+  // consultamos a ReceitaWS para preencher as lacunas.
+  // Casos em que o logradouro foi preenchido apenas com o bairro (ex.: BrasilAPI com logradouro vazio
+  // ou idêntico ao bairro) também são considerados lacunas de endereço.
+  const logradouroBrasilApiEhVazioOuApenasBairro =
+    dadosBrasilApi &&
+    (!dadosBrasilApi.logradouro ||
+      (dadosBrasilApi.bairro &&
+        dadosBrasilApi.logradouro.trim().toUpperCase() ===
+          dadosBrasilApi.bairro.trim().toUpperCase()))
+
+  const brasilApiTemLacunas =
+    dadosBrasilApi &&
+    (logradouroBrasilApiEhVazioOuApenasBairro ||
+      dadosBrasilApi.semNumero ||
+      !dadosBrasilApi.telefone ||
+      !dadosBrasilApi.email)
+
+  // Se a BrasilAPI teve sucesso E possui todos os campos essenciais, retorna direto sem consultar ReceitaWS
+  if (dadosBrasilApi && !brasilApiTemLacunas) {
+    return {
+      sucesso: true,
+      dados: dadosBrasilApi,
+    }
+  }
+
+  // 2. Consulta ReceitaWS (como fallback se BrasilAPI falhou, OU como complemento se veio incompleta)
+  let dadosReceitaWs: DadosConsultaCnpj | null = null
+
   try {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 9000)
@@ -657,28 +800,36 @@ export async function consultarCnpjPublico(cnpjInput: string): Promise<Resultado
 
     if (resp.status === 200) {
       const data = (await resp.json()) as ReceitaWsResponse
-      if (data && data.status === 'ERROR') {
-        return {
-          sucesso: false,
-          naoEncontrado: true,
-          erro: 'CNPJ não encontrado na consulta pública. Você pode preencher os dados manualmente.',
-        }
-      }
-      if (data && (data.nome || data.cnpj)) {
-        return {
-          sucesso: true,
-          dados: parseReceitaWsResponse(data, digits),
-        }
-      }
-    } else if (resp.status === 404) {
-      return {
-        sucesso: false,
-        naoEncontrado: true,
-        erro: 'CNPJ não encontrado na consulta pública. Você pode preencher os dados manualmente.',
+      if (data && data.status !== 'ERROR' && (data.nome || data.cnpj)) {
+        dadosReceitaWs = parseReceitaWsResponse(data, digits)
       }
     }
   } catch (err) {
     console.warn('Falha no fallback ReceitaWS para CNPJ:', digits, err)
+  }
+
+  // 3. Mesclar resultados se ambas as fontes responderam, ou usar a que respondeu
+  if (dadosBrasilApi && dadosReceitaWs) {
+    return {
+      sucesso: true,
+      dados: mesclarDadosCnpjFontes(dadosBrasilApi, dadosReceitaWs),
+    }
+  }
+
+  if (dadosBrasilApi) {
+    // Apenas BrasilAPI respondeu (mesmo com lacunas, pois ReceitaWS não respondeu)
+    return {
+      sucesso: true,
+      dados: dadosBrasilApi,
+    }
+  }
+
+  if (dadosReceitaWs) {
+    // Apenas ReceitaWS respondeu (BrasilAPI falhou)
+    return {
+      sucesso: true,
+      dados: dadosReceitaWs,
+    }
   }
 
   return {
