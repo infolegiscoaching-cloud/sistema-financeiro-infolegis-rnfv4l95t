@@ -28,7 +28,7 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
     municipio: 'Brasília',
     uf: 'DF',
     cep: '70000-000',
-    enderecoCompleto: 'AV DAS NACOES, nº 100, Brasília - DF, CEP 70000-000',
+    enderecoCompleto: 'AV DAS NACOES, nº 100',
     quadroSocios: [
       {
         nome: 'SOCIO DA RECEITA 1',
@@ -553,7 +553,7 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         municipio: 'SAO PAULO',
         uf: 'SP',
         cep: '01000-000',
-        enderecoCompleto: 'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
+        enderecoCompleto: 'AV. COMERCIAL DA EMPRESA, nº 1500, CENTRO EMPRESARIAL',
         quadroSocios: [{ nome: 'MARIA APARECIDA', qualificacao: 'Sócio-Administrador' }],
         fonteUtilizada: 'brasilapi',
       }
@@ -566,9 +566,9 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         isEdicao: true,
       })
 
-      // Endereço da PJ recebeu o endereço retornado pela Receita Federal:
+      // Endereço da PJ recebeu o logradouro comercial limpo retornado pela consulta:
       expect(formMescladoNovo.endereco).toBe(
-        'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
+        'AV. COMERCIAL DA EMPRESA, nº 1500, CENTRO EMPRESARIAL',
       )
       expect(formMescladoNovo.cidade).toBe('SAO PAULO')
       expect(formMescladoNovo.estado).toBe('SP')
@@ -582,7 +582,7 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
 
       // Em modo edição também:
       expect(formMescladoEdicao.endereco).toBe(
-        'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
+        'AV. COMERCIAL DA EMPRESA, nº 1500, CENTRO EMPRESARIAL',
       )
       expect(formMescladoEdicao.enderecoSocio).toBe('RUA RESIDENCIAL DA MARIA, 42')
     })

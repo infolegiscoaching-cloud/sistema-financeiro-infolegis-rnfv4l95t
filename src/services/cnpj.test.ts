@@ -105,6 +105,34 @@ describe('Serviço de CNPJ e Consulta Pública', () => {
       expect(res.dados?.fonteUtilizada).toBe('brasilapi')
       expect(res.dados?.municipio).toBe('RIO DE JANEIRO')
       expect(res.dados?.uf).toBe('RJ')
+      // Logradouro comercial sem duplicação de município/UF/CEP
+      expect(res.dados?.enderecoCompleto).toBe('AVENIDA REPUBLICA DO CHILE, nº 65, CENTRO')
+    })
+
+    it('deve combinar tipo de logradouro da BrasilAPI caso não venha no nome do logradouro', async () => {
+      const mockComTipoSeparado = {
+        cnpj: '12345678000195',
+        razao_social: 'EMPRESA TESTE LTDA',
+        descricao_tipo_de_logradouro: 'RUA',
+        logradouro: 'DAS FLORES',
+        numero: '123',
+        complemento: 'SALA 01',
+        bairro: 'JARDIM',
+        municipio: 'CAMPO GRANDE',
+        uf: 'MS',
+        cep: '79000-000',
+      }
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        status: 200,
+        json: async () => mockComTipoSeparado,
+      }) as unknown as typeof fetch
+
+      const res = await consultarCnpjPublico('12.345.678/0001-95')
+
+      expect(res.sucesso).toBe(true)
+      expect(res.dados?.logradouro).toBe('RUA DAS FLORES')
+      expect(res.dados?.enderecoCompleto).toBe('RUA DAS FLORES, nº 123 - SALA 01, JARDIM')
     })
 
     it('deve usar ReceitaWS como fallback quando a BrasilAPI falhar', async () => {

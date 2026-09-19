@@ -57,10 +57,15 @@ import { ClientResponseError } from 'pocketbase'
 import { extractFieldErrors } from '@/lib/pocketbase/errors'
 import { useToast } from '@/hooks/use-toast'
 import { clientesService } from '@/services/clientes'
-import type { Cliente, TipoCliente, ClienteSocio } from '@/types/financeiro'
+import {
+  formatarMoeda,
+  type Cliente,
+  type TipoCliente,
+  type ClienteSocio,
+} from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 import { consultarCnpjPublico, formatarCnpj, limparCnpj, validarCnpj } from '@/services/cnpj'
-import { validarCpf } from '@/services/importacaoParser'
+import { parseValorBrasileiro, validarCpf } from '@/services/importacaoParser'
 import {
   mesclarDadosConsultaCnpj,
   prepararPayloadCliente,
@@ -114,6 +119,35 @@ export default function Clientes() {
   const [quadroSocios, setQuadroSocios] = useState<ClienteSocio[]>([])
   const [dataAbertura, setDataAbertura] = useState('')
   const [capitalSocial, setCapitalSocial] = useState<number | undefined>(undefined)
+  const [capitalSocialInput, setCapitalSocialInput] = useState('')
+
+  // Helper para formatar número em moeda BRL amigável (R$ 0.000,00)
+  const formatarValorBrl = (num?: number): string => {
+    if (num === undefined || isNaN(num) || num < 0) return ''
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(num)
+  }
+
+  // Máscara monetária BRL enquanto o usuário digita
+  const handleCapitalSocialChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    marcarCampoTocado('capital_social')
+    const digitos = e.target.value.replace(/\D/g, '')
+    if (!digitos) {
+      setCapitalSocialInput('')
+      setCapitalSocial(undefined)
+      return
+    }
+    const centavos = parseInt(digitos, 10) / 100
+    const formatado = new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(centavos)
+    setCapitalSocialInput(formatado)
+    const parsed = parseValorBrasileiro(formatado)
+    setCapitalSocial(parsed.valor !== null ? parsed.valor : centavos)
+  }
 
   // Estado da Busca Automática de CNPJ
   const [buscandoCnpj, setBuscandoCnpj] = useState(false)
@@ -340,6 +374,11 @@ export default function Clientes() {
         setQuadroSocios(formMesclado.quadroSocios)
         setDataAbertura(formMesclado.dataAbertura)
         setCapitalSocial(formMesclado.capitalSocial)
+        setCapitalSocialInput(
+          formMesclado.capitalSocial !== undefined && !isNaN(formMesclado.capitalSocial)
+            ? formatarValorBrl(formMesclado.capitalSocial)
+            : '',
+        )
 
         setCnpjBuscadoComSucesso(true)
         setFonteUtilizada(
@@ -451,6 +490,7 @@ export default function Clientes() {
     setQuadroSocios([])
     setDataAbertura('')
     setCapitalSocial(undefined)
+    setCapitalSocialInput('')
 
     setCnpjBuscadoComSucesso(false)
     setFonteUtilizada(null)
@@ -529,6 +569,11 @@ export default function Clientes() {
     setQuadroSocios(Array.isArray(item.quadro_socios) ? item.quadro_socios : [])
     setDataAbertura(item.data_abertura || '')
     setCapitalSocial(item.capital_social)
+    setCapitalSocialInput(
+      item.capital_social !== undefined && !isNaN(item.capital_social)
+        ? formatarValorBrl(item.capital_social)
+        : '',
+    )
 
     setCnpjBuscadoComSucesso(false)
     setFonteUtilizada(null)
@@ -1351,141 +1396,146 @@ export default function Clientes() {
               </div>
 
               {/* BLOCO PESSOA FÍSICA (PF / SÓCIO REPRESENTANTE) */}
-              <div className="p-3.5 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-3">
-                <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2">
-                  <User className="h-4 w-4 text-[#00A3A1]" />
-                  <span className="font-bold text-xs text-[#00A3A1] uppercase tracking-wide">
-                    Dados da Pessoa Física (PF / Sócio)
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Nome do Sócio / Pessoa Física */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="nomeSocio" className="text-xs font-semibold text-slate-700">
-                      Nome do Sócio / Pessoa Física
-                    </Label>
-                    <Input
-                      id="nomeSocio"
-                      placeholder="Ex.: Carlos Alberto Ferreira"
-                      value={nomeSocio}
-                      onChange={(e) => {
-                        marcarCampoTocado('nome_socio')
-                        setNomeSocio(e.target.value)
-                      }}
-                      className="bg-white border-[#E5E9F0]"
-                    />
-                    <p className="text-[10px] text-slate-400">
-                      Independente: editar este campo nunca apaga ou altera a Razão Social da
-                      empresa.
-                    </p>
-                  </div>
-
-                  {/* CPF */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="campoCpf" className="text-xs font-semibold text-slate-700">
-                      CPF (Pessoa Física)
-                    </Label>
-                    <Input
-                      id="campoCpf"
-                      name="campoCpf"
-                      placeholder="000.000.000-00"
-                      value={cpf}
-                      onChange={handleCpfChange}
-                      className="bg-white border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
-                    />
-                    <p className="text-[10px] text-slate-400">
-                      Independente: editar este campo nunca apaga nem altera o CNPJ da empresa.
-                    </p>
-                  </div>
-                </div>
-
-                {/* ENDEREÇO PRÓPRIO DO SÓCIO / PESSOA FÍSICA */}
-                <div className="pt-2 border-t border-slate-200/60 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-                      <MapPin className="h-3 w-3 text-[#00A3A1]" />
-                      Endereço Próprio do Sócio / PF (Residencial)
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      Totalmente separado do endereço da empresa
+              {tipo === 'pf' && (
+                <div className="p-3.5 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-3">
+                  <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                    <User className="h-4 w-4 text-[#00A3A1]" />
+                    <span className="font-bold text-xs text-[#00A3A1] uppercase tracking-wide">
+                      Dados da Pessoa Física (PF / Sócio)
                     </span>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label
-                      htmlFor="enderecoSocio"
-                      className="text-[11px] font-medium text-slate-600"
-                    >
-                      Logradouro do Sócio (Rua, Número, Apto, Bairro)
-                    </Label>
-                    <Input
-                      id="enderecoSocio"
-                      placeholder="Ex.: Av. das Acácias, 450, Apto 502, Asa Sul"
-                      value={enderecoSocio}
-                      onChange={(e) => {
-                        marcarCampoTocado('endereco_socio')
-                        setEnderecoSocio(e.target.value)
-                      }}
-                      className="bg-white border-[#E5E9F0] text-xs h-9"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Nome do Sócio / Pessoa Física */}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="nomeSocio" className="text-xs font-semibold text-slate-700">
+                        Nome do Sócio / Pessoa Física
+                      </Label>
+                      <Input
+                        id="nomeSocio"
+                        placeholder="Ex.: Carlos Alberto Ferreira"
+                        value={nomeSocio}
+                        onChange={(e) => {
+                          marcarCampoTocado('nome_socio')
+                          setNomeSocio(e.target.value)
+                        }}
+                        className="bg-white border-[#E5E9F0]"
+                      />
+                      <p className="text-[10px] text-slate-400">
+                        Independente: editar este campo nunca apaga ou altera a Razão Social da
+                        empresa.
+                      </p>
+                    </div>
+
+                    {/* CPF */}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="campoCpf" className="text-xs font-semibold text-slate-700">
+                        CPF (Pessoa Física)
+                      </Label>
+                      <Input
+                        id="campoCpf"
+                        name="campoCpf"
+                        placeholder="000.000.000-00"
+                        value={cpf}
+                        onChange={handleCpfChange}
+                        className="bg-white border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
+                      />
+                      <p className="text-[10px] text-slate-400">
+                        Independente: editar este campo nunca apaga nem altera o CNPJ da empresa.
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div className="space-y-1">
+                  {/* ENDEREÇO PRÓPRIO DO SÓCIO / PESSOA FÍSICA */}
+                  <div className="pt-2 border-t border-slate-200/60 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
+                        <MapPin className="h-3 w-3 text-[#00A3A1]" />
+                        Endereço Próprio do Sócio / PF (Residencial)
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        Totalmente separado do endereço da empresa
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
                       <Label
-                        htmlFor="cidadeSocio"
+                        htmlFor="enderecoSocio"
                         className="text-[11px] font-medium text-slate-600"
                       >
-                        Cidade do Sócio
+                        Logradouro do Sócio (Rua, Número, Apto, Bairro)
                       </Label>
                       <Input
-                        id="cidadeSocio"
-                        placeholder="Brasília"
-                        value={cidadeSocio}
+                        id="enderecoSocio"
+                        placeholder="Ex.: Av. das Acácias, 450, Apto 502, Asa Sul"
+                        value={enderecoSocio}
                         onChange={(e) => {
-                          marcarCampoTocado('cidade_socio')
-                          setCidadeSocio(e.target.value)
+                          marcarCampoTocado('endereco_socio')
+                          setEnderecoSocio(e.target.value)
                         }}
-                        className="bg-white border-[#E5E9F0] text-xs h-8"
+                        className="bg-white border-[#E5E9F0] text-xs h-9"
                       />
                     </div>
 
-                    <div className="space-y-1">
-                      <Label
-                        htmlFor="estadoSocio"
-                        className="text-[11px] font-medium text-slate-600"
-                      >
-                        UF do Sócio
-                      </Label>
-                      <Input
-                        id="estadoSocio"
-                        placeholder="DF"
-                        maxLength={2}
-                        value={estadoSocio}
-                        onChange={(e) => {
-                          marcarCampoTocado('estado_socio')
-                          setEstadoSocio(e.target.value.toUpperCase())
-                        }}
-                        className="bg-white border-[#E5E9F0] text-xs h-8 uppercase"
-                      />
-                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="cidadeSocio"
+                          className="text-[11px] font-medium text-slate-600"
+                        >
+                          Cidade do Sócio
+                        </Label>
+                        <Input
+                          id="cidadeSocio"
+                          placeholder="Brasília"
+                          value={cidadeSocio}
+                          onChange={(e) => {
+                            marcarCampoTocado('cidade_socio')
+                            setCidadeSocio(e.target.value)
+                          }}
+                          className="bg-white border-[#E5E9F0] text-xs h-8"
+                        />
+                      </div>
 
-                    <div className="space-y-1">
-                      <Label htmlFor="cepSocio" className="text-[11px] font-medium text-slate-600">
-                        CEP do Sócio
-                      </Label>
-                      <Input
-                        id="cepSocio"
-                        placeholder="00000-000"
-                        value={cepSocio}
-                        onChange={handleCepSocioChange}
-                        className="bg-white border-[#E5E9F0] text-xs h-8"
-                      />
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="estadoSocio"
+                          className="text-[11px] font-medium text-slate-600"
+                        >
+                          UF do Sócio
+                        </Label>
+                        <Input
+                          id="estadoSocio"
+                          placeholder="DF"
+                          maxLength={2}
+                          value={estadoSocio}
+                          onChange={(e) => {
+                            marcarCampoTocado('estado_socio')
+                            setEstadoSocio(e.target.value.toUpperCase())
+                          }}
+                          className="bg-white border-[#E5E9F0] text-xs h-8 uppercase"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="cepSocio"
+                          className="text-[11px] font-medium text-slate-600"
+                        >
+                          CEP do Sócio
+                        </Label>
+                        <Input
+                          id="cepSocio"
+                          placeholder="00000-000"
+                          value={cepSocio}
+                          onChange={handleCepSocioChange}
+                          className="bg-white border-[#E5E9F0] text-xs h-8"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Contatos (Telefone e E-mail) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1782,16 +1832,10 @@ export default function Clientes() {
                           </Label>
                           <Input
                             id="capitalSocial"
-                            type="number"
-                            step="0.01"
-                            placeholder="0.00"
-                            value={capitalSocial !== undefined ? capitalSocial : ''}
-                            onChange={(e) => {
-                              marcarCampoTocado('capital_social')
-                              setCapitalSocial(
-                                e.target.value ? parseFloat(e.target.value) : undefined,
-                              )
-                            }}
+                            type="text"
+                            placeholder="R$ 0,00"
+                            value={capitalSocialInput}
+                            onChange={handleCapitalSocialChange}
                             className="bg-white border-[#E5E9F0] text-xs h-8 font-mono"
                           />
                         </div>
@@ -1987,6 +2031,18 @@ export default function Clientes() {
                     <span className="text-slate-800">{clienteDetalhes.data_abertura}</span>
                   </div>
                 )}
+
+                {clienteDetalhes.capital_social !== undefined &&
+                  clienteDetalhes.capital_social !== null && (
+                    <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
+                      <span className="font-semibold text-slate-500 text-[11px] block">
+                        Capital Social:
+                      </span>
+                      <span className="text-slate-800 font-semibold text-[#0F4C81]">
+                        {formatarMoeda(clienteDetalhes.capital_social)}
+                      </span>
+                    </div>
+                  )}
 
                 {clienteDetalhes.endereco && (
                   <div className="sm:col-span-2 p-2.5 bg-white border border-slate-200 rounded-lg">

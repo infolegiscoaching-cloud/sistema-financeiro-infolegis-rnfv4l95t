@@ -464,7 +464,21 @@ export function validarLinhaClienteFornecedor(
   const email = obterValorColuna(valores, 'e-mail', ['email', 'correio eletronico'])
   const telefone = obterValorColuna(valores, 'telefone', ['fone', 'tel'])
   const whatsapp = obterValorColuna(valores, 'WhatsApp', ['whats', 'celular', 'zap'])
-  const endereco = obterValorColuna(valores, 'endereço', ['endereco', 'logradouro', 'rua'])
+  const enderecoRaw = obterValorColuna(valores, 'endereço', ['endereco', 'logradouro', 'rua'])
+  const tipoViaPlanilha = obterValorColuna(valores, 'tipo de logradouro', [
+    'tipo_logradouro',
+    'tipo logradouro',
+    'tipo_via',
+    'tipo via',
+    'tipo',
+  ])
+  const endereco =
+    tipoViaPlanilha &&
+    enderecoRaw &&
+    !enderecoRaw.toLowerCase().startsWith(tipoViaPlanilha.toLowerCase())
+      ? `${tipoViaPlanilha} ${enderecoRaw}`
+      : enderecoRaw
+
   const cidade = obterValorColuna(valores, 'cidade', ['municipio'])
   const estado = obterValorColuna(valores, 'estado', ['uf'])
   const cep = obterValorColuna(valores, 'CEP', ['codigo postal'])

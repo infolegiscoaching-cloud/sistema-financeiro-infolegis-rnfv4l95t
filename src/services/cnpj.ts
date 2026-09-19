@@ -154,20 +154,6 @@ function comporEnderecoCompleto(partes: {
     segmentos.push(partes.bairro.trim())
   }
 
-  const cidadeUf: string[] = []
-  if (partes.municipio && partes.municipio.trim()) cidadeUf.push(partes.municipio.trim())
-  if (partes.uf && partes.uf.trim()) cidadeUf.push(partes.uf.trim().toUpperCase())
-  if (cidadeUf.length > 0) {
-    segmentos.push(cidadeUf.join(' - '))
-  }
-
-  if (partes.cep && partes.cep.trim()) {
-    const cepLimpo = partes.cep.replace(/\D/g, '')
-    const cepFmt =
-      cepLimpo.length === 8 ? cepLimpo.replace(/^(\d{5})(\d{3})$/, '$1-$2') : partes.cep.trim()
-    segmentos.push(`CEP ${cepFmt}`)
-  }
-
   return segmentos.join(', ')
 }
 
@@ -221,6 +207,7 @@ interface BrasilApiResponse {
   ddd_telefone_1?: string
   ddd_telefone_2?: string
   email?: string
+  descricao_tipo_de_logradouro?: string
   logradouro?: string
   numero?: string
   complemento?: string
@@ -267,8 +254,15 @@ function parseBrasilApiResponse(raw: BrasilApiResponse, cnpjDigits: string): Dad
   const cepLimpo = (raw.cep || '').replace(/\D/g, '')
   const cepFmt = cepLimpo.length === 8 ? cepLimpo.replace(/^(\d{5})(\d{3})$/, '$1-$2') : raw.cep
 
+  const tipoVia = (raw.descricao_tipo_de_logradouro || '').trim()
+  const nomeVia = (raw.logradouro || '').trim()
+  const logradouroCombinado =
+    tipoVia && !nomeVia.toLowerCase().startsWith(tipoVia.toLowerCase())
+      ? `${tipoVia} ${nomeVia}`
+      : nomeVia
+
   const enderecoCompleto = comporEnderecoCompleto({
-    logradouro: raw.logradouro,
+    logradouro: logradouroCombinado || undefined,
     numero: raw.numero,
     complemento: raw.complemento,
     bairro: raw.bairro,
@@ -293,7 +287,7 @@ function parseBrasilApiResponse(raw: BrasilApiResponse, cnpjDigits: string): Dad
     capitalSocial: typeof raw.capital_social === 'number' ? raw.capital_social : undefined,
     telefone: telefoneFinal || undefined,
     email: (raw.email || '').trim().toLowerCase() || undefined,
-    logradouro: raw.logradouro || undefined,
+    logradouro: logradouroCombinado || undefined,
     numero: raw.numero || undefined,
     complemento: raw.complemento || undefined,
     bairro: raw.bairro || undefined,
