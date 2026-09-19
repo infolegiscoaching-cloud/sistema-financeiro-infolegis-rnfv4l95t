@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-19T14:57:44.219Z",
+  "generatedAt": "2026-09-19T15:56:06.761Z",
   "collections": [
     {
       "name": "users",
@@ -225,6 +225,26 @@
           "type": "text",
           "required": false,
           "system": false
+        },
+        {
+          "name": "origem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "curso",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Curso de Inglês",
+            "Curso de Informática",
+            "Empreendedorismo e Negócios",
+            "Assistente Administrativo",
+            "Treinamentos",
+            "Palestras"
+          ]
         }
       ],
       "indexes": [

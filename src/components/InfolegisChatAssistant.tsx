@@ -553,15 +553,10 @@ export function InfolegisChatAssistant() {
     <>
       {/* Botão Flutuante "Secretária Infolegis" */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 group animate-in fade-in zoom-in-95 duration-200">
-          <div className="hidden sm:flex items-center gap-1.5 bg-[#0F4C81] text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg shadow-[#0F4C81]/25 border border-white/20 transition-all group-hover:scale-105">
-            <Sparkles className="w-3.5 h-3.5 text-[#00A3A1] animate-pulse" />
-            <span>Secretária Infolegis</span>
-          </div>
-
+        <div className="fixed bottom-6 right-6 z-50 flex items-center flex-row-reverse group animate-in fade-in zoom-in-95 duration-200 pointer-events-auto">
           <Button
             onClick={() => setIsOpen(true)}
-            className="h-14 w-14 rounded-full bg-gradient-to-tr from-[#0F4C81] via-[#1E3A8A] to-[#00A3A1] text-white shadow-xl shadow-[#0F4C81]/30 hover:scale-105 hover:shadow-2xl hover:shadow-[#00A3A1]/40 transition-all duration-300 p-0 flex items-center justify-center border-2 border-white/30"
+            className="h-14 w-14 rounded-full bg-gradient-to-tr from-[#0F4C81] via-[#1E3A8A] to-[#00A3A1] text-white shadow-xl shadow-[#0F4C81]/30 hover:scale-105 hover:shadow-2xl hover:shadow-[#00A3A1]/40 transition-all duration-300 p-0 flex items-center justify-center border-2 border-white/30 relative shrink-0"
             aria-label="Abrir Secretária Infolegis"
             title="Abrir Secretária Infolegis (Chat e Comando de Voz)"
           >
@@ -571,6 +566,12 @@ export function InfolegisChatAssistant() {
               <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#00A3A1] border-2 border-white"></span>
             </span>
           </Button>
+
+          {/* Rótulo animado à esquerda do botão redondo, visível apenas no hover */}
+          <div className="mr-2 pointer-events-none opacity-0 -translate-x-2 max-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-out group-hover:opacity-100 group-hover:translate-x-0 group-hover:max-w-xs flex items-center gap-1.5 bg-[#0F4C81] text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg shadow-[#0F4C81]/25 border border-white/20">
+            <Sparkles className="w-3.5 h-3.5 text-[#00A3A1] animate-pulse shrink-0" />
+            <span className="shrink-0">Secretária Infolegis</span>
+          </div>
         </div>
       )}
 

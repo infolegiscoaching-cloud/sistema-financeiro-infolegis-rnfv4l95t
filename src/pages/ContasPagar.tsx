@@ -65,8 +65,9 @@ import type {
   StatusConta,
   TipoSaida,
   Recibo,
+  CursoEspecifico,
 } from '@/types/financeiro'
-import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
+import { SETORES, CURSOS_OPCOES, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 
 export default function ContasPagar() {
@@ -106,12 +107,33 @@ export default function ContasPagar() {
   // Formulário Principal
   const [descricao, setDescricao] = useState('')
   const [setor, setSetor] = useState<Setor>('contabil')
+  const [curso, setCurso] = useState<CursoEspecifico>('Curso de Inglês')
+  const [origem, setOrigem] = useState<string>('')
   const [fornecedorId, setFornecedorId] = useState<string>('nenhum')
   const [valor, setValor] = useState<string>('')
   const [dataVencimento, setDataVencimento] = useState<string>('')
   const [status, setStatus] = useState<StatusConta>('pendente')
   const [tipoSaida, setTipoSaida] = useState<TipoSaida>('pagamento')
   const [dataPagamento, setDataPagamento] = useState<string>('')
+
+  // Ao alterar o setor no modal, sincroniza subdivisão e curso dependentes (espelho de Contas a Receber)
+  const handleSetorChange = (novoSetor: Setor) => {
+    setSetor(novoSetor)
+    const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
+    if (novoSetor === 'cursos_treinamentos') {
+      setCurso('Curso de Inglês')
+      setOrigem('Curso de Inglês')
+    } else if (subdivisoes.length > 0) {
+      setOrigem(subdivisoes[0])
+    } else {
+      setOrigem('')
+    }
+  }
+
+  const handleCursoChange = (novoCurso: CursoEspecifico) => {
+    setCurso(novoCurso)
+    setOrigem(novoCurso)
+  }
 
   // Classificação Automática Inteligente
   const {
@@ -125,8 +147,18 @@ export default function ContasPagar() {
     setorAtual: setor,
     origemLancamento: 'pagar',
     ativo: modalAberto && !itemEmEdicao, // Classificação automática ativa principalmente em novos lançamentos
-    onAplicarSugestao: ({ setor: novoSetor }) => {
+    onAplicarSugestao: ({ setor: novoSetor, curso: novoCurso }) => {
       setSetor(novoSetor)
+      const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
+      if (novoSetor === 'cursos_treinamentos') {
+        const c = (novoCurso as CursoEspecifico) || 'Curso de Inglês'
+        setCurso(c)
+        setOrigem(c)
+      } else if (subdivisoes.length > 0) {
+        setOrigem(subdivisoes[0])
+      } else {
+        setOrigem('')
+      }
     },
   })
 
@@ -168,6 +200,8 @@ export default function ContasPagar() {
     resetarSugestao()
     setDescricao('')
     setSetor('contabil')
+    setCurso('Curso de Inglês')
+    setOrigem(SETORES.contabil.subdivisoes[0])
     setFornecedorId('nenhum')
     setValor('')
     // Data default no mês selecionado
@@ -186,6 +220,9 @@ export default function ContasPagar() {
     resetarSugestao()
     setDescricao(conta.descricao)
     setSetor(conta.setor)
+    const contaCurso = (conta.curso as CursoEspecifico) || 'Curso de Inglês'
+    setCurso(contaCurso)
+    setOrigem(conta.origem || SETORES[conta.setor]?.subdivisoes[0] || '')
     setFornecedorId(conta.fornecedor || 'nenhum')
     setValor(String(conta.valor))
     const d = conta.data_vencimento ? conta.data_vencimento.slice(0, 10) : ''
@@ -231,20 +268,16 @@ export default function ContasPagar() {
       return
     }
 
+    const origemCalculada =
+      setor === 'cursos_treinamentos' ? curso : origem || SETORES[setor]?.subdivisoes[0] || ''
+
     setSalvando(true)
     try {
-      const payload: {
-        descricao: string
-        setor: string
-        valor: number
-        data_vencimento: string
-        status: string
-        fornecedor: string | null
-        tipo_saida: string | null
-        data_pagamento: string | null
-      } = {
+      const payload = {
         descricao: descricao.trim(),
         setor,
+        origem: origemCalculada,
+        curso: setor === 'cursos_treinamentos' ? curso : null,
         valor: valorNum,
         data_vencimento: `${dataVencimento} 12:00:00.000Z`,
         status,
@@ -263,7 +296,11 @@ export default function ContasPagar() {
       } else {
         await contasPagarService.criar(payload)
         // Aprender com a escolha do usuário se houve correção do sugerido
-        await aprenderComSalvamento(descricao, setor)
+        await aprenderComSalvamento(
+          descricao,
+          setor,
+          setor === 'cursos_treinamentos' ? curso : null,
+        )
         toast({
           title: 'Conta cadastrada com sucesso!',
           description: 'A nova despesa já foi adicionada ao sistema.',
@@ -794,7 +831,7 @@ export default function ContasPagar() {
                 <th className="py-2.5 px-3 text-left w-24">Vencimento</th>
                 <th className="py-2.5 px-3 text-left min-w-[180px]">Descrição da Conta</th>
                 <th className="py-2.5 px-3 text-left min-w-[130px] max-w-[180px]">Fornecedor</th>
-                <th className="py-2.5 px-3 text-left w-32">Setor</th>
+                <th className="py-2.5 px-3 text-left w-36">Setor / Origem</th>
                 <th className="py-2.5 px-3 text-center w-28">Status / Quitação</th>
                 <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor (R$)</th>
                 <th className="py-2.5 px-3 text-center w-40">Ações</th>
@@ -812,6 +849,7 @@ export default function ContasPagar() {
                   const setorInfo = SETORES[conta.setor]
                   const isPago = conta.status === 'pago'
                   const fornecedorNome = conta.expand?.fornecedor?.nome
+                  const isCursos = conta.setor === 'cursos_treinamentos'
 
                   return (
                     <tr key={conta.id} className="hover:bg-slate-50/70 transition-colors">
@@ -825,6 +863,13 @@ export default function ContasPagar() {
                         <span className="font-semibold text-slate-900 block leading-snug">
                           {conta.descricao}
                         </span>
+                        {isCursos && (conta.curso || conta.origem) && (
+                          <div className="flex items-center gap-1 mt-0.5">
+                            <span className="text-[10px] font-semibold text-[#EA580C] bg-[#EA580C]/10 px-1.5 py-0.2 rounded">
+                              🎓 {conta.curso || conta.origem}
+                            </span>
+                          </div>
+                        )}
                         {isPago && (
                           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                             {conta.data_pagamento && (
@@ -855,18 +900,25 @@ export default function ContasPagar() {
                         )}
                       </td>
 
-                      {/* Setor */}
+                      {/* Setor e Origem */}
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span
-                          className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
-                          style={{
-                            backgroundColor: `${setorInfo?.cor}15`,
-                            color: setorInfo?.cor || '#0F4C81',
-                          }}
-                        >
-                          {getSetorIcon(conta.setor)}
-                          {setorInfo?.nome || conta.setor}
-                        </span>
+                        <div className="flex flex-col gap-0.5 items-start">
+                          <span
+                            className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
+                            style={{
+                              backgroundColor: `${setorInfo?.cor}15`,
+                              color: setorInfo?.cor || '#0F4C81',
+                            }}
+                          >
+                            {getSetorIcon(conta.setor)}
+                            {setorInfo?.nome || conta.setor}
+                          </span>
+                          {!isCursos && (
+                            <span className="text-[10px] text-slate-500 font-medium bg-slate-100 px-1.5 py-0.2 rounded">
+                              {conta.origem || 'Geral'}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Status / Detalhes de Quitação */}
@@ -1029,7 +1081,7 @@ export default function ContasPagar() {
                 />
               )}
 
-              {/* Setor e Fornecedor em Grid */}
+              {/* Setor e Subdivisão / Curso Específico */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
@@ -1045,7 +1097,7 @@ export default function ContasPagar() {
                   <Select
                     value={setor}
                     onValueChange={(val: Setor) => {
-                      setSetor(val)
+                      handleSetorChange(val)
                       marcarAlteracaoManual(val)
                     }}
                   >
@@ -1069,26 +1121,90 @@ export default function ContasPagar() {
                   </Select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="fornecedor" className="text-xs font-semibold text-slate-700">
-                    Fornecedor
-                  </Label>
-                  <Select value={fornecedorId} onValueChange={setFornecedorId}>
-                    <SelectTrigger id="fornecedor" className="bg-slate-50 border-[#E5E9F0]">
-                      <SelectValue placeholder="Selecione o fornecedor" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      <SelectItem value="nenhum" className="text-xs text-slate-400">
-                        Nenhum (Sem vínculo)
+                {/* Subdivisão (quando não for cursos) OU aviso */}
+                {setor !== 'cursos_treinamentos' ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="origem" className="text-xs font-semibold text-slate-700">
+                      Subdivisão do Setor *
+                    </Label>
+                    <Select value={origem} onValueChange={setOrigem}>
+                      <SelectTrigger id="origem" className="bg-slate-50 border-[#E5E9F0]">
+                        <SelectValue placeholder="Selecione a subdivisão" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white">
+                        {(SETORES[setor]?.subdivisoes || []).map((sub) => (
+                          <SelectItem key={sub} value={sub} className="text-xs">
+                            {sub}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label
+                        htmlFor="cursoSelect"
+                        className="text-xs font-semibold text-[#EA580C] flex items-center gap-1"
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" />
+                        Curso Específico *
+                      </Label>
+                      {!itemEmEdicao && sugestaoAtual?.curso && sugestaoFoiAplicada && (
+                        <span className="text-[10px] text-orange-700 font-semibold bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200">
+                          Curso sugerido
+                        </span>
+                      )}
+                    </div>
+                    <Select
+                      value={curso}
+                      onValueChange={(val: CursoEspecifico) => {
+                        handleCursoChange(val)
+                        marcarAlteracaoManual(setor, val)
+                      }}
+                    >
+                      <SelectTrigger
+                        id="cursoSelect"
+                        className={`bg-orange-50/50 border-orange-200 text-orange-950 font-medium ${
+                          !itemEmEdicao && sugestaoAtual?.curso && sugestaoFoiAplicada
+                            ? 'ring-1 ring-orange-300'
+                            : ''
+                        }`}
+                      >
+                        <SelectValue placeholder="Selecione o curso" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white">
+                        {CURSOS_OPCOES.map((c) => (
+                          <SelectItem key={c} value={c} className="text-xs font-medium">
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              {/* Fornecedor */}
+              <div className="space-y-1.5">
+                <Label htmlFor="fornecedor" className="text-xs font-semibold text-slate-700">
+                  Fornecedor
+                </Label>
+                <Select value={fornecedorId} onValueChange={setFornecedorId}>
+                  <SelectTrigger id="fornecedor" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectValue placeholder="Selecione o fornecedor" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="nenhum" className="text-xs text-slate-400">
+                      Nenhum (Sem vínculo)
+                    </SelectItem>
+                    {fornecedores.map((f) => (
+                      <SelectItem key={f.id} value={f.id} className="text-xs">
+                        {f.nome} {f.tipo === 'pj' ? '(PJ)' : '(PF)'}
                       </SelectItem>
-                      {fornecedores.map((f) => (
-                        <SelectItem key={f.id} value={f.id} className="text-xs">
-                          {f.nome} {f.tipo === 'pj' ? '(PJ)' : '(PF)'}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Valor e Vencimento */}

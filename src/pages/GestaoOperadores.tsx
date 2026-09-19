@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Award, Users, RefreshCw, CalendarDays, Loader2, ArrowLeft } from 'lucide-react'
+import { Award, Users, RefreshCw, CalendarDays, Loader2, ArrowLeft, Scale } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -8,6 +8,7 @@ import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { metricasDashboardService, type MetricasOperadorItem } from '@/services/metricasDashboard'
 import { IndicadorGestaoOperador } from '@/components/IndicadorGestaoOperador'
+import { PrestacaoContasModal } from '@/components/PrestacaoContasModal'
 import { useRealtime } from '@/hooks/use-realtime'
 
 export default function GestaoOperadores() {
@@ -17,6 +18,7 @@ export default function GestaoOperadores() {
   const [todosOperadores, setTodosOperadores] = useState<MetricasOperadorItem[]>([])
   const [loading, setLoading] = useState(true)
   const [recarregando, setRecarregando] = useState(false)
+  const [modalPrestacaoAberta, setModalPrestacaoAberta] = useState(false)
 
   const carregarDados = useCallback(
     async (isSilent = false) => {
@@ -90,6 +92,17 @@ export default function GestaoOperadores() {
             <CalendarDays className="w-3.5 h-3.5 mr-1.5 text-[#0F4C81]" />
             Mês: {currentOption.label}
           </Badge>
+          {/* Botão de Prestação de Contas cruzando Receitas e Despesas */}
+          <Button
+            onClick={() => setModalPrestacaoAberta(true)}
+            size="sm"
+            className="h-8 text-xs font-semibold bg-gradient-to-r from-[#0F4C81] to-[#00A3A1] text-white shadow-xs hover:opacity-90 transition-opacity gap-1.5"
+            title="Abrir Prestação de Contas (Cruzamento Receita × Despesa)"
+          >
+            <Scale className="h-3.5 w-3.5" />
+            <span>Prestação de Contas</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -109,6 +122,13 @@ export default function GestaoOperadores() {
         operadores={todosOperadores}
         isAdmin={isAdmin}
         periodoLabel={currentOption.label}
+      />
+
+      {/* Modal de Prestação de Contas */}
+      <PrestacaoContasModal
+        open={modalPrestacaoAberta}
+        onOpenChange={setModalPrestacaoAberta}
+        mesPadrao={selectedMonth}
       />
     </div>
   )

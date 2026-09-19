@@ -80,6 +80,8 @@ export const contasPagarService = {
   async criar(data: {
     descricao: string
     setor: string
+    origem?: string
+    curso?: string | null
     valor: number
     data_vencimento: string
     status?: string
@@ -111,6 +113,8 @@ export const contasPagarService = {
     data: Partial<{
       descricao: string
       setor: string
+      origem: string | null
+      curso: string | null
       valor: number
       data_vencimento: string
       status: string

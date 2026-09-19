@@ -27,6 +27,8 @@ export interface Fornecedor extends RecordModel {
 export interface ContaPagar extends RecordModel {
   descricao: string
   setor: Setor
+  origem?: string
+  curso?: CursoEspecifico | string
   valor: number
   data_vencimento: string
   status: StatusConta
