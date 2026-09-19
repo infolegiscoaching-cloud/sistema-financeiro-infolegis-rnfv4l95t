@@ -1141,13 +1141,29 @@ export function avaliarMatch(
   // - OU o sufixo numérico do Nº Doc (ex: "2950" ou "2026197") bate com a conta
   // - OU o número do documento normalizado bate ("INGLES 2728" vs "INGLES2728", "CONT 2026197" vs "2026197")
   const numLancCompacto = (lancamento.numeroDocumento || '').replace(/\s+/g, '').toUpperCase()
+  const decompConta = decomporNumeroDocSicredi(numContaRaw)
+  const numContaNorm = decompConta.numero || trechoConta
+  const prefixoContaExtraido = decompConta.prefixo || prefixoConta
+  const matchPrefixoFinal =
+    matchPrefixoHistorico ||
+    Boolean(
+      prefixoDocNorm &&
+      prefixoContaExtraido &&
+      prefixoDocNorm === normalizarPrefixoHistorico(prefixoContaExtraido),
+    )
+
+  // Comparação normalizada: INGLES2950 vs INGLES 2950, TR282 vs TREIN 282, 2026197 vs CURSO 2026197
   const matchDocCompleto = Boolean(
-    numLancCompacto &&
-    numContaCompacto &&
-    (numLancCompacto === numContaCompacto ||
-      (matchPrefixoHistorico &&
-        sufixoDoc &&
-        (trechoConta === sufixoDoc || numContaCompacto.endsWith(sufixoDoc)))),
+    (numLancCompacto && numContaCompacto && numLancCompacto === numContaCompacto) ||
+    (matchPrefixoFinal &&
+      sufixoDoc &&
+      (numContaNorm === sufixoDoc ||
+        trechoConta === sufixoDoc ||
+        numContaCompacto.endsWith(sufixoDoc))) ||
+    (sufixoDoc &&
+      sufixoDoc.length >= 3 &&
+      (trechoConta === sufixoDoc || numContaNorm === sufixoDoc) &&
+      (!prefixoDocNorm || !prefixoContaExtraido || matchPrefixoFinal)),
   )
 
   const matchNossoNumero = Boolean(
@@ -1157,12 +1173,12 @@ export function avaliarMatch(
   )
 
   const matchSufixoDoc = Boolean(
-    sufixoDoc &&
-    sufixoDoc.length >= 3 &&
-    (trechoConta === sufixoDoc ||
-      matchDocCompleto ||
-      (matchPrefixoHistorico &&
-        (numContaRaw.includes(sufixoDoc) || seqsConta.includes(sufixoDoc)))),
+    matchDocCompleto ||
+    (sufixoDoc &&
+      sufixoDoc.length >= 3 &&
+      (trechoConta === sufixoDoc ||
+        numContaNorm === sufixoDoc ||
+        (matchPrefixoFinal && (numContaRaw.includes(sufixoDoc) || seqsConta.includes(sufixoDoc))))),
   )
 
   if (matchNossoNumero || matchSufixoDoc || matchDocCompleto) {

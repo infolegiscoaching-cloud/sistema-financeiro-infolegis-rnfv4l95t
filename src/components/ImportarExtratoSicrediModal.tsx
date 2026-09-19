@@ -73,12 +73,40 @@ export function ImportarExtratoSicrediModal({
   const [contasPendentesBackend, setContasPendentesBackend] = useState<ContaReceber[]>([])
   const [contasRecebidasBackend, setContasRecebidasBackend] = useState<ContaReceber[]>([])
   const [carregandoContasBackend, setCarregandoContasBackend] = useState<boolean>(false)
+  const [erroCarregamentoBase, setErroCarregamentoBase] = useState<string | null>(null)
+
+  // Função centralizada e exposta para recarregar a base a qualquer momento (inclusive com botão manual)
+  const recarregarBaseContas = React.useCallback(async () => {
+    setCarregandoContasBackend(true)
+    setErroCarregamentoBase(null)
+    try {
+      const [pendentes, recebidas] = await Promise.all([
+        contasReceberService.listarPendentesParaConciliacao(),
+        contasReceberService.listarRecebidasParaConciliacao(500),
+      ])
+      setContasPendentesBackend(pendentes)
+      setContasRecebidasBackend(recebidas)
+      return { pendentes, recebidas }
+    } catch (err: unknown) {
+      console.error('Erro ao buscar contas para conciliação:', err)
+      const errorMsg =
+        (err as { message?: string })?.message || 'Falha ao consultar contas no backend'
+      setErroCarregamentoBase(errorMsg)
+      if (contasReceberEmAbertoProp && contasReceberEmAbertoProp.length > 0) {
+        setContasPendentesBackend(contasReceberEmAbertoProp)
+      }
+      return null
+    } finally {
+      setCarregandoContasBackend(false)
+    }
+  }, [contasReceberEmAbertoProp])
 
   // Ao abrir o modal, busca TODAS as contas pendentes e recebidas para conciliação completa
   React.useEffect(() => {
     let ativo = true
     if (open) {
       setCarregandoContasBackend(true)
+      setErroCarregamentoBase(null)
       Promise.all([
         contasReceberService.listarPendentesParaConciliacao(),
         contasReceberService.listarRecebidasParaConciliacao(500),
@@ -92,6 +120,9 @@ export function ImportarExtratoSicrediModal({
         .catch((err) => {
           console.error('Erro ao buscar contas para conciliação:', err)
           if (ativo) {
+            const errorMsg =
+              (err as { message?: string })?.message || 'Falha ao consultar contas no backend'
+            setErroCarregamentoBase(errorMsg)
             if (contasReceberEmAbertoProp) {
               setContasPendentesBackend(contasReceberEmAbertoProp)
             }
@@ -349,6 +380,34 @@ export function ImportarExtratoSicrediModal({
 
     setProcessandoPdf(true)
     try {
+      // 1) Se a base de contas pendentes estiver vazia ou ainda carregando, recarregar a base via await antes de conciliar
+      let basePendentes = contasPendentesBackend
+      let baseRecebidas = contasRecebidasBackend
+
+      if (basePendentes.length === 0) {
+        setCarregandoContasBackend(true)
+        try {
+          const [pendentesAtualizadas, recebidasAtualizadas] = await Promise.all([
+            contasReceberService.listarPendentesParaConciliacao(),
+            contasReceberService.listarRecebidasParaConciliacao(500),
+          ])
+          setContasPendentesBackend(pendentesAtualizadas)
+          setContasRecebidasBackend(recebidasAtualizadas)
+          basePendentes = pendentesAtualizadas
+          baseRecebidas = recebidasAtualizadas
+          setErroCarregamentoBase(null)
+        } catch (fetchErr) {
+          console.error('Falha ao recarregar base de contas para conciliação:', fetchErr)
+          // Se houver prop de fallback, usa
+          if (contasReceberEmAbertoProp && contasReceberEmAbertoProp.length > 0) {
+            basePendentes = contasReceberEmAbertoProp
+            setContasPendentesBackend(contasReceberEmAbertoProp)
+          }
+        } finally {
+          setCarregandoContasBackend(false)
+        }
+      }
+
       const res = await extratoSicrediService.extrairTextoPdf(arquivoSelecionado)
       if (!res.success || !res.markdown) {
         throw new Error('Não foi possível extrair o conteúdo textual do arquivo PDF.')
@@ -376,19 +435,19 @@ export function ImportarExtratoSicrediModal({
 
         toast({
           title: 'Relatório Sicredi processado com sucesso!',
-          description: `${qtdMsg}. Conciliação executada com correspondência de Nº Doc e Nosso Nº.`,
+          description: `${qtdMsg}. Base: ${basePendentes.length} pendentes • ${baseRecebidas.length} já baixadas.`,
         })
       }
 
       // Executa a conciliação exclusiva com pendentes e identificação de já baixados
       const itensConciliados = conciliarExtratoComContas(
         lancamentos,
-        contasReceberEmAberto,
+        basePendentes.length > 0 ? basePendentes : contasReceberEmAberto,
         {
           toleranciaValor,
           janelaDiasVencimento,
         },
-        contasRecebidasBackend,
+        baseRecebidas.length > 0 ? baseRecebidas : contasRecebidasBackend,
       )
 
       setItensConferencia(itensConciliados)
@@ -409,26 +468,35 @@ export function ImportarExtratoSicrediModal({
   }
 
   // Reexecutar conciliação com novas opções de tolerância ou recalibrar
-  const handleRecalcularConciliacao = (novoTexto?: string) => {
+  const handleRecalcularConciliacao = (
+    novoTexto?: string,
+    pendentesSobrescritas?: ContaReceber[],
+    recebidasSobrescritas?: ContaReceber[],
+  ) => {
     const textoParaUsar = novoTexto !== undefined ? novoTexto : markdownExtraido
     if (!textoParaUsar) return
+
+    const basePendentes =
+      pendentesSobrescritas ??
+      (contasPendentesBackend.length > 0 ? contasPendentesBackend : contasReceberEmAberto)
+    const baseRecebidas = recebidasSobrescritas ?? contasRecebidasBackend
 
     const resultado = parseExtratoSicrediCompleto(textoParaUsar)
     setTotaisEsperadosRelatorio(resultado.totaisRelatorio)
     const reconciliados = conciliarExtratoComContas(
       resultado.lancamentos,
-      contasReceberEmAberto,
+      basePendentes,
       {
         toleranciaValor,
         janelaDiasVencimento,
       },
-      contasRecebidasBackend,
+      baseRecebidas,
     )
 
     setItensConferencia(reconciliados)
     toast({
       title: 'Conciliação recalculada',
-      description: `Parâmetros aplicados: tolerância de R$ ${toleranciaValor.toFixed(2)} e janela de ${janelaDiasVencimento} dias.`,
+      description: `Parâmetros aplicados: tolerância de R$ ${toleranciaValor.toFixed(2)} e janela de ${janelaDiasVencimento} dias. Base: ${basePendentes.length} pendentes • ${baseRecebidas.length} já baixadas.`,
     })
   }
 
@@ -712,14 +780,43 @@ export function ImportarExtratoSicrediModal({
                       Bancário / Cobrança
                     </Badge>
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                    Upload de PDF bancário Sicredi, leitura resiliente e conciliação em 2 níveis
-                    (Exato + Semelhança)
-                    {carregandoContasBackend && (
-                      <span className="inline-flex items-center text-slate-400 text-[11px]">
-                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                        Carregando base completa...
-                      </span>
+                  <DialogDescription className="text-xs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                    <span>
+                      Upload de PDF bancário Sicredi, leitura resiliente e conciliação em 2 níveis
+                      (Exato + Semelhança)
+                    </span>
+                    <span className="text-slate-300">•</span>
+                    <span
+                      className={`inline-flex items-center gap-1 font-medium px-2 py-0.5 rounded text-[11px] ${
+                        contasPendentesBackend.length === 0 && !carregandoContasBackend
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {carregandoContasBackend ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin text-[#0F4C81]" />
+                          <span>Atualizando base de contas...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            Base: <strong>{contasPendentesBackend.length} pendentes</strong> •{' '}
+                            <strong>{contasRecebidasBackend.length} já baixadas</strong>
+                          </span>
+                        </>
+                      )}
+                    </span>
+                    {!carregandoContasBackend && (
+                      <button
+                        type="button"
+                        onClick={() => recarregarBaseContas()}
+                        className="text-[11px] text-[#0F4C81] hover:underline flex items-center gap-1 font-medium"
+                        title="Recarregar contas pendentes e já recebidas do backend"
+                      >
+                        <RefreshCw className="h-2.5 w-2.5" />
+                        Recarregar
+                      </button>
                     )}
                   </DialogDescription>
                 </div>
@@ -850,6 +947,38 @@ export function ImportarExtratoSicrediModal({
           {/* CORPO: ETAPA 1 (UPLOAD) */}
           {etapa === 'upload' && (
             <div className="p-6 flex-1 overflow-y-auto space-y-5">
+              {/* Alerta caso a base de contas pendentes esteja vazia ou com erro */}
+              {contasPendentesBackend.length === 0 && !carregandoContasBackend && (
+                <div className="p-4 bg-amber-50 rounded-xl border border-amber-300 text-xs text-amber-900 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 font-bold text-amber-800">
+                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                      <span>Atenção: Base de contas pendentes vazia no sistema</span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => recarregarBaseContas()}
+                      className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white font-medium gap-1"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Recarregar Base
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-amber-800/90 leading-relaxed">
+                    Não foram encontradas contas a receber com status "pendente" para conciliar. Se
+                    você importar o extrato agora, os lançamentos ficarão como "sem
+                    correspondência". Clique em <strong>Recarregar Base</strong> antes de enviar o
+                    arquivo ou certifique-se de que há boletos cadastrados em aberto.
+                    {erroCarregamentoBase && (
+                      <span className="block mt-1 font-mono text-[10px] text-rose-700">
+                        Detalhe do erro: {erroCarregamentoBase}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              )}
+
               <div className="border-2 border-dashed border-[#E5E9F0] rounded-xl p-8 text-center bg-slate-50/50 hover:bg-slate-50 transition-colors">
                 <input
                   id="arquivoPdfSicredi"
@@ -987,6 +1116,11 @@ export function ImportarExtratoSicrediModal({
                   <span className="text-slate-300">•</span>
                   <span className="text-emerald-700 font-bold">
                     Prontos para baixa: {resumo.aceitos} ({formatarMoeda(resumo.valorTotalAceito)})
+                  </span>
+                  <span className="text-slate-300">•</span>
+                  <span className="text-slate-500 text-[11px] bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                    Base: <strong>{contasPendentesBackend.length} pendentes</strong> •{' '}
+                    <strong>{contasRecebidasBackend.length} já baixadas</strong>
                   </span>
                 </div>
 
@@ -1159,6 +1293,46 @@ export function ImportarExtratoSicrediModal({
                   </Select>
                 </div>
               </div>
+
+              {/* Alerta destacado caso todos tenham ficado sem match e a base de pendentes esteja vazia */}
+              {resumo.total > 0 &&
+                resumo.semMatch === resumo.total &&
+                contasPendentesBackend.length === 0 && (
+                  <div className="m-4 p-4 bg-rose-50 border border-rose-300 rounded-xl text-rose-900 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+                      <div>
+                        <div className="font-bold text-sm text-rose-800">
+                          Nenhum boleto encontrado: Base de contas a receber vazia
+                        </div>
+                        <p className="text-[11px] text-rose-700 mt-0.5 leading-relaxed">
+                          A consulta de contas pendentes no banco retornou 0 registros durante a
+                          conciliação. Clique em <strong>Recarregar Base e Reconciliar</strong> para
+                          buscar novamente as contas pendentes e refazer a correspondência
+                          automaticamente.
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={async () => {
+                        const res = await recarregarBaseContas()
+                        if (res) {
+                          handleRecalcularConciliacao(undefined, res.pendentes, res.recebidas)
+                        }
+                      }}
+                      disabled={carregandoContasBackend}
+                      className="shrink-0 bg-rose-600 hover:bg-rose-700 text-white text-xs h-8 gap-1.5 shadow-xs"
+                    >
+                      {carregandoContasBackend ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      Recarregar Base e Reconciliar
+                    </Button>
+                  </div>
+                )}
 
               {/* Tabela de Conferência com Rolagem */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
