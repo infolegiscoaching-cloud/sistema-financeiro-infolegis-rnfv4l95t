@@ -109,4 +109,67 @@ describe('Validação no banco de dados real: Separação CPF e CNPJ de Clientes
       await clientesService.excluir(cliente.id)
     }
   })
+
+  it('deve preservar ambos os dados de PF (nome do sócio e CPF) e PJ (razão social e CNPJ) ao editar outros campos (ex.: telefone)', async () => {
+    // Validação mandatória do requisito:
+    // Criar cliente gravando razão social, CNPJ, nome do sócio e CPF
+    const cliente = await clientesService.criar({
+      nome: 'EMPRESA ALFA SERVICOS LTDA',
+      tipo: 'pj',
+      cnpj: '11.222.333/0001-44',
+      nome_socio: 'MARIA APARECIDA DOS SANTOS',
+      cpf: '123.456.789-00',
+      telefone: '(61) 98888-1111',
+      email: 'contato@alfaservicos.com.br',
+    })
+
+    try {
+      expect(cliente.id).toBeDefined()
+      expect(cliente.nome).toBe('EMPRESA ALFA SERVICOS LTDA')
+      expect(cliente.cnpj).toBe('11.222.333/0001-44')
+      expect(cliente.nome_socio).toBe('MARIA APARECIDA DOS SANTOS')
+      expect(cliente.cpf).toBe('123.456.789-00')
+
+      // Atualizar APENAS o telefone
+      const atualizadoTel = await clientesService.atualizar(cliente.id, {
+        telefone: '(61) 99999-2222',
+      })
+
+      expect(atualizadoTel.telefone).toBe('(61) 99999-2222')
+      expect(atualizadoTel.nome).toBe('EMPRESA ALFA SERVICOS LTDA')
+      expect(atualizadoTel.cnpj).toBe('11.222.333/0001-44')
+      expect(atualizadoTel.nome_socio).toBe('MARIA APARECIDA DOS SANTOS')
+      expect(atualizadoTel.cpf).toBe('123.456.789-00')
+
+      // Atualizar apenas o sócio e CPF -> Razão Social e CNPJ permanecem intactos
+      const atualizadoPF = await clientesService.atualizar(cliente.id, {
+        nome_socio: 'CARLOS ALBERTO PEREIRA',
+        cpf: '987.654.321-99',
+      })
+      expect(atualizadoPF.nome_socio).toBe('CARLOS ALBERTO PEREIRA')
+      expect(atualizadoPF.cpf).toBe('987.654.321-99')
+      expect(atualizadoPF.nome).toBe('EMPRESA ALFA SERVICOS LTDA')
+      expect(atualizadoPF.cnpj).toBe('11.222.333/0001-44')
+
+      // Atualizar apenas a Razão Social e CNPJ -> Sócio e CPF permanecem intactos
+      const atualizadoPJ = await clientesService.atualizar(cliente.id, {
+        nome: 'NOVA EMPRESA BETA LTDA',
+        cnpj: '55.666.777/0001-88',
+      })
+      expect(atualizadoPJ.nome).toBe('NOVA EMPRESA BETA LTDA')
+      expect(atualizadoPJ.cnpj).toBe('55.666.777/0001-88')
+      expect(atualizadoPJ.nome_socio).toBe('CARLOS ALBERTO PEREIRA')
+      expect(atualizadoPJ.cpf).toBe('987.654.321-99')
+
+      // Verificar persistência final
+      const persistido = await clientesService.obterPorId(cliente.id)
+      expect(persistido.nome).toBe('NOVA EMPRESA BETA LTDA')
+      expect(persistido.cnpj).toBe('55.666.777/0001-88')
+      expect(persistido.nome_socio).toBe('CARLOS ALBERTO PEREIRA')
+      expect(persistido.cpf).toBe('987.654.321-99')
+      expect(persistido.telefone).toBe('(61) 99999-2222')
+    } finally {
+      await clientesService.excluir(cliente.id)
+    }
+  })
 })

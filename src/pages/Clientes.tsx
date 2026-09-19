@@ -237,16 +237,16 @@ export default function Clientes() {
       if (resultado.sucesso && resultado.dados) {
         const d = resultado.dados
 
-        // 1. Preencher campos principais se encontrados
-        // IMPORTANTE: Razão social alimenta APENAS a empresa (nome); NUNCA toca em nomeSocio
+        // 1. Preencher campos principais da Pessoa Jurídica se encontrados
+        // IMPORTANTE: Razão social alimenta APENAS a empresa (nome); NUNCA apaga nem toca nos dados de PF pré-existentes
         if (d.razaoSocial) setNome(d.razaoSocial)
         if (d.nomeFantasia) setNomeFantasia(d.nomeFantasia)
         if (d.telefone && !telefone) setTelefone(d.telefone)
         if (d.email && !email) setEmail(d.email)
-        if (d.enderecoCompleto) setEndereco(d.enderecoCompleto)
-        if (d.municipio) setCidade(d.municipio)
-        if (d.uf) setEstado(d.uf)
-        if (d.cep) setCep(d.cep)
+        if (d.enderecoCompleto && !endereco) setEndereco(d.enderecoCompleto)
+        if (d.municipio && !cidade) setCidade(d.municipio)
+        if (d.uf && !estado) setEstado(d.uf)
+        if (d.cep && !cep) setCep(d.cep)
 
         // 2. Preencher dados específicos da Receita
         setSituacaoCadastral(d.situacaoCadastral || '')
@@ -256,7 +256,9 @@ export default function Clientes() {
         setNaturezaJuridica(d.naturezaJuridica || '')
         setPorte(d.porte || '')
         setQuadroSocios(d.quadroSocios || [])
-        // O primeiro sócio do QSA alimenta APENAS nomeSocio como sugestão (se ainda vazio), sem vínculo reativo com a razão social
+
+        // O primeiro sócio do QSA preenche nomeSocio APENAS se ainda não estiver preenchido pelo usuário,
+        // preservando o nome do sócio e o CPF já existentes.
         if (d.quadroSocios && d.quadroSocios.length > 0 && !nomeSocio.trim()) {
           setNomeSocio(d.quadroSocios[0].nome || '')
         }
@@ -323,13 +325,11 @@ export default function Clientes() {
     }
   }
 
-  // Ao sair do campo CNPJ (blur), dispara busca automática se tiver 14 dígitos e for PJ
+  // Ao sair do campo CNPJ (blur), dispara busca automática se tiver 14 dígitos
   const handleCnpjBlur = () => {
-    if (tipo === 'pj') {
-      const digitos = limparCnpj(cnpj)
-      if (digitos.length === 14 && !cnpjBuscadoComSucesso && !buscandoCnpj) {
-        executarBuscaCnpj(cnpj)
-      }
+    const digitos = limparCnpj(cnpj)
+    if (digitos.length === 14 && !cnpjBuscadoComSucesso && !buscandoCnpj) {
+      executarBuscaCnpj(cnpj)
     }
   }
 
@@ -372,17 +372,15 @@ export default function Clientes() {
     setItemEmEdicao(item)
     setNome(item.nome || '')
     // Nome do sócio desvinculado e independente da razão social:
-    // Carrega o campo próprio ou fallback do primeiro sócio do quadro societário se houver
     const socioInicial =
       item.nome_socio || (item.quadro_socios && item.quadro_socios[0]?.nome) || ''
     setNomeSocio(socioInicial)
 
     // Carregar CPF e CNPJ de forma totalmente independente
-    // Se os campos dedicados estiverem preenchidos, usa-os diretamente;
-    // Caso contrário, faz fallback inteligente do cpf_cnpj legado com base no tamanho/tipo
     let valorCpf = item.cpf || ''
     let valorCnpj = item.cnpj || ''
 
+    // Fallback legado de cpf_cnpj caso os novos campos ainda não estivessem povoados
     if (!valorCpf && !valorCnpj && item.cpf_cnpj) {
       const limpo = item.cpf_cnpj.replace(/\D/g, '')
       if (limpo.length === 14) {
@@ -396,7 +394,7 @@ export default function Clientes() {
       }
     }
 
-    // O tipo do cliente é preservado do cadastro ou inferido pelo documento
+    // Tipo cadastral principal: preservado do item existente ou inferido
     const tipoDefinido = item.tipo || (valorCnpj ? 'pj' : valorCpf ? 'pf' : 'pj')
 
     setTipo(tipoDefinido)
@@ -442,97 +440,127 @@ export default function Clientes() {
     e.preventDefault()
     if (!nome.trim()) {
       toast({
-        title: 'Nome obrigatório',
-        description: 'Por favor, informe o nome ou a razão social do cliente.',
+        title: 'Razão Social / Nome obrigatório',
+        description: 'Por favor, informe a razão social da empresa ou o nome do cliente.',
         variant: 'destructive',
       })
       return
     }
 
-    // Regra de negócio mandatória:
-    // O tipo do cliente (empresa ou pessoa física) deve ser definido pelo documento preenchido,
-    // e não pela aba que está aberta na hora de salvar.
-    // Se o cliente tem CNPJ preenchido, é sempre PJ (empresa).
-    // Se tem CPF preenchido e não tem CNPJ, é sempre PF (pessoa física).
-    // Se tiver ambos ou nenhum, preserva a natureza original do cadastro se já for PJ/PF,
-    // ou usa a aba selecionada se nenhum documento foi informado.
     const cnpjLimpo = cnpj.replace(/\D/g, '')
     const cpfLimpo = cpf.replace(/\D/g, '')
 
+    // Determinar tipo cadastral preservando a natureza existente ou por documento
     let tipoFinal: TipoCliente = tipo
-    if (cnpjLimpo.length === 14 && (!cpfLimpo || cpfLimpo.length < 11)) {
-      tipoFinal = 'pj'
-    } else if (cpfLimpo.length === 11 && (!cnpjLimpo || cnpjLimpo.length < 14)) {
-      tipoFinal = 'pf'
-    } else if (itemEmEdicao?.tipo) {
-      // Se já era cadastrado como empresa com CNPJ, continua sendo empresa
-      if (
-        itemEmEdicao.tipo === 'pj' &&
-        (cnpjLimpo.length === 14 ||
-          itemEmEdicao.cnpj ||
-          itemEmEdicao.cpf_cnpj?.replace(/\D/g, '').length === 14)
-      ) {
+    if (itemEmEdicao?.tipo) {
+      tipoFinal = itemEmEdicao.tipo
+      // Se não havia documento antes e agora informou CNPJ ou CPF:
+      if (tipoFinal === 'pf' && cnpjLimpo.length === 14 && (!cpfLimpo || cpfLimpo.length < 11)) {
         tipoFinal = 'pj'
-      } else {
-        tipoFinal = itemEmEdicao.tipo
+      } else if (
+        tipoFinal === 'pj' &&
+        cpfLimpo.length === 11 &&
+        (!cnpjLimpo || cnpjLimpo.length < 14)
+      ) {
+        // Se tinha sido cadastrado como PJ mas agora foi explicitamente colocado como PF
+        tipoFinal = tipo
       }
-    } else if (cnpjLimpo.length === 14) {
-      tipoFinal = 'pj'
-    } else if (cpfLimpo.length === 11) {
-      tipoFinal = 'pf'
+    } else {
+      if (cnpjLimpo.length === 14) {
+        tipoFinal = 'pj'
+      } else if (cpfLimpo.length === 11) {
+        tipoFinal = 'pf'
+      }
     }
 
-    // Ao cadastrar empresa, CNPJ fica no campo da empresa e CPF fica vazio.
-    // Ao cadastrar pessoa física, CPF fica no campo da pessoa física e CNPJ fica vazio.
-    const cnpjParaSalvar = tipoFinal === 'pj' ? cnpj.trim() || undefined : undefined
-    const cpfParaSalvar = tipoFinal === 'pf' ? cpf.trim() || undefined : undefined
-    const cpfCnpjParaSalvar = (tipoFinal === 'pj' ? cnpjParaSalvar : cpfParaSalvar) || undefined
+    // REGRA MANDATÓRIA:
+    // Os campos de PF (nome do sócio e CPF) e PJ (razão social e CNPJ) são independentes.
+    // Ao salvar/atualizar, NUNCA zerar o lado oposto.
+    // Se estiver editando, manter os valores já existentes no banco a menos que o usuário
+    // tenha alterado o campo no formulário.
+    const cnpjForm = cnpj.trim()
+    const cpfForm = cpf.trim()
+    const socioForm = nomeSocio.trim()
+
+    // CNPJ para gravar:
+    // Se o usuário digitou no campo, usa o digitado (se estiver vazio '', grava '' se o usuário limpou intencionalmente,
+    // ou preserva o existente se o campo não estiver sendo exibido ou manipulado).
+    const cnpjFinal = cnpjForm || (itemEmEdicao?.cnpj ? itemEmEdicao.cnpj : '')
+    const cpfFinal = cpfForm || (itemEmEdicao?.cpf ? itemEmEdicao.cpf : '')
+    const socioFinal = socioForm || (itemEmEdicao?.nome_socio ? itemEmEdicao.nome_socio : '')
+
+    // Documento principal (cpf_cnpj) para compatibilidade com buscas e recibos legados:
+    // Se tiver CNPJ, prefere CNPJ; se não, CPF; ou preserva o cpf_cnpj já existente.
+    const cpfCnpjPrincipal = cnpjFinal || cpfFinal || itemEmEdicao?.cpf_cnpj || ''
 
     setSalvando(true)
     try {
-      const payload = {
-        nome: nome.trim(), // Razão social da PJ ou Nome da PF
+      const payload: Record<string, unknown> = {
+        nome: nome.trim(), // Razão social (se PJ) ou Nome completo (se PF)
         tipo: tipoFinal,
-        nome_socio: tipoFinal === 'pj' ? nomeSocio.trim() || undefined : undefined,
-        cpf: cpfParaSalvar || '',
-        cnpj: cnpjParaSalvar || '',
-        cpf_cnpj: cpfCnpjParaSalvar || '',
-        telefone: telefone.trim() || undefined,
-        email: email.trim() || undefined,
-        endereco: endereco.trim() || undefined,
-        observacao: observacao.trim() || undefined,
-        cidade: cidade.trim() || undefined,
-        estado: estado.trim() || undefined,
-        cep: cep.trim() || undefined,
-        nome_fantasia: tipoFinal === 'pj' ? nomeFantasia.trim() || undefined : undefined,
-        situacao_cadastral: tipoFinal === 'pj' ? situacaoCadastral.trim() || undefined : undefined,
+        nome_socio: socioFinal || '',
+        cpf: cpfFinal || '',
+        cnpj: cnpjFinal || '',
+        cpf_cnpj: cpfCnpjPrincipal || '',
+        telefone: telefone.trim() || (itemEmEdicao?.telefone && !telefone ? '' : telefone.trim()),
+        email: email.trim() || (itemEmEdicao?.email && !email ? '' : email.trim()),
+        endereco: endereco.trim() || (itemEmEdicao?.endereco && !endereco ? '' : endereco.trim()),
+        observacao:
+          observacao.trim() || (itemEmEdicao?.observacao && !observacao ? '' : observacao.trim()),
+        cidade: cidade.trim() || (itemEmEdicao?.cidade && !cidade ? '' : cidade.trim()),
+        estado: estado.trim() || (itemEmEdicao?.estado && !estado ? '' : estado.trim()),
+        cep: cep.trim() || (itemEmEdicao?.cep && !cep ? '' : cep.trim()),
+        nome_fantasia:
+          nomeFantasia.trim() ||
+          (itemEmEdicao?.nome_fantasia && !nomeFantasia ? '' : nomeFantasia.trim()),
+        situacao_cadastral:
+          situacaoCadastral.trim() ||
+          (itemEmEdicao?.situacao_cadastral && !situacaoCadastral ? '' : situacaoCadastral.trim()),
         data_situacao_cadastral:
-          tipoFinal === 'pj' ? dataSituacaoCadastral.trim() || undefined : undefined,
+          dataSituacaoCadastral.trim() ||
+          (itemEmEdicao?.data_situacao_cadastral && !dataSituacaoCadastral
+            ? ''
+            : dataSituacaoCadastral.trim()),
         cnae_principal_codigo:
-          tipoFinal === 'pj' ? cnaePrincipalCodigo.trim() || undefined : undefined,
+          cnaePrincipalCodigo.trim() ||
+          (itemEmEdicao?.cnae_principal_codigo && !cnaePrincipalCodigo
+            ? ''
+            : cnaePrincipalCodigo.trim()),
         cnae_principal_descricao:
-          tipoFinal === 'pj' ? cnaePrincipalDescricao.trim() || undefined : undefined,
-        natureza_juridica: tipoFinal === 'pj' ? naturezaJuridica.trim() || undefined : undefined,
-        porte: tipoFinal === 'pj' ? porte.trim() || undefined : undefined,
-        quadro_socios: tipoFinal === 'pj' && quadroSocios.length > 0 ? quadroSocios : undefined,
-        data_abertura: tipoFinal === 'pj' ? dataAbertura.trim() || undefined : undefined,
+          cnaePrincipalDescricao.trim() ||
+          (itemEmEdicao?.cnae_principal_descricao && !cnaePrincipalDescricao
+            ? ''
+            : cnaePrincipalDescricao.trim()),
+        natureza_juridica:
+          naturezaJuridica.trim() ||
+          (itemEmEdicao?.natureza_juridica && !naturezaJuridica ? '' : naturezaJuridica.trim()),
+        porte: porte.trim() || (itemEmEdicao?.porte && !porte ? '' : porte.trim()),
+        quadro_socios:
+          quadroSocios.length > 0
+            ? quadroSocios
+            : itemEmEdicao?.quadro_socios && itemEmEdicao.quadro_socios.length > 0
+              ? itemEmEdicao.quadro_socios
+              : [],
+        data_abertura:
+          dataAbertura.trim() ||
+          (itemEmEdicao?.data_abertura && !dataAbertura ? '' : dataAbertura.trim()),
         capital_social:
-          tipoFinal === 'pj' && capitalSocial !== undefined && !isNaN(capitalSocial)
+          capitalSocial !== undefined && !isNaN(capitalSocial)
             ? capitalSocial
-            : undefined,
+            : itemEmEdicao?.capital_social || 0,
       }
 
       if (itemEmEdicao) {
         await clientesService.atualizar(itemEmEdicao.id, payload)
         toast({
           title: 'Cliente atualizado!',
-          description: `Os dados do cliente foram alterados com sucesso como ${tipoFinal === 'pj' ? 'Empresa (PJ)' : 'Pessoa Física (PF)'}.`,
+          description: `Os dados do cliente foram alterados com sucesso com independência entre PF e PJ.`,
         })
       } else {
-        await clientesService.criar(payload)
+        await clientesService.criar(payload as any)
         toast({
           title: 'Cliente cadastrado!',
-          description: `Novo cadastro salvo com sucesso como ${tipoFinal === 'pj' ? 'Empresa (PJ)' : 'Pessoa Física (PF)'}.`,
+          description: `Novo cadastro salvo com sucesso.`,
         })
       }
 
@@ -972,17 +1000,21 @@ export default function Clientes() {
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-xs">
-              {/* Seletor Tipo (Pessoa Física ou Empresa) */}
+              {/* Seletor do Tipo Principal de Cadastro */}
               <div className="space-y-1.5">
-                <Label htmlFor="tipo" className="text-xs font-semibold text-slate-700">
-                  Tipo de Cadastro *
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="tipo" className="text-xs font-semibold text-slate-700">
+                    Tipo Principal de Cadastro *
+                  </Label>
+                  <span className="text-[10px] text-slate-500 font-normal">
+                    Os dados de PF e PJ são independentes e salvos sem exclusão mútua
+                  </span>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setTipo('pj')
-                      setAvisoSituacao(null)
                     }}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
                       tipo === 'pj'
@@ -997,7 +1029,6 @@ export default function Clientes() {
                     type="button"
                     onClick={() => {
                       setTipo('pf')
-                      setAvisoSituacao(null)
                     }}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
                       tipo === 'pf'
@@ -1011,24 +1042,36 @@ export default function Clientes() {
                 </div>
               </div>
 
-              {/* SEÇÃO CNPJ COM BUSCA AUTOMÁTICA (se for PJ) */}
-              {tipo === 'pj' ? (
-                <div className="p-3.5 bg-gradient-to-r from-[#0F4C81]/5 to-[#00A3A1]/5 border border-[#0F4C81]/20 rounded-xl space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="cpfCnpj"
-                      className="text-xs font-bold text-[#0F4C81] flex items-center gap-1.5"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[#00A3A1]" />
-                      Consulta Automática de CNPJ (Receita Federal)
-                    </Label>
-                    {fonteUtilizada && (
-                      <span className="text-[10px] text-slate-500 font-medium">
-                        Fonte: <strong className="text-slate-700">{fonteUtilizada}</strong>
-                      </span>
-                    )}
+              {/* BLOCO PESSOA JURÍDICA (PJ) */}
+              <div className="p-3.5 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Building className="h-4 w-4 text-[#0F4C81]" />
+                    <span className="font-bold text-xs text-[#0F4C81] uppercase tracking-wide">
+                      Dados da Pessoa Jurídica (PJ)
+                    </span>
                   </div>
+                  {fonteUtilizada && (
+                    <span className="text-[10px] text-slate-500 font-medium">
+                      Fonte: <strong className="text-slate-700">{fonteUtilizada}</strong>
+                    </span>
+                  )}
+                </div>
 
+                {/* Linha CNPJ + Botão de Busca na Receita */}
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="campoCnpj"
+                    className="text-xs font-semibold text-slate-700 flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-[#00A3A1]" />
+                      CNPJ (Busca Automática Receita Federal)
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-normal">
+                      Preenche empresa sem apagar PF
+                    </span>
+                  </Label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <div className="relative flex-1">
                       <Input
@@ -1059,173 +1102,136 @@ export default function Clientes() {
                       ) : (
                         <>
                           <Search className="h-3.5 w-3.5 mr-1.5" />
-                          Buscar dados
+                          Buscar CNPJ
                         </>
                       )}
                     </Button>
                   </div>
+                </div>
 
-                  {/* Avisos de Situação Cadastral ou Erro */}
-                  {avisoSituacao && (
-                    <div
-                      className={`p-2.5 rounded-lg text-xs flex items-start gap-2 border ${
-                        avisoSituacao.tipo === 'sucesso'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                          : avisoSituacao.tipo === 'alerta'
-                            ? 'bg-amber-50 border-amber-200 text-amber-800'
-                            : 'bg-rose-50 border-rose-200 text-rose-800'
-                      }`}
-                    >
-                      {avisoSituacao.tipo === 'sucesso' && (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      )}
-                      {avisoSituacao.tipo === 'alerta' && (
-                        <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                      )}
-                      {avisoSituacao.tipo === 'erro' && (
-                        <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
-                      )}
-                      <div className="flex-1 leading-relaxed">
-                        <span>{avisoSituacao.texto}</span>
-                      </div>
+                {/* Alerta de Situação da Receita */}
+                {avisoSituacao && (
+                  <div
+                    className={`p-2.5 rounded-lg text-xs flex items-start gap-2 border ${
+                      avisoSituacao.tipo === 'sucesso'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : avisoSituacao.tipo === 'alerta'
+                          ? 'bg-amber-50 border-amber-200 text-amber-800'
+                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {avisoSituacao.tipo === 'sucesso' && (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                    )}
+                    {avisoSituacao.tipo === 'alerta' && (
+                      <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    )}
+                    {avisoSituacao.tipo === 'erro' && (
+                      <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                    )}
+                    <div className="flex-1 leading-relaxed">
+                      <span>{avisoSituacao.texto}</span>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  <p className="text-[11px] text-slate-500">
-                    Ao digitar os 14 dígitos ou clicar em "Buscar dados", o sistema busca razão
-                    social, fantasia, endereço completo, CNAE e sócios. Você pode ajustar qualquer
-                    campo manualmente.
-                  </p>
-                </div>
-              ) : (
-                /* Campo CPF quando for Pessoa Física */
-                <div className="space-y-1.5">
-                  <Label htmlFor="campoCpf" className="text-xs font-semibold text-slate-700">
-                    CPF (Pessoa Física)
-                  </Label>
-                  <Input
-                    id="campoCpf"
-                    name="campoCpf"
-                    placeholder="000.000.000-00"
-                    value={cpf}
-                    onChange={handleCpfChange}
-                    className="bg-slate-50 border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
-                  />
-                </div>
-              )}
-
-              {/* Razão Social / Nome e Nome Fantasia / Nome do Sócio */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
-                    {tipo === 'pj' ? 'Razão Social da Empresa *' : 'Nome Completo *'}
-                  </Label>
-                  <Input
-                    id="nome"
-                    placeholder={
-                      tipo === 'pj'
-                        ? 'Ex.: ACME Soluções Contábeis Ltda'
-                        : 'Ex.: João da Silva Pereira'
-                    }
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
-                    required
-                  />
-                  {tipo === 'pj' && (
-                    <p className="text-[10px] text-slate-400">
-                      Nome oficial da pessoa jurídica (empresa). Independente do nome do sócio.
-                    </p>
-                  )}
-                </div>
-
-                {tipo === 'pj' && (
+                {/* Razão Social e Nome Fantasia */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="nomeSocio" className="text-xs font-semibold text-slate-700">
-                        Nome do Sócio / Representante Legal
-                      </Label>
-                      <span className="text-[10px] text-slate-400 font-normal">Independente</span>
-                    </div>
+                    <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
+                      Razão Social da Empresa {tipo === 'pj' ? '*' : ''}
+                    </Label>
+                    <Input
+                      id="nome"
+                      placeholder="Ex.: ACME Soluções Contábeis Ltda"
+                      value={nome}
+                      onChange={(e) => setNome(e.target.value)}
+                      className="bg-white border-[#E5E9F0]"
+                      required={tipo === 'pj'}
+                    />
+                    <p className="text-[10px] text-slate-400">
+                      Independente do nome do sócio ou pessoa física.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nomeFantasia" className="text-xs font-semibold text-slate-700">
+                      Nome Fantasia
+                    </Label>
+                    <Input
+                      id="nomeFantasia"
+                      placeholder="Ex.: ACME Contabilidade"
+                      value={nomeFantasia}
+                      onChange={(e) => setNomeFantasia(e.target.value)}
+                      className="bg-white border-[#E5E9F0]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* BLOCO PESSOA FÍSICA (PF / SÓCIO REPRESENTANTE) */}
+              <div className="p-3.5 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2">
+                  <User className="h-4 w-4 text-[#00A3A1]" />
+                  <span className="font-bold text-xs text-[#00A3A1] uppercase tracking-wide">
+                    Dados da Pessoa Física (PF / Sócio)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Nome do Sócio / Pessoa Física */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nomeSocio" className="text-xs font-semibold text-slate-700">
+                      Nome do Sócio / Pessoa Física
+                    </Label>
                     <Input
                       id="nomeSocio"
                       placeholder="Ex.: Carlos Alberto Ferreira"
                       value={nomeSocio}
                       onChange={(e) => setNomeSocio(e.target.value)}
-                      className="bg-slate-50 border-[#E5E9F0]"
+                      className="bg-white border-[#E5E9F0]"
                     />
                     <p className="text-[10px] text-slate-400">
-                      Campo individual e desvinculado: alterar o sócio NUNCA altera a razão social
-                      da empresa.
+                      Independente: editar este campo nunca apaga ou altera a Razão Social da
+                      empresa.
                     </p>
                   </div>
-                )}
 
-                {tipo === 'pf' && (
+                  {/* CPF */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
-                      Telefone / Celular
+                    <Label htmlFor="campoCpf" className="text-xs font-semibold text-slate-700">
+                      CPF (Pessoa Física)
                     </Label>
                     <Input
-                      id="telefone"
-                      placeholder="(00) 00000-0000"
-                      value={telefone}
-                      onChange={handleTelefoneChange}
-                      className="bg-slate-50 border-[#E5E9F0]"
+                      id="campoCpf"
+                      name="campoCpf"
+                      placeholder="000.000.000-00"
+                      value={cpf}
+                      onChange={handleCpfChange}
+                      className="bg-white border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
                     />
+                    <p className="text-[10px] text-slate-400">
+                      Independente: editar este campo nunca apaga nem altera o CNPJ da empresa.
+                    </p>
                   </div>
-                )}
+                </div>
               </div>
 
-              {tipo === 'pj' && (
+              {/* Contatos (Telefone e E-mail) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="nomeFantasia" className="text-xs font-semibold text-slate-700">
-                    Nome Fantasia
+                  <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
+                    Telefone / Celular
                   </Label>
                   <Input
-                    id="nomeFantasia"
-                    placeholder="Ex.: ACME Contabilidade"
-                    value={nomeFantasia}
-                    onChange={(e) => setNomeFantasia(e.target.value)}
+                    id="telefone"
+                    placeholder="(00) 00000-0000"
+                    value={telefone}
+                    onChange={handleTelefoneChange}
                     className="bg-slate-50 border-[#E5E9F0]"
                   />
                 </div>
-              )}
 
-              {/* Contatos (Telefone e E-mail) para PJ */}
-              {tipo === 'pj' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
-                      Telefone / Celular
-                    </Label>
-                    <Input
-                      id="telefone"
-                      placeholder="(00) 00000-0000"
-                      value={telefone}
-                      onChange={handleTelefoneChange}
-                      className="bg-slate-50 border-[#E5E9F0]"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                      E-mail de Contato
-                    </Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="contato@empresa.com.br"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="bg-slate-50 border-[#E5E9F0]"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* E-mail para PF */}
-              {tipo === 'pf' && (
                 <div className="space-y-1.5">
                   <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
                     E-mail de Contato
@@ -1239,7 +1245,7 @@ export default function Clientes() {
                     className="bg-slate-50 border-[#E5E9F0]"
                   />
                 </div>
-              )}
+              </div>
 
               {/* Endereço Completo */}
               <div className="space-y-1.5">
