@@ -302,32 +302,46 @@ export function extrairTotaisRelatorioSicredi(texto: string): TotaisRelatorioSic
   const totais: TotaisRelatorioSicredi = {}
   if (!texto) return totais
 
-  const mQtd = texto.match(/Quantidade\s*de\s*Boletos\s*:\s*(\d+)/i)
+  // "Quantidade de Boletos:19" ou "Quantidade de Boletos: 19" ou em tabela
+  const mQtd = texto.match(/Quantidade\s*de\s*Boletos\s*[:\s|]*(\d+)/i)
   if (mQtd) {
     totais.quantidadeBoletosEsperada = parseInt(mQtd[1], 10)
   }
 
-  const mValTot = texto.match(/Valor\s*Total\s*R\$\s*:\s*([0-9.,]+)/i)
+  // "Valor Total R$:4.827,51" ou "Valor Total R$: 4.827,51" ou "Valor Total R$ 4.827,51"
+  // Não capturar "Valor Total Liquidação" aqui:
+  const mValTot = texto.match(
+    /(?:^|[\r\n|])\s*Valor\s*Total\s*R\$\s*[:\s|]*([0-9]{1,3}(?:\.[0-9]{3})*,\d{2}|[0-9]+,\d{2})/im,
+  )
   if (mValTot) {
     totais.valorTotalEsperado = parseValorExtrato(mValTot[1]) ?? undefined
+  } else {
+    // Alternativa genérica sem quebra de linha:
+    const mValTotAlt = texto.match(/Valor\s*Total\s*(?!Liquida[cç][aã]o)R\$\s*[:\s|]*([0-9.,]+)/i)
+    if (mValTotAlt) {
+      totais.valorTotalEsperado = parseValorExtrato(mValTotAlt[1]) ?? undefined
+    }
   }
 
-  const mValLiq = texto.match(/Valor\s*Total\s*Liquida[cç][aã]o\s*R\$\s*:\s*([0-9.,]+)/i)
+  // "Valor Total Liquidação R$:4.606,00" ou com espaço ou em tabela
+  const mValLiq = texto.match(
+    /Valor\s*Total\s*Liquida[cç][aã]o\s*R\$\s*[:\s|]*([0-9]{1,3}(?:\.[0-9]{3})*,\d{2}|[0-9]+,\d{2})/i,
+  )
   if (mValLiq) {
     totais.valorTotalLiquidacaoEsperado = parseValorExtrato(mValLiq[1]) ?? undefined
   }
 
-  const mPeriodo = texto.match(/Dados\s*Referentes\s*ao\s*per[ií]odo\s*de\s*:\s*([^\n\r]+)/i)
+  const mPeriodo = texto.match(/Dados\s*Referentes\s*ao\s*per[ií]odo\s*de\s*[:\s|]*([^\n\r|]+)/i)
   if (mPeriodo) {
     totais.periodo = mPeriodo[1].trim()
   }
 
-  const mCoop = texto.match(/Cooperativa\s*:\s*(\d+)/i)
+  const mCoop = texto.match(/Cooperativa\s*[:\s|]*(\d+)/i)
   if (mCoop) {
     totais.cooperativa = mCoop[1].trim()
   }
 
-  const mConta = texto.match(/Conta\s*Corrente\s*:\s*(\d+)/i)
+  const mConta = texto.match(/Conta\s*Corrente\s*[:\s|]*(\d+)/i)
   if (mConta) {
     totais.contaCorrente = mConta[1].trim()
   }
@@ -340,10 +354,12 @@ export function extrairTotaisRelatorioSicredi(texto: string): TotaisRelatorioSic
  * no nome do pagador e quebras de situação ("LIQUIDADO\nCOMPE" ou "LIQUIDADO\nPIX").
  */
 function normalizarLinhasRelatorioSicredi(texto: string): string[] {
-  // Limpa quebras de linhas isoladas como "COMPE" ou "PIX" que sucedem LIQUIDADO
+  // 1. Limpa quebras de linhas isoladas como "COMPE", "PIX" ou "OUTROS"
+  // que sucedem LIQUIDADO (mesmo que com ou sem espaço / colado como LIQUIDADOCOMPE)
   let normalizado = texto
-    .replace(/\bLIQUIDADO\s*\r?\n\s*(COMPE|PIX)\b/gi, 'LIQUIDADO $1')
-    .replace(/\b(LIQUIDADO)\s*\r?\n\s*([A-Z]{3,8})\b/g, '$1 $2')
+    .replace(/\bLIQUIDADO\s*\r?\n\s*(COMPE|PIX|OUTROS)\b/gi, 'LIQUIDADO $1')
+    .replace(/\bLIQUIDADOCOMPE\b/gi, 'LIQUIDADO COMPE')
+    .replace(/\bLIQUIDADOPIX\b/gi, 'LIQUIDADO PIX')
 
   const linhas = normalizado.split(/\r?\n/)
   const linhasAgrupadas: string[] = []
@@ -353,7 +369,7 @@ function normalizarLinhasRelatorioSicredi(texto: string): string[] {
     if (!l) continue
 
     // Detecta início de registro de boleto do relatório Sicredi:
-    // Começa com a Carteira (ex: "SIMPLES") seguida de Nº Doc (ex: "INGLES2950" ou "2026197")
+    // Começa com a Carteira (ex: "SIMPLES") seguida de Nº Doc (ex: "INGLES2950", "TR282" ou "2026197")
     // e Nosso Nº (ex: "26/100107-7")
     const isInicioBoleto =
       /^(?:SIMPLES|VINCULADA|DESCONTADA|CAUCAO|CARTEIRA)\s+[A-Z0-9_\-./]+\s+\d{2}\/\d+/i.test(l)
@@ -361,9 +377,22 @@ function normalizarLinhasRelatorioSicredi(texto: string): string[] {
     if (isInicioBoleto) {
       let bloco = l
       // Enquanto a linha seguinte não for início de outro boleto, nem cabeçalho, nem rodapé,
-      // e o bloco ainda não tiver a situação "LIQUIDADO", tenta anexar a linha seguinte
+      // e o bloco ainda não tiver a situação "LIQUIDADO" (com ou sem canal), tenta anexar a linha seguinte
       // (ex: continuação do nome do pagador quebrada na linha seguinte: "WILCELENE PEREIRA FRANCA \n SOARES 15/09/2026...")
       while (i + 1 < linhas.length) {
+        // Se a linha atual já tem a situação LIQUIDADO completa (ex: LIQUIDADO PIX ou LIQUIDADO COMPE ou LIQUIDADO),
+        // NÃO avança sobre a próxima linha!
+        if (/\bLIQUIDADO(?:\s+(?:PIX|COMPE|OUTROS))?\b/i.test(bloco)) {
+          // Se termina exatamente em "LIQUIDADO" e a próxima linha é estritamente o complemento "COMPE" ou "PIX",
+          // consome apenas essa palavra de complemento:
+          const proxTrim = linhas[i + 1].trim()
+          if (/^(?:COMPE|PIX|OUTROS)$/i.test(proxTrim)) {
+            bloco += ' ' + proxTrim
+            i++
+          }
+          break
+        }
+
         const prox = linhas[i + 1].trim()
         if (!prox) {
           i++
@@ -383,11 +412,11 @@ function normalizarLinhasRelatorioSicredi(texto: string): string[] {
           break
         }
 
-        // Se a próxima linha contiver continuação (ex: 'COMPE', ou complemento de nome 'SOARES 15/09/2026...')
+        // Anexa a linha seguinte (ex: complemento do nome do pagador "SOARES 15/09/2026...")
         bloco += ' ' + prox
         i++
 
-        // Se já capturou a situação LIQUIDADO com o canal (ex: LIQUIDADO PIX ou LIQUIDADO COMPE), podemos parar o avanço guloso se houver
+        // Se já capturou a situação LIQUIDADO com o canal (ex: LIQUIDADO PIX ou LIQUIDADO COMPE), encerra o bloco
         if (/\bLIQUIDADO(?:\s+(?:PIX|COMPE|OUTROS))?\b/i.test(bloco)) {
           break
         }
@@ -417,9 +446,10 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
   // Colunas: Cart. | Nº Doc | Nosso Nº | Pagador | Data Vencimento | Data Liquidação | Valor (R$) | Liquidação (R$) | Situação
   // Exemplo:
   // SIMPLES INGLES2950 26/100107-7 JULINDA ANGELICA DOS SANTOS 15/09/2026 14/09/2026 325,00 276,25 LIQUIDADO PIX
+  // SIMPLES TR369 26/101714-3 MARMORARIA SIDROLANDIA 10/09/2026 11/09/2026 296,67 305,65 LIQUIDADOCOMPE
   // SIMPLES 2026197 26/102041-1 LUCILENE JARA LOPES ACOSTA 15/09/2026 15/09/2026 200,00 200,00 LIQUIDADO PIX
   const regexRelatorioBoletos =
-    /^(SIMPLES|VINCULADA|DESCONTADA|CAUCAO)\s+([A-Z0-9_\-./]+)\s+(\d{2}\/\d{5,8}-\d|\d{2}\/\d{5,8})\s+(.+?)\s+(\d{2}\/\d{2}\/\d{4})\s+(\d{2}\/\d{2}\/\d{4})\s+([0-9.,]+)\s+([0-9.,]+)\s+(LIQUIDADO(?:\s+[A-Z]+)?)/i
+    /^(SIMPLES|VINCULADA|DESCONTADA|CAUCAO)\s+([A-Z0-9_\-./]+)\s+(\d{2}\/\d{5,8}-\d|\d{2}\/\d{5,8})\s+(.+?)\s+(\d{2}\/\d{2}\/\d{4})\s+(\d{2}\/\d{2}\/\d{4})\s+([0-9.,]+)\s+([0-9.,]+)\s+(LIQUIDADO(?:\s+[A-Z]+|COMPE|PIX)?)/i
 
   for (let i = 0; i < linhas.length; i++) {
     const linha = linhas[i].trim()
@@ -428,18 +458,18 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
     // Ignora linhas de cabeçalho, rodapé e títulos de colunas
     const linhaUpper = linha.toUpperCase()
     if (
-      linhaUpper.startsWith('COOPERATIVA:') ||
-      linhaUpper.startsWith('CONTA CORRENTE:') ||
+      linhaUpper.startsWith('COOPERATIVA') ||
+      linhaUpper.startsWith('CONTA CORRENTE') ||
       linhaUpper.startsWith('IMPRESSO EM') ||
       linhaUpper.startsWith('RELATÓRIO DE BOLETOS') ||
       linhaUpper.startsWith('RELATORIO DE BOLETOS') ||
       linhaUpper.startsWith('DADOS REFERENTES') ||
-      linhaUpper.startsWith('CONSULTA POR:') ||
-      linhaUpper.startsWith('CARTEIRA:') ||
-      linhaUpper.startsWith('SITUAÇÃO DO BOLETO:') ||
-      linhaUpper.startsWith('SITUACAO DO BOLETO:') ||
-      linhaUpper.startsWith('QUANTIDADE DE BOLETOS:') ||
-      linhaUpper.startsWith('VALOR TOTAL R$:') ||
+      linhaUpper.startsWith('CONSULTA POR') ||
+      linhaUpper.startsWith('CARTEIRA') ||
+      linhaUpper.startsWith('SITUAÇÃO DO BOLETO') ||
+      linhaUpper.startsWith('SITUACAO DO BOLETO') ||
+      linhaUpper.startsWith('QUANTIDADE DE BOLETOS') ||
+      linhaUpper.startsWith('VALOR TOTAL R$') ||
       linhaUpper.startsWith('VALOR TOTAL LIQUIDAÇÃO') ||
       linhaUpper.startsWith('VALOR TOTAL LIQUIDACAO') ||
       linhaUpper.startsWith('BENEFICIÁRIO') ||
@@ -447,12 +477,15 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
       linhaUpper.includes('CLEITON DA SILVA FRUTUOSO') ||
       linhaUpper.startsWith('CART. Nº DOC') ||
       linhaUpper.startsWith('CART. NO DOC') ||
+      linhaUpper.startsWith('CART.') ||
       linhaUpper.startsWith('VENCIMENTO DATA LIQUIDAÇÃO') ||
       linhaUpper.startsWith('VENCIMENTO DATA LIQUIDACAO') ||
       linhaUpper.startsWith('|---') ||
       linhaUpper.startsWith('| DATA |') ||
       linhaUpper.startsWith('(PÁGINA') ||
-      linhaUpper.startsWith('(PAGINA')
+      linhaUpper.startsWith('(PAGINA') ||
+      linhaUpper.startsWith('PÁGINA') ||
+      linhaUpper.startsWith('PAGINA')
     ) {
       continue
     }

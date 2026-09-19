@@ -1547,4 +1547,458 @@ Valor Total Liquidação R$:4.606,00
     expect(lancamentos[1].valor).toBe(378.0)
     expect(lancamentos[1].valorLiquidado).toBe(389.45)
   })
+
+  describe('Extração Real do PDF Sicredi no Navegador (Texto Bruto das 2 Páginas)', () => {
+    const textoBrutoRealExtracao = `Cooperativa: 0911
+Conta Corrente: 044281
+Impresso em 19/09/2026 13:58:17
+Relatório de Boletos
+Dados Referentes ao período de:11/09/2026 a 18/09/2026
+Consulta Por:Data de Liquidação
+Carteira:Todas
+Situação do Boleto: Liquidado
+Quantidade de Boletos:19
+Valor Total R$:4.827,51
+Valor Total Liquidação R$:4.606,00
+SIMPLES INGLES2950 26/100107-7 JULINDA ANGELICA DOS SANTOS 15/09/2026 14/09/2026 325,00 276,25 LIQUIDADO PIX
+SIMPLES INGLES2673 26/100136-0 ROSIMERI DA CRUZ FARIA 10/09/2026 11/09/2026 378,00 389,45 LIQUIDADO
+COMPE
+SIMPLES INGLES2728 26/100191-3 WILCELENE PEREIRA FRANCA
+SOARES 15/09/2026 15/09/2026 399,00 359,00 LIQUIDADO PIX
+SIMPLES INGLES2739 26/100214-6 REGIANE ZIGART 15/08/2026 15/09/2026 325,00 337,77 LIQUIDADO
+COMPE
+SIMPLES INGLES2926 26/100439-4 GENARUSE PORTELA 15/09/2026 14/09/2026 399,00 359,00 LIQUIDADO
+COMPE
+SIMPLES INGLES3043 26/100566-8 HUMBERTO LUIZ BISOGNIN 15/09/2026 14/09/2026 399,00 359,00 LIQUIDADO PIX
+SIMPLES INGLES3139 26/100676-1 VALERIA ZENI 16/09/2026 16/09/2026 378,00 340,00 LIQUIDADO
+COMPE
+SIMPLES TR248 26/101013-0 TEILA MARIA RODOLPHO FERREIRA 10/09/2026 18/09/2026 89,90 92,80 LIQUIDADO PIX
+Beneficiário
+0911 - 50 - 007299 - CLEITON DA SILVA FRUTUOSO
+Cart. Nº Doc Nosso Nº Pagador Data
+Vencimento Data Liquidação Valor (R$) Liquidação (R$) Situação
+SIMPLES TR282 26/101167-6 PATRICIA BARRETOS PRETE 20/09/2026 16/09/2026 69,90 69,90 LIQUIDADO
+COMPE
+SIMPLES ADM2026006 26/101185-4 DIANIFFER MARTINS CAPELLESSO 15/09/2026 17/09/2026 239,90 247,23 LIQUIDADO PIX
+SIMPLES INGLES3446 26/101516-7 HUMBERTO LUIZ BISOGNIN 15/09/2026 14/09/2026 115,00 115,00 LIQUIDADO PIX
+SIMPLES TR369 26/101714-3 MARMORARIA SIDROLANDIA 10/09/2026 11/09/2026 296,67 305,65 LIQUIDADOCOMPE
+SIMPLES INGLES3494 26/101763-1 EDUARDA PUERTA PEREIRA 10/09/2026 11/09/2026 115,00 118,48 LIQUIDADO PIX
+SIMPLES INFORM361 26/102019-5 MARCIA DE CASTRO ORTEGA 15/09/2026 14/09/2026 112,14 112,14 LIQUIDADOCOMPE
+SIMPLES 2026197 26/102041-1 LUCILENE JARA LOPES ACOSTA 15/09/2026 15/09/2026 200,00 200,00 LIQUIDADO PIX
+SIMPLES INGLES3626 26/102073-0 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 378,00 350,71 LIQUIDADO PIX
+SIMPLES INGLES3630 26/102077-2 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 115,00 118,62 LIQUIDADO PIX
+SIMPLES INGLES3646 26/102203-1 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 378,00 340,00 LIQUIDADO PIX
+SIMPLES INGLES3650 26/102207-4 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 115,00 115,00 LIQUIDADO PIX`
+
+    it('extrai os totais do cabeçalho com formato rótulo:valor colado', () => {
+      const totais = extrairTotaisRelatorioSicredi(textoBrutoRealExtracao)
+      expect(totais.quantidadeBoletosEsperada).toBe(19)
+      expect(totais.valorTotalEsperado).toBe(4827.51)
+      expect(totais.valorTotalLiquidacaoEsperado).toBe(4606.0)
+      expect(totais.cooperativa).toBe('0911')
+      expect(totais.contaCorrente).toBe('044281')
+      expect(totais.periodo).toBe('11/09/2026 a 18/09/2026')
+    })
+
+    it('extrai exatamente todos os 19 boletos, sem perder o TR282 e sem criar itens espúrios', () => {
+      const parsed = parseExtratoSicrediCompleto(textoBrutoRealExtracao)
+      const lancamentos = parsed.lancamentos
+
+      expect(lancamentos).toHaveLength(19)
+
+      // Totais calculados batem exatamente com o rodapé
+      const somaNominal = lancamentos.reduce((acc, l) => acc + l.valor, 0)
+      const somaLiquidacao = lancamentos.reduce((acc, l) => acc + (l.valorLiquidado ?? l.valor), 0)
+
+      expect(Number(somaNominal.toFixed(2))).toBe(4827.51)
+      expect(Number(somaLiquidacao.toFixed(2))).toBe(4606.0)
+
+      // 1. INGLES2950
+      expect(lancamentos[0].numeroDocumento).toBe('INGLES2950')
+      expect(lancamentos[0].nossoNumero).toBe('26/100107-7')
+      expect(lancamentos[0].pagador).toBe('JULINDA ANGELICA DOS SANTOS')
+      expect(lancamentos[0].dataVencimento).toBe('2026-09-15')
+      expect(lancamentos[0].data).toBe('2026-09-14') // Liquidação
+      expect(lancamentos[0].valor).toBe(325.0)
+      expect(lancamentos[0].valorLiquidado).toBe(276.25)
+      expect(lancamentos[0].situacao).toBe('LIQUIDADO PIX')
+
+      // 2. INGLES2673 com COMPE na linha seguinte
+      expect(lancamentos[1].numeroDocumento).toBe('INGLES2673')
+      expect(lancamentos[1].nossoNumero).toBe('26/100136-0')
+      expect(lancamentos[1].dataVencimento).toBe('2026-09-10')
+      expect(lancamentos[1].data).toBe('2026-09-11') // Liquidação
+      expect(lancamentos[1].valor).toBe(378.0)
+      expect(lancamentos[1].valorLiquidado).toBe(389.45)
+      expect(lancamentos[1].situacao).toBe('LIQUIDADO COMPE')
+
+      // 3. INGLES2728 com nome quebrado: WILCELENE PEREIRA FRANCA \n SOARES
+      expect(lancamentos[2].numeroDocumento).toBe('INGLES2728')
+      expect(lancamentos[2].nossoNumero).toBe('26/100191-3')
+      expect(lancamentos[2].pagador).toBe('WILCELENE PEREIRA FRANCA SOARES')
+      expect(lancamentos[2].dataVencimento).toBe('2026-09-15')
+      expect(lancamentos[2].data).toBe('2026-09-15')
+      expect(lancamentos[2].valor).toBe(399.0)
+      expect(lancamentos[2].valorLiquidado).toBe(359.0)
+
+      // 4. INGLES2739 com COMPE na linha seguinte
+      expect(lancamentos[3].numeroDocumento).toBe('INGLES2739')
+      expect(lancamentos[3].nossoNumero).toBe('26/100214-6')
+      expect(lancamentos[3].dataVencimento).toBe('2026-08-15')
+      expect(lancamentos[3].data).toBe('2026-09-15')
+      expect(lancamentos[3].valor).toBe(325.0)
+      expect(lancamentos[3].valorLiquidado).toBe(337.77)
+
+      // 5. INGLES2926
+      expect(lancamentos[4].numeroDocumento).toBe('INGLES2926')
+      expect(lancamentos[4].nossoNumero).toBe('26/100439-4')
+      expect(lancamentos[4].dataVencimento).toBe('2026-09-15')
+      expect(lancamentos[4].data).toBe('2026-09-14')
+      expect(lancamentos[4].valor).toBe(399.0)
+      expect(lancamentos[4].valorLiquidado).toBe(359.0)
+
+      // 6. INGLES3043
+      expect(lancamentos[5].numeroDocumento).toBe('INGLES3043')
+      expect(lancamentos[5].dataVencimento).toBe('2026-09-15')
+      expect(lancamentos[5].data).toBe('2026-09-14')
+
+      // 7. INGLES3139
+      expect(lancamentos[6].numeroDocumento).toBe('INGLES3139')
+      expect(lancamentos[6].dataVencimento).toBe('2026-09-16')
+      expect(lancamentos[6].data).toBe('2026-09-16')
+
+      // 8. TR248 (último da página 1)
+      expect(lancamentos[7].numeroDocumento).toBe('TR248')
+      expect(lancamentos[7].nossoNumero).toBe('26/101013-0')
+      expect(lancamentos[7].dataVencimento).toBe('2026-09-10')
+      expect(lancamentos[7].data).toBe('2026-09-18')
+      expect(lancamentos[7].valor).toBe(89.9)
+      expect(lancamentos[7].valorLiquidado).toBe(92.8)
+
+      // 9. TR282 (PRIMEIRO DA PÁGINA 2 - não pode ser perdido!)
+      expect(lancamentos[8].numeroDocumento).toBe('TR282')
+      expect(lancamentos[8].nossoNumero).toBe('26/101167-6')
+      expect(lancamentos[8].pagador).toBe('PATRICIA BARRETOS PRETE')
+      expect(lancamentos[8].dataVencimento).toBe('2026-09-20')
+      expect(lancamentos[8].data).toBe('2026-09-16') // Liquidação
+      expect(lancamentos[8].valor).toBe(69.9)
+      expect(lancamentos[8].valorLiquidado).toBe(69.9)
+      expect(lancamentos[8].situacao).toBe('LIQUIDADO COMPE')
+
+      // 10. ADM2026006
+      expect(lancamentos[9].numeroDocumento).toBe('ADM2026006')
+      expect(lancamentos[9].data).toBe('2026-09-17')
+      expect(lancamentos[9].valor).toBe(239.9)
+      expect(lancamentos[9].valorLiquidado).toBe(247.23)
+
+      // 11. INGLES3446
+      expect(lancamentos[10].numeroDocumento).toBe('INGLES3446')
+      expect(lancamentos[10].valor).toBe(115.0)
+      expect(lancamentos[10].valorLiquidado).toBe(115.0)
+
+      // 12. TR369 (LIQUIDADOCOMPE colado)
+      expect(lancamentos[11].numeroDocumento).toBe('TR369')
+      expect(lancamentos[11].nossoNumero).toBe('26/101714-3')
+      expect(lancamentos[11].pagador).toBe('MARMORARIA SIDROLANDIA')
+      expect(lancamentos[11].valor).toBe(296.67)
+      expect(lancamentos[11].valorLiquidado).toBe(305.65)
+      expect(lancamentos[11].situacao).toBe('LIQUIDADO COMPE')
+
+      // 13. INGLES3494
+      expect(lancamentos[12].numeroDocumento).toBe('INGLES3494')
+
+      // 14. INFORM361 (LIQUIDADOCOMPE colado)
+      expect(lancamentos[13].numeroDocumento).toBe('INFORM361')
+      expect(lancamentos[13].valor).toBe(112.14)
+      expect(lancamentos[13].valorLiquidado).toBe(112.14)
+
+      // 15. 2026197
+      expect(lancamentos[14].numeroDocumento).toBe('2026197')
+      expect(lancamentos[14].nossoNumero).toBe('26/102041-1')
+      expect(lancamentos[14].pagador).toBe('LUCILENE JARA LOPES ACOSTA')
+
+      // 16. INGLES3626
+      expect(lancamentos[15].numeroDocumento).toBe('INGLES3626')
+      expect(lancamentos[15].valorLiquidado).toBe(350.71)
+
+      // 17. INGLES3630
+      expect(lancamentos[16].numeroDocumento).toBe('INGLES3630')
+      expect(lancamentos[16].valorLiquidado).toBe(118.62)
+
+      // 18. INGLES3646
+      expect(lancamentos[17].numeroDocumento).toBe('INGLES3646')
+      expect(lancamentos[17].valorLiquidado).toBe(340.0)
+
+      // 19. INGLES3650
+      expect(lancamentos[18].numeroDocumento).toBe('INGLES3650')
+      expect(lancamentos[18].valorLiquidado).toBe(115.0)
+    })
+
+    it('valida conciliação ponta a ponta com as contas pendentes e TR282 já baixado', () => {
+      const parsed = parseExtratoSicrediCompleto(textoBrutoRealExtracao)
+      const lancamentos = parsed.lancamentos
+
+      const baseContaMock = {
+        collectionId: 'pbc_contas_receber',
+        collectionName: 'contas_receber' as const,
+        setor: 'cursos_treinamentos' as const,
+        origem: 'Cursos',
+      }
+
+      // Montamos o mock representativo da base real do sistema:
+      // 18 contas pendentes + 1 conta já recebida (TREIN 282 / TR282)
+      const contasPendentesMock: ContaReceber[] = [
+        {
+          ...baseContaMock,
+          id: 'cp-1',
+          descricao: 'Mensalidade Inglês 2950',
+          numero_documento: 'INGLES 26/100107',
+          identificador_titulo: 'INGLES2950',
+          valor: 325.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-2',
+          descricao: 'Mensalidade Inglês 2673',
+          numero_documento: 'INGLES 26/100136',
+          identificador_titulo: 'INGLES2673',
+          valor: 378.0,
+          data_vencimento: '2026-09-10',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-3',
+          descricao: 'Mensalidade Inglês 2728',
+          numero_documento: 'INGLES 26/100191',
+          identificador_titulo: 'INGLES2728',
+          valor: 399.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-4',
+          descricao: 'Mensalidade Inglês 2739',
+          numero_documento: 'INGLES 26/100214',
+          identificador_titulo: 'INGLES2739',
+          valor: 325.0,
+          data_vencimento: '2026-08-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-5',
+          descricao: 'Mensalidade Inglês 2926',
+          numero_documento: 'INGLES 26/100439',
+          identificador_titulo: 'INGLES2926',
+          valor: 399.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-6',
+          descricao: 'Mensalidade Inglês 3043',
+          numero_documento: 'INGLES 26/100566',
+          identificador_titulo: 'INGLES3043',
+          valor: 399.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-7',
+          descricao: 'Mensalidade Inglês 3139',
+          numero_documento: 'INGLES 26/100676',
+          identificador_titulo: 'INGLES3139',
+          valor: 378.0,
+          data_vencimento: '2026-09-16',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-8',
+          descricao: 'Treinamento 248',
+          numero_documento: 'TREIN 248',
+          identificador_titulo: 'TR248',
+          valor: 89.9,
+          data_vencimento: '2026-09-10',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-10',
+          descricao: 'Administração 2026006',
+          numero_documento: 'ADM 26/101185',
+          identificador_titulo: 'ADM2026006',
+          valor: 239.9,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-11',
+          descricao: 'Mensalidade Inglês 3446',
+          numero_documento: 'INGLES 26/101516',
+          identificador_titulo: 'INGLES3446',
+          valor: 115.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-12',
+          descricao: 'Treinamento 369 Marmoraria',
+          numero_documento: 'TREIN 369',
+          identificador_titulo: 'TR369',
+          valor: 296.67,
+          data_vencimento: '2026-09-10',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-13',
+          descricao: 'Mensalidade Inglês 3494',
+          numero_documento: 'INGLES 26/101763',
+          identificador_titulo: 'INGLES3494',
+          valor: 115.0,
+          data_vencimento: '2026-09-10',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-14',
+          descricao: 'Informática 361',
+          numero_documento: 'INFO 361',
+          identificador_titulo: 'INFORM361',
+          valor: 112.14,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-15',
+          descricao: 'Curso 2026197',
+          numero_documento: 'CURSO 2026197',
+          identificador_titulo: '2026197',
+          valor: 200.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-16',
+          descricao: 'Mensalidade Inglês 3626',
+          numero_documento: 'INGLES 26/102073',
+          identificador_titulo: 'INGLES3626',
+          valor: 378.0,
+          data_vencimento: '2026-09-10',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-17',
+          descricao: 'Mensalidade Inglês 3630',
+          numero_documento: 'INGLES 26/102077',
+          identificador_titulo: 'INGLES3630',
+          valor: 115.0,
+          data_vencimento: '2026-09-10',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-18',
+          descricao: 'Mensalidade Inglês 3646',
+          numero_documento: 'INGLES 26/102203',
+          identificador_titulo: 'INGLES3646',
+          valor: 378.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+        {
+          ...baseContaMock,
+          id: 'cp-19',
+          descricao: 'Mensalidade Inglês 3650',
+          numero_documento: 'INGLES 26/102207',
+          identificador_titulo: 'INGLES3650',
+          valor: 115.0,
+          data_vencimento: '2026-09-15',
+          status: 'pendente',
+          created: '2026-08-01',
+          updated: '2026-08-01',
+        },
+      ]
+
+      const contaRecebidaTR282: ContaReceber = {
+        ...baseContaMock,
+        id: 'cr-tr282',
+        descricao: 'Treinamento 282',
+        numero_documento: 'TREIN 282',
+        identificador_titulo: 'TR282',
+        valor: 69.9,
+        valor_recebido: 69.9,
+        data_vencimento: '2026-09-20',
+        data_recebimento: '2026-09-16T12:00:00.000Z',
+        status: 'recebido',
+        created: '2026-08-01',
+        updated: '2026-09-16',
+      }
+
+      const conciliados = conciliarExtratoComContas(
+        lancamentos,
+        contasPendentesMock,
+        { toleranciaValor: 0.05, janelaDiasVencimento: 15 },
+        [contaRecebidaTR282],
+      )
+
+      expect(conciliados).toHaveLength(19)
+
+      const fortes = conciliados.filter(
+        (c) => c.statusConferencia === 'aceito' && c.matchInfo?.nivel === 'forte',
+      )
+      const jaBaixados = conciliados.filter((c) => c.statusConferencia === 'ja_baixado')
+
+      expect(fortes).toHaveLength(18)
+      expect(jaBaixados).toHaveLength(1)
+      expect(jaBaixados[0].lancamento.numeroDocumento).toBe('TR282')
+      expect(jaBaixados[0].contaJaBaixada?.numero_documento).toBe('TREIN 282')
+    })
+  })
 })
