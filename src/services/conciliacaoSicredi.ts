@@ -5,12 +5,36 @@ import type { ContaReceber } from '@/types/financeiro'
 export interface LancamentoSicredi {
   id: string // Identificador temporário único do lançamento lido
   linhaOriginal: string
-  data: string // Formato YYYY-MM-DD
-  dataOriginal: string // ex "15/09/2026"
-  descricao: string
-  numeroDocumento: string // Nº Doc extraído ou limpo
-  valor: number // Valor positivo do crédito
-  sequenciasNumericas: string[] // Tokens numéricos de 3+ dígitos
+  data: string // Formato YYYY-MM-DD (Data de Liquidação — data da baixa)
+  dataOriginal: string // ex "14/09/2026"
+  dataVencimento?: string | null // Data de vencimento YYYY-MM-DD se houver
+  dataVencimentoOriginal?: string | null // ex "15/09/2026"
+  descricao: string // Pagador / descrição do lançamento
+  pagador: string // Nome do pagador identificado
+  numeroDocumento: string // Nº Doc extraído ou limpo (ex: "INGLES2950", "TR248", "2026197")
+  prefixoDoc?: string // Prefixo do Nº Doc (ex: "INGLES", "TR", "ADM", "INFORM")
+  sufixoNumeroDoc?: string // Sequencial numérico do Nº Doc (ex: "2950", "248", "2026197")
+  nossoNumero?: string // Nosso Nº completo (ex: "26/100107-7")
+  sequenciaNossoNumero?: string // Sequência numérica principal do Nosso Nº (ex: "100107" ou "26/100107")
+  valor: number // Valor nominal do boleto (coluna "Valor (R$)")
+  valorLiquidado: number // Valor efetivo de liquidação / crédito (coluna "Liquidação (R$)")
+  situacao?: string // ex "LIQUIDADO", "LIQUIDADO PIX", "LIQUIDADO COMPE"
+  carteira?: string // ex "SIMPLES"
+  sequenciasNumericas: string[] // Tokens numéricos de 3+ dígitos para matching
+}
+
+export interface TotaisRelatorioSicredi {
+  quantidadeBoletosEsperada?: number
+  valorTotalEsperado?: number
+  valorTotalLiquidacaoEsperado?: number
+  periodo?: string
+  cooperativa?: string
+  contaCorrente?: string
+}
+
+export interface ResultadoParseSicredi {
+  lancamentos: LancamentoSicredi[]
+  totaisRelatorio: TotaisRelatorioSicredi
 }
 
 export type NivelCasamento = 'forte' | 'duvidoso' | 'nenhum'
@@ -90,15 +114,87 @@ export function extrairSequenciasNumericas(texto?: string | null): string[] {
  * - "INGLES 26/102007" -> "102007"
  * - "INFO 361" -> "361"
  */
+export function decomporNumeroDocSicredi(numDoc?: string | null): {
+  prefixo: string
+  numero: string
+} {
+  if (!numDoc || !numDoc.trim()) {
+    return { prefixo: '', numero: '' }
+  }
+  const limpo = numDoc.trim().toUpperCase()
+
+  // Se tem formato "PREFIXO12345" (ex: INGLES2950, ADM2026006, TR248, INFORM361)
+  const m = limpo.match(/^([A-Z]+)(\d+)$/)
+  if (m) {
+    return { prefixo: m[1], numero: m[2] }
+  }
+
+  // Se for pura sequência numérica (ex: 2026197)
+  if (/^\d+$/.test(limpo)) {
+    return { prefixo: '', numero: limpo }
+  }
+
+  // Se tiver espaço ou separador (ex: "INGLES 2950")
+  const mEspaco = limpo.match(/^([A-Z]+)[\s\-_/]+(\d+)$/)
+  if (mEspaco) {
+    return { prefixo: mEspaco[1], numero: mEspaco[2] }
+  }
+
+  return { prefixo: '', numero: limpo }
+}
+
+/**
+ * Normaliza prefixos conhecidos com histórico de nomenclaturas parecidas ou legadas:
+ * INFORM -> INFO
+ * TR -> TREIN
+ * INGLES -> INGLES
+ * ADM -> ADM
+ * CONT -> CONT
+ */
+export function normalizarPrefixoHistorico(prefixo?: string | null): string {
+  if (!prefixo) return ''
+  const p = prefixo.trim().toUpperCase()
+  if (p === 'INFORM' || p === 'INFORMATICA') return 'INFO'
+  if (p === 'TR' || p === 'TREINAMENTO' || p === 'TREINAMENTOS') return 'TREIN'
+  if (p === 'ADMIN' || p === 'ADMINISTRATIVO') return 'ADM'
+  if (p === 'CONTA' || p === 'CONTABIL') return 'CONT'
+  return p
+}
+
+/**
+ * Extrai a parte numérica relevante do Nosso Número:
+ * "26/100107-7" -> "100107"
+ * "26/102007"   -> "102007"
+ */
+export function extrairSequenciaNossoNumero(nossoNumero?: string | null): string {
+  if (!nossoNumero) return ''
+  const limpo = nossoNumero.trim()
+  const m = limpo.match(/\b\d{2}\/(\d{5,8})(?:-\d)?\b/)
+  if (m) {
+    return m[1]
+  }
+  // Se não bater com barra exata, extrai dígitos mais longos
+  const digitos = limpo.match(/\d{5,8}/)
+  return digitos ? digitos[0] : ''
+}
+
+/**
+ * Extrai o trecho numérico principal de um número de documento.
+ * Exemplo:
+ * - "102007" -> "102007"
+ * - "26/102007" -> "102007"
+ * - "INGLES 26/102007" -> "102007"
+ * - "INFO 361" -> "361"
+ */
 export function extrairTrechoNumericoPrincipal(numeroDoc?: string | null): string {
   if (!numeroDoc) return ''
   const { numero } = decomporNumeroDocumento(numeroDoc)
   const limpo = (numero || numeroDoc).trim()
 
-  // Se tem barra (ex: "26/102007"), pega a parte após a barra
+  // Se tem barra (ex: "26/102007" ou "26/100107-7"), pega a parte após a barra (removendo dígito verificador)
   if (limpo.includes('/')) {
     const partes = limpo.split('/')
-    const depoisBarra = partes[partes.length - 1].replace(/\D/g, '')
+    const depoisBarra = partes[partes.length - 1].replace(/-\d+$/, '').replace(/\D/g, '')
     if (depoisBarra.length >= 3) return depoisBarra
   }
 
@@ -190,39 +286,229 @@ export function parseDataBrParaIso(dataBr: string): string | null {
 }
 
 /**
- * Parser resiliente de Markdown/Texto do Extrato Sicredi.
- * Procura por linhas ou tabelas com data, descrição, documento e valor de crédito.
- * Lida com relatórios de liquidação de cobrança Sicredi e extratos bancários de conta corrente.
+ * Extrai os totais do cabeçalho/rodapé do Relatório de Boletos Sicredi.
+ * Exemplo:
+ * Quantidade de Boletos:19
+ * Valor Total R$:4.827,51
+ * Valor Total Liquidação R$:4.606,00
+ */
+export function extrairTotaisRelatorioSicredi(texto: string): TotaisRelatorioSicredi {
+  const totais: TotaisRelatorioSicredi = {}
+  if (!texto) return totais
+
+  const mQtd = texto.match(/Quantidade\s*de\s*Boletos\s*:\s*(\d+)/i)
+  if (mQtd) {
+    totais.quantidadeBoletosEsperada = parseInt(mQtd[1], 10)
+  }
+
+  const mValTot = texto.match(/Valor\s*Total\s*R\$\s*:\s*([0-9.,]+)/i)
+  if (mValTot) {
+    totais.valorTotalEsperado = parseValorExtrato(mValTot[1]) ?? undefined
+  }
+
+  const mValLiq = texto.match(/Valor\s*Total\s*Liquida[cç][aã]o\s*R\$\s*:\s*([0-9.,]+)/i)
+  if (mValLiq) {
+    totais.valorTotalLiquidacaoEsperado = parseValorExtrato(mValLiq[1]) ?? undefined
+  }
+
+  const mPeriodo = texto.match(/Dados\s*Referentes\s*ao\s*per[ií]odo\s*de\s*:\s*([^\n\r]+)/i)
+  if (mPeriodo) {
+    totais.periodo = mPeriodo[1].trim()
+  }
+
+  const mCoop = texto.match(/Cooperativa\s*:\s*(\d+)/i)
+  if (mCoop) {
+    totais.cooperativa = mCoop[1].trim()
+  }
+
+  const mConta = texto.match(/Conta\s*Corrente\s*:\s*(\d+)/i)
+  if (mConta) {
+    totais.contaCorrente = mConta[1].trim()
+  }
+
+  return totais
+}
+
+/**
+ * Re-monta e normaliza as linhas brutas de texto ou markdown para contornar quebras de linha
+ * no nome do pagador e quebras de situação ("LIQUIDADO\nCOMPE" ou "LIQUIDADO\nPIX").
+ */
+function normalizarLinhasRelatorioSicredi(texto: string): string[] {
+  // Limpa quebras de linhas isoladas como "COMPE" ou "PIX" que sucedem LIQUIDADO
+  let normalizado = texto
+    .replace(/\bLIQUIDADO\s*\r?\n\s*(COMPE|PIX)\b/gi, 'LIQUIDADO $1')
+    .replace(/\b(LIQUIDADO)\s*\r?\n\s*([A-Z]{3,8})\b/g, '$1 $2')
+
+  const linhas = normalizado.split(/\r?\n/)
+  const linhasAgrupadas: string[] = []
+
+  for (let i = 0; i < linhas.length; i++) {
+    const l = linhas[i].trim()
+    if (!l) continue
+
+    // Detecta início de registro de boleto do relatório Sicredi:
+    // Começa com a Carteira (ex: "SIMPLES") seguida de Nº Doc (ex: "INGLES2950" ou "2026197")
+    // e Nosso Nº (ex: "26/100107-7")
+    const isInicioBoleto =
+      /^(?:SIMPLES|VINCULADA|DESCONTADA|CAUCAO|CARTEIRA)\s+[A-Z0-9_\-./]+\s+\d{2}\/\d+/i.test(l)
+
+    if (isInicioBoleto) {
+      let bloco = l
+      // Enquanto a linha seguinte não for início de outro boleto, nem cabeçalho, nem rodapé,
+      // e o bloco ainda não tiver a situação "LIQUIDADO", tenta anexar a linha seguinte
+      // (ex: continuação do nome do pagador quebrada na linha seguinte: "WILCELENE PEREIRA FRANCA \n SOARES 15/09/2026...")
+      while (i + 1 < linhas.length) {
+        const prox = linhas[i + 1].trim()
+        if (!prox) {
+          i++
+          continue
+        }
+
+        const proxIsNovoBoleto =
+          /^(?:SIMPLES|VINCULADA|DESCONTADA|CAUCAO|CARTEIRA)\s+[A-Z0-9_\-./]+\s+\d{2}\/\d+/i.test(
+            prox,
+          )
+        const proxIsCabecalho =
+          /^(?:Cooperativa|Conta Corrente|Impresso em|Relat[oó]rio|Dados Referentes|Consulta Por|Carteira:|Situa[cç][aã]o|Quantidade|Valor Total|Benefici[aá]rio|Cart\.|p[aá]gina|\(p[aá]gina)/i.test(
+            prox,
+          )
+
+        if (proxIsNovoBoleto || proxIsCabecalho) {
+          break
+        }
+
+        // Se a próxima linha contiver continuação (ex: 'COMPE', ou complemento de nome 'SOARES 15/09/2026...')
+        bloco += ' ' + prox
+        i++
+
+        // Se já capturou a situação LIQUIDADO com o canal (ex: LIQUIDADO PIX ou LIQUIDADO COMPE), podemos parar o avanço guloso se houver
+        if (/\bLIQUIDADO(?:\s+(?:PIX|COMPE|OUTROS))?\b/i.test(bloco)) {
+          break
+        }
+      }
+
+      linhasAgrupadas.push(bloco)
+    } else {
+      linhasAgrupadas.push(l)
+    }
+  }
+
+  return linhasAgrupadas
+}
+
+/**
+ * Parser resiliente do Relatório de Boletos Sicredi (especificação exata do PDF real)
+ * e extratos bancários de conta corrente Sicredi.
  */
 export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[] {
   if (!textoOuMarkdown || !textoOuMarkdown.trim()) return []
 
   const lancamentos: LancamentoSicredi[] = []
-  const linhas = textoOuMarkdown.split(/\r?\n/)
-
+  const linhas = normalizarLinhasRelatorioSicredi(textoOuMarkdown)
   let idCounter = 1
+
+  // Regex específico para o Relatório de Boletos Sicredi (formato das 2 páginas reais):
+  // Colunas: Cart. | Nº Doc | Nosso Nº | Pagador | Data Vencimento | Data Liquidação | Valor (R$) | Liquidação (R$) | Situação
+  // Exemplo:
+  // SIMPLES INGLES2950 26/100107-7 JULINDA ANGELICA DOS SANTOS 15/09/2026 14/09/2026 325,00 276,25 LIQUIDADO PIX
+  // SIMPLES 2026197 26/102041-1 LUCILENE JARA LOPES ACOSTA 15/09/2026 15/09/2026 200,00 200,00 LIQUIDADO PIX
+  const regexRelatorioBoletos =
+    /^(SIMPLES|VINCULADA|DESCONTADA|CAUCAO)\s+([A-Z0-9_\-./]+)\s+(\d{2}\/\d{5,8}-\d|\d{2}\/\d{5,8})\s+(.+?)\s+(\d{2}\/\d{2}\/\d{4})\s+(\d{2}\/\d{2}\/\d{4})\s+([0-9.,]+)\s+([0-9.,]+)\s+(LIQUIDADO(?:\s+[A-Z]+)?)/i
 
   for (let i = 0; i < linhas.length; i++) {
     const linha = linhas[i].trim()
     if (!linha) continue
 
-    // Ignora linhas puras de cabeçalho ou rodapé típicas do Sicredi
+    // Ignora linhas de cabeçalho, rodapé e títulos de colunas
     const linhaUpper = linha.toUpperCase()
     if (
-      linhaUpper.includes('PÁGINA') ||
-      linhaUpper.includes('BANCO COOPERATIVO SICREDI') ||
-      linhaUpper.includes('SALDO ANTERIOR') ||
-      linhaUpper.includes('TOTAL DOS CRÉDITOS') ||
-      linhaUpper.includes('TOTAL DAS ENTRADAS') ||
-      linhaUpper.includes('TOTAL GERAL') ||
+      linhaUpper.startsWith('COOPERATIVA:') ||
+      linhaUpper.startsWith('CONTA CORRENTE:') ||
+      linhaUpper.startsWith('IMPRESSO EM') ||
+      linhaUpper.startsWith('RELATÓRIO DE BOLETOS') ||
+      linhaUpper.startsWith('RELATORIO DE BOLETOS') ||
+      linhaUpper.startsWith('DADOS REFERENTES') ||
+      linhaUpper.startsWith('CONSULTA POR:') ||
+      linhaUpper.startsWith('CARTEIRA:') ||
+      linhaUpper.startsWith('SITUAÇÃO DO BOLETO:') ||
+      linhaUpper.startsWith('SITUACAO DO BOLETO:') ||
+      linhaUpper.startsWith('QUANTIDADE DE BOLETOS:') ||
+      linhaUpper.startsWith('VALOR TOTAL R$:') ||
+      linhaUpper.startsWith('VALOR TOTAL LIQUIDAÇÃO') ||
+      linhaUpper.startsWith('VALOR TOTAL LIQUIDACAO') ||
+      linhaUpper.startsWith('BENEFICIÁRIO') ||
+      linhaUpper.startsWith('BENEFICIARIO') ||
+      linhaUpper.includes('CLEITON DA SILVA FRUTUOSO') ||
+      linhaUpper.startsWith('CART. Nº DOC') ||
+      linhaUpper.startsWith('CART. NO DOC') ||
+      linhaUpper.startsWith('VENCIMENTO DATA LIQUIDAÇÃO') ||
+      linhaUpper.startsWith('VENCIMENTO DATA LIQUIDACAO') ||
       linhaUpper.startsWith('|---') ||
       linhaUpper.startsWith('| DATA |') ||
-      linhaUpper.startsWith('DATA |')
+      linhaUpper.startsWith('(PÁGINA') ||
+      linhaUpper.startsWith('(PAGINA')
     ) {
       continue
     }
 
-    // Caso 1: Linha de tabela Markdown (separada por '|')
+    // Tenta primeiro o padrão do Relatório de Boletos Sicredi (especificação exata do PDF)
+    const matchRelatorio = linha.match(regexRelatorioBoletos)
+    if (matchRelatorio) {
+      const carteira = matchRelatorio[1].trim()
+      const numDocBruto = matchRelatorio[2].trim()
+      const nossoNumero = matchRelatorio[3].trim()
+      const pagador = matchRelatorio[4].replace(/\s+/g, ' ').trim()
+      const dataVencBr = matchRelatorio[5].trim()
+      const dataLiqBr = matchRelatorio[6].trim()
+      const valNominalBr = matchRelatorio[7].trim()
+      const valLiqBr = matchRelatorio[8].trim()
+      const situacao = matchRelatorio[9].replace(/\s+/g, ' ').trim()
+
+      // PROCESSAR SOMENTE LINHAS LIQUIDADO
+      if (!situacao.toUpperCase().includes('LIQUIDADO')) {
+        continue
+      }
+
+      const dataLiqIso = parseDataBrParaIso(dataLiqBr)
+      const dataVencIso = parseDataBrParaIso(dataVencBr)
+      const valNominal = parseValorExtrato(valNominalBr) || 0
+      const valLiquidado = parseValorExtrato(valLiqBr) || 0
+
+      if (dataLiqIso && valLiquidado > 0) {
+        const { prefixo, numero } = decomporNumeroDocSicredi(numDocBruto)
+        const seqNossoNum = extrairSequenciaNossoNumero(nossoNumero)
+
+        // Sequências numéricas acumuladas para matching amplo
+        const seqs = extrairSequenciasNumericas(
+          `${numDocBruto} ${nossoNumero} ${seqNossoNum} ${numero} ${linha}`,
+        )
+
+        lancamentos.push({
+          id: `sicredi_${idCounter++}`,
+          linhaOriginal: linha,
+          // A DATA DA BAIXA É A DATA DE LIQUIDAÇÃO (requisito explícito)
+          data: dataLiqIso,
+          dataOriginal: dataLiqBr,
+          dataVencimento: dataVencIso,
+          dataVencimentoOriginal: dataVencBr,
+          descricao: pagador,
+          pagador,
+          numeroDocumento: numDocBruto,
+          prefixoDoc: prefixo,
+          sufixoNumeroDoc: numero,
+          nossoNumero,
+          sequenciaNossoNumero: seqNossoNum,
+          valor: valNominal, // Valor do boleto
+          valorLiquidado: valLiquidado, // Valor da liquidação (crédito)
+          situacao,
+          carteira,
+          sequenciasNumericas: seqs,
+        })
+        continue
+      }
+    }
+
+    // Caso 2: Linha de tabela Markdown (separada por '|')
     if (linha.includes('|')) {
       const colunas = linha
         .split('|')
@@ -230,103 +516,107 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
         .filter((c) => c.length > 0)
 
       if (colunas.length >= 3) {
-        // Procura coluna com data DD/MM/YYYY
-        let colDataIndex = -1
-        let dataIso: string | null = null
-        let dataBrOriginal = ''
+        // Checa se a situação é Liquidado
+        const temSituacaoLiquidado = colunas.some((c) => c.toUpperCase().includes('LIQUIDADO'))
+        const temDebito = colunas.some(
+          (c) => /\b\d+[,.]\d{2}\s*D\b/i.test(c) || c.startsWith('-') || /\bD\b/i.test(c),
+        )
 
+        if (temDebito) continue
+
+        // Procura datas
+        const datasEncontradas: Array<{ iso: string; original: string; colIdx: number }> = []
         for (let colIdx = 0; colIdx < colunas.length; colIdx++) {
           const matchData = colunas[colIdx].match(/\b(\d{2}\/\d{2}\/\d{2,4})\b/)
           if (matchData) {
             const iso = parseDataBrParaIso(matchData[1])
             if (iso) {
-              dataIso = iso
-              dataBrOriginal = matchData[1]
-              colDataIndex = colIdx
-              break
+              datasEncontradas.push({ iso, original: matchData[1], colIdx })
             }
           }
         }
 
-        if (dataIso && colDataIndex !== -1) {
-          // Procura coluna de valor (ex: "378,00" ou "378,00 C" ou "+378,00")
-          let valorEncontrado: number | null = null
-          let colValorIndex = -1
-          let isDebito = false
+        // Se houver 2 datas (Vencimento e Liquidação), a data da baixa é a de liquidação (segunda)
+        let dataBaixaIso: string | null = null
+        let dataBaixaOriginal = ''
+        let dataVencIso: string | null = null
+        let dataVencOriginal = ''
 
-          for (let colIdx = colunas.length - 1; colIdx >= 0; colIdx--) {
-            if (colIdx === colDataIndex) continue
-            const col = colunas[colIdx]
+        if (datasEncontradas.length >= 2) {
+          dataVencIso = datasEncontradas[0].iso
+          dataVencOriginal = datasEncontradas[0].original
+          dataBaixaIso = datasEncontradas[1].iso
+          dataBaixaOriginal = datasEncontradas[1].original
+        } else if (datasEncontradas.length === 1) {
+          dataBaixaIso = datasEncontradas[0].iso
+          dataBaixaOriginal = datasEncontradas[0].original
+        }
 
-            // Se tiver indicador de débito explícito ("D" ou "-"), marca
-            if (/\b\d+[,.]\d{2}\s*D\b/i.test(col) || col.startsWith('-')) {
-              isDebito = true
-              break
-            }
-
-            // Expressão para capturar valor monetário
+        if (dataBaixaIso) {
+          // Extrai valores numéricos monetários presentes nas colunas
+          const valoresEncontrados: number[] = []
+          for (const col of colunas) {
             const matchVal = col.match(/(?:R\$\s*)?([+-]?\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/i)
             if (matchVal) {
               const val = parseValorExtrato(matchVal[1])
               if (val !== null && val > 0) {
-                // Checa se a coluna indica crédito (ou sem indicador D)
-                if (col.includes('-') || /\bD\b/i.test(col)) {
-                  isDebito = true
-                  break
-                }
-                valorEncontrado = val
-                colValorIndex = colIdx
-                break
+                valoresEncontrados.push(val)
               }
             }
           }
 
-          if (valorEncontrado !== null && !isDebito) {
-            // As demais colunas compõem descrição e número de documento
-            const colunasRestantes = colunas.filter(
-              (_, idx) => idx !== colDataIndex && idx !== colValorIndex,
-            )
+          if (valoresEncontrados.length > 0) {
+            const valNominal = valoresEncontrados[0]
+            const valLiq =
+              valoresEncontrados.length > 1
+                ? valoresEncontrados[valoresEncontrados.length - 1]
+                : valNominal
 
-            let docEncontrado = ''
+            // Procura Nosso Nº e Nº Doc
+            let nossoNum = ''
+            let numDoc = ''
             const descricoes: string[] = []
 
-            for (const col of colunasRestantes) {
-              // Se a coluna é puramente numérica ou tem formato típico de boleto / seu número / título
-              if (/^\d{3,15}$/.test(col) && !docEncontrado) {
-                docEncontrado = col
-              } else {
-                // Procura menção a DOC, SEU NUMERO, BOLETO, TITULO
-                const matchDoc = col.match(
-                  /(?:DOC|DOCUMENTO|TITULO|TÍTULO|SEU\s*NUM|BOLETO)[:\s]*([A-Z0-9_\-./]+)/i,
-                )
-                if (matchDoc && !docEncontrado) {
-                  docEncontrado = matchDoc[1]
-                }
-                descricoes.push(col)
+            for (const col of colunas) {
+              const mNosso = col.match(/\b\d{2}\/\d{5,8}(?:-\d)?\b/)
+              if (mNosso && !nossoNum) {
+                nossoNum = mNosso[0]
+                continue
               }
+              const mDocPrefixo = col.match(/\b([A-Z]+)(\d{3,10})\b/)
+              if (mDocPrefixo && !numDoc) {
+                numDoc = mDocPrefixo[0]
+                continue
+              }
+              if (/^\d{5,10}$/.test(col) && !numDoc) {
+                numDoc = col
+                continue
+              }
+              descricoes.push(col)
             }
 
-            const descricaoFinal = descricoes.join(' ').replace(/\s+/g, ' ').trim()
-            // Se ainda não encontrou doc, tenta extrair da descrição
-            if (!docEncontrado) {
-              const matchDoc = descricaoFinal.match(
-                /(?:DOC|DOCUMENTO|TITULO|TÍTULO|SEU\s*NUM|BOLETO)[:\s]*([A-Z0-9_\-./]+)/i,
-              )
-              if (matchDoc) {
-                docEncontrado = matchDoc[1]
-              }
-            }
-
-            const seqs = extrairSequenciasNumericas(`${docEncontrado} ${descricaoFinal} ${linha}`)
+            const descFinal = descricoes.join(' ').replace(/\s+/g, ' ').trim()
+            const { prefixo, numero } = decomporNumeroDocSicredi(numDoc)
+            const seqNosso = extrairSequenciaNossoNumero(nossoNum)
+            const seqs = extrairSequenciasNumericas(`${numDoc} ${nossoNum} ${descFinal} ${linha}`)
 
             lancamentos.push({
               id: `sicredi_${idCounter++}`,
               linhaOriginal: linha,
-              data: dataIso,
-              dataOriginal: dataBrOriginal,
-              descricao: descricaoFinal || 'Crédito Sicredi',
-              numeroDocumento: docEncontrado,
-              valor: valorEncontrado,
+              data: dataBaixaIso,
+              dataOriginal: dataBaixaOriginal,
+              dataVencimento: dataVencIso,
+              dataVencimentoOriginal: dataVencOriginal,
+              descricao: descFinal || 'Crédito Sicredi',
+              pagador: descFinal,
+              numeroDocumento: numDoc,
+              prefixoDoc: prefixo,
+              sufixoNumeroDoc: numero,
+              nossoNumero: nossoNum,
+              sequenciaNossoNumero: seqNosso,
+              valor: valNominal,
+              valorLiquidado: valLiq,
+              situacao: temSituacaoLiquidado ? 'LIQUIDADO' : undefined,
               sequenciasNumericas: seqs,
             })
             continue
@@ -335,7 +625,8 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
       }
     }
 
-    // Caso 2: Linhas de texto corridas (ex: "15/09/2026 LIQ. TITULO COBRANCA 102007 378,00 C")
+    // Caso 3: Linhas de texto corridas clássicas de extrato bancário
+    // (ex: "15/09/2026 LIQ. TITULO COBRANCA 102007 378,00 C")
     const matchLinha = linha.match(
       /\b(\d{2}\/\d{2}\/\d{2,4})\b\s+(.+?)\s+(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s*(C|\+|CRÉDITO|CREDITO)?(?:\s|$)/i,
     )
@@ -344,9 +635,7 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
       const dataBr = matchLinha[1]
       const meio = matchLinha[2].trim()
       const valStr = matchLinha[3]
-      const flagCredito = matchLinha[4]
 
-      // Ignora se for débito explícito (D ou -)
       if (linhaUpper.includes(`${valStr} D`) || linha.includes(`-${valStr}`)) {
         continue
       }
@@ -355,12 +644,10 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
       const valor = parseValorExtrato(valStr)
 
       if (dataIso && valor && valor > 0) {
-        // Ignora linhas que são saldos
         if (meio.toUpperCase().includes('SALDO')) {
           continue
         }
 
-        // Tenta achar número de documento no meio
         let doc = ''
         const matchDoc = meio.match(
           /(?:DOC|DOCUMENTO|TITULO|TÍTULO|SEU\s*NUM|BOLETO)[:\s]*([A-Z0-9_\-./]+)/i,
@@ -368,7 +655,6 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
         if (matchDoc) {
           doc = matchDoc[1]
         } else {
-          // Procura token numérico isolado de 4 a 12 dígitos
           const tokens = meio.split(/\s+/)
           for (const t of tokens) {
             if (/^\d{4,12}$/.test(t) && !doc) {
@@ -377,6 +663,7 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
           }
         }
 
+        const { prefixo, numero } = decomporNumeroDocSicredi(doc)
         const seqs = extrairSequenciasNumericas(`${doc} ${meio} ${linha}`)
 
         lancamentos.push({
@@ -385,8 +672,13 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
           data: dataIso,
           dataOriginal: dataBr,
           descricao: meio,
+          pagador: meio,
           numeroDocumento: doc,
+          prefixoDoc: prefixo,
+          sufixoNumeroDoc: numero,
           valor: valor,
+          valorLiquidado: valor,
+          situacao: 'LIQUIDADO',
           sequenciasNumericas: seqs,
         })
       }
@@ -394,6 +686,16 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
   }
 
   return lancamentos
+}
+
+/**
+ * Faz o parsing completo do relatório do Sicredi retornando os lançamentos extraídos
+ * e os totais declarados no cabeçalho/rodapé para validação de integridade.
+ */
+export function parseExtratoSicrediCompleto(textoOuMarkdown: string): ResultadoParseSicredi {
+  const totaisRelatorio = extrairTotaisRelatorioSicredi(textoOuMarkdown)
+  const lancamentos = parseExtratoSicredi(textoOuMarkdown)
+  return { lancamentos, totaisRelatorio }
 }
 
 /**
@@ -419,7 +721,6 @@ export function avaliarMatch(
   const janelaDias = opcoes?.janelaDiasVencimento ?? 15
 
   const valorConta = Number(conta.valor || 0)
-  const diferencaValor = Math.abs(lancamento.valor - valorConta)
   const dataVenc = conta.data_vencimento ? conta.data_vencimento.slice(0, 10) : ''
   const diferencaDias = dataVenc ? diferencaDiasDatas(lancamento.data, dataVenc) : 999
 
@@ -428,41 +729,92 @@ export function avaliarMatch(
   let tipo: TipoCasamento = 'nenhum'
 
   // 1. Extração do trecho numérico principal da conta e do extrato
-  const trechoExtrato = extrairTrechoNumericoPrincipal(lancamento.numeroDocumento)
-  const trechoConta = extrairTrechoNumericoPrincipal(
-    conta.numero_documento || conta.identificador_titulo,
-  )
+  const valorLiquidado = Number(lancamento.valorLiquidado ?? lancamento.valor)
+  // O valor da conta pode coincidir tanto com o valor nominal do boleto quanto com o valor liquidado
+  const difValorNominal = Math.abs(lancamento.valor - valorConta)
+  const difValorLiquidado = Math.abs(valorLiquidado - valorConta)
+  const diferencaValor = Math.min(difValorNominal, difValorLiquidado)
 
-  // 1.1 CASAMENTO EXATO DO TRECHO NUMÉRICO PRINCIPAL
-  const matchExatoDocumento = Boolean(trechoExtrato && trechoConta && trechoExtrato === trechoConta)
-
-  // Também verifica se o número do documento da conta contém exatamente o trecho do extrato
+  // Extração das partes do documento da conta
   const numContaRaw = (conta.numero_documento || conta.identificador_titulo || '').trim()
-  const contemExato = Boolean(
-    trechoExtrato && trechoExtrato.length >= 4 && numContaRaw.includes(trechoExtrato),
+  const trechoConta = extrairTrechoNumericoPrincipal(numContaRaw)
+  const seqsConta = extrairSequenciasNumericas(
+    `${numContaRaw} ${conta.descricao || ''} ${conta.curso || ''}`,
   )
 
-  if (matchExatoDocumento || contemExato) {
+  // Chaves do extrato:
+  // 1) Sequência numérica do Nosso Nº (ex: "100107" ou trecho completo "26/100107")
+  const seqNossoNum =
+    lancamento.sequenciaNossoNumero || extrairSequenciaNossoNumero(lancamento.nossoNumero)
+  // 2) Sufixo numérico do Nº Doc (ex: "2950", "248", "2026197", "361")
+  const sufixoDoc =
+    lancamento.sufixoNumeroDoc || extrairTrechoNumericoPrincipal(lancamento.numeroDocumento)
+
+  // 1. CASAMENTO FORTE EXATO:
+  // - O trecho numérico do Nosso Nº (ex: "100107" ou "102007") bate com o numero_documento da conta
+  // - OU o sufixo numérico do Nº Doc (ex: "2950" ou "2026197") bate com a conta
+  const matchNossoNumero = Boolean(
+    seqNossoNum &&
+    seqNossoNum.length >= 4 &&
+    (numContaRaw.includes(seqNossoNum) || seqsConta.includes(seqNossoNum)),
+  )
+
+  const matchSufixoDoc = Boolean(
+    sufixoDoc &&
+    sufixoDoc.length >= 3 &&
+    (trechoConta === sufixoDoc || numContaRaw.includes(sufixoDoc) || seqsConta.includes(sufixoDoc)),
+  )
+
+  // Comparação de prefixos com tolerância a nomenclaturas antigas (ex: INFORM vs INFO, TR vs TREIN)
+  const prefixoDocNorm = normalizarPrefixoHistorico(lancamento.prefixoDoc)
+  const prefixoConta = decomporNumeroDocumento(numContaRaw).prefixo
+  const prefixoContaNorm = normalizarPrefixoHistorico(prefixoConta)
+  const matchPrefixoHistorico = Boolean(
+    prefixoDocNorm && prefixoContaNorm && prefixoDocNorm === prefixoContaNorm,
+  )
+
+  if (matchNossoNumero || matchSufixoDoc) {
     tipo = 'exato'
     score += 70
-    motivos.push(
-      `Trecho numérico do boleto idêntico ("${trechoExtrato}" ↔ "${numContaRaw || trechoConta}")`,
-    )
 
-    if (diferencaValor <= tolerancia) {
-      score += 25
-      motivos.push(`Valor idêntico (R$ ${valorConta.toFixed(2)})`)
-    } else if (diferencaValor <= 3.5) {
-      // Aceita tarifa bancária Sicredi (R$ 2 a 3,50)
+    if (matchNossoNumero && matchSufixoDoc) {
       score += 15
       motivos.push(
-        `Valor próximo com possível desconto de tarifa bancária (dif: R$ ${diferencaValor.toFixed(2)})`,
+        `Nosso Nº ("${seqNossoNum}") e Nº Doc ("${sufixoDoc}") casam exatamente com a conta ("${numContaRaw}")`,
+      )
+    } else if (matchNossoNumero) {
+      motivos.push(`Sequência do Nosso Nº ("${seqNossoNum}") casa com a conta ("${numContaRaw}")`)
+    } else {
+      motivos.push(`Sufixo numérico do Nº Doc ("${sufixoDoc}") casa com a conta ("${numContaRaw}")`)
+    }
+
+    if (matchPrefixoHistorico) {
+      score += 5
+      motivos.push(`Prefixo correspondente (${prefixoDocNorm} ↔ ${prefixoContaNorm})`)
+    }
+
+    // Avaliação de valor: idêntico ou com tolerância para tarifa/juros
+    if (diferencaValor <= tolerancia) {
+      score += 20
+      motivos.push(`Valor do boleto compatível (R$ ${valorConta.toFixed(2)})`)
+    } else if (diferencaValor <= 3.5) {
+      score += 15
+      motivos.push(
+        `Valor próximo com provável desconto de tarifa bancária (dif: R$ ${diferencaValor.toFixed(2)})`,
+      )
+    } else if (difValorNominal <= tolerancia || difValorLiquidado <= 100) {
+      // Valor difere da liquidação por desconto comercial ou juros/multa
+      score += 10
+      motivos.push(
+        `Diferença de valor por desconto/juros (Valor boleto: R$ ${lancamento.valor.toFixed(2)}, Liq: R$ ${valorLiquidado.toFixed(2)}, Conta: R$ ${valorConta.toFixed(2)})`,
       )
     }
 
     if (diferencaDias <= janelaDias) {
       score += 5
-      motivos.push(`Vencimento próximo da data de crédito (${diferencaDias} dias de diferença)`)
+      motivos.push(
+        `Vencimento dentro da janela de conciliação (${diferencaDias} dias de diferença)`,
+      )
     }
 
     return {
@@ -474,82 +826,94 @@ export function avaliarMatch(
       diferencaValor,
       diferencaDias,
       similaridadeTexto: 1,
-      sequenciasCoincidentes: trechoExtrato ? [trechoExtrato] : [],
+      sequenciasCoincidentes: [
+        ...(matchNossoNumero && seqNossoNum ? [seqNossoNum] : []),
+        ...(matchSufixoDoc && sufixoDoc ? [sufixoDoc] : []),
+      ],
     }
   }
 
-  // 2. CONCILIAÇÃO POR SEMELHANÇA (Boletos antigos ou nomenclatura divergente)
+  // 2. CONCILIAÇÃO POR SEMELHANÇA (Boletos com nomenclaturas antigas: INFORM, TR, sem prefixo)
   tipo = 'semelhanca'
 
   // 2.1 Sobreposição de sequências numéricas parciais (tokens numéricos de 3+ dígitos)
-  const seqsConta = extrairSequenciasNumericas(
-    `${conta.numero_documento || ''} ${conta.identificador_titulo || ''} ${conta.descricao || ''}`,
-  )
-
   const sequenciasCoincidentes: string[] = []
   for (const s of lancamento.sequenciasNumericas) {
-    if (seqsConta.includes(s)) {
+    if (seqsConta.includes(s) && !sequenciasCoincidentes.includes(s)) {
       sequenciasCoincidentes.push(s)
     }
   }
 
   if (sequenciasCoincidentes.length > 0) {
     score += 40 + sequenciasCoincidentes.length * 5
-    motivos.push(`Sequências numéricas em comum: ${sequenciasCoincidentes.join(', ')}`)
+    motivos.push(`Sequências numéricas parciais em comum: ${sequenciasCoincidentes.join(', ')}`)
   }
 
-  // 2.2 Similaridade de caracteres com nome do cliente / curso / descrição
+  // 2.2 Similaridade de texto entre o Pagador do extrato e o nome do cliente / curso
   const nomeCliente = conta.expand?.cliente?.nome || ''
   const cursoConta = conta.curso || conta.origem || ''
   const textoContaGeral = `${nomeCliente} ${cursoConta} ${conta.descricao}`
 
-  const simCliente = nomeCliente ? calcularSimilaridadeDice(lancamento.descricao, nomeCliente) : 0
-  const simGeral = calcularSimilaridadeDice(lancamento.descricao, textoContaGeral)
+  const textoExtrato = lancamento.pagador || lancamento.descricao
+  const simCliente = nomeCliente ? calcularSimilaridadeDice(textoExtrato, nomeCliente) : 0
+  const simGeral = calcularSimilaridadeDice(textoExtrato, textoContaGeral)
   const maxSimilaridade = Math.max(simCliente, simGeral)
 
   if (maxSimilaridade >= 0.6) {
     score += 30
     motivos.push(
-      `Similaridade de texto alta (${Math.round(maxSimilaridade * 100)}%) com "${nomeCliente || conta.descricao}"`,
+      `Similaridade alta com pagador/cliente (${Math.round(maxSimilaridade * 100)}%) "${nomeCliente || conta.descricao}"`,
     )
   } else if (maxSimilaridade >= 0.35) {
     score += 15
-    motivos.push(`Similaridade de texto parcial (${Math.round(maxSimilaridade * 100)}%)`)
+    motivos.push(`Similaridade parcial com nome (${Math.round(maxSimilaridade * 100)}%)`)
   }
 
-  // 2.3 Igualdade de valor com tolerância
+  // Prefixo normalizado semelhante (INFORM vs INFO, TR vs TREIN)
+  if (matchPrefixoHistorico) {
+    score += 15
+    motivos.push(`Nomenclatura compatível (${lancamento.prefixoDoc} ↔ ${prefixoConta})`)
+  }
+
+  // 2.3 Valor com tolerância (o valor difere da liquidação por tarifas/descontos/juros)
   if (diferencaValor <= tolerancia) {
     score += 25
     motivos.push(`Valor idêntico (R$ ${valorConta.toFixed(2)})`)
   } else if (diferencaValor <= 3.5) {
     score += 15
     motivos.push(
-      `Diferença pequena de valor compatível com tarifa (R$ ${diferencaValor.toFixed(2)})`,
+      `Diferença de valor compatível com tarifa bancária (dif: R$ ${diferencaValor.toFixed(2)})`,
     )
-  } else if (diferencaValor <= 10.0) {
-    score += 5
-    motivos.push(`Diferença de valor moderada (R$ ${diferencaValor.toFixed(2)})`)
+  } else if (diferencaValor <= 50.0) {
+    // Tolerância ampliada para tarifas/multas/juros ou descontos concedidos
+    score += 10
+    motivos.push(
+      `Diferença de valor com tolerância por ajuste/tarifa (R$ ${diferencaValor.toFixed(2)})`,
+    )
   }
 
-  // 2.4 Vencimento próximo da data do crédito
+  // 2.4 Data de Liquidação próxima do vencimento
   if (diferencaDias <= 3) {
     score += 15
-    motivos.push(`Vencimento quase simultâneo ao crédito (${diferencaDias} dia(s))`)
+    motivos.push(`Data de liquidação próxima ao vencimento (${diferencaDias} dia(s))`)
   } else if (diferencaDias <= janelaDias) {
     score += 8
-    motivos.push(`Vencimento dentro da janela de ${janelaDias} dias (${diferencaDias} dias)`)
+    motivos.push(`Dentro da janela de ${janelaDias} dias (${diferencaDias} dias)`)
   }
 
-  // Determinação do nível:
-  // - Forte: score >= 65 OU (valor idêntico + sobreposição numérica) OU (valor idêntico + similaridade alta)
-  // - Duvidoso: score entre 30 e 64
-  // - Nenhum: score < 30
+  // Determinação de nível:
+  // - Forte:
+  //   * Score >= 65
+  //   * OU sobreposição numérica + similaridade alta (>= 0.5)
+  //   * OU sobreposição numérica + valor compatível
+  //   * OU similaridade de cliente muito alta (>= 0.75) + valor próximo
   let nivel: NivelCasamento = 'nenhum'
 
   if (
     score >= 65 ||
-    (diferencaValor <= tolerancia && sequenciasCoincidentes.length > 0) ||
-    (diferencaValor <= tolerancia && maxSimilaridade >= 0.6)
+    (sequenciasCoincidentes.length > 0 && maxSimilaridade >= 0.5) ||
+    (sequenciasCoincidentes.length > 0 && diferencaValor <= 3.5) ||
+    (maxSimilaridade >= 0.75 && diferencaValor <= 10.0)
   ) {
     nivel = 'forte'
   } else if (score >= 30) {
@@ -658,9 +1022,12 @@ export function conciliarExtratoComContas(
  * Serviço frontend para chamada ao endpoint de extração do PDF do Sicredi
  */
 export const extratoSicrediService = {
-  async extrairTextoPdf(
-    file: File,
-  ): Promise<{ success: boolean; markdown: string; fileName: string; truncated: boolean }> {
+  async extrairTextoPdf(file: File): Promise<{
+    success: boolean
+    markdown: string
+    fileName: string
+    truncated: boolean
+  }> {
     const formData = new FormData()
     formData.append('arquivo', file)
 

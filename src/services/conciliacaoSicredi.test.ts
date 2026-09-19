@@ -2,9 +2,14 @@ import { describe, it, expect } from 'vitest'
 import {
   extrairSequenciasNumericas,
   extrairTrechoNumericoPrincipal,
+  extrairSequenciaNossoNumero,
+  decomporNumeroDocSicredi,
+  normalizarPrefixoHistorico,
+  extrairTotaisRelatorioSicredi,
+  parseExtratoSicredi,
+  parseExtratoSicrediCompleto,
   calcularSimilaridadeDice,
   parseValorExtrato,
-  parseExtratoSicredi,
   avaliarMatch,
   conciliarExtratoComContas,
   LancamentoSicredi,
@@ -86,6 +91,235 @@ Extrato de Conta Corrente - Período 01/09/2026 a 30/09/2026
     expect(lancamentos[0].numeroDocumento).toBe('102007')
     expect(lancamentos[0].valor).toBe(378.0)
   })
+
+  it('decomporNumeroDocSicredi separa prefixo alfabético e sequencial numérico', () => {
+    expect(decomporNumeroDocSicredi('INGLES2950')).toEqual({ prefixo: 'INGLES', numero: '2950' })
+    expect(decomporNumeroDocSicredi('ADM2026006')).toEqual({ prefixo: 'ADM', numero: '2026006' })
+    expect(decomporNumeroDocSicredi('TR248')).toEqual({ prefixo: 'TR', numero: '248' })
+    expect(decomporNumeroDocSicredi('INFORM361')).toEqual({ prefixo: 'INFORM', numero: '361' })
+    expect(decomporNumeroDocSicredi('2026197')).toEqual({ prefixo: '', numero: '2026197' })
+  })
+
+  it('normalizarPrefixoHistorico trata equivalências antigas (INFORM->INFO, TR->TREIN)', () => {
+    expect(normalizarPrefixoHistorico('INFORM')).toBe('INFO')
+    expect(normalizarPrefixoHistorico('TR')).toBe('TREIN')
+    expect(normalizarPrefixoHistorico('INGLES')).toBe('INGLES')
+    expect(normalizarPrefixoHistorico('ADM')).toBe('ADM')
+  })
+
+  it('extrairSequenciaNossoNumero extrai o trecho numérico essencial', () => {
+    expect(extrairSequenciaNossoNumero('26/100107-7')).toBe('100107')
+    expect(extrairSequenciaNossoNumero('26/102019-5')).toBe('102019')
+    expect(extrairSequenciaNossoNumero('26/102041-1')).toBe('102041')
+  })
+})
+
+describe('conciliacaoSicredi — FIXTURE REAL: 19 boletos do PDF (relatorioTitulos)', () => {
+  const fixturePdfReal = `
+Cooperativa: 0911
+Conta Corrente: 044281
+Impresso em 19/09/2026 13:58:17
+Relatório de Boletos
+Dados Referentes ao período de:11/09/2026 a 18/09/2026
+Consulta Por:Data de Liquidação
+Carteira:Todas
+Situação do Boleto: Liquidado
+Quantidade de Boletos:19
+Valor Total R$:4.827,51
+Valor Total Liquidação R$:4.606,00
+SIMPLES INGLES2950 26/100107-7 JULINDA ANGELICA DOS SANTOS 15/09/2026 14/09/2026 325,00 276,25 LIQUIDADO PIX
+SIMPLES INGLES2673 26/100136-0 ROSIMERI DA CRUZ FARIA 10/09/2026 11/09/2026 378,00 389,45 LIQUIDADO
+COMPE
+SIMPLES INGLES2728 26/100191-3 WILCELENE PEREIRA FRANCA
+SOARES 15/09/2026 15/09/2026 399,00 359,00 LIQUIDADO PIX
+SIMPLES INGLES2739 26/100214-6 REGIANE ZIGART 15/08/2026 15/09/2026 325,00 337,77 LIQUIDADO
+COMPE
+SIMPLES INGLES2926 26/100439-4 GENARUSE PORTELA 15/09/2026 14/09/2026 399,00 359,00 LIQUIDADO
+COMPE
+SIMPLES INGLES3043 26/100566-8 HUMBERTO LUIZ BISOGNIN 15/09/2026 14/09/2026 399,00 359,00 LIQUIDADO PIX
+SIMPLES INGLES3139 26/100676-1 VALERIA ZENI 16/09/2026 16/09/2026 378,00 340,00 LIQUIDADO
+COMPE
+SIMPLES TR248 26/101013-0 TEILA MARIA RODOLPHO FERREIRA 10/09/2026 18/09/2026 89,90 92,80 LIQUIDADO PIX
+Beneficiário
+0911 - 50 - 007299 - CLEITON DA SILVA FRUTUOSO
+Cart. Nº Doc Nosso Nº Pagador Data
+Vencimento Data Liquidação Valor (R$) Liquidação (R$) Situação
+(página 2:)
+SIMPLES TR282 26/101167-6 PATRICIA BARRETOS PRETE 20/09/2026 16/09/2026 69,90 69,90 LIQUIDADO
+COMPE
+SIMPLES ADM2026006 26/101185-4 DIANIFFER MARTINS CAPELLESSO 15/09/2026 17/09/2026 239,90 247,23 LIQUIDADO PIX
+SIMPLES INGLES3446 26/101516-7 HUMBERTO LUIZ BISOGNIN 15/09/2026 14/09/2026 115,00 115,00 LIQUIDADO PIX
+SIMPLES TR369 26/101714-3 MARMORARIA SIDROLANDIA 10/09/2026 11/09/2026 296,67 305,65 LIQUIDADO
+COMPE
+SIMPLES INGLES3494 26/101763-1 EDUARDA PUERTA PEREIRA 10/09/2026 11/09/2026 115,00 118,48 LIQUIDADO PIX
+SIMPLES INFORM361 26/102019-5 MARCIA DE CASTRO ORTEGA 15/09/2026 14/09/2026 112,14 112,14 LIQUIDADO
+COMPE
+SIMPLES 2026197 26/102041-1 LUCILENE JARA LOPES ACOSTA 15/09/2026 15/09/2026 200,00 200,00 LIQUIDADO PIX
+SIMPLES INGLES3626 26/102073-0 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 378,00 350,71 LIQUIDADO PIX
+SIMPLES INGLES3630 26/102077-2 ISABELA PUERTA PEREIRA MAIHACK 10/09/2026 15/09/2026 115,00 118,62 LIQUIDADO PIX
+SIMPLES INGLES3646 26/102203-1 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 378,00 340,00 LIQUIDADO PIX
+SIMPLES INGLES3650 26/102207-4 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 115,00 115,00 LIQUIDADO PIX
+`
+
+  it('extrai exatamente 19 lançamentos do texto real do PDF', () => {
+    const lancamentos = parseExtratoSicredi(fixturePdfReal)
+    expect(lancamentos.length).toBe(19)
+  })
+
+  it('extrai totais do cabeçalho com fidelidade (qtd=19, somaNominal=4827.51, somaLiquidacao=4606.00)', () => {
+    const resultado = parseExtratoSicrediCompleto(fixturePdfReal)
+    expect(resultado.totaisRelatorio.quantidadeBoletosEsperada).toBe(19)
+    expect(resultado.totaisRelatorio.valorTotalEsperado).toBe(4827.51)
+    expect(resultado.totaisRelatorio.valorTotalLiquidacaoEsperado).toBe(4606.0)
+
+    // Soma calculada dos 19 lançamentos
+    const somaLiquidacao = resultado.lancamentos.reduce((acc, l) => acc + l.valorLiquidado, 0)
+    const somaNominal = resultado.lancamentos.reduce((acc, l) => acc + l.valor, 0)
+
+    expect(resultado.lancamentos.length).toBe(19)
+    expect(Number(somaLiquidacao.toFixed(2))).toBe(4606.0)
+    expect(Number(somaNominal.toFixed(2))).toBe(4827.51)
+  })
+
+  it('utiliza a Data de Liquidação como a data da baixa', () => {
+    const lancamentos = parseExtratoSicredi(fixturePdfReal)
+    // 1º item: JULINDA ANGELICA DOS SANTOS - Vencimento 15/09/2026, Liquidação 14/09/2026
+    const julinda = lancamentos.find((l) => l.pagador.includes('JULINDA'))
+    expect(julinda).toBeDefined()
+    expect(julinda?.data).toBe('2026-09-14') // Liquidação
+    expect(julinda?.dataVencimento).toBe('2026-09-15') // Vencimento
+    expect(julinda?.valor).toBe(325.0) // Nominal
+    expect(julinda?.valorLiquidado).toBe(276.25) // Liquidado
+    expect(julinda?.numeroDocumento).toBe('INGLES2950')
+    expect(julinda?.nossoNumero).toBe('26/100107-7')
+    expect(julinda?.sequenciaNossoNumero).toBe('100107')
+    expect(julinda?.prefixoDoc).toBe('INGLES')
+    expect(julinda?.sufixoNumeroDoc).toBe('2950')
+  })
+
+  it('re-monta linhas quebradas no pagador ("WILCELENE PEREIRA FRANCA \\n SOARES")', () => {
+    const lancamentos = parseExtratoSicredi(fixturePdfReal)
+    const wilcelene = lancamentos.find((l) => l.pagador.includes('WILCELENE'))
+    expect(wilcelene).toBeDefined()
+    expect(wilcelene?.pagador).toBe('WILCELENE PEREIRA FRANCA SOARES')
+    expect(wilcelene?.nossoNumero).toBe('26/100191-3')
+    expect(wilcelene?.valorLiquidado).toBe(359.0)
+  })
+
+  it('re-monta situações quebradas em linha seguinte ("LIQUIDADO \\n COMPE")', () => {
+    const lancamentos = parseExtratoSicredi(fixturePdfReal)
+    const rosimeri = lancamentos.find((l) => l.pagador.includes('ROSIMERI'))
+    expect(rosimeri).toBeDefined()
+    expect(rosimeri?.situacao).toBe('LIQUIDADO COMPE')
+    expect(rosimeri?.valorLiquidado).toBe(389.45)
+  })
+
+  it('concilia casos de nomenclaturas antigas (INFORM361, TR248, 2026197) por semelhança', () => {
+    const lancamentos = parseExtratoSicredi(fixturePdfReal)
+
+    const contaInform: ContaReceber = {
+      id: 'conta_inform_361',
+      collectionId: 'pbc_contas_receber',
+      collectionName: 'contas_receber',
+      descricao: 'CURSO DE INFORMÁTICA - MENSALIDADE',
+      curso: 'Curso de Informática',
+      setor: 'cursos_treinamentos',
+      origem: 'Curso de Informática',
+      valor: 112.14,
+      data_vencimento: '2026-09-15 12:00:00.000Z',
+      numero_documento: 'INFO 26/102019',
+      status: 'pendente',
+      created: '2026-09-01',
+      updated: '2026-09-01',
+      expand: {
+        cliente: {
+          id: 'cli_marcia',
+          collectionId: 'pbc_clientes',
+          collectionName: 'clientes',
+          nome: 'Marcia de Castro Ortega',
+          tipo: 'pf',
+          created: '2026-09-01',
+          updated: '2026-09-01',
+        },
+      },
+    }
+
+    const contaTrein: ContaReceber = {
+      id: 'conta_tr_248',
+      collectionId: 'pbc_contas_receber',
+      collectionName: 'contas_receber',
+      descricao: 'TREINAMENTO PROFISSIONAL TEILA',
+      curso: 'Treinamentos',
+      setor: 'cursos_treinamentos',
+      origem: 'Treinamentos',
+      valor: 89.9,
+      data_vencimento: '2026-09-10 12:00:00.000Z',
+      numero_documento: 'TREIN 26/101013',
+      status: 'pendente',
+      created: '2026-09-01',
+      updated: '2026-09-01',
+      expand: {
+        cliente: {
+          id: 'cli_teila',
+          collectionId: 'pbc_clientes',
+          collectionName: 'clientes',
+          nome: 'Teila Maria Rodolpho Ferreira',
+          tipo: 'pf',
+          created: '2026-09-01',
+          updated: '2026-09-01',
+        },
+      },
+    }
+
+    const contaSemPrefixo: ContaReceber = {
+      id: 'conta_lucilene',
+      collectionId: 'pbc_contas_receber',
+      collectionName: 'contas_receber',
+      descricao: 'MENSALIDADE LUCILENE JARA',
+      valor: 200.0,
+      setor: 'cursos_treinamentos',
+      origem: 'Curso de Inglês',
+      data_vencimento: '2026-09-15 12:00:00.000Z',
+      numero_documento: '26/102041',
+      status: 'pendente',
+      created: '2026-09-01',
+      updated: '2026-09-01',
+      expand: {
+        cliente: {
+          id: 'cli_lucilene',
+          collectionId: 'pbc_clientes',
+          collectionName: 'clientes',
+          nome: 'Lucilene Jara Lopes Acosta',
+          tipo: 'pf',
+          created: '2026-09-01',
+          updated: '2026-09-01',
+        },
+      },
+    }
+
+    const lancMarcia = lancamentos.find((l) => l.pagador.includes('MARCIA DE CASTRO'))!
+    const lancTeila = lancamentos.find((l) => l.pagador.includes('TEILA MARIA'))!
+    const lancLucilene = lancamentos.find((l) => l.pagador.includes('LUCILENE JARA'))!
+
+    expect(lancMarcia).toBeDefined()
+    expect(lancTeila).toBeDefined()
+    expect(lancLucilene).toBeDefined()
+
+    // 1) Caso Marcia: INFORM361 26/102019-5 ↔ INFO 26/102019
+    const matchMarcia = avaliarMatch(lancMarcia, contaInform)
+    expect(matchMarcia.nivel).toBe('forte')
+    expect(matchMarcia.score).toBeGreaterThanOrEqual(70)
+
+    // 2) Caso Teila: TR248 26/101013-0 ↔ TREIN 26/101013 (tolerância de juros: 89,90 -> 92,80)
+    const matchTeila = avaliarMatch(lancTeila, contaTrein)
+    expect(matchTeila.nivel).toBe('forte')
+    expect(matchTeila.score).toBeGreaterThanOrEqual(70)
+
+    // 3) Caso Lucilene: 2026197 26/102041-1 ↔ 26/102041
+    const matchLucilene = avaliarMatch(lancLucilene, contaSemPrefixo)
+    expect(matchLucilene.nivel).toBe('forte')
+    expect(matchLucilene.score).toBeGreaterThanOrEqual(70)
+  })
 })
 
 describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
@@ -152,8 +386,10 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
       data: '2026-09-15',
       dataOriginal: '15/09/2026',
       descricao: 'LIQ. TITULO COBRANCA',
+      pagador: 'LIQ. TITULO COBRANCA',
       numeroDocumento: '102007',
       valor: 378.0,
+      valorLiquidado: 378.0,
       sequenciasNumericas: ['102007'],
     }
 
@@ -171,8 +407,10 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
       data: '2026-09-16',
       dataOriginal: '16/09/2026',
       descricao: 'RECEBIMENTO MARCOS VINICIUS REF 361',
+      pagador: 'RECEBIMENTO MARCOS VINICIUS',
       numeroDocumento: '',
       valor: 399.0,
+      valorLiquidado: 399.0,
       sequenciasNumericas: ['361'],
     }
 
@@ -189,8 +427,10 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
       linhaOriginal: '16/09/2026 PAGTO CURSO MARCOS 395,00 C',
       data: '2026-09-16',
       descricao: 'PAGTO MARCOS',
+      pagador: 'PAGTO MARCOS',
       numeroDocumento: '',
-      valor: 395.0, // R$ 4 de diferença (fora da tolerância normal de tarifa)
+      valor: 395.0, // R$ 4 de diferença
+      valorLiquidado: 395.0,
       dataOriginal: '16/09/2026',
       sequenciasNumericas: [],
     }
@@ -208,8 +448,10 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
       data: '2026-09-20',
       dataOriginal: '20/09/2026',
       descricao: 'CREDITO AVULSO DE TERCEIRO DESCONHECIDO',
+      pagador: 'CREDITO AVULSO DE TERCEIRO DESCONHECIDO',
       numeroDocumento: '9999999',
       valor: 50.0,
+      valorLiquidado: 50.0,
       sequenciasNumericas: ['9999999'],
     }
 
@@ -228,8 +470,10 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
       data: '2026-09-15',
       dataOriginal: '15/09/2026',
       descricao: 'LIQ. TITULO',
+      pagador: 'LIQ. TITULO',
       numeroDocumento: '102007',
       valor: 378.0,
+      valorLiquidado: 378.0,
       sequenciasNumericas: ['102007'],
     }
 
@@ -239,8 +483,10 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
       data: '2026-09-16',
       dataOriginal: '16/09/2026',
       descricao: 'PAGTO MARCOS',
+      pagador: 'PAGTO MARCOS',
       numeroDocumento: '',
       valor: 395.0,
+      valorLiquidado: 395.0,
       sequenciasNumericas: [],
     }
 
@@ -250,8 +496,10 @@ describe('conciliacaoSicredi — motor de conciliação em 2 níveis', () => {
       data: '2026-09-20',
       dataOriginal: '20/09/2026',
       descricao: 'TED AVULSA DESCONHECIDA',
+      pagador: 'TED AVULSA DESCONHECIDA',
       numeroDocumento: '',
       valor: 50.0,
+      valorLiquidado: 50.0,
       sequenciasNumericas: [],
     }
 

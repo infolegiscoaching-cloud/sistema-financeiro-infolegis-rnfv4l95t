@@ -40,7 +40,8 @@ import { useToast } from '@/hooks/use-toast'
 import {
   LancamentoSicredi,
   ItemConciliacaoSicredi,
-  parseExtratoSicredi,
+  TotaisRelatorioSicredi,
+  parseExtratoSicrediCompleto,
   conciliarExtratoComContas,
   extratoSicrediService,
   avaliarMatch,
@@ -73,6 +74,8 @@ export function ImportarExtratoSicrediModal({
   const [arquivoSelecionado, setArquivoSelecionado] = useState<File | null>(null)
   const [processandoPdf, setProcessandoPdf] = useState(false)
   const [markdownExtraido, setMarkdownExtraido] = useState<string>('')
+  const [totaisEsperadosRelatorio, setTotaisEsperadosRelatorio] =
+    useState<TotaisRelatorioSicredi | null>(null)
   const [modoDebugTexto, setModoDebugTexto] = useState(false)
 
   // Opções de conciliação
@@ -138,9 +141,34 @@ export function ImportarExtratoSicrediModal({
       (i) => i.statusConferencia === 'pendente' || !i.contaSugerida,
     ).length
 
+    // A soma da liquidação das contas aceitas usa o valor efetivo de liquidação recebido
     const valorTotalAceito = itensConferencia
       .filter((i) => i.statusConferencia === 'aceito' && i.contaSugerida)
-      .reduce((acc, i) => acc + i.lancamento.valor, 0)
+      .reduce((acc, i) => acc + (i.lancamento.valorLiquidado ?? i.lancamento.valor), 0)
+
+    const somaLiquidacaoTodosLancamentos = itensConferencia.reduce(
+      (acc, i) => acc + (i.lancamento.valorLiquidado ?? i.lancamento.valor),
+      0,
+    )
+
+    const somaNominalTodosLancamentos = itensConferencia.reduce(
+      (acc, i) => acc + i.lancamento.valor,
+      0,
+    )
+
+    // Comparação de validação com o rodapé/cabeçalho do relatório Sicredi
+    const qtdEsperada = totaisEsperadosRelatorio?.quantidadeBoletosEsperada
+    const valLiqEsperado = totaisEsperadosRelatorio?.valorTotalLiquidacaoEsperado
+    const valNominalEsperado = totaisEsperadosRelatorio?.valorTotalEsperado
+
+    const diferencaQtdTotal = qtdEsperada !== undefined ? total - qtdEsperada : null
+    const diferencaValLiqTotal =
+      valLiqEsperado !== undefined ? somaLiquidacaoTodosLancamentos - valLiqEsperado : null
+
+    const bateComRelatorio =
+      (qtdEsperada === undefined || Math.abs(total - qtdEsperada) === 0) &&
+      (valLiqEsperado === undefined ||
+        Math.abs(somaLiquidacaoTodosLancamentos - valLiqEsperado) < 0.05)
 
     return {
       total,
@@ -151,14 +179,23 @@ export function ImportarExtratoSicrediModal({
       ignorados,
       pendentes,
       valorTotalAceito,
+      somaLiquidacaoTodosLancamentos,
+      somaNominalTodosLancamentos,
+      qtdEsperada,
+      valLiqEsperado,
+      valNominalEsperado,
+      diferencaQtdTotal,
+      diferencaValLiqTotal,
+      bateComRelatorio,
     }
-  }, [itensConferencia])
+  }, [itensConferencia, totaisEsperadosRelatorio])
 
   // Resetar estado quando abrir/fechar
   const handleReset = () => {
     setEtapa('upload')
     setArquivoSelecionado(null)
     setMarkdownExtraido('')
+    setTotaisEsperadosRelatorio(null)
     setItensConferencia([])
     setModoDebugTexto(false)
     setItemParaTrocar(null)
@@ -196,21 +233,27 @@ export function ImportarExtratoSicrediModal({
 
       setMarkdownExtraido(res.markdown)
 
-      // Executa o parser resiliente
-      const lancamentos = parseExtratoSicredi(res.markdown)
+      // Executa o parser calibrado com detecção dos totais de validação do relatório
+      const resultadoParse = parseExtratoSicrediCompleto(res.markdown)
+      const lancamentos = resultadoParse.lancamentos
+      setTotaisEsperadosRelatorio(resultadoParse.totaisRelatorio)
 
       if (lancamentos.length === 0) {
         toast({
           title: 'Nenhum lançamento de crédito identificado',
           description:
-            'O PDF foi lido, mas não foram identificadas linhas de crédito compatíveis com o padrão Sicredi. Você pode conferir o texto extraído no modo Depuração.',
+            'O PDF foi lido, mas não foram identificadas linhas compatíveis com o padrão Sicredi. Você pode conferir o texto extraído no modo Depuração.',
           variant: 'destructive',
         })
         setModoDebugTexto(true)
       } else {
+        const qtdMsg = resultadoParse.totaisRelatorio.quantidadeBoletosEsperada
+          ? `${lancamentos.length} de ${resultadoParse.totaisRelatorio.quantidadeBoletosEsperada} boletos lidos`
+          : `${lancamentos.length} boletos lidos`
+
         toast({
-          title: 'Extrato processado com sucesso!',
-          description: `${lancamentos.length} lançamento(s) de crédito extraído(s) do relatório. Iniciando conciliação inteligente...`,
+          title: 'Relatório Sicredi processado com sucesso!',
+          description: `${qtdMsg}. Conciliação executada com correspondência de Nº Doc e Nosso Nº.`,
         })
       }
 
@@ -242,8 +285,9 @@ export function ImportarExtratoSicrediModal({
     const textoParaUsar = novoTexto !== undefined ? novoTexto : markdownExtraido
     if (!textoParaUsar) return
 
-    const lancamentos = parseExtratoSicredi(textoParaUsar)
-    const reconciliados = conciliarExtratoComContas(lancamentos, contasReceberEmAberto, {
+    const resultado = parseExtratoSicrediCompleto(textoParaUsar)
+    setTotaisEsperadosRelatorio(resultado.totaisRelatorio)
+    const reconciliados = conciliarExtratoComContas(resultado.lancamentos, contasReceberEmAberto, {
       toleranciaValor,
       janelaDiasVencimento,
     })
@@ -350,22 +394,23 @@ export function ImportarExtratoSicrediModal({
 
       try {
         // Data do crédito do extrato como data de recebimento (no meio do dia UTC)
+        // REQUISITO REAL: Data Liquidação (não a de vencimento) é a data da baixa
         const dataCreditoIso = `${lanc.data} 12:00:00.000Z`
 
         // Número do documento: prioriza o doc do extrato ou o doc da conta
         const docFinal =
-          lanc.numeroDocumento.trim() ||
           conta.numero_documento ||
+          lanc.numeroDocumento.trim() ||
           conta.identificador_titulo ||
           null
 
-        // Cálculo de desconto/juros ou tarifa se houver divergência
+        // O valor recebido na baixa deve ser o valor efetivamente liquidado no Sicredi
         const valorNominal = Number(conta.valor || 0)
-        const valorReal = Number(lanc.valor || 0)
+        const valorRealLiquidado = Number(lanc.valorLiquidado ?? lanc.valor ?? 0)
         let tipoAjuste: 'nenhum' | 'desconto' | 'juros' | null = null
         let valorAjuste: number | null = null
 
-        const dif = valorReal - valorNominal
+        const dif = valorRealLiquidado - valorNominal
         if (Math.abs(dif) > 0.01) {
           if (dif > 0) {
             tipoAjuste = 'juros'
@@ -380,7 +425,7 @@ export function ImportarExtratoSicrediModal({
         await contasReceberService.atualizar(conta.id, {
           status: 'recebido',
           data_recebimento: dataCreditoIso,
-          valor_recebido: valorReal > 0 ? valorReal : valorNominal,
+          valor_recebido: valorRealLiquidado > 0 ? valorRealLiquidado : valorNominal,
           tipo_pagamento: 'boleto',
           numero_documento: docFinal,
           tipo_ajuste: tipoAjuste,
@@ -403,7 +448,7 @@ export function ImportarExtratoSicrediModal({
               referencia_id: conta.id,
               nome_pessoa: clienteNome,
               documento: docCliente,
-              valor: valorReal > 0 ? valorReal : valorNominal,
+              valor: valorRealLiquidado > 0 ? valorRealLiquidado : valorNominal,
               data: dataCreditoIso,
               descricao: `Recebimento Sicredi referente a: ${conta.descricao}${conta.curso ? ` (${conta.curso})` : ''}${docFinal ? ` (Boleto: ${docFinal})` : ''}`,
               forma_pagamento: 'BOLETO',
@@ -746,6 +791,81 @@ export function ImportarExtratoSicrediModal({
                 </div>
               </div>
 
+              {/* CARD DE VALIDAÇÃO COM O CABEÇALHO / RODAPÉ DO RELATÓRIO REAL */}
+              <div
+                className={`px-4 py-2.5 border-b text-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-2 ${
+                  resumo.bateComRelatorio && resumo.qtdEsperada
+                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                    : resumo.qtdEsperada
+                      ? 'bg-amber-50/80 border-amber-200 text-amber-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center gap-2 flex-wrap">
+                  {resumo.bateComRelatorio && resumo.qtdEsperada ? (
+                    <div className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>Conferência de Integridade: 100% dos boletos identificados</span>
+                    </div>
+                  ) : resumo.qtdEsperada ? (
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-700">
+                      <AlertTriangle className="h-4 w-4" />
+                      <span>Divergência com os totais declarados no relatório</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 font-medium text-slate-600">
+                      <Info className="h-4 w-4 text-[#0F4C81]" />
+                      <span>Totais do lote extraído</span>
+                    </div>
+                  )}
+
+                  <span className="text-slate-400">|</span>
+                  <span>
+                    Qtd Lida: <strong>{resumo.total}</strong>
+                    {resumo.qtdEsperada !== undefined && (
+                      <span className="text-slate-500"> / Esperada: {resumo.qtdEsperada}</span>
+                    )}
+                  </span>
+
+                  <span className="text-slate-400">•</span>
+                  <span>
+                    Soma Liquidação:{' '}
+                    <strong>{formatarMoeda(resumo.somaLiquidacaoTodosLancamentos)}</strong>
+                    {resumo.valLiqEsperado !== undefined && (
+                      <span className="text-slate-500">
+                        {' '}
+                        / Esperada: {formatarMoeda(resumo.valLiqEsperado)}
+                      </span>
+                    )}
+                  </span>
+
+                  {resumo.valNominalEsperado !== undefined && (
+                    <>
+                      <span className="text-slate-400">•</span>
+                      <span className="text-slate-600 text-[11px]">
+                        Valor Nominal Total: {formatarMoeda(resumo.somaNominalTodosLancamentos)}{' '}
+                        (Relatório: {formatarMoeda(resumo.valNominalEsperado)})
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <div>
+                  {resumo.bateComRelatorio && resumo.qtdEsperada ? (
+                    <Badge className="bg-emerald-600 text-white border-0 text-[10px] font-semibold">
+                      ✓ Nenhum boleto ficou de fora
+                    </Badge>
+                  ) : resumo.qtdEsperada ? (
+                    <Badge
+                      variant="outline"
+                      className="bg-amber-100 text-amber-800 border-amber-300 text-[10px]"
+                    >
+                      Diferença: {Math.abs(resumo.diferencaQtdTotal || 0)} item(ns)
+                    </Badge>
+                  ) : null}
+                </div>
+              </div>
+
               {/* Filtros da tabela de conferência */}
               <div className="p-3 bg-slate-50 border-b border-[#E5E9F0] flex flex-col sm:flex-row gap-2 items-center justify-between">
                 <div className="relative flex-1 w-full sm:w-auto">
@@ -819,20 +939,51 @@ export function ImportarExtratoSicrediModal({
                               <span className="text-[11px] font-semibold text-slate-500">
                                 📅 Crédito: {formatarData(lanc.data)}
                               </span>
+                              {lanc.dataVencimento && (
+                                <span className="text-[10px] text-slate-400">
+                                  (Venc: {formatarData(lanc.dataVencimento)})
+                                </span>
+                              )}
                               {lanc.numeroDocumento && (
                                 <Badge
                                   variant="outline"
-                                  className="font-mono text-[10px] bg-slate-100 text-slate-700 border-slate-300"
+                                  className="font-mono text-[10px] bg-slate-100 text-slate-700 border-slate-300 font-bold"
+                                  title="Número do Documento do Extrato"
                                 >
                                   Nº Doc: {lanc.numeroDocumento}
                                 </Badge>
                               )}
-                              <span className="text-xs font-bold text-emerald-700">
-                                {formatarMoeda(lanc.valor)}
+                              {lanc.nossoNumero && (
+                                <Badge
+                                  variant="outline"
+                                  className="font-mono text-[10px] bg-blue-50 text-blue-700 border-blue-200"
+                                  title="Nosso Número Sicredi"
+                                >
+                                  Nosso Nº: {lanc.nossoNumero}
+                                </Badge>
+                              )}
+                              <span
+                                className="text-xs font-bold text-emerald-700"
+                                title="Valor de Liquidação (Crédito efetivo)"
+                              >
+                                {formatarMoeda(lanc.valorLiquidado ?? lanc.valor)}
                               </span>
+                              {lanc.valor !== lanc.valorLiquidado && (
+                                <span className="text-[10px] text-slate-400 line-through">
+                                  {formatarMoeda(lanc.valor)}
+                                </span>
+                              )}
+                              {lanc.situacao && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[9px] bg-slate-100 text-slate-600 border-slate-200 uppercase"
+                                >
+                                  {lanc.situacao}
+                                </Badge>
+                              )}
                             </div>
-                            <div className="text-xs font-medium text-slate-800 break-words">
-                              {lanc.descricao}
+                            <div className="text-xs font-semibold text-slate-800 break-words">
+                              {lanc.pagador || lanc.descricao}
                             </div>
                             <div className="text-[10px] text-slate-400 font-mono truncate">
                               Linha original: "{lanc.linhaOriginal}"
