@@ -265,6 +265,10 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
         cidade: '', // NÃO tocou neste campo (veio vazio ou não editou)
         estado: '',
         cep: '',
+        enderecoSocio: '',
+        cidadeSocio: '',
+        estadoSocio: '',
+        cepSocio: '',
         nomeFantasia: '',
         situacaoCadastral: '',
         dataSituacaoCadastral: '',
@@ -299,6 +303,266 @@ describe('Regras de Edição de Clientes: Não Sobrescrever Dados e Preservar Ca
 
       // Campo NÃO tocado preserva o original do banco:
       expect(payload.cidade).toBe('CAMPO GRANDE')
+    })
+  })
+
+  describe('Requisitos Obrigatórios (1, 2 e 3): Tipo PF/PJ sem re-inferência, endereços isolados e busca CNPJ', () => {
+    it('(1) cliente PF com CNPJ gravado permanece tipo PF após editar e salvar', () => {
+      // Simula cliente MEI importado ou cadastrado como PF com CNPJ na base
+      const clienteMeiPf: Cliente = {
+        id: 'cli_mei_pf_001',
+        collectionId: 'pbc_279994318',
+        collectionName: 'clientes',
+        nome: 'MARIA APARECIDA DA SILVA MEI',
+        nome_socio: 'MARIA APARECIDA DA SILVA',
+        tipo: 'pf', // Gravado como PF
+        cnpj: '12.345.678/0001-99',
+        cpf: '123.456.789-00',
+        cpf_cnpj: '12.345.678/0001-99',
+        telefone: '(67) 98888-7777',
+        endereco: 'RUA DO COMERCIO, 100',
+        endereco_socio: 'RUA DAS FLORES, 50',
+        created: '2026-01-01',
+        updated: '2026-01-01',
+      }
+
+      // Ao abrir para edição, o tipo deve ser preservado exatamente como está no registro ('pf')
+      const tipoCarregado: TipoCliente =
+        clienteMeiPf.tipo === 'pf' || clienteMeiPf.tipo === 'pj'
+          ? clienteMeiPf.tipo
+          : clienteMeiPf.cnpj
+            ? 'pj'
+            : 'pf'
+
+      expect(tipoCarregado).toBe('pf')
+
+      // O usuário edita o telefone e salva com o seletor tipo mantido em 'pf'
+      const formEdicao: EstadoFormularioCliente = {
+        nome: clienteMeiPf.nome,
+        nomeSocio: clienteMeiPf.nome_socio || '',
+        tipo: tipoCarregado, // 'pf'
+        cnpj: clienteMeiPf.cnpj || '',
+        cpf: clienteMeiPf.cpf || '',
+        telefone: '(67) 99999-0000',
+        email: '',
+        endereco: clienteMeiPf.endereco || '',
+        enderecoSocio: clienteMeiPf.endereco_socio || '',
+        cidadeSocio: '',
+        estadoSocio: '',
+        cepSocio: '',
+        observacao: '',
+        cidade: '',
+        estado: '',
+        cep: '',
+        nomeFantasia: '',
+        situacaoCadastral: '',
+        dataSituacaoCadastral: '',
+        cnaePrincipalCodigo: '',
+        cnaePrincipalDescricao: '',
+        naturezaJuridica: '',
+        porte: '',
+        quadroSocios: [],
+        dataAbertura: '',
+        capitalSocial: undefined,
+      }
+
+      const tipoEscolhidoPeloUsuario: TipoCliente = formEdicao.tipo
+      // NUNCA re-inferir a partir de temCnpjValido! O seletor do usuário manda!
+      const tipoFinal: TipoCliente =
+        tipoEscolhidoPeloUsuario === 'pf' || tipoEscolhidoPeloUsuario === 'pj'
+          ? tipoEscolhidoPeloUsuario
+          : 'pj'
+
+      const payload = prepararPayloadCliente({
+        form: formEdicao,
+        registroOriginal: clienteMeiPf,
+        camposTocados: new Set<string>(['telefone']),
+        tipoFinal,
+        nomeFinal: formEdicao.nome,
+        socioFinal: formEdicao.nomeSocio,
+        cpfFinal: formEdicao.cpf,
+        cnpjFinal: formEdicao.cnpj,
+        cpfCnpjPrincipal: formEdicao.cnpj,
+      })
+
+      // Garante que permaneceu PF mesmo tendo CNPJ válido
+      expect(payload.tipo).toBe('pf')
+      expect(payload.cnpj).toBe('12.345.678/0001-99')
+      expect(payload.cpf).toBe('123.456.789-00')
+      expect(payload.telefone).toBe('(67) 99999-0000')
+    })
+
+    it('(2) endereço do sócio alterado não altera endereço da empresa e vice-versa', () => {
+      const registroOriginal: Cliente = {
+        id: 'cli_separacao_end_001',
+        collectionId: 'pbc_279994318',
+        collectionName: 'clientes',
+        nome: 'ALFA CONSULTORIA LTDA',
+        tipo: 'pj',
+        cnpj: '11.222.333/0001-81',
+        endereco: 'AV. AFONSO PENA, 1000, SALA 401',
+        cidade: 'CAMPO GRANDE',
+        estado: 'MS',
+        cep: '79002-000',
+        endereco_socio: 'RUA DOS IPES, 250, CASA 3',
+        cidade_socio: 'BONITO',
+        estado_socio: 'MS',
+        cep_socio: '79290-000',
+        created: '2026-01-01',
+        updated: '2026-01-01',
+      }
+
+      // Caso A: Alterando apenas o endereço do sócio
+      const formAlteraSocio: EstadoFormularioCliente = {
+        nome: 'ALFA CONSULTORIA LTDA',
+        nomeSocio: 'ROBERTO ALVES',
+        tipo: 'pj',
+        cnpj: '11.222.333/0001-81',
+        cpf: '111.222.333-44',
+        endereco: 'AV. AFONSO PENA, 1000, SALA 401', // Endereço da PJ mantido
+        cidade: 'CAMPO GRANDE',
+        estado: 'MS',
+        cep: '79002-000',
+        enderecoSocio: 'NOVA RUA DO SOCIO, 999', // NOVO endereço do sócio
+        cidadeSocio: 'DOURADOS',
+        estadoSocio: 'MS',
+        cepSocio: '79800-000',
+        telefone: '',
+        email: '',
+        observacao: '',
+        nomeFantasia: '',
+        situacaoCadastral: '',
+        dataSituacaoCadastral: '',
+        cnaePrincipalCodigo: '',
+        cnaePrincipalDescricao: '',
+        naturezaJuridica: '',
+        porte: '',
+        quadroSocios: [],
+        dataAbertura: '',
+        capitalSocial: undefined,
+      }
+
+      const payloadSocio = prepararPayloadCliente({
+        form: formAlteraSocio,
+        registroOriginal,
+        camposTocados: new Set<string>(['endereco_socio', 'cidade_socio', 'cep_socio']),
+        tipoFinal: 'pj',
+        nomeFinal: 'ALFA CONSULTORIA LTDA',
+        socioFinal: 'ROBERTO ALVES',
+        cpfFinal: '111.222.333-44',
+        cnpjFinal: '11.222.333/0001-81',
+        cpfCnpjPrincipal: '11.222.333/0001-81',
+      })
+
+      // Endereço da empresa PJ permaneceu inalterado:
+      expect(payloadSocio.endereco).toBe('AV. AFONSO PENA, 1000, SALA 401')
+      expect(payloadSocio.cidade).toBe('CAMPO GRANDE')
+      // Endereço do sócio foi atualizado:
+      expect(payloadSocio.endereco_socio).toBe('NOVA RUA DO SOCIO, 999')
+      expect(payloadSocio.cidade_socio).toBe('DOURADOS')
+
+      // Caso B: Alterando apenas o endereço da empresa PJ
+      const formAlteraPJ: EstadoFormularioCliente = {
+        ...formAlteraSocio,
+        endereco: 'NOVO ENDERECO DA EMPRESA, 555',
+        cidade: 'CORUMBA',
+        enderecoSocio: 'RUA DOS IPES, 250, CASA 3', // Volta ao original do sócio
+        cidadeSocio: 'BONITO',
+      }
+
+      const payloadPJ = prepararPayloadCliente({
+        form: formAlteraPJ,
+        registroOriginal,
+        camposTocados: new Set<string>(['endereco', 'cidade']),
+        tipoFinal: 'pj',
+        nomeFinal: 'ALFA CONSULTORIA LTDA',
+        socioFinal: 'ROBERTO ALVES',
+        cpfFinal: '111.222.333-44',
+        cnpjFinal: '11.222.333/0001-81',
+        cpfCnpjPrincipal: '11.222.333/0001-81',
+      })
+
+      // Endereço da empresa PJ foi atualizado:
+      expect(payloadPJ.endereco).toBe('NOVO ENDERECO DA EMPRESA, 555')
+      expect(payloadPJ.cidade).toBe('CORUMBA')
+      // Endereço do sócio permaneceu inalterado:
+      expect(payloadPJ.endereco_socio).toBe('RUA DOS IPES, 250, CASA 3')
+      expect(payloadPJ.cidade_socio).toBe('BONITO')
+    })
+
+    it('(3) busca de CNPJ não copia endereço da empresa para o bloco do sócio', () => {
+      const formInicial: EstadoFormularioCliente = {
+        nome: '',
+        nomeSocio: 'MARIA APARECIDA',
+        tipo: 'pj',
+        cnpj: '11.222.333/0001-81',
+        cpf: '123.456.789-00',
+        telefone: '',
+        email: '',
+        endereco: '', // Vazio na empresa
+        cidade: '',
+        estado: '',
+        cep: '',
+        enderecoSocio: 'RUA RESIDENCIAL DA MARIA, 42', // Endereço preenchido no sócio
+        cidadeSocio: 'CAMPO GRANDE',
+        estadoSocio: 'MS',
+        cepSocio: '79000-111',
+        observacao: '',
+        nomeFantasia: '',
+        situacaoCadastral: '',
+        dataSituacaoCadastral: '',
+        cnaePrincipalCodigo: '',
+        cnaePrincipalDescricao: '',
+        naturezaJuridica: '',
+        porte: '',
+        quadroSocios: [],
+        dataAbertura: '',
+        capitalSocial: undefined,
+      }
+
+      const dadosReceita: DadosConsultaCnpj = {
+        cnpj: '11.222.333/0001-81',
+        razaoSocial: 'EMPRESA COMERCIAL LTDA',
+        nomeFantasia: 'COMERCIAL',
+        situacaoCadastral: 'ATIVA',
+        situacaoAtiva: true,
+        logradouro: 'AV. COMERCIAL DA EMPRESA',
+        numero: '1500',
+        bairro: 'CENTRO EMPRESARIAL',
+        municipio: 'SAO PAULO',
+        uf: 'SP',
+        cep: '01000-000',
+        enderecoCompleto: 'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
+        quadroSocios: [{ nome: 'MARIA APARECIDA', qualificacao: 'Sócio-Administrador' }],
+      }
+
+      // Tanto no modo novo (isEdicao = false) quanto no modo edição (isEdicao = true):
+      const formMescladoNovo = mesclarDadosConsultaCnpj(formInicial, dadosReceita, {
+        isEdicao: false,
+      })
+      const formMescladoEdicao = mesclarDadosConsultaCnpj(formInicial, dadosReceita, {
+        isEdicao: true,
+      })
+
+      // Endereço da PJ recebeu o endereço retornado pela Receita Federal:
+      expect(formMescladoNovo.endereco).toBe(
+        'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
+      )
+      expect(formMescladoNovo.cidade).toBe('SAO PAULO')
+      expect(formMescladoNovo.estado).toBe('SP')
+      expect(formMescladoNovo.cep).toBe('01000-000')
+
+      // O endereço próprio do sócio NÃO foi sobrescrito nem copiado do CNPJ:
+      expect(formMescladoNovo.enderecoSocio).toBe('RUA RESIDENCIAL DA MARIA, 42')
+      expect(formMescladoNovo.cidadeSocio).toBe('CAMPO GRANDE')
+      expect(formMescladoNovo.estadoSocio).toBe('MS')
+      expect(formMescladoNovo.cepSocio).toBe('79000-111')
+
+      // Em modo edição também:
+      expect(formMescladoEdicao.endereco).toBe(
+        'AV. COMERCIAL DA EMPRESA, Nº 1500, CENTRO EMPRESARIAL - SAO PAULO/SP',
+      )
+      expect(formMescladoEdicao.enderecoSocio).toBe('RUA RESIDENCIAL DA MARIA, 42')
     })
   })
 })

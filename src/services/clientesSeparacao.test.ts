@@ -352,4 +352,60 @@ describe('Validação no banco de dados real: Separação CPF e CNPJ de Clientes
       await clientesService.excluir(clienteOriginal.id)
     }
   })
+
+  it('deve persistir e separar no banco real o endereço do sócio e o endereço da empresa PJ, mantendo o tipo PF selecionado mesmo com CNPJ gravado', async () => {
+    // Caso de Cliente MEI: cadastrado como PF, possui CNPJ e endereço residencial separado do endereço comercial
+    const clienteMeiCriado = await clientesService.criar({
+      nome: 'PAULO CESAR MEI',
+      tipo: 'pf', // Selecionado como PF pelo usuário
+      nome_socio: 'PAULO CESAR MARTINS',
+      cpf: '333.444.555-66',
+      cnpj: '22.333.444/0001-55',
+      // Endereço Comercial da Empresa PJ
+      endereco: 'AV AFONSO PENA, 500, SALA 12',
+      cidade: 'CAMPO GRANDE',
+      estado: 'MS',
+      cep: '79005-000',
+      // Endereço Residencial Próprio do Sócio PF
+      endereco_socio: 'RUA DAS FLORES, 120, CASA',
+      cidade_socio: 'DOURADOS',
+      estado_socio: 'MS',
+      cep_socio: '79800-111',
+    })
+
+    try {
+      expect(clienteMeiCriado.id).toBeDefined()
+      expect(clienteMeiCriado.tipo).toBe('pf')
+      expect(clienteMeiCriado.cnpj).toBe('22.333.444/0001-55')
+      expect(clienteMeiCriado.cpf).toBe('333.444.555-66')
+      expect(clienteMeiCriado.endereco).toBe('AV AFONSO PENA, 500, SALA 12')
+      expect(clienteMeiCriado.endereco_socio).toBe('RUA DAS FLORES, 120, CASA')
+      expect(clienteMeiCriado.cidade_socio).toBe('DOURADOS')
+
+      // Simular edição que altera APENAS o endereço residencial do sócio:
+      const atualizado = await clientesService.atualizar(clienteMeiCriado.id, {
+        tipo: 'pf', // Usuário manteve PF
+        endereco_socio: 'NOVA RUA DO SOCIO, 999',
+        cidade_socio: 'BONITO',
+        estado_socio: 'MS',
+        cep_socio: '79290-000',
+      })
+
+      // O tipo PF é preservado, o endereço da PJ não muda e o do sócio é atualizado:
+      expect(atualizado.tipo).toBe('pf')
+      expect(atualizado.endereco).toBe('AV AFONSO PENA, 500, SALA 12')
+      expect(atualizado.endereco_socio).toBe('NOVA RUA DO SOCIO, 999')
+      expect(atualizado.cidade_socio).toBe('BONITO')
+
+      // Verificar direto no PocketBase:
+      const lido = await clientesService.obterPorId(clienteMeiCriado.id)
+      expect(lido.tipo).toBe('pf')
+      expect(lido.cnpj).toBe('22.333.444/0001-55')
+      expect(lido.endereco).toBe('AV AFONSO PENA, 500, SALA 12')
+      expect(lido.endereco_socio).toBe('NOVA RUA DO SOCIO, 999')
+      expect(lido.cidade_socio).toBe('BONITO')
+    } finally {
+      await clientesService.excluir(clienteMeiCriado.id)
+    }
+  })
 })

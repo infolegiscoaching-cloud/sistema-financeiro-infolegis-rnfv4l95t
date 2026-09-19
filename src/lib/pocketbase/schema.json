@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-19T04:28:49.456Z",
+  "generatedAt": "2026-09-19T04:40:26.787Z",
   "collections": [
     {
       "name": "users",
@@ -609,6 +609,30 @@
         },
         {
           "name": "nome_socio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "endereco_socio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cidade_socio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado_socio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cep_socio",
           "type": "text",
           "required": false,
           "system": false

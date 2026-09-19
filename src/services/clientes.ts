@@ -15,6 +15,10 @@ export interface ClienteInput {
   cidade?: string
   estado?: string
   cep?: string
+  endereco_socio?: string
+  cidade_socio?: string
+  estado_socio?: string
+  cep_socio?: string
   observacao?: string
   nome_fantasia?: string
   situacao_cadastral?: string

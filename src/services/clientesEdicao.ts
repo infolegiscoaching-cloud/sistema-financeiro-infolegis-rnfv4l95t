@@ -13,6 +13,10 @@ export type CampoClienteRastreavel =
   | 'cidade'
   | 'estado'
   | 'cep'
+  | 'endereco_socio'
+  | 'cidade_socio'
+  | 'estado_socio'
+  | 'cep_socio'
   | 'nome_fantasia'
   | 'situacao_cadastral'
   | 'data_situacao_cadastral'
@@ -38,6 +42,10 @@ export interface EstadoFormularioCliente {
   cidade: string
   estado: string
   cep: string
+  enderecoSocio: string
+  cidadeSocio: string
+  estadoSocio: string
+  cepSocio: string
   situacaoCadastral: string
   dataSituacaoCadastral: string
   cnaePrincipalCodigo: string
@@ -75,6 +83,7 @@ export function mesclarDadosConsultaCnpj(
 
   if (!isEdicao) {
     // Modo NOVO cadastro: preenche dados obtidos da Receita
+    // ATENÇÃO: a busca de CNPJ é da empresa e NUNCA copia o endereço da PJ para o endereço do sócio (enderecoSocio)!
     return {
       ...formAtual,
       nome: dados.razaoSocial || formAtual.nome,
@@ -103,6 +112,7 @@ export function mesclarDadosConsultaCnpj(
       dataAbertura: dados.dataAbertura || formAtual.dataAbertura,
       capitalSocial:
         dados.capitalSocial !== undefined ? dados.capitalSocial : formAtual.capitalSocial,
+      // enderecoSocio, cidadeSocio, estadoSocio, cepSocio NÃO são tocados pela busca de CNPJ
     }
   }
 
@@ -240,6 +250,10 @@ export function prepararPayloadCliente(
       cidade: form.cidade.trim(),
       estado: form.estado.trim(),
       cep: form.cep.trim(),
+      endereco_socio: form.enderecoSocio?.trim() || '',
+      cidade_socio: form.cidadeSocio?.trim() || '',
+      estado_socio: form.estadoSocio?.trim() || '',
+      cep_socio: form.cepSocio?.trim() || '',
       nome_fantasia: form.nomeFantasia.trim(),
       situacao_cadastral: form.situacaoCadastral.trim(),
       data_situacao_cadastral: form.dataSituacaoCadastral.trim(),
@@ -257,10 +271,10 @@ export function prepararPayloadCliente(
   // Modo EDIÇÃO: resolver campo a campo com preservação inteligente
   const resolverCampoTexto = (
     nomeCampo: CampoClienteRastreavel,
-    valorForm: string,
+    valorForm: string | undefined,
     valorOriginal?: string,
   ): string => {
-    const limpo = valorForm.trim()
+    const limpo = (valorForm || '').trim()
     if (limpo) {
       return limpo
     }
@@ -285,6 +299,29 @@ export function prepararPayloadCliente(
   const cidadeResolvido = resolverCampoTexto('cidade', form.cidade, registroOriginal.cidade)
   const estadoResolvido = resolverCampoTexto('estado', form.estado, registroOriginal.estado)
   const cepResolvido = resolverCampoTexto('cep', form.cep, registroOriginal.cep)
+
+  // Endereço próprio do sócio (independente do endereço da empresa)
+  const enderecoSocioResolvido = resolverCampoTexto(
+    'endereco_socio',
+    form.enderecoSocio,
+    registroOriginal.endereco_socio,
+  )
+  const cidadeSocioResolvido = resolverCampoTexto(
+    'cidade_socio',
+    form.cidadeSocio,
+    registroOriginal.cidade_socio,
+  )
+  const estadoSocioResolvido = resolverCampoTexto(
+    'estado_socio',
+    form.estadoSocio,
+    registroOriginal.estado_socio,
+  )
+  const cepSocioResolvido = resolverCampoTexto(
+    'cep_socio',
+    form.cepSocio,
+    registroOriginal.cep_socio,
+  )
+
   const nomeFantasiaResolvido = resolverCampoTexto(
     'nome_fantasia',
     form.nomeFantasia,
@@ -366,6 +403,10 @@ export function prepararPayloadCliente(
     cidade: cidadeResolvido,
     estado: estadoResolvido,
     cep: cepResolvido,
+    endereco_socio: enderecoSocioResolvido,
+    cidade_socio: cidadeSocioResolvido,
+    estado_socio: estadoSocioResolvido,
+    cep_socio: cepSocioResolvido,
     nome_fantasia: nomeFantasiaResolvido,
     situacao_cadastral: situacaoCadastralResolvido,
     data_situacao_cadastral: dataSituacaoCadastralResolvido,

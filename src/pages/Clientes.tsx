@@ -90,10 +90,17 @@ export default function Clientes() {
   const [cnpj, setCnpj] = useState('')
   const [telefone, setTelefone] = useState('')
   const [email, setEmail] = useState('')
+  // Endereço da Empresa PJ
   const [endereco, setEndereco] = useState('')
   const [observacao, setObservacao] = useState('')
 
-  // Formulário - Dados Avançados da Receita Federal
+  // Endereço Próprio do Sócio / Pessoa Física (completamente separado da empresa)
+  const [enderecoSocio, setEnderecoSocio] = useState('')
+  const [cidadeSocio, setCidadeSocio] = useState('')
+  const [estadoSocio, setEstadoSocio] = useState('')
+  const [cepSocio, setCepSocio] = useState('')
+
+  // Formulário - Dados Avançados da Receita Federal / Empresa
   const [nomeFantasia, setNomeFantasia] = useState('')
   const [cidade, setCidade] = useState('')
   const [estado, setEstado] = useState('')
@@ -198,7 +205,7 @@ export default function Clientes() {
     setTelefone(formatted)
   }
 
-  // Formatador de CEP
+  // Formatador de CEP da Empresa
   const handleCepChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     marcarCampoTocado('cep')
     const raw = e.target.value.replace(/\D/g, '').slice(0, 8)
@@ -206,6 +213,17 @@ export default function Clientes() {
       setCep(raw.replace(/^(\d{5})(\d{1,3})$/, '$1-$2'))
     } else {
       setCep(raw)
+    }
+  }
+
+  // Formatador de CEP do Sócio
+  const handleCepSocioChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    marcarCampoTocado('cep_socio')
+    const raw = e.target.value.replace(/\D/g, '').slice(0, 8)
+    if (raw.length > 5) {
+      setCepSocio(raw.replace(/^(\d{5})(\d{1,3})$/, '$1-$2'))
+    } else {
+      setCepSocio(raw)
     }
   }
 
@@ -284,6 +302,10 @@ export default function Clientes() {
           cidade,
           estado,
           cep,
+          enderecoSocio,
+          cidadeSocio,
+          estadoSocio,
+          cepSocio,
           situacaoCadastral,
           dataSituacaoCadastral,
           cnaePrincipalCodigo,
@@ -296,6 +318,7 @@ export default function Clientes() {
         }
 
         // Aplicar mesclagem segura (no modo edição: NUNCA sobrescreve dados preenchidos)
+        // E NUNCA copia dados de endereço da PJ para os campos de endereço do sócio!
         const formMesclado = mesclarDadosConsultaCnpj(formAtual, d, { isEdicao })
 
         setNome(formMesclado.nome)
@@ -307,6 +330,7 @@ export default function Clientes() {
         setCidade(formMesclado.cidade)
         setEstado(formMesclado.estado)
         setCep(formMesclado.cep)
+        // Endereço do sócio permanece intocado pela busca de CNPJ
         setSituacaoCadastral(formMesclado.situacaoCadastral)
         setDataSituacaoCadastral(formMesclado.dataSituacaoCadastral)
         setCnaePrincipalCodigo(formMesclado.cnaePrincipalCodigo)
@@ -409,6 +433,11 @@ export default function Clientes() {
     setEndereco('')
     setObservacao('')
 
+    setEnderecoSocio('')
+    setCidadeSocio('')
+    setEstadoSocio('')
+    setCepSocio('')
+
     setNomeFantasia('')
     setCidade('')
     setEstado('')
@@ -459,8 +488,19 @@ export default function Clientes() {
       }
     }
 
-    // Tipo cadastral principal: preservado do item existente ou inferido
-    const tipoDefinido = item.tipo || (valorCnpj ? 'pj' : valorCpf ? 'pf' : 'pj')
+    // REQUISITO MANDATÓRIO:
+    // O tipo (PF/PJ) deve respeitar a escolha do usuário gravada no registro.
+    // NUNCA re-inferir a partir da existência de CNPJ!
+    // Se o registro tem item.tipo gravado ('pf' ou 'pj'), USA EXATAMENTE ELE!
+    // Cadastros legados antigos sem tipo gravado podem inferir uma única vez como fallback.
+    const tipoDefinido: TipoCliente =
+      item.tipo === 'pf' || item.tipo === 'pj'
+        ? item.tipo
+        : valorCnpj
+          ? 'pj'
+          : valorCpf
+            ? 'pf'
+            : 'pj'
 
     setTipo(tipoDefinido)
     setCpf(valorCpf)
@@ -469,6 +509,12 @@ export default function Clientes() {
     setEmail(item.email || '')
     setEndereco(item.endereco || '')
     setObservacao(item.observacao || '')
+
+    // Endereço próprio do sócio / pessoa física
+    setEnderecoSocio(item.endereco_socio || '')
+    setCidadeSocio(item.cidade_socio || '')
+    setEstadoSocio(item.estado_socio || '')
+    setCepSocio(item.cep_socio || '')
 
     setNomeFantasia(item.nome_fantasia || '')
     setCidade(item.cidade || '')
@@ -579,8 +625,12 @@ export default function Clientes() {
       return
     }
 
-    // O seletor "tipo" é apenas classificatório: ambos os blocos (PJ e PF) coexistem e são salvos juntos
-    const tipoFinal: TipoCliente = tipo || (temCnpjValido ? 'pj' : 'pf')
+    // REQUISITO MANDATÓRIO:
+    // O seletor de tipo (PF/PJ) deve respeitar a escolha do usuário ao salvar:
+    // NUNCA re-inferir a partir da existência de CNPJ!
+    // Um cliente MEI com CNPJ e tipo PF escolhido pelo usuário DEVE continuar tipo='pf'.
+    const tipoFinal: TipoCliente =
+      tipo === 'pf' || tipo === 'pj' ? tipo : temCnpjValido ? 'pj' : 'pf'
 
     // Documento principal (cpf_cnpj) para compatibilidade com buscas e recibos legados:
     let cpfCnpjPrincipal = ''
@@ -606,6 +656,10 @@ export default function Clientes() {
         cidade,
         estado,
         cep,
+        enderecoSocio,
+        cidadeSocio,
+        estadoSocio,
+        cepSocio,
         situacaoCadastral,
         dataSituacaoCadastral,
         cnaePrincipalCodigo,
@@ -994,9 +1048,20 @@ export default function Clientes() {
                               {c.endereco}
                             </span>
                           </div>
+                        ) : c.endereco_socio ? (
+                          <div className="flex items-start gap-1.5 text-slate-600 text-[11px]">
+                            <MapPin className="h-3.5 w-3.5 text-[#00A3A1] shrink-0 mt-0.5" />
+                            <span className="leading-snug" title={c.endereco_socio}>
+                              {c.endereco_socio}
+                            </span>
+                          </div>
                         ) : c.cidade || c.estado ? (
                           <span className="text-slate-600 text-[11px]">
                             {[c.cidade, c.estado].filter(Boolean).join(' - ')}
+                          </span>
+                        ) : c.cidade_socio || c.estado_socio ? (
+                          <span className="text-slate-600 text-[11px]">
+                            {[c.cidade_socio, c.estado_socio].filter(Boolean).join(' - ')}
                           </span>
                         ) : (
                           <span className="text-slate-400 italic">Não informado</span>
@@ -1317,6 +1382,92 @@ export default function Clientes() {
                     </p>
                   </div>
                 </div>
+
+                {/* ENDEREÇO PRÓPRIO DO SÓCIO / PESSOA FÍSICA */}
+                <div className="pt-2 border-t border-slate-200/60 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
+                      <MapPin className="h-3 w-3 text-[#00A3A1]" />
+                      Endereço Próprio do Sócio / PF (Residencial)
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      Totalmente separado do endereço da empresa
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="enderecoSocio"
+                      className="text-[11px] font-medium text-slate-600"
+                    >
+                      Logradouro do Sócio (Rua, Número, Apto, Bairro)
+                    </Label>
+                    <Input
+                      id="enderecoSocio"
+                      placeholder="Ex.: Av. das Acácias, 450, Apto 502, Asa Sul"
+                      value={enderecoSocio}
+                      onChange={(e) => {
+                        marcarCampoTocado('endereco_socio')
+                        setEnderecoSocio(e.target.value)
+                      }}
+                      className="bg-white border-[#E5E9F0] text-xs h-9"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="cidadeSocio"
+                        className="text-[11px] font-medium text-slate-600"
+                      >
+                        Cidade do Sócio
+                      </Label>
+                      <Input
+                        id="cidadeSocio"
+                        placeholder="Brasília"
+                        value={cidadeSocio}
+                        onChange={(e) => {
+                          marcarCampoTocado('cidade_socio')
+                          setCidadeSocio(e.target.value)
+                        }}
+                        className="bg-white border-[#E5E9F0] text-xs h-8"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="estadoSocio"
+                        className="text-[11px] font-medium text-slate-600"
+                      >
+                        UF do Sócio
+                      </Label>
+                      <Input
+                        id="estadoSocio"
+                        placeholder="DF"
+                        maxLength={2}
+                        value={estadoSocio}
+                        onChange={(e) => {
+                          marcarCampoTocado('estado_socio')
+                          setEstadoSocio(e.target.value.toUpperCase())
+                        }}
+                        className="bg-white border-[#E5E9F0] text-xs h-8 uppercase"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="cepSocio" className="text-[11px] font-medium text-slate-600">
+                        CEP do Sócio
+                      </Label>
+                      <Input
+                        id="cepSocio"
+                        placeholder="00000-000"
+                        value={cepSocio}
+                        onChange={handleCepSocioChange}
+                        className="bg-white border-[#E5E9F0] text-xs h-8"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Contatos (Telefone e E-mail) */}
@@ -1352,69 +1503,82 @@ export default function Clientes() {
                 </div>
               </div>
 
-              {/* Endereço Completo */}
-              <div className="space-y-1.5">
-                <Label htmlFor="endereco" className="text-xs font-semibold text-slate-700">
-                  Endereço Completo (Logradouro, Número, Complemento, Bairro)
-                </Label>
-                <Input
-                  id="endereco"
-                  placeholder="Ex.: Rua das Flores, nº 100, Sala 302, Centro"
-                  value={endereco}
-                  onChange={(e) => {
-                    marcarCampoTocado('endereco')
-                    setEndereco(e.target.value)
-                  }}
-                  className="bg-slate-50 border-[#E5E9F0]"
-                />
-              </div>
+              {/* BLOCO ENDEREÇO DA EMPRESA (PJ) */}
+              <div className="p-3 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-2.5">
+                <div className="flex items-center justify-between border-b border-slate-200/60 pb-1.5">
+                  <span className="text-[11px] font-semibold text-[#0F4C81] flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5" />
+                    Endereço da Empresa (Pessoa Jurídica)
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    Preenchido via Receita Federal ou digitação
+                  </span>
+                </div>
 
-              {/* Grid Cidade, Estado e CEP */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Endereço Completo */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="cidade" className="text-xs font-semibold text-slate-700">
-                    Cidade / Município
+                  <Label htmlFor="endereco" className="text-[11px] font-medium text-slate-600">
+                    Logradouro Comercial (Rua, Número, Sala/Conjunto, Bairro)
                   </Label>
                   <Input
-                    id="cidade"
-                    placeholder="Brasília"
-                    value={cidade}
+                    id="endereco"
+                    placeholder="Ex.: Rua das Flores, nº 100, Sala 302, Centro"
+                    value={endereco}
                     onChange={(e) => {
-                      marcarCampoTocado('cidade')
-                      setCidade(e.target.value)
+                      marcarCampoTocado('endereco')
+                      setEndereco(e.target.value)
                     }}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-white border-[#E5E9F0] text-xs h-9"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="estado" className="text-xs font-semibold text-slate-700">
-                    Estado (UF)
-                  </Label>
-                  <Input
-                    id="estado"
-                    placeholder="DF"
-                    maxLength={2}
-                    value={estado}
-                    onChange={(e) => {
-                      marcarCampoTocado('estado')
-                      setEstado(e.target.value.toUpperCase())
-                    }}
-                    className="bg-slate-50 border-[#E5E9F0] uppercase"
-                  />
-                </div>
+                {/* Grid Cidade, Estado e CEP */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="space-y-1">
+                    <Label htmlFor="cidade" className="text-[11px] font-medium text-slate-600">
+                      Cidade / Município da Empresa
+                    </Label>
+                    <Input
+                      id="cidade"
+                      placeholder="Brasília"
+                      value={cidade}
+                      onChange={(e) => {
+                        marcarCampoTocado('cidade')
+                        setCidade(e.target.value)
+                      }}
+                      className="bg-white border-[#E5E9F0] text-xs h-8"
+                    />
+                  </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="cep" className="text-xs font-semibold text-slate-700">
-                    CEP
-                  </Label>
-                  <Input
-                    id="cep"
-                    placeholder="00000-000"
-                    value={cep}
-                    onChange={handleCepChange}
-                    className="bg-slate-50 border-[#E5E9F0]"
-                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="estado" className="text-[11px] font-medium text-slate-600">
+                      UF da Empresa
+                    </Label>
+                    <Input
+                      id="estado"
+                      placeholder="DF"
+                      maxLength={2}
+                      value={estado}
+                      onChange={(e) => {
+                        marcarCampoTocado('estado')
+                        setEstado(e.target.value.toUpperCase())
+                      }}
+                      className="bg-white border-[#E5E9F0] text-xs h-8 uppercase"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="cep" className="text-[11px] font-medium text-slate-600">
+                      CEP da Empresa
+                    </Label>
+                    <Input
+                      id="cep"
+                      placeholder="00000-000"
+                      value={cep}
+                      onChange={handleCepChange}
+                      className="bg-white border-[#E5E9F0] text-xs h-8"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1810,9 +1974,27 @@ export default function Clientes() {
                 {clienteDetalhes.endereco && (
                   <div className="sm:col-span-2 p-2.5 bg-white border border-slate-200 rounded-lg">
                     <span className="font-semibold text-slate-500 text-[11px] block">
-                      Endereço Cadastrado:
+                      Endereço da Empresa:
                     </span>
                     <span className="text-slate-800">{clienteDetalhes.endereco}</span>
+                  </div>
+                )}
+
+                {clienteDetalhes.endereco_socio && (
+                  <div className="sm:col-span-2 p-2.5 bg-white border border-slate-200 rounded-lg">
+                    <span className="font-semibold text-slate-500 text-[11px] block">
+                      Endereço Residencial do Sócio / PF:
+                    </span>
+                    <span className="text-slate-800">
+                      {[
+                        clienteDetalhes.endereco_socio,
+                        clienteDetalhes.cidade_socio,
+                        clienteDetalhes.estado_socio,
+                        clienteDetalhes.cep_socio,
+                      ]
+                        .filter(Boolean)
+                        .join(' - ')}
+                    </span>
                   </div>
                 )}
               </div>

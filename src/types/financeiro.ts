@@ -70,10 +70,16 @@ export interface Cliente extends RecordModel {
   telefone?: string
   whatsapp?: string
   email?: string
+  // Endereço da Empresa (Pessoa Jurídica)
   endereco?: string
   cidade?: string
   estado?: string
   cep?: string
+  // Endereço Próprio do Sócio / Pessoa Física (completamente separado da empresa)
+  endereco_socio?: string
+  cidade_socio?: string
+  estado_socio?: string
+  cep_socio?: string
   observacao?: string
   // Dados enriquecidos via Receita Federal / Consulta de CNPJ
   nome_fantasia?: string
