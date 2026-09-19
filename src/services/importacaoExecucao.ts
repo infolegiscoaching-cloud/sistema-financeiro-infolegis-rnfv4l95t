@@ -28,6 +28,97 @@ export interface ResumoImportacaoFinal {
   itens: ItemResumoExecucao[]
 }
 
+interface ItemBatchPayload {
+  numeroLinha: number
+  operacao: 'criar' | 'atualizar' | 'pular'
+  id?: string
+  detalhe?: string
+  dados: Record<string, unknown>
+}
+
+interface RespostaBatchHook {
+  success: boolean
+  tipo: string
+  totalEnviados: number
+  resultados: Array<{
+    numeroLinha: number
+    descricao: string
+    status: 'importado' | 'atualizado' | 'ignorado_duplicado' | 'ignorado_erro'
+    id?: string
+    detalhe?: string
+  }>
+  error?: string
+}
+
+/**
+ * Espera assíncrona para implementar backoff exponencial.
+ */
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Executa uma chamada HTTP com tentativas automáticas e backoff exponencial
+ * para resiliência total contra limites temporários de requisição (HTTP 429) ou instabilidades de rede.
+ */
+async function executarComRetry<T>(
+  fn: () => Promise<T>,
+  maxTentativas = 4,
+  delayInicialMs = 600,
+): Promise<T> {
+  let tentativa = 0
+  let delay = delayInicialMs
+
+  while (tentativa < maxTentativas) {
+    try {
+      return await fn()
+    } catch (err: unknown) {
+      tentativa++
+      const errorObj = err as { status?: number; statusCode?: number; message?: string }
+      const statusHttp = errorObj?.status || errorObj?.statusCode
+      const ehRateLimitOuRede =
+        statusHttp === 429 ||
+        statusHttp === 503 ||
+        statusHttp === 502 ||
+        (errorObj?.message &&
+          (errorObj.message.toLowerCase().includes('too many requests') ||
+            errorObj.message.toLowerCase().includes('rate limit') ||
+            errorObj.message.toLowerCase().includes('failed to fetch') ||
+            errorObj.message.toLowerCase().includes('networkerror')))
+
+      if (tentativa >= maxTentativas || !ehRateLimitOuRede) {
+        throw err
+      }
+
+      console.warn(
+        `[IMPORTACAO_RETRY] Tentativa ${tentativa}/${maxTentativas} falhou com status ${statusHttp || 'rede'}. Aguardando ${delay}ms para tentar novamente...`,
+      )
+      await sleep(delay)
+      delay *= 2 // Backoff exponencial: 600ms -> 1200ms -> 2400ms
+    }
+  }
+
+  throw new Error('Número máximo de tentativas atingido.')
+}
+
+/**
+ * Envia um chunk de itens ao endpoint server-side /backend/v1/importacao/batch com retry automático.
+ */
+async function enviarChunkServerSide(
+  tipo: TipoImportacao,
+  itens: ItemBatchPayload[],
+): Promise<RespostaBatchHook> {
+  return await executarComRetry(async () => {
+    return await pb.send<RespostaBatchHook>('/backend/v1/importacao/batch', {
+      method: 'POST',
+      body: {
+        tipo,
+        itens,
+      },
+    })
+  })
+}
+
 /**
  * Normaliza tipo de pagamento para o enum suportado em contas_receber:
  * 'pix' | 'cartao' | 'dinheiro' | 'boleto' | 'transferencia'
@@ -45,7 +136,10 @@ function normalizarTipoPagamentoReceber(
 }
 
 /**
- * Executa a gravação efetiva dos registros válidos nas coleções do PocketBase.
+ * Executa a gravação efetiva dos registros válidos.
+ * Utiliza o endpoint server-side em lote em chunks (ex: 50 a 100 registros por chamada)
+ * com tentativa automática de repetição (retry com backoff exponencial), evitando estouro de rate limit (HTTP 429).
+ * Se o endpoint customizado falhar por qualquer razão imprevista, realiza fallback gracioso item a item com retry individual.
  */
 export async function executarGravacaoImportacao(
   tipo: TipoImportacao,
@@ -94,12 +188,10 @@ export async function executarGravacaoImportacao(
     mapFornecedoresPorNome.set(f.nome.trim().toLowerCase(), f)
   }
 
-  let index = 0
-  for (const linha of linhas) {
-    index++
-    if (onProgresso) onProgresso(index, linhas.length)
+  // 1. Separar linhas com erro de validação prévia
+  const itensParaProcessarNoServidor: ItemBatchPayload[] = []
 
-    // Se linha tiver erro de validação, ignorar e registrar
+  for (const linha of linhas) {
     if (!linha.valida) {
       resumo.totalIgnoradasErros++
       resumo.itens.push({
@@ -116,97 +208,45 @@ export async function executarGravacaoImportacao(
       continue
     }
 
-    try {
-      // 1. IMPORTAÇÃO DE CLIENTES
-      if (tipo === 'clientes') {
-        const dados = linha.dadosMapeados as unknown as ClienteFornecedorMapeado
-
-        if (linha.ehDuplicado && linha.registroExistenteId) {
-          if (linha.acaoDuplicidade === 'pular') {
-            resumo.totalIgnoradasDuplicadas++
-            resumo.itens.push({
-              numeroLinha: linha.numeroLinha,
-              descricao: dados.nome,
-              status: 'ignorado_duplicado',
-              detalhe: `CPF/CNPJ já cadastrado (${linha.registroExistenteNome || dados.cpf_cnpj}). Usuário optou por pular.`,
-            })
-            continue
-          }
-
-          // Ação: Atualizar
-          const ehPj = dados.tipo === 'pj'
-          await clientesService.atualizar(linha.registroExistenteId, {
-            nome: dados.nome,
-            tipo: dados.tipo,
-            cpf: ehPj ? '' : dados.cpf_cnpj,
-            cnpj: ehPj ? dados.cpf_cnpj : '',
-            cpf_cnpj: dados.cpf_cnpj,
-            email: dados.email,
-            telefone: dados.telefone,
-            whatsapp: dados.whatsapp,
-            endereco: dados.endereco,
-            cidade: dados.cidade,
-            estado: dados.estado,
-            cep: dados.cep,
-          })
-          resumo.totalAtualizadas++
-          resumo.itens.push({
+    // Preparar payload conforme o tipo
+    if (tipo === 'clientes' || tipo === 'fornecedores') {
+      const dados = linha.dadosMapeados as unknown as ClienteFornecedorMapeado
+      if (linha.ehDuplicado && linha.registroExistenteId) {
+        if (linha.acaoDuplicidade === 'pular') {
+          itensParaProcessarNoServidor.push({
             numeroLinha: linha.numeroLinha,
-            descricao: dados.nome,
-            status: 'atualizado',
-            detalhe: `Registro existente atualizado com sucesso.`,
+            operacao: 'pular',
+            detalhe: `CPF/CNPJ já cadastrado (${linha.registroExistenteNome || dados.cpf_cnpj}). Usuário optou por pular.`,
+            dados: {
+              nome: dados.nome,
+              tipo: dados.tipo,
+              cpf_cnpj: dados.cpf_cnpj,
+            },
           })
-          continue
+        } else {
+          itensParaProcessarNoServidor.push({
+            numeroLinha: linha.numeroLinha,
+            operacao: 'atualizar',
+            id: linha.registroExistenteId,
+            dados: {
+              nome: dados.nome,
+              tipo: dados.tipo,
+              cpf_cnpj: dados.cpf_cnpj,
+              email: dados.email,
+              telefone: dados.telefone,
+              whatsapp: dados.whatsapp,
+              endereco: dados.endereco,
+              cidade: dados.cidade,
+              estado: dados.estado,
+              cep: dados.cep,
+            },
+          })
         }
-
-        // Criar novo cliente
-        const ehPj = dados.tipo === 'pj'
-        const novo = await clientesService.criar({
-          nome: dados.nome,
-          tipo: dados.tipo,
-          cpf: ehPj ? '' : dados.cpf_cnpj,
-          cnpj: ehPj ? dados.cpf_cnpj : '',
-          cpf_cnpj: dados.cpf_cnpj,
-          email: dados.email,
-          telefone: dados.telefone,
-          whatsapp: dados.whatsapp,
-          endereco: dados.endereco,
-          cidade: dados.cidade,
-          estado: dados.estado,
-          cep: dados.cep,
-        })
-        if (novo.cpf_cnpj) mapClientesPorDoc.set(limparDocumento(novo.cpf_cnpj), novo)
-        if (novo.cpf) mapClientesPorDoc.set(limparDocumento(novo.cpf), novo)
-        if (novo.cnpj) mapClientesPorDoc.set(limparDocumento(novo.cnpj), novo)
-        mapClientesPorNome.set(novo.nome.trim().toLowerCase(), novo)
-
-        resumo.totalImportadas++
-        resumo.itens.push({
+      } else {
+        itensParaProcessarNoServidor.push({
           numeroLinha: linha.numeroLinha,
-          descricao: dados.nome,
-          status: 'importado',
-          detalhe: `Novo cliente cadastrado com sucesso.`,
-        })
-      }
-
-      // 2. IMPORTAÇÃO DE FORNECEDORES
-      else if (tipo === 'fornecedores') {
-        const dados = linha.dadosMapeados as unknown as ClienteFornecedorMapeado
-
-        if (linha.ehDuplicado && linha.registroExistenteId) {
-          if (linha.acaoDuplicidade === 'pular') {
-            resumo.totalIgnoradasDuplicadas++
-            resumo.itens.push({
-              numeroLinha: linha.numeroLinha,
-              descricao: dados.nome,
-              status: 'ignorado_duplicado',
-              detalhe: `CPF/CNPJ já cadastrado (${linha.registroExistenteNome || dados.cpf_cnpj}). Usuário optou por pular.`,
-            })
-            continue
-          }
-
-          // Ação: Atualizar
-          await fornecedoresService.atualizar(linha.registroExistenteId, {
+          operacao: 'criar',
+          dados: {
             nome: dados.nome,
             tipo: dados.tipo,
             cpf_cnpj: dados.cpf_cnpj,
@@ -217,162 +257,159 @@ export async function executarGravacaoImportacao(
             cidade: dados.cidade,
             estado: dados.estado,
             cep: dados.cep,
-          })
-          resumo.totalAtualizadas++
-          resumo.itens.push({
-            numeroLinha: linha.numeroLinha,
-            descricao: dados.nome,
-            status: 'atualizado',
-            detalhe: `Registro de fornecedor atualizado com sucesso.`,
-          })
-          continue
-        }
-
-        // Criar novo fornecedor
-        const novo = await fornecedoresService.criar({
-          nome: dados.nome,
-          tipo: dados.tipo,
-          cpf_cnpj: dados.cpf_cnpj,
-          email: dados.email,
-          telefone: dados.telefone,
-          whatsapp: dados.whatsapp,
-          endereco: dados.endereco,
-          cidade: dados.cidade,
-          estado: dados.estado,
-          cep: dados.cep,
-        })
-        if (novo.cpf_cnpj) mapFornecedoresPorDoc.set(limparDocumento(novo.cpf_cnpj), novo)
-        mapFornecedoresPorNome.set(novo.nome.trim().toLowerCase(), novo)
-
-        resumo.totalImportadas++
-        resumo.itens.push({
-          numeroLinha: linha.numeroLinha,
-          descricao: dados.nome,
-          status: 'importado',
-          detalhe: `Novo fornecedor cadastrado com sucesso.`,
+          },
         })
       }
-
-      // 3. CONTAS A PAGAR OU CONTAS PAGAS
-      else if (tipo === 'contas_pagar' || tipo === 'contas_pagas') {
-        const dados = linha.dadosMapeados as unknown as ContaFinanceiraMapeada
-
-        // Vincular ou criar fornecedor se nome informado
-        let fornecedorId: string | undefined = undefined
-        if (dados.nomePessoa) {
-          const nomeNorm = dados.nomePessoa.trim().toLowerCase()
-          let achado = mapFornecedoresPorNome.get(nomeNorm)
-          if (!achado) {
-            // Criar automaticamente o fornecedor
-            try {
-              achado = await fornecedoresService.criar({
-                nome: dados.nomePessoa.trim(),
-                tipo: 'pj',
-                observacao: 'Criado automaticamente na importação de contas a pagar.',
-              })
-              mapFornecedoresPorNome.set(nomeNorm, achado)
-            } catch {
-              // não bloqueia a criação da conta
-            }
-          }
-          if (achado) fornecedorId = achado.id
-        }
-
-        const ehPaga = tipo === 'contas_pagas'
-        const payload = {
-          descricao: dados.descricao,
-          setor: dados.categoria,
-          valor: dados.valor,
-          data_vencimento: `${dados.dataVencimentoIso} 12:00:00.000Z`,
-          status: ehPaga ? 'pago' : 'pendente',
-          fornecedor: fornecedorId,
-          tipo_saida: ehPaga ? 'pagamento' : undefined,
-          data_pagamento: ehPaga
-            ? `${dados.dataPagamentoRecebimentoIso || dados.dataVencimentoIso} 12:00:00.000Z`
-            : undefined,
-          centro_custo: dados.centroCusto || undefined,
-          forma_pagamento: ehPaga ? dados.formaPagamentoRecebimento || 'PIX' : undefined,
-          observacao: dados.observacoes || undefined,
-        }
-
-        await contasPagarService.criar(payload)
-        resumo.totalImportadas++
-        resumo.itens.push({
-          numeroLinha: linha.numeroLinha,
-          descricao: dados.descricao,
-          status: 'importado',
-          detalhe: ehPaga
-            ? `Conta paga registrada com sucesso (${dados.formaPagamentoRecebimento || 'PIX'}).`
-            : `Conta a pagar pendente cadastrada.`,
-        })
+    } else if (tipo === 'contas_pagar' || tipo === 'contas_pagas') {
+      const dados = linha.dadosMapeados as unknown as ContaFinanceiraMapeada
+      let fornecedorId: string | undefined = undefined
+      if (dados.nomePessoa) {
+        const achado = mapFornecedoresPorNome.get(dados.nomePessoa.trim().toLowerCase())
+        if (achado) fornecedorId = achado.id
       }
-
-      // 4. CONTAS A RECEBER OU CONTAS RECEBIDAS
-      else if (tipo === 'contas_receber' || tipo === 'contas_recebidas') {
-        const dados = linha.dadosMapeados as unknown as ContaFinanceiraMapeada
-
-        // Vincular ou criar cliente se nome informado
-        let clienteId: string | undefined = undefined
-        if (dados.nomePessoa) {
-          const nomeNorm = dados.nomePessoa.trim().toLowerCase()
-          let achado = mapClientesPorNome.get(nomeNorm)
-          if (!achado) {
-            try {
-              achado = await clientesService.criar({
-                nome: dados.nomePessoa.trim(),
-                tipo: 'pf',
-                observacao: 'Criado automaticamente na importação de contas a receber.',
-              })
-              mapClientesPorNome.set(nomeNorm, achado)
-            } catch {
-              // não bloqueia
-            }
-          }
-          if (achado) clienteId = achado.id
-        }
-
-        const ehRecebida = tipo === 'contas_recebidas'
-        const tipoPag = normalizarTipoPagamentoReceber(dados.formaPagamentoRecebimento)
-
-        const payload = {
-          descricao: dados.descricao,
-          setor: dados.categoria,
-          origem: dados.centroCusto || 'Receitas Operacionais',
-          valor: dados.valor,
-          data_vencimento: `${dados.dataVencimentoIso} 12:00:00.000Z`,
-          cliente: clienteId,
-          tipo_pagamento: tipoPag,
-          status: ehRecebida ? 'recebido' : 'pendente',
-          data_recebimento: ehRecebida
-            ? `${dados.dataPagamentoRecebimentoIso || dados.dataVencimentoIso} 12:00:00.000Z`
-            : undefined,
-          centro_custo: dados.centroCusto || undefined,
-          forma_pagamento: ehRecebida ? dados.formaPagamentoRecebimento || 'PIX' : undefined,
-          observacao: dados.observacoes || undefined,
-        }
-
-        await contasReceberService.criar(payload)
-        resumo.totalImportadas++
-        resumo.itens.push({
-          numeroLinha: linha.numeroLinha,
-          descricao: dados.descricao,
-          status: 'importado',
-          detalhe: ehRecebida
-            ? `Receita quitada registrada com sucesso (${tipoPag.toUpperCase()}).`
-            : `Conta a receber pendente cadastrada.`,
-        })
-      }
-    } catch (err: unknown) {
-      const error = err as { message?: string }
-      resumo.totalIgnoradasErros++
-      resumo.itens.push({
+      itensParaProcessarNoServidor.push({
         numeroLinha: linha.numeroLinha,
-        descricao: `Linha ${linha.numeroLinha}`,
-        status: 'ignorado_erro',
-        detalhe: `Erro ao gravar no PocketBase: ${error?.message || 'Falha de comunicação.'}`,
+        operacao: 'criar',
+        dados: {
+          nomePessoa: dados.nomePessoa,
+          fornecedorId,
+          descricao: dados.descricao,
+          categoria: dados.categoria,
+          valor: dados.valor,
+          dataVencimentoIso: dados.dataVencimentoIso,
+          dataPagamentoRecebimentoIso: dados.dataPagamentoRecebimentoIso,
+          formaPagamentoRecebimento: dados.formaPagamentoRecebimento,
+          centroCusto: dados.centroCusto,
+          observacoes: dados.observacoes,
+        },
+      })
+    } else if (tipo === 'contas_receber' || tipo === 'contas_recebidas') {
+      const dados = linha.dadosMapeados as unknown as ContaFinanceiraMapeada
+      let clienteId: string | undefined = undefined
+      if (dados.nomePessoa) {
+        const achado = mapClientesPorNome.get(dados.nomePessoa.trim().toLowerCase())
+        if (achado) clienteId = achado.id
+      }
+      itensParaProcessarNoServidor.push({
+        numeroLinha: linha.numeroLinha,
+        operacao: 'criar',
+        dados: {
+          nomePessoa: dados.nomePessoa,
+          clienteId,
+          descricao: dados.descricao,
+          categoria: dados.categoria,
+          valor: dados.valor,
+          dataVencimentoIso: dados.dataVencimentoIso,
+          dataPagamentoRecebimentoIso: dados.dataPagamentoRecebimentoIso,
+          formaPagamentoRecebimento: dados.formaPagamentoRecebimento,
+          centroCusto: dados.centroCusto,
+          observacoes: dados.observacoes,
+        },
       })
     }
   }
+
+  // 2. Processar em blocos (chunks) server-side com retry automático
+  // Tamanho do chunk: 60 itens por requisição HTTP para processamento rápido e seguro
+  const TAMANHO_CHUNK = 60
+  let processadasAteAgora = linhas.length - itensParaProcessarNoServidor.length
+
+  for (let i = 0; i < itensParaProcessarNoServidor.length; i += TAMANHO_CHUNK) {
+    const chunk = itensParaProcessarNoServidor.slice(i, i + TAMANHO_CHUNK)
+
+    try {
+      // Gravação em lote no servidor em operação única
+      const resposta = await enviarChunkServerSide(tipo, chunk)
+
+      if (resposta && Array.isArray(resposta.resultados)) {
+        for (const resItem of resposta.resultados) {
+          if (resItem.status === 'importado') {
+            resumo.totalImportadas++
+          } else if (resItem.status === 'atualizado') {
+            resumo.totalAtualizadas++
+          } else if (resItem.status === 'ignorado_duplicado') {
+            resumo.totalIgnoradasDuplicadas++
+          } else {
+            resumo.totalIgnoradasErros++
+          }
+
+          resumo.itens.push({
+            numeroLinha: resItem.numeroLinha,
+            descricao: resItem.descricao,
+            status: resItem.status,
+            detalhe: resItem.detalhe,
+          })
+        }
+      } else {
+        throw new Error(resposta?.error || 'Resposta inválida do servidor de importação.')
+      }
+    } catch (errChunk) {
+      console.warn(
+        `[IMPORTACAO_CHUNK_FALLBACK] Erro no chunk ${Math.floor(i / TAMANHO_CHUNK) + 1}. Executando gravação individual com retry...`,
+        errChunk,
+      )
+
+      // Fallback gracioso com retry e backoff por item para garantir que nenhuma linha se perca
+      for (const item of chunk) {
+        try {
+          await executarComRetry(
+            async () => {
+              const respostaSingle = await pb.send<RespostaBatchHook>(
+                '/backend/v1/importacao/batch',
+                {
+                  method: 'POST',
+                  body: {
+                    tipo,
+                    itens: [item],
+                  },
+                },
+              )
+              if (respostaSingle && respostaSingle.resultados && respostaSingle.resultados[0]) {
+                const resSingle = respostaSingle.resultados[0]
+                if (resSingle.status === 'importado') resumo.totalImportadas++
+                else if (resSingle.status === 'atualizado') resumo.totalAtualizadas++
+                else if (resSingle.status === 'ignorado_duplicado')
+                  resumo.totalIgnoradasDuplicadas++
+                else resumo.totalIgnoradasErros++
+
+                resumo.itens.push(resSingle)
+              } else {
+                throw new Error('Falha ao gravar item individual.')
+              }
+            },
+            3,
+            500,
+          )
+        } catch (errItem: unknown) {
+          const errItemObj = errItem as { message?: string }
+          resumo.totalIgnoradasErros++
+          resumo.itens.push({
+            numeroLinha: item.numeroLinha,
+            descricao: String(
+              item.dados?.nome || item.dados?.descricao || `Linha ${item.numeroLinha}`,
+            ),
+            status: 'ignorado_erro',
+            detalhe: `Erro ao gravar no PocketBase: ${errItemObj?.message || 'Falha de comunicação.'}`,
+          })
+        }
+        // Micro-pausa de 30ms para evitar qualquer pico
+        await sleep(30)
+      }
+    }
+
+    processadasAteAgora += chunk.length
+    if (onProgresso) {
+      onProgresso(Math.min(processadasAteAgora, linhas.length), linhas.length)
+    }
+
+    // Pequena pausa amigável de 50ms entre chunks
+    if (i + TAMANHO_CHUNK < itensParaProcessarNoServidor.length) {
+      await sleep(50)
+    }
+  }
+
+  // Ordena os itens do resumo pelo número da linha original
+  resumo.itens.sort((a, b) => a.numeroLinha - b.numeroLinha)
 
   return resumo
 }
