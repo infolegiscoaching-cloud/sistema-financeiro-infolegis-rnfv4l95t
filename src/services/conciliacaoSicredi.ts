@@ -596,13 +596,49 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
         if (colNossoNumIdx !== -1 && nossoNumMatches.length > 1) {
           const N = nossoNumMatches.length
 
-          // 1. Identificar coluna do Nº Doc:
-          // Geralmente a coluna imediatamente anterior à coluna do Nosso Nº,
-          // ou a coluna com tokens de documentos (ex: "INGLES2950 INGLES2673 ... TR248")
+          // 1. Identificar coluna do Nº Doc e da Carteira:
+          // Em relatórios Sicredi com linha colapsada, a tabela tem as seguintes colunas:
+          // Col 0: Carteira (ex: "SIMPLES SIMPLES SIMPLES ...")
+          // Col 1: Nº Doc (ex: "INGLES2950 INGLES2673 ... TR248")
+          // Col 2: Nosso Nº (ex: "26/100107-7 26/100136-0 ...")
+          // Col 3: Pagadores concatenados
+          // Colunas seguintes: Datas e Valores.
+          //
+          // ATENÇÃO: NUNCA atribuir os tokens da coluna Carteira ("SIMPLES") como Nº Doc.
+          const CARTEIRAS_CONHECIDAS = new Set([
+            'SIMPLES',
+            'VINCULADA',
+            'DESCONTADA',
+            'CAUCAO',
+            'CARTEIRA',
+          ])
+
+          let carteiraTokens: string[] = []
           let docsTokens: string[] = []
-          for (let colIdx = 0; colIdx < colunas.length; colIdx++) {
-            if (colIdx === colNossoNumIdx) continue
+
+          // Localiza a coluna de Carteira se existir (N tokens ou todos tokens sendo nomes de carteira)
+          let colCarteiraIdx = -1
+          for (let colIdx = 0; colIdx < colNossoNumIdx; colIdx++) {
             const tokens = colunas[colIdx].trim().split(/\s+/).filter(Boolean)
+            if (
+              tokens.length > 0 &&
+              tokens.every((t) => CARTEIRAS_CONHECIDAS.has(t.toUpperCase()))
+            ) {
+              colCarteiraIdx = colIdx
+              carteiraTokens = tokens
+              break
+            }
+          }
+
+          // A coluna do Nº Doc vem imediatamente anterior à do Nosso Nº (ou entre a Carteira e o Nosso Nº)
+          // Primeiro procura especificamente por coluna com N tokens que NÃO seja a coluna de carteira
+          for (let colIdx = 0; colIdx < colunas.length; colIdx++) {
+            if (colIdx === colNossoNumIdx || colIdx === colCarteiraIdx) continue
+            const tokens = colunas[colIdx].trim().split(/\s+/).filter(Boolean)
+            const todosTokensCarteira =
+              tokens.length > 0 && tokens.every((t) => CARTEIRAS_CONHECIDAS.has(t.toUpperCase()))
+            if (todosTokensCarteira) continue
+
             if (
               tokens.length === N &&
               tokens.every((t) => /^[A-Z0-9_\-./]+$/i.test(t) && !/\d{2}\/\d{2}\/\d{2,4}/.test(t))
@@ -612,12 +648,17 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
             }
           }
 
-          // Se não encontrou coluna com exatamente N tokens, tenta a coluna anterior ao Nosso Nº
-          if (docsTokens.length === 0 && colNossoNumIdx > 0) {
+          // Se a coluna imediatamente anterior ao Nosso Nº não foi selecionada e não é a coluna de carteira:
+          if (
+            docsTokens.length === 0 &&
+            colNossoNumIdx > 0 &&
+            colNossoNumIdx - 1 !== colCarteiraIdx
+          ) {
             const tokensColAnt = colunas[colNossoNumIdx - 1].trim().split(/\s+/).filter(Boolean)
-            if (tokensColAnt.length === N) {
-              docsTokens = tokensColAnt
-            } else if (tokensColAnt.length > 0) {
+            const todosTokensCarteira =
+              tokensColAnt.length > 0 &&
+              tokensColAnt.every((t) => CARTEIRAS_CONHECIDAS.has(t.toUpperCase()))
+            if (!todosTokensCarteira && tokensColAnt.length > 0) {
               docsTokens = tokensColAnt
             }
           }
@@ -824,6 +865,8 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
             const seqNosso = extrairSequenciaNossoNumero(nossoNumK)
             const seqs = extrairSequenciasNumericas(`${docK} ${nossoNumK} ${numero} ${linha}`)
 
+            const carteiraK = carteiraTokens[k] || carteiraTokens[0] || 'SIMPLES'
+
             lancamentos.push({
               id: `sicredi_${idCounter++}`,
               linhaOriginal: linha,
@@ -841,6 +884,7 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
               valor: valNominalK,
               valorLiquidado: valLiqK,
               situacao: situacaoK,
+              carteira: carteiraK,
               sequenciasNumericas: seqs,
             })
           }

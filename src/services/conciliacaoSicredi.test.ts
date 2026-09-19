@@ -1436,10 +1436,16 @@ Valor Total Liquidação R$:4.606,00
     expect(Number(somaNominal.toFixed(2))).toBe(4827.51)
     expect(Number(somaLiquidacao.toFixed(2))).toBe(4606.0)
 
+    // Asserção explícita de que NENHUM lançamento possui numero_documento = "SIMPLES"
+    for (const l of lancamentos) {
+      expect(l.numeroDocumento).not.toBe('SIMPLES')
+    }
+
     // Verificação detalhada dos 8 boletos desdobrados
     // 1. INGLES2950
     const b1 = lancamentos[0]
     expect(b1.numeroDocumento).toBe('INGLES2950')
+    expect(b1.carteira).toBe('SIMPLES')
     expect(b1.nossoNumero).toBe('26/100107-7')
     expect(b1.sequenciaNossoNumero).toBe('100107')
     expect(b1.data).toBe('2026-09-14') // Liquidação
@@ -1451,6 +1457,7 @@ Valor Total Liquidação R$:4.606,00
     // 2. INGLES2673
     const b2 = lancamentos[1]
     expect(b2.numeroDocumento).toBe('INGLES2673')
+    expect(b2.carteira).toBe('SIMPLES')
     expect(b2.nossoNumero).toBe('26/100136-0')
     expect(b2.sequenciaNossoNumero).toBe('100136')
     expect(b2.data).toBe('2026-09-11') // Liquidação (11/09/2026)
@@ -1462,6 +1469,7 @@ Valor Total Liquidação R$:4.606,00
     // 3. INGLES2728
     const b3 = lancamentos[2]
     expect(b3.numeroDocumento).toBe('INGLES2728')
+    expect(b3.carteira).toBe('SIMPLES')
     expect(b3.nossoNumero).toBe('26/100191-3')
     expect(b3.data).toBe('2026-09-15')
     expect(b3.dataVencimento).toBe('2026-09-15')
@@ -1471,6 +1479,7 @@ Valor Total Liquidação R$:4.606,00
     // 4. INGLES2739
     const b4 = lancamentos[3]
     expect(b4.numeroDocumento).toBe('INGLES2739')
+    expect(b4.carteira).toBe('SIMPLES')
     expect(b4.nossoNumero).toBe('26/100214-6')
     expect(b4.data).toBe('2026-09-15')
     expect(b4.dataVencimento).toBe('2026-08-15')
@@ -1480,6 +1489,7 @@ Valor Total Liquidação R$:4.606,00
     // 5. INGLES2926
     const b5 = lancamentos[4]
     expect(b5.numeroDocumento).toBe('INGLES2926')
+    expect(b5.carteira).toBe('SIMPLES')
     expect(b5.nossoNumero).toBe('26/100439-4')
     expect(b5.data).toBe('2026-09-14')
     expect(b5.dataVencimento).toBe('2026-09-15')
@@ -1489,6 +1499,7 @@ Valor Total Liquidação R$:4.606,00
     // 6. INGLES3043
     const b6 = lancamentos[5]
     expect(b6.numeroDocumento).toBe('INGLES3043')
+    expect(b6.carteira).toBe('SIMPLES')
     expect(b6.nossoNumero).toBe('26/100566-8')
     expect(b6.data).toBe('2026-09-14')
     expect(b6.dataVencimento).toBe('2026-09-15')
@@ -1498,6 +1509,7 @@ Valor Total Liquidação R$:4.606,00
     // 7. INGLES3139
     const b7 = lancamentos[6]
     expect(b7.numeroDocumento).toBe('INGLES3139')
+    expect(b7.carteira).toBe('SIMPLES')
     expect(b7.nossoNumero).toBe('26/100676-1')
     expect(b7.data).toBe('2026-09-16')
     expect(b7.dataVencimento).toBe('2026-09-16')
@@ -1507,6 +1519,7 @@ Valor Total Liquidação R$:4.606,00
     // 8. TR248
     const b8 = lancamentos[7]
     expect(b8.numeroDocumento).toBe('TR248')
+    expect(b8.carteira).toBe('SIMPLES')
     expect(b8.nossoNumero).toBe('26/101013-0')
     expect(b8.data).toBe('2026-09-18')
     expect(b8.dataVencimento).toBe('2026-09-10')
@@ -1613,6 +1626,11 @@ Valor Total Liquidação R$:4.606,00
 
       expect(Number(somaNominal.toFixed(2))).toBe(4827.51)
       expect(Number(somaLiquidacao.toFixed(2))).toBe(4606.0)
+
+      // Nenhum lançamento pode ter "SIMPLES" como numeroDocumento
+      for (const l of lancamentos) {
+        expect(l.numeroDocumento).not.toBe('SIMPLES')
+      }
 
       // 1. INGLES2950
       expect(lancamentos[0].numeroDocumento).toBe('INGLES2950')
