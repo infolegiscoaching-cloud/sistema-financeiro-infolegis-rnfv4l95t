@@ -1386,4 +1386,165 @@ SIMPLES INGLES3650 26/102207-4 DENILSA MUNIZ FRANCO 15/09/2026 14/09/2026 115,00
     // ZERO duvidosas
     expect(itensDuvidosos.length).toBe(0)
   })
+
+  it('desdobra linha colapsada de tabela markdown com múltiplos boletos em célula única', () => {
+    // Fixture com as 2 páginas do relatório: os 8 primeiros boletos colapsados em uma única linha de tabela markdown,
+    // e os 11 seguintes em linhas individuais
+    const fixtureComLinhaColapsada = `
+Cooperativa: 0911
+Conta Corrente: 044281
+Impresso em 19/09/2026 13:58:17
+Relatório de Boletos
+Dados Referentes ao período de:11/09/2026 a 18/09/2026
+Consulta Por:Data de Liquidação
+Carteira:Todas
+Situação do Boleto: Liquidado
+Quantidade de Boletos:19
+Valor Total R$:4.827,51
+Valor Total Liquidação R$:4.606,00
+
+| Cart. | Nº Doc | Nosso Nº | Pagador | Data Vencimento | Data Liquidação | Valor (R$) | Liquidação (R$) | Situação |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SIMPLES SIMPLES SIMPLES SIMPLES SIMPLES SIMPLES SIMPLES SIMPLES | INGLES2950 INGLES2673 INGLES2728 INGLES2739 INGLES2926 INGLES3043 INGLES3139 TR248 | 26/100107-7 26/100136-0 26/100191-3 26/100214-6 26/100439-4 26/100566-8 26/100676-1 26/101013-0 | JULINDA ANGELICA DOS SANTOS ROSIMERI DA CRUZ FARIA WILCELENE PEREIRA FRANCASOARES REGIANE ZIGART GENARUSE PORTELA HUMBERTO LUIZ BISOGNIN VALERIA ZENI TEILA MARIA RODOLPHO FERREIRA | 15/09/2026 14/09/2026 10/09/2026 11/09/2026 15/09/2026 15/09/2026 15/08/2026 15/09/2026 15/09/2026 14/09/2026 15/09/2026 14/09/2026 16/09/2026 16/09/2026 10/09/2026 18/09/2026 | | 325,00 276,25 378,00 389,45 399,00 359,00 325,00 337,77 399,00 359,00 399,00 359,00 378,00 340,00 89,90 92,80 | | LIQUIDADO PIX LIQUIDADO COMPE LIQUIDADO PIX LIQUIDADO COMPE LIQUIDADO COMPE LIQUIDADO PIX LIQUIDADO COMPE LIQUIDADO PIX |
+| SIMPLES | TR282 | 26/101167-6 | PATRICIA BARRETOS PRETE | 20/09/2026 | 16/09/2026 | 69,90 | 69,90 | LIQUIDADO COMPE |
+| SIMPLES | ADM2026006 | 26/101185-4 | DIANIFFER MARTINS CAPELLESSO | 15/09/2026 | 17/09/2026 | 239,90 | 247,23 | LIQUIDADO PIX |
+| SIMPLES | INGLES3446 | 26/101516-7 | HUMBERTO LUIZ BISOGNIN | 15/09/2026 | 14/09/2026 | 115,00 | 115,00 | LIQUIDADO PIX |
+| SIMPLES | TR369 | 26/101714-3 | MARMORARIA SIDROLANDIA | 10/09/2026 | 11/09/2026 | 296,67 | 305,65 | LIQUIDADO COMPE |
+| SIMPLES | INGLES3494 | 26/101763-1 | EDUARDA PUERTA PEREIRA | 10/09/2026 | 11/09/2026 | 115,00 | 118,48 | LIQUIDADO PIX |
+| SIMPLES | INFORM361 | 26/102019-5 | MARCIA DE CASTRO ORTEGA | 15/09/2026 | 14/09/2026 | 112,14 | 112,14 | LIQUIDADO COMPE |
+| SIMPLES | 2026197 | 26/102041-1 | LUCILENE JARA LOPES ACOSTA | 15/09/2026 | 15/09/2026 | 200,00 | 200,00 | LIQUIDADO PIX |
+| SIMPLES | INGLES3626 | 26/102073-0 | ISABELA PUERTA PEREIRA MAIHACK | 10/09/2026 | 15/09/2026 | 378,00 | 350,71 | LIQUIDADO PIX |
+| SIMPLES | INGLES3630 | 26/102077-2 | ISABELA PUERTA PEREIRA MAIHACK | 10/09/2026 | 15/09/2026 | 115,00 | 118,62 | LIQUIDADO PIX |
+| SIMPLES | INGLES3646 | 26/102203-1 | DENILSA MUNIZ FRANCO | 15/09/2026 | 14/09/2026 | 378,00 | 340,00 | LIQUIDADO PIX |
+| SIMPLES | INGLES3650 | 26/102207-4 | DENILSA MUNIZ FRANCO | 15/09/2026 | 14/09/2026 | 115,00 | 115,00 | LIQUIDADO PIX |
+`
+
+    const resultado = parseExtratoSicrediCompleto(fixtureComLinhaColapsada)
+    const lancamentos = resultado.lancamentos
+
+    // Deve extrair exatamente 19 lançamentos
+    expect(lancamentos.length).toBe(19)
+
+    // Totais do cabeçalho
+    expect(resultado.totaisRelatorio.quantidadeBoletosEsperada).toBe(19)
+    expect(resultado.totaisRelatorio.valorTotalEsperado).toBe(4827.51)
+    expect(resultado.totaisRelatorio.valorTotalLiquidacaoEsperado).toBe(4606.0)
+
+    // Soma dos valores nominais e liquidações
+    const somaNominal = lancamentos.reduce((acc, l) => acc + l.valor, 0)
+    const somaLiquidacao = lancamentos.reduce((acc, l) => acc + l.valorLiquidado, 0)
+    expect(Number(somaNominal.toFixed(2))).toBe(4827.51)
+    expect(Number(somaLiquidacao.toFixed(2))).toBe(4606.0)
+
+    // Verificação detalhada dos 8 boletos desdobrados
+    // 1. INGLES2950
+    const b1 = lancamentos[0]
+    expect(b1.numeroDocumento).toBe('INGLES2950')
+    expect(b1.nossoNumero).toBe('26/100107-7')
+    expect(b1.sequenciaNossoNumero).toBe('100107')
+    expect(b1.data).toBe('2026-09-14') // Liquidação
+    expect(b1.dataVencimento).toBe('2026-09-15') // Vencimento
+    expect(b1.valor).toBe(325.0)
+    expect(b1.valorLiquidado).toBe(276.25)
+    expect(b1.pagador).toBe('') // Pagador vazio conforme regra
+
+    // 2. INGLES2673
+    const b2 = lancamentos[1]
+    expect(b2.numeroDocumento).toBe('INGLES2673')
+    expect(b2.nossoNumero).toBe('26/100136-0')
+    expect(b2.sequenciaNossoNumero).toBe('100136')
+    expect(b2.data).toBe('2026-09-11') // Liquidação (11/09/2026)
+    expect(b2.dataVencimento).toBe('2026-09-10')
+    expect(b2.valor).toBe(378.0)
+    expect(b2.valorLiquidado).toBe(389.45)
+    expect(b2.pagador).toBe('')
+
+    // 3. INGLES2728
+    const b3 = lancamentos[2]
+    expect(b3.numeroDocumento).toBe('INGLES2728')
+    expect(b3.nossoNumero).toBe('26/100191-3')
+    expect(b3.data).toBe('2026-09-15')
+    expect(b3.dataVencimento).toBe('2026-09-15')
+    expect(b3.valor).toBe(399.0)
+    expect(b3.valorLiquidado).toBe(359.0)
+
+    // 4. INGLES2739
+    const b4 = lancamentos[3]
+    expect(b4.numeroDocumento).toBe('INGLES2739')
+    expect(b4.nossoNumero).toBe('26/100214-6')
+    expect(b4.data).toBe('2026-09-15')
+    expect(b4.dataVencimento).toBe('2026-08-15')
+    expect(b4.valor).toBe(325.0)
+    expect(b4.valorLiquidado).toBe(337.77)
+
+    // 5. INGLES2926
+    const b5 = lancamentos[4]
+    expect(b5.numeroDocumento).toBe('INGLES2926')
+    expect(b5.nossoNumero).toBe('26/100439-4')
+    expect(b5.data).toBe('2026-09-14')
+    expect(b5.dataVencimento).toBe('2026-09-15')
+    expect(b5.valor).toBe(399.0)
+    expect(b5.valorLiquidado).toBe(359.0)
+
+    // 6. INGLES3043
+    const b6 = lancamentos[5]
+    expect(b6.numeroDocumento).toBe('INGLES3043')
+    expect(b6.nossoNumero).toBe('26/100566-8')
+    expect(b6.data).toBe('2026-09-14')
+    expect(b6.dataVencimento).toBe('2026-09-15')
+    expect(b6.valor).toBe(399.0)
+    expect(b6.valorLiquidado).toBe(359.0)
+
+    // 7. INGLES3139
+    const b7 = lancamentos[6]
+    expect(b7.numeroDocumento).toBe('INGLES3139')
+    expect(b7.nossoNumero).toBe('26/100676-1')
+    expect(b7.data).toBe('2026-09-16')
+    expect(b7.dataVencimento).toBe('2026-09-16')
+    expect(b7.valor).toBe(378.0)
+    expect(b7.valorLiquidado).toBe(340.0)
+
+    // 8. TR248
+    const b8 = lancamentos[7]
+    expect(b8.numeroDocumento).toBe('TR248')
+    expect(b8.nossoNumero).toBe('26/101013-0')
+    expect(b8.data).toBe('2026-09-18')
+    expect(b8.dataVencimento).toBe('2026-09-10')
+    expect(b8.valor).toBe(89.9)
+    expect(b8.valorLiquidado).toBe(92.8)
+
+    // 9. TR282 (linha individual)
+    const b9 = lancamentos[8]
+    expect(b9.numeroDocumento).toBe('TR282')
+    expect(b9.data).toBe('2026-09-16')
+    expect(b9.dataVencimento).toBe('2026-09-20')
+    expect(b9.valor).toBe(69.9)
+    expect(b9.valorLiquidado).toBe(69.9)
+  })
+
+  it('lê corretamente a data de liquidação da coluna de Data Liquidação em tabela Markdown multi-coluna', () => {
+    // Caso de linha normal com colunas de vencimento e liquidação separadas
+    const markdownLinhaIndividual = `
+| Cart. | Nº Doc | Nosso Nº | Pagador | Data Vencimento | Data Liquidação | Valor (R$) | Liquidação (R$) | Situação |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SIMPLES | INGLES2950 | 26/100107-7 | JULINDA ANGELICA DOS SANTOS | 15/09/2026 | 14/09/2026 | 325,00 | 276,25 | LIQUIDADO PIX |
+| SIMPLES | INGLES2673 | 26/100136-0 | ROSIMERI DA CRUZ FARIA | 10/09/2026 | 11/09/2026 | 378,00 | 389,45 | LIQUIDADO COMPE |
+`
+    const lancamentos = parseExtratoSicredi(markdownLinhaIndividual)
+    expect(lancamentos.length).toBe(2)
+
+    // INGLES2950: vencimento 15/09/2026, liquidação 14/09/2026
+    expect(lancamentos[0].numeroDocumento).toBe('INGLES2950')
+    expect(lancamentos[0].dataVencimento).toBe('2026-09-15')
+    expect(lancamentos[0].data).toBe('2026-09-14') // data da baixa é a liquidação
+    expect(lancamentos[0].valor).toBe(325.0)
+    expect(lancamentos[0].valorLiquidado).toBe(276.25)
+
+    // INGLES2673: vencimento 10/09/2026, liquidação 11/09/2026
+    expect(lancamentos[1].numeroDocumento).toBe('INGLES2673')
+    expect(lancamentos[1].dataVencimento).toBe('2026-09-10')
+    expect(lancamentos[1].data).toBe('2026-09-11') // data da baixa é a liquidação
+    expect(lancamentos[1].valor).toBe(378.0)
+    expect(lancamentos[1].valorLiquidado).toBe(389.45)
+  })
 })

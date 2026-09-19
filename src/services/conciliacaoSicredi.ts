@@ -522,6 +522,22 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
         .filter((c) => c.length > 0)
 
       if (colunas.length >= 3) {
+        // Ignora linhas de cabeçalho ou separadores de tabela markdown
+        const primeiraColunaUpper = colunas[0].toUpperCase()
+        const isLinhaDivisoria = colunas.every((c) => {
+          const cLimpo = c.replace(new RegExp('[\\-\\:\\s]', 'g'), '')
+          return cLimpo.length === 0
+        })
+        if (
+          primeiraColunaUpper === 'CART.' ||
+          primeiraColunaUpper === 'CART' ||
+          primeiraColunaUpper === 'DATA' ||
+          primeiraColunaUpper.startsWith('---') ||
+          isLinhaDivisoria
+        ) {
+          continue
+        }
+
         // Checa se a situação é Liquidado
         const temSituacaoLiquidado = colunas.some((c) => c.toUpperCase().includes('LIQUIDADO'))
         const temDebito = colunas.some(
@@ -530,32 +546,162 @@ export function parseExtratoSicredi(textoOuMarkdown: string): LancamentoSicredi[
 
         if (temDebito) continue
 
-        // Procura datas
-        const datasEncontradas: Array<{ iso: string; original: string; colIdx: number }> = []
+        // Detecção de linha colapsada: célula com múltiplos matches de Nosso Nº (\d{2}/\d{5,8}(?:-\d)?)
+        let colNossoNumIdx = -1
+        let nossoNumMatches: string[] = []
+
         for (let colIdx = 0; colIdx < colunas.length; colIdx++) {
-          const matchData = colunas[colIdx].match(/\b(\d{2}\/\d{2}\/\d{2,4})\b/)
-          if (matchData) {
-            const iso = parseDataBrParaIso(matchData[1])
-            if (iso) {
-              datasEncontradas.push({ iso, original: matchData[1], colIdx })
-            }
+          const matches = colunas[colIdx].match(/\b\d{2}\/\d{5,8}(?:-\d)?\b/g)
+          if (matches && matches.length > 1) {
+            colNossoNumIdx = colIdx
+            nossoNumMatches = matches
+            break
           }
         }
 
-        // Se houver 2 datas (Vencimento e Liquidação), a data da baixa é a de liquidação (segunda)
+        // SE DETECTAR LINHA COLAPSADA: Desdobra em N lançamentos individuais
+        if (colNossoNumIdx !== -1 && nossoNumMatches.length > 1) {
+          const N = nossoNumMatches.length
+
+          // 1. Identificar coluna do Nº Doc:
+          // Geralmente a coluna imediatamente anterior à coluna do Nosso Nº,
+          // ou a coluna com tokens de documentos (ex: "INGLES2950 INGLES2673 ... TR248")
+          let docsTokens: string[] = []
+          for (let colIdx = 0; colIdx < colunas.length; colIdx++) {
+            if (colIdx === colNossoNumIdx) continue
+            const tokens = colunas[colIdx].trim().split(/\s+/).filter(Boolean)
+            if (
+              tokens.length === N &&
+              tokens.every((t) => /^[A-Z0-9_\-./]+$/i.test(t) && !/\d{2}\/\d{2}\/\d{2,4}/.test(t))
+            ) {
+              docsTokens = tokens
+              break
+            }
+          }
+
+          // Se não encontrou coluna com exatamente N tokens, tenta a coluna anterior ao Nosso Nº
+          if (docsTokens.length === 0 && colNossoNumIdx > 0) {
+            const tokensColAnt = colunas[colNossoNumIdx - 1].trim().split(/\s+/).filter(Boolean)
+            if (tokensColAnt.length === N) {
+              docsTokens = tokensColAnt
+            } else if (tokensColAnt.length > 0) {
+              docsTokens = tokensColAnt
+            }
+          }
+
+          // 2. Extrair todas as datas da linha
+          const todasDatasBr = linha.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) || []
+
+          // 3. Extrair todos os valores monetários da linha
+          const todosValoresStr: string[] = []
+          const matchValoresGlobal =
+            linha.match(/(?:R\$\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,\d{2}|[0-9]+,\d{2})/g) || []
+          for (const m of matchValoresGlobal) {
+            const limpo = m.replace(/[R$\s]/g, '').trim()
+            if (limpo && !todasDatasBr.some((d: string) => d.includes(limpo))) {
+              todosValoresStr.push(limpo)
+            }
+          }
+
+          // 4. Extrair situações se houver
+          const situacoesMatches =
+            linha.match(/LIQUIDADO(?:\s+(?:PIX|COMPE|OUTROS|[A-Z]+))?/gi) || []
+
+          for (let k = 0; k < N; k++) {
+            const docK = docsTokens[k] || ''
+            const nossoNumK = nossoNumMatches[k]
+
+            // Datas: intercaladas (vencimento, liquidação, vencimento, liquidação...)
+            // Boleto k tem vencimento em 2*k e liquidação em 2*k + 1
+            let dataVencBrK = ''
+            let dataLiqBrK = ''
+            if (todasDatasBr.length >= 2 * N) {
+              dataVencBrK = todasDatasBr[2 * k]
+              dataLiqBrK = todasDatasBr[2 * k + 1]
+            } else if (todasDatasBr.length >= N) {
+              dataLiqBrK = todasDatasBr[k]
+              dataVencBrK = todasDatasBr[k]
+            }
+
+            const dataLiqIsoK = parseDataBrParaIso(dataLiqBrK)
+            const dataVencIsoK = parseDataBrParaIso(dataVencBrK)
+
+            // Valores: intercalados (nominal, liquidação...) se houver 2*N valores
+            let valNominalK = 0
+            let valLiqK = 0
+            if (todosValoresStr.length >= 2 * N) {
+              valNominalK = parseValorExtrato(todosValoresStr[2 * k]) || 0
+              valLiqK = parseValorExtrato(todosValoresStr[2 * k + 1]) || valNominalK
+            } else if (todosValoresStr.length >= N) {
+              valNominalK = parseValorExtrato(todosValoresStr[k]) || 0
+              valLiqK = valNominalK
+            }
+
+            const situacaoK = (situacoesMatches[k] || 'LIQUIDADO').replace(/\s+/g, ' ').trim()
+
+            const { prefixo, numero } = decomporNumeroDocSicredi(docK)
+            const seqNosso = extrairSequenciaNossoNumero(nossoNumK)
+            const seqs = extrairSequenciasNumericas(`${docK} ${nossoNumK} ${numero} ${linha}`)
+
+            lancamentos.push({
+              id: `sicredi_${idCounter++}`,
+              linhaOriginal: linha,
+              data: dataLiqIsoK || '',
+              dataOriginal: dataLiqBrK,
+              dataVencimento: dataVencIsoK,
+              dataVencimentoOriginal: dataVencBrK,
+              descricao: 'Crédito Sicredi',
+              pagador: '', // Em linhas colapsadas o pagador vem colado sem separador e é irrecuperável
+              numeroDocumento: docK,
+              prefixoDoc: prefixo,
+              sufixoNumeroDoc: numero,
+              nossoNumero: nossoNumK,
+              sequenciaNossoNumero: seqNosso,
+              valor: valNominalK,
+              valorLiquidado: valLiqK,
+              situacao: situacaoK,
+              sequenciasNumericas: seqs,
+            })
+          }
+          continue
+        }
+
+        // Procura datas por coluna de forma estruturada:
+        // Na tabela do relatório Sicredi as colunas são:
+        // Cart. | Nº Doc | Nosso Nº | Pagador | Data Vencimento | Data Liquidação | Valor (R$) | Liquidação (R$) | Situação
         let dataBaixaIso: string | null = null
         let dataBaixaOriginal = ''
         let dataVencIso: string | null = null
         let dataVencOriginal = ''
 
-        if (datasEncontradas.length >= 2) {
-          dataVencIso = datasEncontradas[0].iso
-          dataVencOriginal = datasEncontradas[0].original
-          dataBaixaIso = datasEncontradas[1].iso
-          dataBaixaOriginal = datasEncontradas[1].original
-        } else if (datasEncontradas.length === 1) {
-          dataBaixaIso = datasEncontradas[0].iso
-          dataBaixaOriginal = datasEncontradas[0].original
+        // Mapeia colunas que possuem data
+        const colunasComData: Array<{ colIdx: number; datas: string[] }> = []
+        for (let colIdx = 0; colIdx < colunas.length; colIdx++) {
+          const matches = colunas[colIdx].match(/\b\d{2}\/\d{2}\/\d{2,4}\b/g)
+          if (matches && matches.length > 0) {
+            colunasComData.push({ colIdx, datas: matches })
+          }
+        }
+
+        if (colunasComData.length >= 2) {
+          // A primeira coluna com data é Data Vencimento, a segunda coluna com data é Data Liquidação
+          const mDataVenc = colunasComData[0].datas[0]
+          const mDataLiq = colunasComData[1].datas[0]
+          dataVencIso = parseDataBrParaIso(mDataVenc)
+          dataVencOriginal = mDataVenc
+          dataBaixaIso = parseDataBrParaIso(mDataLiq)
+          dataBaixaOriginal = mDataLiq
+        } else if (colunasComData.length === 1) {
+          const datasNaColuna = colunasComData[0].datas
+          if (datasNaColuna.length >= 2) {
+            dataVencIso = parseDataBrParaIso(datasNaColuna[0])
+            dataVencOriginal = datasNaColuna[0]
+            dataBaixaIso = parseDataBrParaIso(datasNaColuna[1])
+            dataBaixaOriginal = datasNaColuna[1]
+          } else {
+            dataBaixaIso = parseDataBrParaIso(datasNaColuna[0])
+            dataBaixaOriginal = datasNaColuna[0]
+          }
         }
 
         if (dataBaixaIso) {
