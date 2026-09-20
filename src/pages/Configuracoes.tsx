@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Building2,
   Save,
@@ -42,6 +43,32 @@ import { FolderTree } from 'lucide-react'
 export default function Configuracoes() {
   const { isAdmin } = useAuth()
   const { toast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const abaValida =
+    tabParam === 'setores' ||
+    tabParam === 'usuarios' ||
+    tabParam === 'auditoria' ||
+    tabParam === 'emitente'
+      ? tabParam
+      : 'usuarios'
+  const [activeTab, setActiveTab] = useState(abaValida)
+
+  useEffect(() => {
+    if (tabParam && ['setores', 'usuarios', 'auditoria', 'emitente'].includes(tabParam)) {
+      setActiveTab(tabParam)
+    }
+  }, [tabParam])
+
+  const handleTabChange = (novaAba: string) => {
+    setActiveTab(novaAba)
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.set('tab', novaAba)
+      return next
+    })
+  }
+
   const { emitente, rawConfig, nomenclaturasBoletos, loading, salvarEmitente } = useConfiguracoes()
 
   // Estados dos campos do formulário
@@ -513,7 +540,7 @@ export default function Configuracoes() {
       </div>
 
       {/* Navegação por Abas das Configurações */}
-      <Tabs defaultValue="usuarios" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
         <TabsList className="bg-white border border-[#E5E9F0] p-1 h-11 rounded-xl shadow-2xs">
           <TabsTrigger
             value="usuarios"

@@ -32,7 +32,6 @@ import {
   ArrowRight,
   UploadCloud,
   Award,
-  FolderTree,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -216,13 +215,6 @@ const navItems: NavItemDef[] = [
     name: 'Configurações',
     path: '/configuracoes',
     icon: Settings,
-    areaId: 'configuracoes',
-    adminOnly: true,
-  },
-  {
-    name: 'Setores e Subdivisões',
-    path: '/setores-subdivisoes',
-    icon: FolderTree,
     areaId: 'configuracoes',
     adminOnly: true,
   },
