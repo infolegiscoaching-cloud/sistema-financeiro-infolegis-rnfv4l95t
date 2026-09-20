@@ -27,6 +27,7 @@ import Recibos from '@/pages/Recibos'
 import Relatorios from '@/pages/Relatorios'
 import Conciliacao from '@/pages/Conciliacao'
 import Configuracoes from '@/pages/Configuracoes'
+import SetoresSubdivisoesPage from '@/pages/SetoresSubdivisoes'
 import Devedores from '@/pages/Devedores'
 import Renegociacoes from '@/pages/Renegociacoes'
 import ImportarDados from '@/pages/ImportarDados'
@@ -137,6 +138,7 @@ const App = () => (
                   {/* Configurações: restrito a administradores */}
                   <Route element={<ProtectedRoute adminOnly requiredArea="configuracoes" />}>
                     <Route path="/configuracoes" element={<Configuracoes />} />
+                    <Route path="/setores-subdivisoes" element={<SetoresSubdivisoesPage />} />
                   </Route>
                 </Route>
               </Route>

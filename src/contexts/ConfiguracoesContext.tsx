@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import type { ReactNode } from 'react'
-import type { ConfiguracoesEmitente } from '@/types/financeiro'
+import type { ConfiguracoesEmitente, Setor, SetorInfo, SetorConfigRecord } from '@/types/financeiro'
+import { SETORES } from '@/types/financeiro'
 import { configuracoesService, DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
+import { setoresService, mesclarSetoresComFallback } from '@/services/setores'
 import { useRealtime } from '@/hooks/use-realtime'
 
 export interface DadosEmitenteFormatados {
@@ -35,6 +37,16 @@ interface ConfiguracoesContextType {
     cep?: string
     nomenclaturas_boletos_cursos?: string
   }) => Promise<ConfiguracoesEmitente>
+  // Setores e subdivisões dinâmicos com fallback
+  setores: Record<Setor, SetorInfo>
+  setoresRecords: SetorConfigRecord[]
+  loadingSetores: boolean
+  recarregarSetores: () => Promise<void>
+  adicionarSubdivisao: (setorKey: Setor, novaSubdivisao: string) => Promise<string[]>
+  renomearSubdivisao: (setorKey: Setor, nomeAntigo: string, novoNome: string) => Promise<string[]>
+  removerSubdivisao: (setorKey: Setor, nomeParaRemover: string) => Promise<string[]>
+  restaurarPadraoSetores: (setorKey?: Setor) => Promise<void>
+  obterSubdivisoesDoSetor: (setorKey: Setor | string) => string[]
 }
 
 // Fallback formatado padrão caso a requisição esteja em andamento ou offline
@@ -83,6 +95,10 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
   const [rawConfig, setRawConfig] = useState<ConfiguracoesEmitente | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // Estado dos setores e subdivisões dinâmicos
+  const [setoresRecords, setSetoresRecords] = useState<SetorConfigRecord[]>([])
+  const [loadingSetores, setLoadingSetores] = useState(true)
+
   const carregar = useCallback(async () => {
     try {
       const record = await configuracoesService.obter()
@@ -94,9 +110,21 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const carregarSetores = useCallback(async () => {
+    try {
+      const records = await setoresService.listar()
+      setSetoresRecords(records)
+    } catch (err) {
+      console.warn('Não foi possível carregar setores do banco, usando fallback:', err)
+    } finally {
+      setLoadingSetores(false)
+    }
+  }, [])
+
   useEffect(() => {
     carregar()
-  }, [carregar])
+    carregarSetores()
+  }, [carregar, carregarSetores])
 
   // Assinatura em tempo real para refletir alterações instantaneamente em todas as telas
   useRealtime<ConfiguracoesEmitente>('configuracoes_emitente', (data) => {
@@ -105,6 +133,10 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     } else {
       setRawConfig(data.record)
     }
+  })
+
+  useRealtime<SetorConfigRecord>('setores_subdivisoes', () => {
+    carregarSetores()
   })
 
   const salvarEmitente = async (dados: {
@@ -134,6 +166,40 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     nomenclaturasBoletos = {}
   }
 
+  // Dicionário mesclado com fallback garantido
+  const setores = mesclarSetoresComFallback(setoresRecords)
+
+  const adicionarSubdivisao = async (setorKey: Setor, novaSubdivisao: string) => {
+    const res = await setoresService.adicionarSubdivisao(setorKey, novaSubdivisao)
+    await carregarSetores()
+    return res
+  }
+
+  const renomearSubdivisao = async (setorKey: Setor, nomeAntigo: string, novoNome: string) => {
+    const res = await setoresService.renomearSubdivisao(setorKey, nomeAntigo, novoNome)
+    await carregarSetores()
+    return res
+  }
+
+  const removerSubdivisao = async (setorKey: Setor, nomeParaRemover: string) => {
+    const res = await setoresService.removerSubdivisao(setorKey, nomeParaRemover)
+    await carregarSetores()
+    return res
+  }
+
+  const restaurarPadraoSetores = async (setorKey?: Setor) => {
+    await setoresService.restaurarPadrao(setorKey)
+    await carregarSetores()
+  }
+
+  const obterSubdivisoesDoSetor = (setorKey: Setor | string): string[] => {
+    const s = setorKey as Setor
+    if (setores[s]?.subdivisoes) {
+      return setores[s].subdivisoes
+    }
+    return SETORES[s]?.subdivisoes || []
+  }
+
   return (
     <ConfiguracoesContext.Provider
       value={{
@@ -143,6 +209,15 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
         loading,
         recarregar: carregar,
         salvarEmitente,
+        setores,
+        setoresRecords,
+        loadingSetores,
+        recarregarSetores: carregarSetores,
+        adicionarSubdivisao,
+        renomearSubdivisao,
+        removerSubdivisao,
+        restaurarPadraoSetores,
+        obterSubdivisoesDoSetor,
       }}
     >
       {children}
@@ -163,6 +238,15 @@ export function useConfiguracoes(): ConfiguracoesContextType {
       salvarEmitente: async (dados) => {
         return await configuracoesService.salvar(dados as any)
       },
+      setores: SETORES,
+      setoresRecords: [],
+      loadingSetores: false,
+      recarregarSetores: async () => {},
+      adicionarSubdivisao: async () => [],
+      renomearSubdivisao: async () => [],
+      removerSubdivisao: async () => [],
+      restaurarPadraoSetores: async () => {},
+      obterSubdivisoesDoSetor: (key) => SETORES[key as Setor]?.subdivisoes || [],
     }
   }
   return ctx

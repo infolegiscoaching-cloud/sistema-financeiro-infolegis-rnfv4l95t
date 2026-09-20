@@ -300,6 +300,16 @@ export interface SetorInfo {
   subdivisoes: string[]
 }
 
+export interface SetorConfigRecord extends RecordModel {
+  setor: Setor | string
+  nome: string
+  subdivisoes: string[]
+  ordem?: number
+  cor?: string
+  cor_bg?: string
+  cor_badge?: string
+}
+
 export const SETORES: Record<Setor, SetorInfo> = {
   contabil: {
     id: 'contabil',

@@ -36,6 +36,8 @@ import { DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
 import { NOMENCLATURAS_PADRAO } from '@/lib/nomenclaturaBoletos'
 import { GestaoUsuariosTab } from '@/components/GestaoUsuariosTab'
 import { AuditoriaTab } from '@/components/AuditoriaTab'
+import { SetoresSubdivisoesTab } from '@/components/SetoresSubdivisoesTab'
+import { FolderTree } from 'lucide-react'
 
 export default function Configuracoes() {
   const { isAdmin } = useAuth()
@@ -528,6 +530,13 @@ export default function Configuracoes() {
             Histórico de Auditoria
           </TabsTrigger>
           <TabsTrigger
+            value="setores"
+            className="data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white text-xs font-semibold px-4 py-2 rounded-lg gap-2"
+          >
+            <FolderTree className="h-4 w-4" />
+            Setores e Subdivisões
+          </TabsTrigger>
+          <TabsTrigger
             value="emitente"
             className="data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white text-xs font-semibold px-4 py-2 rounded-lg gap-2"
           >
@@ -535,6 +544,11 @@ export default function Configuracoes() {
             Dados do Emitente & Recibos
           </TabsTrigger>
         </TabsList>
+
+        {/* ABA: Setores e Subdivisões */}
+        <TabsContent value="setores" className="focus-visible:outline-hidden space-y-6">
+          <SetoresSubdivisoesTab />
+        </TabsContent>
 
         {/* ABA 1: Gestão de Usuários */}
         <TabsContent value="usuarios" className="focus-visible:outline-hidden space-y-6">

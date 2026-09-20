@@ -67,13 +67,20 @@ import type {
   Recibo,
   CursoEspecifico,
 } from '@/types/financeiro'
-import { SETORES, CURSOS_OPCOES, formatarMoeda, formatarData } from '@/types/financeiro'
+import {
+  SETORES,
+  CURSOS_OPCOES,
+  formatarMoeda,
+  formatarData,
+  type SetorInfo,
+} from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 
 export default function ContasPagar() {
   const { currentOption, selectedMonth } = useMonthFilter()
   const { toast } = useToast()
-
+  const { setores, obterSubdivisoesDoSetor } = useConfiguracoes()
   const [contas, setContas] = useState<ContaPagar[]>([])
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
   const [loading, setLoading] = useState(true)
@@ -119,7 +126,7 @@ export default function ContasPagar() {
   // Ao alterar o setor no modal, sincroniza subdivisão e curso dependentes (espelho de Contas a Receber)
   const handleSetorChange = (novoSetor: Setor) => {
     setSetor(novoSetor)
-    const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
+    const subdivisoes = obterSubdivisoesDoSetor(novoSetor)
     if (novoSetor === 'cursos_treinamentos') {
       setCurso('Curso de Inglês')
       setOrigem('Curso de Inglês')
@@ -149,13 +156,15 @@ export default function ContasPagar() {
     ativo: modalAberto && !itemEmEdicao, // Classificação automática ativa principalmente em novos lançamentos
     onAplicarSugestao: ({ setor: novoSetor, curso: novoCurso }) => {
       setSetor(novoSetor)
-      const subdivisoes = SETORES[novoSetor]?.subdivisoes || []
+      const subdivisoes = obterSubdivisoesDoSetor(novoSetor)
       if (novoSetor === 'cursos_treinamentos') {
         const c = (novoCurso as CursoEspecifico) || 'Curso de Inglês'
         setCurso(c)
         setOrigem(c)
       } else if (subdivisoes.length > 0) {
-        setOrigem(subdivisoes[0])
+        if (!subdivisoes.includes(origem)) {
+          setOrigem(subdivisoes[0])
+        }
       } else {
         setOrigem('')
       }
@@ -201,7 +210,8 @@ export default function ContasPagar() {
     setDescricao('')
     setSetor('contabil')
     setCurso('Curso de Inglês')
-    setOrigem(SETORES.contabil.subdivisoes[0])
+    const subsContabil = obterSubdivisoesDoSetor('contabil')
+    setOrigem(subsContabil[0] || 'Honorários')
     setFornecedorId('nenhum')
     setValor('')
     // Data default no mês selecionado
@@ -222,7 +232,8 @@ export default function ContasPagar() {
     setSetor(conta.setor)
     const contaCurso = (conta.curso as CursoEspecifico) || 'Curso de Inglês'
     setCurso(contaCurso)
-    setOrigem(conta.origem || SETORES[conta.setor]?.subdivisoes[0] || '')
+    const subsSetorEdicao = obterSubdivisoesDoSetor(conta.setor)
+    setOrigem(conta.origem || subsSetorEdicao[0] || '')
     setFornecedorId(conta.fornecedor || 'nenhum')
     setValor(String(conta.valor))
     const d = conta.data_vencimento ? conta.data_vencimento.slice(0, 10) : ''
@@ -268,8 +279,8 @@ export default function ContasPagar() {
       return
     }
 
-    const origemCalculada =
-      setor === 'cursos_treinamentos' ? curso : origem || SETORES[setor]?.subdivisoes[0] || ''
+    const subsSalvar = obterSubdivisoesDoSetor(setor)
+    const origemCalculada = setor === 'cursos_treinamentos' ? curso : origem || subsSalvar[0] || ''
 
     setSalvando(true)
     try {
@@ -575,7 +586,9 @@ export default function ContasPagar() {
       if (busca.trim()) {
         const termo = busca.toLowerCase()
         const matchDesc = c.descricao.toLowerCase().includes(termo)
-        const matchSetor = SETORES[c.setor]?.nome.toLowerCase().includes(termo)
+        const matchSetor = (setores[c.setor]?.nome || SETORES[c.setor]?.nome || '')
+          .toLowerCase()
+          .includes(termo)
         const fornecedorNome = c.expand?.fornecedor?.nome || ''
         const matchForn = fornecedorNome.toLowerCase().includes(termo)
         const matchTipoSaida = (c.tipo_saida || '').toLowerCase().includes(termo)
@@ -794,7 +807,7 @@ export default function ContasPagar() {
                   <SelectItem value="todos" className="text-xs">
                     Todos os Setores
                   </SelectItem>
-                  {Object.values(SETORES).map((s) => (
+                  {Object.values(setores).map((s: SetorInfo) => (
                     <SelectItem key={s.id} value={s.id} className="text-xs">
                       {s.nome}
                     </SelectItem>
@@ -849,7 +862,7 @@ export default function ContasPagar() {
                 </tr>
               ) : (
                 contasFiltradas.map((conta) => {
-                  const setorInfo = SETORES[conta.setor]
+                  const setorInfo = setores[conta.setor] || SETORES[conta.setor]
                   const isPago = conta.status === 'pago'
                   const fornecedorNome = conta.expand?.fornecedor?.nome
                   const isCursos = conta.setor === 'cursos_treinamentos'
@@ -1115,7 +1128,7 @@ export default function ContasPagar() {
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      {Object.values(SETORES).map((s) => (
+                      {Object.values(setores).map((s: SetorInfo) => (
                         <SelectItem key={s.id} value={s.id} className="text-xs">
                           {s.nome}
                         </SelectItem>
@@ -1135,7 +1148,17 @@ export default function ContasPagar() {
                         <SelectValue placeholder="Selecione a subdivisão" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
-                        {(SETORES[setor]?.subdivisoes || []).map((sub) => (
+                        {/* Se a conta já tiver uma subdivisão salva que não está mais na lista, mantém para não quebrar */}
+                        {origem && !obterSubdivisoesDoSetor(setor).includes(origem) && (
+                          <SelectItem
+                            key={origem}
+                            value={origem}
+                            className="text-xs font-medium text-amber-700 bg-amber-50"
+                          >
+                            {origem} (Personalizada/Histórica)
+                          </SelectItem>
+                        )}
+                        {obterSubdivisoesDoSetor(setor).map((sub) => (
                           <SelectItem key={sub} value={sub} className="text-xs">
                             {sub}
                           </SelectItem>

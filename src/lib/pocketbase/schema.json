@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-19T23:39:01.934Z",
+  "generatedAt": "2026-09-19T23:58:04.722Z",
   "collections": [
     {
       "name": "users",
@@ -2494,6 +2494,79 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_pc_fechamentos_mes ON prestacao_contas_fechamentos (mes_referencia)",
         "CREATE INDEX idx_pc_fechamentos_status ON prestacao_contas_fechamentos (status)"
+      ]
+    },
+    {
+      "name": "setores_subdivisoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "setor",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "subdivisoes",
+          "type": "json",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "ordem",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cor_bg",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cor_badge",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_setores_subdivisoes_setor ON setores_subdivisoes (setor)",
+        "CREATE INDEX idx_setores_subdivisoes_ordem ON setores_subdivisoes (ordem)"
       ]
     }
   ]

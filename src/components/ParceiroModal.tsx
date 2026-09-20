@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import { SETORES, type Setor, type ParceiroPrestacaoContas } from '@/types/financeiro'
 import type { ParceiroInput } from '@/services/prestacaoContas'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 
 export interface ParceiroModalProps {
   open: boolean
@@ -64,6 +65,7 @@ export function ParceiroModal({
   parceiroParaEditar,
   onSalvar,
 }: ParceiroModalProps) {
+  const { setores, obterSubdivisoesDoSetor } = useConfiguracoes()
   const [nome, setNome] = useState('')
   const [percentual, setPercentual] = useState('50')
   const [baseCalculo, setBaseCalculo] = useState<'lucro' | 'receita'>('lucro')
@@ -326,32 +328,30 @@ export function ParceiroModal({
             <div className="space-y-2.5">
               {SETORES_DISPONIVEIS.map((s) => {
                 const isSelected = setoresSelecionados.includes(s.id)
-                const subdivisoesPadrao = SETORES[s.id]?.subdivisoes || []
+                const subdivisoesAtuais = obterSubdivisoesDoSetor(s.id)
 
-                // Origens padrão deste setor que já estão selecionadas
-                const padroesSelecionados = subdivisoesPadrao.filter((padrao) =>
+                // Origens padrão/dinâmicas deste setor que já estão selecionadas
+                const padroesSelecionados = subdivisoesAtuais.filter((padrao) =>
                   subsetoresSelecionados.some((sub) => sub.toLowerCase() === padrao.toLowerCase()),
                 )
 
-                // Origens customizadas pertencentes a outros setores conhecidos
+                // Origens de outros setores para separar tags customizadas digitadas na hora
                 const outrasOrigensConhecidas = new Set<string>()
-                Object.entries(SETORES).forEach(([chave, info]) => {
+                Object.entries(setores).forEach(([chave, info]) => {
                   if (chave !== s.id && info?.subdivisoes) {
                     info.subdivisoes.forEach((o) => outrasOrigensConhecidas.add(o.toLowerCase()))
                   }
                 })
 
-                // Origens customizadas atribuídas a este setor (não estão nos padrões de outros setores)
-                // Se houver apenas 1 setor selecionado, qualquer customizada cai nele.
-                // Se houver mais setores, associamos customizadas que não pertençam aos outros setores.
+                // Origens customizadas atribuídas a este setor (não estão nas cadastradas de outros setores)
                 const customizadasDoSetor = subsetoresSelecionados.filter((sub) => {
                   const subLower = sub.toLowerCase()
-                  const ehPadraoDeste = subdivisoesPadrao.some(
+                  const ehCadastradaDeste = subdivisoesAtuais.some(
                     (padrao) => padrao.toLowerCase() === subLower,
                   )
-                  if (ehPadraoDeste) return false
-                  const ehPadraoDeOutro = outrasOrigensConhecidas.has(subLower)
-                  if (ehPadraoDeOutro) return false
+                  if (ehCadastradaDeste) return false
+                  const ehCadastradaDeOutro = outrasOrigensConhecidas.has(subLower)
+                  if (ehCadastradaDeOutro) return false
                   return true
                 })
 
@@ -426,10 +426,10 @@ export function ParceiroModal({
                           </span>
                         </div>
 
-                        {/* Chips das origens padrão com toggle */}
-                        {subdivisoesPadrao.length > 0 && (
+                        {/* Chips das origens padrão/dinâmicas com toggle */}
+                        {subdivisoesAtuais.length > 0 && (
                           <div className="flex flex-wrap gap-1.5">
-                            {subdivisoesPadrao.map((origem) => {
+                            {subdivisoesAtuais.map((origem) => {
                               const ativa = subsetoresSelecionados.some(
                                 (item) => item.toLowerCase() === origem.toLowerCase(),
                               )
