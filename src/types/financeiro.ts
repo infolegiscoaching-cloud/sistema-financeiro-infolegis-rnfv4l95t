@@ -581,6 +581,10 @@ export interface AcordoRenegociacao extends RecordModel {
   valor_total_original: number
   valor_entrada?: number
   valor_renegociado: number
+  valor_juros?: number
+  tipo_juros?: 'reais' | 'percentual'
+  valor_desconto?: number
+  tipo_desconto?: 'reais' | 'percentual'
   numero_parcelas: number
   parcelas_geradas?: ParcelaAcordoResumo[]
   status: StatusAcordoRenegociacao

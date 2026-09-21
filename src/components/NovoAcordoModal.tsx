@@ -82,6 +82,12 @@ export function NovoAcordoModal({
   const [dataPrimeiroVencimento, setDataPrimeiroVencimento] = useState<string>('')
   const [observacao, setObservacao] = useState<string>('')
 
+  // Juros e Descontos configuráveis (R$ ou %)
+  const [valorJurosInput, setValorJurosInput] = useState<string>('')
+  const [modoJuros, setModoJuros] = useState<'reais' | 'percentual'>('reais')
+  const [valorDescontoInput, setValorDescontoInput] = useState<string>('')
+  const [modoDesconto, setModoDesconto] = useState<'reais' | 'percentual'>('reais')
+
   // Lista editável de parcelas calculadas
   const [parcelasCustomizadas, setParcelasCustomizadas] = useState<DefinicaoParcelaInput[]>([])
 
@@ -103,6 +109,10 @@ export function NovoAcordoModal({
     setDataPrimeiroVencimento(d30.toISOString().slice(0, 10))
     setNumParcelas(3)
     setValorEntrada(0)
+    setValorJurosInput('')
+    setModoJuros('reais')
+    setValorDescontoInput('')
+    setModoDesconto('reais')
     setObservacao('')
     setAcordoCriadoSucesso(null)
 
@@ -185,11 +195,32 @@ export function NovoAcordoModal({
       .reduce((sum, c) => sum + Number(c.valor || 0), 0)
   }, [contasVencidas, contasSelecionadasIds])
 
-  // Total a ser parcelado (total selecionado − entrada)
+  // Cálculo dinâmico do valor monetário de juros
+  const jurosCalculado = useMemo(() => {
+    const num = parseFloat(valorJurosInput.replace(',', '.'))
+    if (isNaN(num) || num <= 0) return 0
+    if (modoJuros === 'reais') return num
+    return (totalSelecionado * num) / 100
+  }, [valorJurosInput, modoJuros, totalSelecionado])
+
+  // Cálculo dinâmico do valor monetário de desconto
+  const descontoCalculado = useMemo(() => {
+    const num = parseFloat(valorDescontoInput.replace(',', '.'))
+    if (isNaN(num) || num <= 0) return 0
+    if (modoDesconto === 'reais') return num
+    return (totalSelecionado * num) / 100
+  }, [valorDescontoInput, modoDesconto, totalSelecionado])
+
+  // Valor com Ajuste = totalSelecionado + juros − desconto
+  const valorComAjuste = useMemo(() => {
+    return Math.max(0, totalSelecionado + jurosCalculado - descontoCalculado)
+  }, [totalSelecionado, jurosCalculado, descontoCalculado])
+
+  // Total a ser parcelado (Valor com Ajuste − entrada)
   const totalAParcelar = useMemo(() => {
     const vEntrada = typeof valorEntrada === 'number' ? valorEntrada : 0
-    return Math.max(0, totalSelecionado - vEntrada)
-  }, [totalSelecionado, valorEntrada])
+    return Math.max(0, valorComAjuste - vEntrada)
+  }, [valorComAjuste, valorEntrada])
 
   // Recalcula as parcelas com base em número de parcelas, entrada e 1º vencimento
   useEffect(() => {
@@ -322,6 +353,9 @@ export function NovoAcordoModal({
 
       const vEntrada = typeof valorEntrada === 'number' ? valorEntrada : 0
 
+      const numJurosVal = parseFloat(valorJurosInput.replace(',', '.'))
+      const numDescVal = parseFloat(valorDescontoInput.replace(',', '.'))
+
       const acordoCriado = await acordosService.criar({
         devedorId: devedor.id,
         devedorNome: devedor.nome,
@@ -334,6 +368,10 @@ export function NovoAcordoModal({
         formaPagamentoEntrada,
         contaEntradaId: contaEntradaId || undefined,
         parcelas: parcelasCustomizadas,
+        valorJuros: !isNaN(numJurosVal) && numJurosVal > 0 ? numJurosVal : undefined,
+        tipoJuros: !isNaN(numJurosVal) && numJurosVal > 0 ? modoJuros : undefined,
+        valorDesconto: !isNaN(numDescVal) && numDescVal > 0 ? numDescVal : undefined,
+        tipoDesconto: !isNaN(numDescVal) && numDescVal > 0 ? modoDesconto : undefined,
         observacao: observacao.trim() || undefined,
       })
 
@@ -561,13 +599,158 @@ export function NovoAcordoModal({
             )}
           </div>
 
-          {/* ETAPA 2: Condições do Parcelamento */}
+          {/* ETAPA 2: Condições do Parcelamento, Juros e Desconto */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
               <div className="h-6 w-6 rounded-full bg-[#0F4C81] text-white flex items-center justify-center text-xs font-bold">
                 2
               </div>
-              <h3 className="font-bold text-slate-800 text-sm">Condições do Acordo & Parcelas</h3>
+              <h3 className="font-bold text-slate-800 text-sm">
+                Condições do Acordo, Juros & Descontos
+              </h3>
+            </div>
+
+            {/* Bloco de Ajustes Financeiros (Juros e Descontos R$ / %) */}
+            <div className="p-3.5 rounded-lg border border-[#E5E9F0] bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-700">
+                  Ajustes Financeiros da Negociação
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Dívida original selecionada: <strong>{formatarMoeda(totalSelecionado)}</strong>
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Campo Juros / Acréscimo (+) */}
+                <div className="space-y-1.5 p-2.5 rounded-md bg-white border border-slate-200">
+                  <div className="flex items-center justify-between">
+                    <Label
+                      htmlFor="valorJurosInput"
+                      className="text-xs font-semibold text-amber-800 flex items-center gap-1"
+                    >
+                      <span>Juros / Acréscimo (+)</span>
+                    </Label>
+                    <span className="text-[11px] text-amber-700 font-semibold">
+                      +{formatarMoeda(jurosCalculado)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Input
+                        id="valorJurosInput"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder={modoJuros === 'reais' ? 'Valor em R$' : 'Taxa em %'}
+                        value={valorJurosInput}
+                        onChange={(e) => setValorJurosInput(e.target.value)}
+                        className="bg-white border-[#E5E9F0] h-8 text-xs font-medium"
+                      />
+                    </div>
+                    <div className="flex rounded-md border border-slate-200 bg-white p-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setModoJuros('reais')}
+                        className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
+                          modoJuros === 'reais'
+                            ? 'bg-[#0F4C81] text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        R$
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setModoJuros('percentual')}
+                        className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
+                          modoJuros === 'percentual'
+                            ? 'bg-[#0F4C81] text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        %
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Campo Desconto (-) */}
+                <div className="space-y-1.5 p-2.5 rounded-md bg-white border border-slate-200">
+                  <div className="flex items-center justify-between">
+                    <Label
+                      htmlFor="valorDescontoInput"
+                      className="text-xs font-semibold text-rose-800 flex items-center gap-1"
+                    >
+                      <span>Desconto Concedido (−)</span>
+                    </Label>
+                    <span className="text-[11px] text-rose-700 font-semibold">
+                      −{formatarMoeda(descontoCalculado)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Input
+                        id="valorDescontoInput"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder={modoDesconto === 'reais' ? 'Valor em R$' : 'Taxa em %'}
+                        value={valorDescontoInput}
+                        onChange={(e) => setValorDescontoInput(e.target.value)}
+                        className="bg-white border-[#E5E9F0] h-8 text-xs font-medium"
+                      />
+                    </div>
+                    <div className="flex rounded-md border border-slate-200 bg-white p-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setModoDesconto('reais')}
+                        className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
+                          modoDesconto === 'reais'
+                            ? 'bg-[#0F4C81] text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        R$
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setModoDesconto('percentual')}
+                        className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
+                          modoDesconto === 'percentual'
+                            ? 'bg-[#0F4C81] text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        %
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Resumo dinâmico dos ajustes */}
+              <div className="text-[11px] p-2.5 rounded bg-white border border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-1">
+                <span>
+                  Original: <strong>{formatarMoeda(totalSelecionado)}</strong>
+                </span>
+                <span className="text-slate-300">&bull;</span>
+                <span className="text-amber-700 font-semibold">
+                  Juros: +{formatarMoeda(jurosCalculado)}{' '}
+                  {modoJuros === 'percentual' && valorJurosInput ? `(${valorJurosInput}%)` : ''}
+                </span>
+                <span className="text-slate-300">&bull;</span>
+                <span className="text-rose-600 font-semibold">
+                  Desconto: −{formatarMoeda(descontoCalculado)}{' '}
+                  {modoDesconto === 'percentual' && valorDescontoInput
+                    ? `(${valorDescontoInput}%)`
+                    : ''}
+                </span>
+                <span className="text-slate-300">&bull;</span>
+                <span className="text-[#0F4C81] font-bold text-xs">
+                  Valor com Ajuste: {formatarMoeda(valorComAjuste)}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-lg border border-[#E5E9F0]">
@@ -580,7 +763,7 @@ export function NovoAcordoModal({
                   type="number"
                   step="0.01"
                   min="0"
-                  max={totalSelecionado}
+                  max={valorComAjuste}
                   placeholder="0,00"
                   value={valorEntrada}
                   onChange={(e) => {
@@ -769,15 +952,21 @@ export function NovoAcordoModal({
         {/* Footer com resumo e confirmação */}
         <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-600">
-            Dívida original: <strong>{formatarMoeda(totalSelecionado)}</strong>
+            Original: <strong>{formatarMoeda(totalSelecionado)}</strong>
+            {(jurosCalculado > 0 || descontoCalculado > 0) && (
+              <span className="ml-2 text-slate-700">
+                &bull; Ajustado:{' '}
+                <strong className="text-[#0F4C81]">{formatarMoeda(valorComAjuste)}</strong>
+              </span>
+            )}
             {Number(valorEntrada) > 0 && (
               <span className="text-emerald-700 ml-2">
                 &bull; Entrada: <strong>{formatarMoeda(Number(valorEntrada))}</strong>
               </span>
             )}
             <span className="ml-2 font-bold text-[#0F4C81]">
-              &bull; Renegociado: {numParcelas}x de{' '}
-              {formatarMoeda(totalAParcelar / (numParcelas || 1))}
+              &bull; Renegociado: {formatarMoeda(totalAParcelar)} ({numParcelas}x de{' '}
+              {formatarMoeda(totalAParcelar / (numParcelas || 1))})
             </span>
           </div>
 

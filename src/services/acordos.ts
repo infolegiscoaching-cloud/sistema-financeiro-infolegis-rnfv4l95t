@@ -26,6 +26,10 @@ export interface CriarAcordoInput {
   formaPagamentoEntrada?: string
   contaEntradaId?: string
   parcelas: DefinicaoParcelaInput[]
+  valorJuros?: number
+  tipoJuros?: 'reais' | 'percentual'
+  valorDesconto?: number
+  tipoDesconto?: 'reais' | 'percentual'
   observacao?: string
 }
 
@@ -270,6 +274,10 @@ export const acordosService = {
       valor_total_original: input.valorTotalOriginal,
       valor_entrada: valorEntrada > 0 ? valorEntrada : undefined,
       valor_renegociado: valorRenegociado,
+      valor_juros: input.valorJuros !== undefined ? input.valorJuros : undefined,
+      tipo_juros: input.tipoJuros || undefined,
+      valor_desconto: input.valorDesconto !== undefined ? input.valorDesconto : undefined,
+      tipo_desconto: input.tipoDesconto || undefined,
       numero_parcelas: numParcelas,
       parcelas_geradas: [],
       status: 'Ativo',

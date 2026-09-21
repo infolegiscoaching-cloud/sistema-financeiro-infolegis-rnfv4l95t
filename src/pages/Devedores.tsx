@@ -116,7 +116,13 @@ interface UrgenciaConta {
 export default function DevedoresECobrancas() {
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { currentOption } = useMonthFilter()
+  const { currentOption, selectedMonth } = useMonthFilter()
+
+  // Filtro de Período nos Devedores
+  const [modoPeriodoDevedor, setModoPeriodoDevedor] = useState<'mes' | 'intervalo'>('mes')
+  const [apenasMesDevedor, setApenasMesDevedor] = useState(false)
+  const [dataInicioDevedor, setDataInicioDevedor] = useState('')
+  const [dataFimDevedor, setDataFimDevedor] = useState('')
 
   // Dados centrais
   const [devedores, setDevedores] = useState<Devedor[]>([])
@@ -391,6 +397,27 @@ export default function DevedoresECobrancas() {
     [contasVencendo15Dias],
   )
 
+  // Helper para verificar se uma data de vencimento está dentro do período configurado na tela de devedores
+  const dentroDoPeriodoDevedores = useCallback(
+    (dataVencimento?: string) => {
+      // Se não estiver com filtro de período ativo (em modo mês e apenasMesDevedor === false), aceita tudo
+      if (modoPeriodoDevedor === 'mes') {
+        if (!apenasMesDevedor) return true
+        if (!dataVencimento) return false
+        return dataVencimento.slice(0, 10).startsWith(selectedMonth)
+      } else {
+        // Modo intervalo de datas
+        if (!dataInicioDevedor && !dataFimDevedor) return true
+        if (!dataVencimento) return false
+        const dvIso = dataVencimento.slice(0, 10)
+        if (dataInicioDevedor && dvIso < dataInicioDevedor) return false
+        if (dataFimDevedor && dvIso > dataFimDevedor) return false
+        return true
+      }
+    },
+    [modoPeriodoDevedor, apenasMesDevedor, selectedMonth, dataInicioDevedor, dataFimDevedor],
+  )
+
   // 1) DEVEDORES UNIFICADOS (um registro único por pessoa/devedor)
   // Reconcilia devedores com contas a receber para refletir valor total devido, valor em aberto e parcelas em aberto
   interface DevedorConsolidado {
@@ -526,8 +553,46 @@ export default function DevedoresECobrancas() {
       }
     })
 
-    return Array.from(map.values())
-  }, [devedores, contasReceber])
+    // Regra do Ajuste 1: o devedor entra na lista se tiver ao menos uma parcela em aberto com vencimento dentro do período
+    // Se o filtro de período estiver ativo, valida se o devedor possui vencimento ou alguma conta vinculada no período
+    return Array.from(map.values()).filter((item) => {
+      const filtroAtivo =
+        modoPeriodoDevedor === 'mes'
+          ? apenasMesDevedor
+          : Boolean(dataInicioDevedor || dataFimDevedor)
+
+      if (!filtroAtivo) return true
+
+      // Verifica no vencimento principal do devedor
+      if (item.data_vencimento && dentroDoPeriodoDevedores(item.data_vencimento)) {
+        return true
+      }
+
+      // Verifica se possui conta a receber vinculada pendente dentro do período
+      const docClean = (item.cpf_cnpj || '').replace(/\D/g, '')
+      const temContaNoPeriodo = contasReceber.some((cr) => {
+        if (cr.status !== 'pendente') return false
+        const cli = cr.expand?.cliente
+        const cliDoc = (cli?.cpf_cnpj || '').replace(/\D/g, '')
+        const matchCliente =
+          (docClean.length >= 11 && cliDoc === docClean) ||
+          (item.clienteOriginal?.id && cr.cliente === item.clienteOriginal.id) ||
+          item.id === `cr_${cr.id}`
+        if (!matchCliente) return false
+        return dentroDoPeriodoDevedores(cr.data_vencimento)
+      })
+
+      return temContaNoPeriodo
+    })
+  }, [
+    devedores,
+    contasReceber,
+    modoPeriodoDevedor,
+    apenasMesDevedor,
+    dataInicioDevedor,
+    dataFimDevedor,
+    dentroDoPeriodoDevedores,
+  ])
 
   // Alertas diários com IA (baseados na lista consolidada)
   const alertasDoDia = useMemo(() => {
@@ -1420,9 +1485,9 @@ export default function DevedoresECobrancas() {
           <div className="space-y-4 mt-4">
             {/* Barra de Filtros */}
             <Card className="border-[#E5E9F0] bg-white shadow-xs">
-              <CardContent className="p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                  <div className="relative">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                  <div className="relative flex-1">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                     <Input
                       placeholder="Buscar por nome, documento, e-mail, telefone..."
@@ -1432,9 +1497,86 @@ export default function DevedoresECobrancas() {
                     />
                   </div>
 
+                  {/* Seletor de Período (Mês específico / Intervalo de datas) */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex rounded-md border border-[#E5E9F0] bg-slate-50 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setModoPeriodoDevedor('mes')}
+                        className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
+                          modoPeriodoDevedor === 'mes'
+                            ? 'bg-white text-[#0F4C81] shadow-xs font-semibold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Mês específico
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setModoPeriodoDevedor('intervalo')}
+                        className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
+                          modoPeriodoDevedor === 'intervalo'
+                            ? 'bg-white text-[#0F4C81] shadow-xs font-semibold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Intervalo de datas
+                      </button>
+                    </div>
+
+                    {modoPeriodoDevedor === 'mes' ? (
+                      <Button
+                        variant={apenasMesDevedor ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setApenasMesDevedor(!apenasMesDevedor)}
+                        className={
+                          apenasMesDevedor
+                            ? 'h-9 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]'
+                            : 'h-9 text-xs border-[#E5E9F0] text-slate-600 hover:bg-slate-100'
+                        }
+                      >
+                        <Filter className="h-3.5 w-3.5 mr-1" />
+                        {apenasMesDevedor ? `Apenas ${currentOption.label}` : 'Todos os Períodos'}
+                      </Button>
+                    ) : (
+                      <div className="flex items-center gap-1.5 bg-slate-50 border border-[#E5E9F0] px-2 py-1 rounded-md">
+                        <span className="text-[11px] font-medium text-slate-500">De</span>
+                        <Input
+                          type="date"
+                          value={dataInicioDevedor}
+                          onChange={(e) => setDataInicioDevedor(e.target.value)}
+                          className="h-7 text-xs w-[130px] bg-white border-slate-200 px-1.5"
+                        />
+                        <span className="text-[11px] font-medium text-slate-500">até</span>
+                        <Input
+                          type="date"
+                          value={dataFimDevedor}
+                          onChange={(e) => setDataFimDevedor(e.target.value)}
+                          className="h-7 text-xs w-[130px] bg-white border-slate-200 px-1.5"
+                        />
+                        {(dataInicioDevedor || dataFimDevedor) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setDataInicioDevedor('')
+                              setDataFimDevedor('')
+                            }}
+                            className="h-7 px-1.5 text-[11px] text-slate-500 hover:text-rose-600"
+                            title="Limpar intervalo"
+                          >
+                            Limpar
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
                   <div>
                     <Select value={filtroTipoDevedor} onValueChange={setFiltroTipoDevedor}>
-                      <SelectTrigger className="w-full h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                      <SelectTrigger className="w-full h-8 text-xs bg-slate-50 border-[#E5E9F0]">
                         <SelectValue placeholder="Tipo de devedor" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -1452,7 +1594,7 @@ export default function DevedoresECobrancas() {
 
                   <div>
                     <Select value={filtroSetorDevedor} onValueChange={setFiltroSetorDevedor}>
-                      <SelectTrigger className="w-full h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                      <SelectTrigger className="w-full h-8 text-xs bg-slate-50 border-[#E5E9F0]">
                         <SelectValue placeholder="Setor de origem" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -1470,7 +1612,7 @@ export default function DevedoresECobrancas() {
 
                   <div>
                     <Select value={filtroStatusDevedor} onValueChange={setFiltroStatusDevedor}>
-                      <SelectTrigger className="w-full h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                      <SelectTrigger className="w-full h-8 text-xs bg-slate-50 border-[#E5E9F0]">
                         <SelectValue placeholder="Status" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -1491,21 +1633,25 @@ export default function DevedoresECobrancas() {
 
             {/* Tabela de Devedores Únicos */}
             <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <div className="w-full overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300">
+                <table className="w-full text-xs min-w-[960px] border-collapse">
                   <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold uppercase text-[11px]">
                     <tr>
-                      <th className="py-2.5 px-3 text-left min-w-[160px]">Devedor (Único)</th>
-                      <th className="py-2.5 px-3 text-left w-32">Tipo & Documento</th>
-                      <th className="py-2.5 px-3 text-left w-32">Setor & Contato</th>
-                      <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">
+                      <th className="py-2 px-3 text-left min-w-[200px] max-w-[260px]">
+                        Devedor (Único)
+                      </th>
+                      <th className="py-2 px-2.5 text-left w-36">Tipo & Documento</th>
+                      <th className="py-2 px-2.5 text-left w-36">Setor & Contato</th>
+                      <th className="py-2 px-2.5 text-right w-24 whitespace-nowrap">
                         Total Devido
                       </th>
-                      <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Em Aberto</th>
-                      <th className="py-2.5 px-3 text-center w-20">Parcelas</th>
-                      <th className="py-2.5 px-3 text-center w-24">Vencimento</th>
-                      <th className="py-2.5 px-3 text-center w-24">Status</th>
-                      <th className="py-2.5 px-3 text-right w-52">Ações de Cobrança</th>
+                      <th className="py-2 px-2.5 text-right w-28 whitespace-nowrap">Em Aberto</th>
+                      <th className="py-2 px-2 text-center w-20">Parcelas</th>
+                      <th className="py-2 px-2 text-center w-24">Vencimento</th>
+                      <th className="py-2 px-2 text-center w-24">Status</th>
+                      <th className="py-2 px-3 text-right w-52 sticky right-0 z-20 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] border-l border-slate-200">
+                        Ações de Cobrança
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1520,50 +1666,63 @@ export default function DevedoresECobrancas() {
                         <tr
                           key={d.id}
                           className={cn(
-                            'hover:bg-slate-50/80 transition-colors',
+                            'group hover:bg-slate-50/80 transition-colors',
                             d.status === 'Em atraso' &&
                               'border-l-4 border-l-rose-500 bg-rose-50/10',
                             d.status === 'Negociando' && 'border-l-4 border-l-blue-400',
                           )}
                         >
                           {/* Nome do Devedor */}
-                          <td className="py-2.5 px-3 font-semibold text-slate-800 break-words">
-                            <div className="leading-snug">{d.nome}</div>
+                          <td className="py-2.5 px-3 min-w-[200px] max-w-[260px] break-words">
+                            <span className="font-semibold text-slate-900 block text-xs leading-snug break-words">
+                              {d.nome}
+                            </span>
                             {d.descricao_divida && (
-                              <span className="text-[11px] font-normal text-slate-400 block truncate max-w-xs">
+                              <span className="text-[10px] font-normal text-slate-400 block truncate max-w-[240px] uppercase mt-0.5">
                                 {d.descricao_divida}
                               </span>
                             )}
                           </td>
 
-                          {/* Tipo & Doc */}
-                          <td className="py-2.5 px-3">
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] font-medium py-0 mb-0.5"
-                            >
-                              {d.tipo}
-                            </Badge>
-                            <div className="text-[11px] text-slate-500 font-mono break-all">
-                              {d.cpf_cnpj || 'Sem documento'}
+                          {/* Tipo & Doc (Empilhados e compactos) */}
+                          <td className="py-2.5 px-2.5 leading-tight">
+                            <div className="flex flex-col gap-0.5 items-start">
+                              <Badge
+                                variant="outline"
+                                className="text-[9px] font-medium py-0 px-1.5 h-4 bg-slate-50 border-slate-200"
+                              >
+                                {d.tipo}
+                              </Badge>
+                              <span className="text-[11px] text-slate-600 font-mono tracking-tight break-all">
+                                {d.cpf_cnpj ? formatarDocumento(d.cpf_cnpj, d.tipo) : 'Sem doc.'}
+                              </span>
                             </div>
                           </td>
 
-                          {/* Setor & Contato */}
-                          <td className="py-2.5 px-3">
-                            <span className="font-medium text-slate-700 block">{d.setor}</span>
-                            <span className="text-[11px] text-slate-500 block">
-                              {d.whatsapp || d.telefone || (d.email ? d.email : 'Sem contato')}
-                            </span>
+                          {/* Setor & Contato (Empilhados e compactos) */}
+                          <td className="py-2.5 px-2.5 leading-tight">
+                            <div className="flex flex-col gap-0.5 items-start">
+                              <span className="font-semibold text-slate-800 text-[11px]">
+                                {d.setor}
+                              </span>
+                              <span
+                                className="text-[11px] text-slate-600 font-medium truncate max-w-[130px]"
+                                title={d.whatsapp || d.telefone || d.email || ''}
+                              >
+                                {d.whatsapp || d.telefone
+                                  ? formatarTelefone(d.whatsapp || d.telefone || '')
+                                  : d.email || 'Sem contato'}
+                              </span>
+                            </div>
                           </td>
 
                           {/* Valor Total Devido */}
-                          <td className="py-2.5 px-3 text-right text-slate-600 font-medium whitespace-nowrap">
+                          <td className="py-2.5 px-2.5 text-right text-slate-600 font-medium whitespace-nowrap">
                             {formatarMoeda(d.valor_total)}
                           </td>
 
                           {/* Valor em Aberto */}
-                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
                             <span
                               className={cn(
                                 'font-bold block',
@@ -1573,32 +1732,35 @@ export default function DevedoresECobrancas() {
                               {formatarMoeda(d.valor_em_aberto)}
                             </span>
                             {d.dias_atraso > 0 && (
-                              <span className="text-[10px] text-rose-500 font-semibold block">
+                              <span className="text-[10px] text-rose-500 font-semibold block leading-tight">
                                 {d.dias_atraso}d de atraso
                               </span>
                             )}
                           </td>
 
                           {/* Número de parcelas em aberto */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                            <Badge variant="secondary" className="text-[10px] font-bold">
+                          <td className="py-2.5 px-2 text-center whitespace-nowrap">
+                            <Badge
+                              variant="secondary"
+                              className="text-[10px] font-bold py-0 px-1.5 bg-[#00A3A1] text-white hover:bg-[#008a88]"
+                            >
                               {d.parcelas_em_aberto}{' '}
                               {d.parcelas_em_aberto === 1 ? 'parc.' : 'parcs.'}
                             </Badge>
                           </td>
 
                           {/* Vencimento */}
-                          <td className="py-2.5 px-3 text-center text-slate-600 whitespace-nowrap">
+                          <td className="py-2.5 px-2 text-center text-slate-600 whitespace-nowrap">
                             {d.data_vencimento ? formatarData(d.data_vencimento) : '-'}
                           </td>
 
                           {/* Status */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-2.5 px-2 text-center whitespace-nowrap">
                             <Badge className={badgeStatus(d.status)}>{d.status}</Badge>
                           </td>
 
-                          {/* Ações de Cobrança Integradas */}
-                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          {/* Ações de Cobrança Integradas (Coluna Sticky Right Fixa) */}
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap sticky right-0 z-10 bg-white group-hover:bg-slate-50 transition-colors shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] border-l border-slate-200">
                             <div className="flex items-center justify-end gap-1">
                               {/* Renegociar (Módulo RENEG) */}
                               <Button

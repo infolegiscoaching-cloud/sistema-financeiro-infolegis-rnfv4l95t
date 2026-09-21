@@ -47,6 +47,21 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
   const valorEntrada = Number(acordo.valor_entrada || 0)
   const valorRenegociado = Number(acordo.valor_renegociado || 0)
 
+  // Juros e desconto discriminados
+  const numJuros = Number(acordo.valor_juros || 0)
+  const tipoJuros = acordo.tipo_juros || 'reais'
+  const jurosReais =
+    numJuros > 0 ? (tipoJuros === 'percentual' ? (totalOriginal * numJuros) / 100 : numJuros) : 0
+
+  const numDesconto = Number(acordo.valor_desconto || 0)
+  const tipoDesconto = acordo.tipo_desconto || 'reais'
+  const descontoReais =
+    numDesconto > 0
+      ? tipoDesconto === 'percentual'
+        ? (totalOriginal * numDesconto) / 100
+        : numDesconto
+      : 0
+
   // Linhas da tabela de títulos originais
   const linhasTitulosOriginaisHtml =
     contasOriginais.length > 0
@@ -225,20 +240,32 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
           Mediante concessão de condições especiais, as partes estipulam que o saldo devedor será quitado da seguinte forma:
         </div>
 
-        <!-- Box Resumo de Condições -->
-        <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; background-color: #f8fafc; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; margin-bottom: 6px;">
+        <!-- Box Resumo de Condições com Discriminação de Juros e Desconto -->
+        <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; background-color: #f8fafc; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; margin-bottom: 6px;">
           <tr>
-            <td style="padding: 6px 8px; border-right: 1px solid #e2e8f0; width: 33%;">
-              <span style="font-size: 7.5pt; color: #64748b; text-transform: uppercase; display: block;">Valor Original Total</span>
-              <strong style="color: #1e293b; font-size: 10pt;">${formatarMoeda(totalOriginal)}</strong>
+            <td style="padding: 6px 8px; border-right: 1px solid #e2e8f0; width: 20%;">
+              <span style="font-size: 7pt; color: #64748b; text-transform: uppercase; display: block;">Dívida Original</span>
+              <strong style="color: #1e293b; font-size: 9.5pt;">${formatarMoeda(totalOriginal)}</strong>
             </td>
-            <td style="padding: 6px 8px; border-right: 1px solid #e2e8f0; width: 33%;">
-              <span style="font-size: 7.5pt; color: #64748b; text-transform: uppercase; display: block;">Entrada Negociada</span>
-              <strong style="color: #047857; font-size: 10pt;">${valorEntrada > 0 ? formatarMoeda(valorEntrada) : 'Sem entrada'}</strong>
+            <td style="padding: 6px 8px; border-right: 1px solid #e2e8f0; width: 20%;">
+              <span style="font-size: 7pt; color: #b45309; text-transform: uppercase; display: block;">Juros / Acréscimo (+)</span>
+              <strong style="color: #b45309; font-size: 9.5pt;">
+                ${jurosReais > 0 ? `+${formatarMoeda(jurosReais)}${tipoJuros === 'percentual' ? ` (${numJuros}%)` : ''}` : 'R$ 0,00'}
+              </strong>
             </td>
-            <td style="padding: 6px 8px; width: 34%;">
-              <span style="font-size: 7.5pt; color: #64748b; text-transform: uppercase; display: block;">Total Renegociado Parcelado</span>
-              <strong style="color: #0F4C81; font-size: 10pt;">${formatarMoeda(valorRenegociado)} (${acordo.numero_parcelas}x)</strong>
+            <td style="padding: 6px 8px; border-right: 1px solid #e2e8f0; width: 20%;">
+              <span style="font-size: 7pt; color: #b91c1c; text-transform: uppercase; display: block;">Desconto Concedido (−)</span>
+              <strong style="color: #b91c1c; font-size: 9.5pt;">
+                ${descontoReais > 0 ? `−${formatarMoeda(descontoReais)}${tipoDesconto === 'percentual' ? ` (${numDesconto}%)` : ''}` : 'R$ 0,00'}
+              </strong>
+            </td>
+            <td style="padding: 6px 8px; border-right: 1px solid #e2e8f0; width: 20%;">
+              <span style="font-size: 7pt; color: #047857; text-transform: uppercase; display: block;">Entrada</span>
+              <strong style="color: #047857; font-size: 9.5pt;">${valorEntrada > 0 ? formatarMoeda(valorEntrada) : 'Sem entrada'}</strong>
+            </td>
+            <td style="padding: 6px 8px; width: 20%;">
+              <span style="font-size: 7pt; color: #0F4C81; text-transform: uppercase; display: block;">Total a Parcelar</span>
+              <strong style="color: #0F4C81; font-size: 9.5pt;">${formatarMoeda(valorRenegociado)} (${acordo.numero_parcelas}x)</strong>
             </td>
           </tr>
         </table>
