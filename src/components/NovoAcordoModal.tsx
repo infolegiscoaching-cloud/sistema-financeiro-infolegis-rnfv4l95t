@@ -9,6 +9,8 @@ import {
   Receipt,
   Info,
   Layers,
+  FileDown,
+  Printer,
 } from 'lucide-react'
 import {
   Dialog,
@@ -42,6 +44,9 @@ import {
 import { acordosService, type DefinicaoParcelaInput } from '@/services/acordos'
 import { contasReceberService } from '@/services/financeiro'
 import { contasService } from '@/services/contas'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { baixarPdfTermoAcordo } from '@/lib/pdfTermoAcordo'
+import type { AcordoRenegociacao } from '@/types/financeiro'
 
 export interface NovoAcordoModalProps {
   open: boolean
@@ -57,9 +62,12 @@ export function NovoAcordoModal({
   onAcordoCriado,
 }: NovoAcordoModalProps) {
   const { toast } = useToast()
+  const { emitente } = useConfiguracoes()
 
   const [loadingContas, setLoadingContas] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const [gerandoPdf, setGerandoPdf] = useState(false)
+  const [acordoCriadoSucesso, setAcordoCriadoSucesso] = useState<AcordoRenegociacao | null>(null)
   const [contasVencidas, setContasVencidas] = useState<ContaReceber[]>([])
   const [contasBancarias, setContasBancarias] = useState<ContaBancaria[]>([])
 
@@ -96,6 +104,7 @@ export function NovoAcordoModal({
     setNumParcelas(3)
     setValorEntrada(0)
     setObservacao('')
+    setAcordoCriadoSucesso(null)
 
     const buscarContas = async () => {
       setLoadingContas(true)
@@ -115,14 +124,20 @@ export function NovoAcordoModal({
           const venc = c.data_vencimento.slice(0, 10)
           if (venc >= hojeIso) return false // só vencidas
 
-          // Match de devedor
-          const nomeCliente = (c.expand?.cliente?.nome || c.origem || c.descricao).toLowerCase()
+          // Match de devedor (vínculo por cliente ID se houver ou por nome/documento)
           const docCliente = (c.expand?.cliente?.cpf_cnpj || '').replace(/\D/g, '')
-
-          const matchNome = nomeCliente.includes(nomeDev) || nomeDev.includes(nomeCliente)
           const matchDoc = cpfCnpjDev && docCliente && cpfCnpjDev === docCliente
 
-          return matchNome || matchDoc
+          const nomeCliente = (c.expand?.cliente?.nome || '').trim().toLowerCase()
+          const nomeOrigem = (c.origem || '').trim().toLowerCase()
+          const descLower = (c.descricao || '').trim().toLowerCase()
+
+          const matchNome =
+            (nomeCliente && (nomeCliente.includes(nomeDev) || nomeDev.includes(nomeCliente))) ||
+            (nomeOrigem && (nomeOrigem.includes(nomeDev) || nomeDev.includes(nomeOrigem))) ||
+            (descLower && descLower.includes(nomeDev))
+
+          return matchDoc || matchNome
         })
 
         // Se nenhuma conta_receber específica for encontrada (ex: devedor cadastrado direto),
@@ -322,12 +337,12 @@ export function NovoAcordoModal({
         observacao: observacao.trim() || undefined,
       })
 
+      setAcordoCriadoSucesso(acordoCriado)
       toast({
         title: 'Acordo firmado com sucesso!',
         description: `Acordo ${acordoCriado.codigo} registrado com ${parcelasCustomizadas.length} parcelas RENEG.`,
       })
 
-      onOpenChange(false)
       if (onAcordoCriado) {
         onAcordoCriado(acordoCriado.codigo)
       }
@@ -341,6 +356,30 @@ export function NovoAcordoModal({
       })
     } finally {
       setSalvando(false)
+    }
+  }
+
+  const handleBaixarPdfCriado = async () => {
+    if (!acordoCriadoSucesso) return
+    setGerandoPdf(true)
+    try {
+      await baixarPdfTermoAcordo({
+        acordo: acordoCriadoSucesso,
+        emitente,
+      })
+      toast({
+        title: 'Termo de Acordo baixado com sucesso',
+        description: `O arquivo Acordo_${acordoCriadoSucesso.codigo}.pdf foi salvo.`,
+      })
+    } catch (err) {
+      console.error('Erro ao gerar PDF do termo de acordo:', err)
+      toast({
+        title: 'Erro ao gerar PDF',
+        description: 'Não foi possível gerar o Termo de Acordo em PDF.',
+        variant: 'destructive',
+      })
+    } finally {
+      setGerandoPdf(false)
     }
   }
 
@@ -365,15 +404,55 @@ export function NovoAcordoModal({
               Renegociar Dívida: {devedor.nome}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Selecione as contas em atraso, defina a entrada e o número de parcelas. Cada parcela
-              será registrada como título com identificador <strong>RENEG</strong> para emissão
-              bancária externa.
+              Selecione individualmente os títulos em atraso, defina as condições e gere o Termo de
+              Acordo oficial em PDF.
             </DialogDescription>
           </DialogHeader>
         </div>
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 text-xs">
+          {/* Card de Acordo Já Firmado (pós-criação) */}
+          {acordoCriadoSucesso && (
+            <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-emerald-950 text-sm">
+                      Acordo {acordoCriadoSucesso.codigo} registrado com sucesso!
+                    </h4>
+                    <p className="text-xs text-emerald-800">
+                      Os títulos originais foram marcados como renegociados e as parcelas RENEG
+                      foram geradas.
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={handleBaixarPdfCriado}
+                  disabled={gerandoPdf}
+                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-bold text-xs h-9 shadow-sm"
+                >
+                  {gerandoPdf ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                      Gerando Termo...
+                    </>
+                  ) : (
+                    <>
+                      <FileDown className="h-4 w-4 mr-1.5" />
+                      Gerar Acordo em PDF
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* ETAPA 1: Seleção das Contas em Atraso */}
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
@@ -381,7 +460,9 @@ export function NovoAcordoModal({
                 <div className="h-6 w-6 rounded-full bg-[#0F4C81] text-white flex items-center justify-center text-xs font-bold">
                   1
                 </div>
-                <h3 className="font-bold text-slate-800 text-sm">Contas em Atraso para o Acordo</h3>
+                <h3 className="font-bold text-slate-800 text-sm">
+                  Títulos em Atraso para o Acordo
+                </h3>
               </div>
               <Button
                 type="button"
@@ -408,9 +489,10 @@ export function NovoAcordoModal({
               </div>
             ) : (
               <div className="border border-[#E5E9F0] rounded-lg overflow-hidden bg-white shadow-xs">
-                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100">
+                <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
                   {contasVencidas.map((conta) => {
                     const isChecked = contasSelecionadasIds.includes(conta.id)
+                    const origemSubdivisao = conta.origem || conta.setor || 'Cobrança Geral'
                     return (
                       <label
                         key={conta.id}
@@ -428,7 +510,12 @@ export function NovoAcordoModal({
                             <p className="font-semibold text-slate-800 text-xs truncate">
                               {conta.descricao}
                             </p>
-                            <p className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                            <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                              <span>
+                                Origem/Subdivisão:{' '}
+                                <strong className="text-slate-700">{origemSubdivisao}</strong>
+                              </span>
+                              <span>&bull;</span>
                               <span>
                                 Vencimento:{' '}
                                 <strong className="text-rose-600">
@@ -438,12 +525,14 @@ export function NovoAcordoModal({
                                 </strong>
                               </span>
                               {conta.identificador_titulo && (
-                                <span className="font-mono bg-slate-100 px-1 py-0.5 rounded text-[10px]">
-                                  {conta.identificador_titulo}
-                                </span>
+                                <>
+                                  <span>&bull;</span>
+                                  <span className="font-mono bg-slate-100 px-1 py-0.5 rounded text-[10px]">
+                                    Ref: {conta.identificador_titulo}
+                                  </span>
+                                </>
                               )}
-                              <span>&bull; Setor: {conta.setor || '-'}</span>
-                            </p>
+                            </div>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
@@ -693,34 +782,60 @@ export function NovoAcordoModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              className="text-xs h-9"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={salvando || totalSelecionado <= 0 || parcelasCustomizadas.length === 0}
-              onClick={handleConfirmarAcordo}
-              className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-bold px-4 h-9 shadow-sm"
-            >
-              {salvando ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
-                  Registrando Acordo...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
-                  Confirmar e Gerar Títulos RENEG
-                </>
-              )}
-            </Button>
+            {acordoCriadoSucesso ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBaixarPdfCriado}
+                  disabled={gerandoPdf}
+                  className="text-xs h-9 border-[#0F4C81] text-[#0F4C81] font-bold"
+                >
+                  <FileDown className="h-4 w-4 mr-1.5" />
+                  Gerar Acordo em PDF
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => onOpenChange(false)}
+                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-bold h-9"
+                >
+                  Fechar
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onOpenChange(false)}
+                  className="text-xs h-9"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={salvando || totalSelecionado <= 0 || parcelasCustomizadas.length === 0}
+                  onClick={handleConfirmarAcordo}
+                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-bold px-4 h-9 shadow-sm"
+                >
+                  {salvando ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                      Registrando Acordo...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                      Confirmar e Gerar Títulos RENEG
+                    </>
+                  )}
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </DialogContent>

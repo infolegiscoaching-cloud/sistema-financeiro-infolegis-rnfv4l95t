@@ -14,6 +14,7 @@ import {
   Info,
   Layers,
   ArrowRight,
+  FileDown,
 } from 'lucide-react'
 import {
   Dialog,
@@ -55,6 +56,8 @@ import {
 } from '@/types/financeiro'
 import { acordosService, calcularStatusParcela } from '@/services/acordos'
 import { contasService } from '@/services/contas'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { baixarPdfTermoAcordo } from '@/lib/pdfTermoAcordo'
 
 export interface DetalheAcordoModalProps {
   open: boolean
@@ -70,9 +73,11 @@ export function DetalheAcordoModal({
   onAtualizado,
 }: DetalheAcordoModalProps) {
   const { toast } = useToast()
+  const { emitente } = useConfiguracoes()
 
   const [acordo, setAcordo] = useState<AcordoRenegociacao | null>(null)
   const [loading, setLoading] = useState(false)
+  const [gerandoPdf, setGerandoPdf] = useState(false)
   const [contasBancarias, setContasBancarias] = useState<ContaBancaria[]>([])
 
   // Modal de Baixa de Parcela
@@ -187,6 +192,31 @@ export function DetalheAcordoModal({
       })
     } finally {
       setCancelando(false)
+    }
+  }
+
+  // Ação: Gerar Acordo em PDF
+  const handleBaixarPdf = async () => {
+    if (!acordo) return
+    setGerandoPdf(true)
+    try {
+      await baixarPdfTermoAcordo({
+        acordo,
+        emitente,
+      })
+      toast({
+        title: 'Termo de Acordo baixado com sucesso',
+        description: `O arquivo Acordo_${acordo.codigo}.pdf foi salvo.`,
+      })
+    } catch (err) {
+      console.error('Erro ao gerar Termo de Acordo em PDF:', err)
+      toast({
+        title: 'Erro ao gerar PDF',
+        description: 'Não foi possível gerar o Termo de Acordo em PDF.',
+        variant: 'destructive',
+      })
+    } finally {
+      setGerandoPdf(false)
     }
   }
 
@@ -368,6 +398,7 @@ export function DetalheAcordoModal({
                       <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold">
                         <tr>
                           <th className="py-2 px-3 text-left">Descrição do Título</th>
+                          <th className="py-2 px-3 text-left w-36">Origem / Subdivisão</th>
                           <th className="py-2 px-3 text-left w-32">Identificador</th>
                           <th className="py-2 px-3 text-center w-28">Venc. Original</th>
                           <th className="py-2 px-3 text-right w-28">Valor</th>
@@ -376,34 +407,38 @@ export function DetalheAcordoModal({
                       <tbody className="divide-y divide-slate-100">
                         {(acordo.contas_originais_detalhes || []).length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="py-3 px-3 text-slate-400 text-center">
+                            <td colSpan={5} className="py-3 px-3 text-slate-400 text-center">
                               Nenhum detalhe das contas originais arquivado.
                             </td>
                           </tr>
                         ) : (
-                          acordo.contas_originais_detalhes?.map((c) => (
-                            <tr key={c.id} className="hover:bg-slate-50/50">
-                              <td className="py-2 px-3">
-                                <span className="font-semibold text-slate-800">{c.descricao}</span>
-                                {c.origem && (
-                                  <span className="text-[10px] text-slate-400 block">
-                                    Origem: {c.origem}
+                          acordo.contas_originais_detalhes?.map((c) => {
+                            const origemSubdivisao =
+                              [c.origem, c.setor].filter(Boolean).join(' / ') || 'Cobrança Geral'
+                            return (
+                              <tr key={c.id} className="hover:bg-slate-50/50">
+                                <td className="py-2 px-3">
+                                  <span className="font-semibold text-slate-800">
+                                    {c.descricao}
                                   </span>
-                                )}
-                              </td>
-                              <td className="py-2 px-3">
-                                <span className="font-mono text-[11px] text-slate-600">
-                                  {c.identificador_titulo || '-'}
-                                </span>
-                              </td>
-                              <td className="py-2 px-3 text-center text-slate-500">
-                                {c.data_vencimento ? formatarData(c.data_vencimento) : '-'}
-                              </td>
-                              <td className="py-2 px-3 text-right font-bold text-slate-700">
-                                {formatarMoeda(c.valor)}
-                              </td>
-                            </tr>
-                          ))
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  {origemSubdivisao}
+                                </td>
+                                <td className="py-2 px-3">
+                                  <span className="font-mono text-[11px] text-slate-600">
+                                    {c.identificador_titulo || '-'}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-center text-slate-500">
+                                  {c.data_vencimento ? formatarData(c.data_vencimento) : '-'}
+                                </td>
+                                <td className="py-2 px-3 text-right font-bold text-slate-700">
+                                  {formatarMoeda(c.valor)}
+                                </td>
+                              </tr>
+                            )
+                          })
                         )}
                       </tbody>
                     </table>
@@ -533,7 +568,26 @@ export function DetalheAcordoModal({
               </div>
 
               {/* Rodapé */}
-              <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex justify-end">
+              <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  onClick={handleBaixarPdf}
+                  disabled={gerandoPdf}
+                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-bold text-xs h-9 shadow-sm"
+                >
+                  {gerandoPdf ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                      Gerando PDF...
+                    </>
+                  ) : (
+                    <>
+                      <FileDown className="h-4 w-4 mr-1.5" />
+                      Gerar Acordo em PDF
+                    </>
+                  )}
+                </Button>
+
                 <Button
                   type="button"
                   variant="outline"
