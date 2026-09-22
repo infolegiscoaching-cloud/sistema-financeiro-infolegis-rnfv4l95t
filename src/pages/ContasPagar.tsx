@@ -57,6 +57,7 @@ import { fornecedoresService } from '@/services/fornecedores'
 import { recibosService } from '@/services/recibos'
 import { ReciboModal } from '@/components/ReciboModal'
 import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
+import { PeriodoFilterPopover } from '@/components/PeriodoFilterPopover'
 import { useClassificacaoInteligente } from '@/hooks/useClassificacaoInteligente'
 import type {
   ContaPagar,
@@ -779,78 +780,19 @@ export default function ContasPagar() {
                 />
               </div>
 
-              {/* Alternador de Modo de Período */}
-              <div className="flex rounded-md border border-[#E5E9F0] bg-slate-50 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setModoPeriodo('mes')}
-                  className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                    modoPeriodo === 'mes'
-                      ? 'bg-white text-[#0F4C81] shadow-xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Mês específico
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModoPeriodo('intervalo')}
-                  className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                    modoPeriodo === 'intervalo'
-                      ? 'bg-white text-[#0F4C81] shadow-xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Intervalo de datas
-                </button>
-              </div>
-
-              {modoPeriodo === 'mes' ? (
-                <Button
-                  variant={apenasMesSelecionado ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setApenasMesSelecionado(!apenasMesSelecionado)}
-                  className={
-                    apenasMesSelecionado
-                      ? 'h-9 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]'
-                      : 'h-9 text-xs border-[#E5E9F0] text-slate-600 hover:bg-slate-100'
-                  }
-                >
-                  <Filter className="h-3.5 w-3.5 mr-1" />
-                  {apenasMesSelecionado ? `Apenas ${currentOption.label}` : 'Ver Todos Meses'}
-                </Button>
-              ) : (
-                <div className="flex items-center gap-1.5 bg-slate-50 border border-[#E5E9F0] px-2 py-1 rounded-md">
-                  <span className="text-[11px] font-medium text-slate-500">De</span>
-                  <Input
-                    type="date"
-                    value={dataInicioPeriodo}
-                    onChange={(e) => setDataInicioPeriodo(e.target.value)}
-                    className="h-7 text-xs w-[130px] bg-white border-slate-200 px-1.5"
-                  />
-                  <span className="text-[11px] font-medium text-slate-500">até</span>
-                  <Input
-                    type="date"
-                    value={dataFimPeriodo}
-                    onChange={(e) => setDataFimPeriodo(e.target.value)}
-                    className="h-7 text-xs w-[130px] bg-white border-slate-200 px-1.5"
-                  />
-                  {(dataInicioPeriodo || dataFimPeriodo) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setDataInicioPeriodo('')
-                        setDataFimPeriodo('')
-                      }}
-                      className="h-7 px-1.5 text-[11px] text-slate-500 hover:text-rose-600"
-                      title="Limpar intervalo"
-                    >
-                      Limpar
-                    </Button>
-                  )}
-                </div>
-              )}
+              {/* Botão Popover Compacto de Período (Estilo Seletor Azul do Sistema) */}
+              <PeriodoFilterPopover
+                modo={modoPeriodo}
+                onModoChange={setModoPeriodo}
+                mes={selectedMonth}
+                dataInicio={dataInicioPeriodo}
+                onDataInicioChange={setDataInicioPeriodo}
+                dataFim={dataFimPeriodo}
+                onDataFimChange={setDataFimPeriodo}
+                apenasMes={apenasMesSelecionado}
+                onApenasMesChange={setApenasMesSelecionado}
+                align="end"
+              />
             </div>
 
             {/* Filtros em linha */}

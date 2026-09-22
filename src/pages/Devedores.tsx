@@ -74,6 +74,7 @@ import { CobrancaInteligenteModal } from '@/components/CobrancaInteligenteModal'
 import { FichaDevedorHistoricoModal } from '@/components/FichaDevedorHistoricoModal'
 import { NovoAcordoModal } from '@/components/NovoAcordoModal'
 import { ReciboModal } from '@/components/ReciboModal'
+import { PeriodoFilterPopover } from '@/components/PeriodoFilterPopover'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import { analisarDevedorComIA, type AlertaCobrancaDia } from '@/services/iaCobranca'
 import {
@@ -1497,79 +1498,20 @@ export default function DevedoresECobrancas() {
                     />
                   </div>
 
-                  {/* Seletor de Período (Mês específico / Intervalo de datas) */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex rounded-md border border-[#E5E9F0] bg-slate-50 p-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setModoPeriodoDevedor('mes')}
-                        className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                          modoPeriodoDevedor === 'mes'
-                            ? 'bg-white text-[#0F4C81] shadow-xs font-semibold'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        Mês específico
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setModoPeriodoDevedor('intervalo')}
-                        className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                          modoPeriodoDevedor === 'intervalo'
-                            ? 'bg-white text-[#0F4C81] shadow-xs font-semibold'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        Intervalo de datas
-                      </button>
-                    </div>
-
-                    {modoPeriodoDevedor === 'mes' ? (
-                      <Button
-                        variant={apenasMesDevedor ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setApenasMesDevedor(!apenasMesDevedor)}
-                        className={
-                          apenasMesDevedor
-                            ? 'h-9 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]'
-                            : 'h-9 text-xs border-[#E5E9F0] text-slate-600 hover:bg-slate-100'
-                        }
-                      >
-                        <Filter className="h-3.5 w-3.5 mr-1" />
-                        {apenasMesDevedor ? `Apenas ${currentOption.label}` : 'Todos os Períodos'}
-                      </Button>
-                    ) : (
-                      <div className="flex items-center gap-1.5 bg-slate-50 border border-[#E5E9F0] px-2 py-1 rounded-md">
-                        <span className="text-[11px] font-medium text-slate-500">De</span>
-                        <Input
-                          type="date"
-                          value={dataInicioDevedor}
-                          onChange={(e) => setDataInicioDevedor(e.target.value)}
-                          className="h-7 text-xs w-[130px] bg-white border-slate-200 px-1.5"
-                        />
-                        <span className="text-[11px] font-medium text-slate-500">até</span>
-                        <Input
-                          type="date"
-                          value={dataFimDevedor}
-                          onChange={(e) => setDataFimDevedor(e.target.value)}
-                          className="h-7 text-xs w-[130px] bg-white border-slate-200 px-1.5"
-                        />
-                        {(dataInicioDevedor || dataFimDevedor) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setDataInicioDevedor('')
-                              setDataFimDevedor('')
-                            }}
-                            className="h-7 px-1.5 text-[11px] text-slate-500 hover:text-rose-600"
-                            title="Limpar intervalo"
-                          >
-                            Limpar
-                          </Button>
-                        )}
-                      </div>
-                    )}
+                  {/* Botão Popover Compacto de Período (Estilo Seletor Azul do Sistema) */}
+                  <div className="flex items-center">
+                    <PeriodoFilterPopover
+                      modo={modoPeriodoDevedor}
+                      onModoChange={setModoPeriodoDevedor}
+                      mes={selectedMonth}
+                      dataInicio={dataInicioDevedor}
+                      onDataInicioChange={setDataInicioDevedor}
+                      dataFim={dataFimDevedor}
+                      onDataFimChange={setDataFimDevedor}
+                      apenasMes={apenasMesDevedor}
+                      onApenasMesChange={setApenasMesDevedor}
+                      align="end"
+                    />
                   </div>
                 </div>
 
