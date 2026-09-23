@@ -45,7 +45,6 @@ import { exportarRelatorioTabularPdf } from '@/lib/pdfRelatoriosTabulares'
 import {
   formatarMoeda,
   formatarData,
-  SETORES,
   type AcordoRenegociacao,
   type ContaPagar,
   type ContaReceber,
@@ -57,7 +56,7 @@ type TabRelatorio = 'renegociacoes' | 'contas_receber' | 'contas_pagar' | 'deved
 
 export default function Relatorios() {
   const { toast } = useToast()
-  const { emitente } = useConfiguracoes()
+  const { emitente, setores, setoresLista, obterNomeSetor } = useConfiguracoes()
   const { selectedMonth } = useMonthFilter()
 
   // Aba ativa
@@ -876,8 +875,8 @@ export default function Relatorios() {
                       <SelectItem value="todos" className="text-xs">
                         Todos os Setores
                       </SelectItem>
-                      {Object.entries(SETORES).map(([key, item]) => (
-                        <SelectItem key={key} value={key} className="text-xs">
+                      {setoresLista.map((item) => (
+                        <SelectItem key={item.id} value={item.id} className="text-xs">
                           {item.nome}
                         </SelectItem>
                       ))}
@@ -984,9 +983,9 @@ export default function Relatorios() {
                     contasReceberFiltradas.map((c) => {
                       const nomeCli = c.expand?.cliente?.nome || c.origem || 'Não informado'
                       const setorLabel =
-                        c.setor && SETORES[c.setor as Setor]?.nome
-                          ? SETORES[c.setor as Setor].nome
-                          : c.setor || 'Geral'
+                        (c.setor && (setores[c.setor]?.nome || obterNomeSetor(c.setor))) ||
+                        c.setor ||
+                        'Geral'
 
                       return (
                         <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
@@ -1109,8 +1108,8 @@ export default function Relatorios() {
                       <SelectItem value="todos" className="text-xs">
                         Todos os Setores
                       </SelectItem>
-                      {Object.entries(SETORES).map(([key, item]) => (
-                        <SelectItem key={key} value={key} className="text-xs">
+                      {setoresLista.map((item) => (
+                        <SelectItem key={item.id} value={item.id} className="text-xs">
                           {item.nome}
                         </SelectItem>
                       ))}
@@ -1205,9 +1204,9 @@ export default function Relatorios() {
                     contasPagarFiltradas.map((c) => {
                       const nomeForn = c.expand?.fornecedor?.nome || c.origem || 'Não informado'
                       const setorLabel =
-                        c.setor && SETORES[c.setor as Setor]?.nome
-                          ? SETORES[c.setor as Setor].nome
-                          : c.setor || 'Geral'
+                        (c.setor && (setores[c.setor]?.nome || obterNomeSetor(c.setor))) ||
+                        c.setor ||
+                        'Geral'
 
                       return (
                         <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">

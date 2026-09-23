@@ -195,6 +195,23 @@ export default function ContasReceber() {
   const [numeroDocBoleto, setNumeroDocBoleto] = useState<string>('')
   const [editouNomenclaturaManual, setEditouNomenclaturaManual] = useState<boolean>(false)
 
+  // Sugere o prefixo de nomenclatura com base no setor e curso/subdivisão atual
+  const sugerirPrefixoBoleto = useCallback(
+    (novoSetor: Setor, novoCursoOuSub?: string) => {
+      if (novoSetor === 'cursos_treinamentos') {
+        return obterPrefixoCurso(novoCursoOuSub || curso, nomenclaturasBoletos)
+      }
+      if (novoSetor === 'contabil') {
+        return nomenclaturasBoletos['Serviços Contábeis'] || 'CONT'
+      }
+      if (novoSetor === 'marketing') {
+        return nomenclaturasBoletos['Marketing'] || 'MKT'
+      }
+      return obterPrefixoCurso(novoCursoOuSub || novoSetor, nomenclaturasBoletos)
+    },
+    [curso, nomenclaturasBoletos],
+  )
+
   // Classificação Automática Inteligente
   const {
     sugestaoAtual,
@@ -340,23 +357,6 @@ export default function ContasReceber() {
       .then(setContas)
       .catch(() => {})
   })
-
-  // Sugere o prefixo de nomenclatura com base no setor e curso/subdivisão atual
-  const sugerirPrefixoBoleto = useCallback(
-    (novoSetor: Setor, novoCursoOuSub?: string) => {
-      if (novoSetor === 'cursos_treinamentos') {
-        return obterPrefixoCurso(novoCursoOuSub || curso, nomenclaturasBoletos)
-      }
-      if (novoSetor === 'contabil') {
-        return nomenclaturasBoletos['Serviços Contábeis'] || 'CONT'
-      }
-      if (novoSetor === 'marketing') {
-        return nomenclaturasBoletos['Marketing'] || 'MKT'
-      }
-      return obterPrefixoCurso(novoCursoOuSub || novoSetor, nomenclaturasBoletos)
-    },
-    [curso, nomenclaturasBoletos],
-  )
 
   // Ao alterar o setor no modal, sincroniza subdivisão, curso e sugere prefixo de boleto
   const handleSetorChange = (novoSetor: Setor) => {

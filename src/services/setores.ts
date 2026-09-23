@@ -132,10 +132,11 @@ export function mesclarSetoresComFallback(records: SetorConfigRecord[]): Record<
     }
   })
 
-  // Se algum dos padrões do código não foi cadastrado ainda nem desativado,
-  // inclui-o como padrão caso o banco não tenha nenhum registro desativado dele
+  // Se algum dos padrões do código não foi cadastrado ainda nem desativado no banco,
+  // inclui-o como padrão caso o banco não tenha nenhum registro (nem ativo nem inativo) dele
   Object.entries(SETORES).forEach(([chave, info]) => {
     const reg = records.find((rec) => rec.setor === chave)
+    // Se há registro no banco (seja ativo ou inativo), respeitamos a decisão do banco
     if (!reg) {
       resultado[chave] = {
         id: chave,
@@ -220,6 +221,7 @@ export const setoresService = {
       nome: nomeLimpo,
       subdivisoes,
       ordem: proximaOrdem,
+      ativo: true,
       cor: input.cor || paleta.cor,
       cor_bg: input.cor_bg || paleta.bg,
       cor_badge: input.cor_badge || paleta.badge,
@@ -295,6 +297,7 @@ export const setoresService = {
       setor: setorKey,
       nome: existente?.nome || fallbackInfo?.nome || setorKey,
       subdivisoes: subdivisoes.map((s) => s.trim()).filter(Boolean),
+      ativo: existente?.ativo !== undefined ? existente.ativo : true,
       ordem:
         existente?.ordem ??
         (setorKey === 'contabil'
@@ -461,10 +464,13 @@ export const setoresService = {
     const existente = await this.buscarPorSetor(setorKey)
     const ehPadrao = Boolean((SETORES as Record<string, SetorInfo>)[setorKey])
 
-    if (ehPadrao) {
-      // Para setores fixos de código, para não ressurgirem pelo fallback,
-      // marcamos com ativo: false ou subdivisoes vazias caso já exista o registro,
-      // ou criamos um registro desativado
+    // Verifica se possui vínculos em contas a receber, contas a pagar, devedores ou classificações
+    const impacto = await this.verificarImpactoRemocao(setorKey)
+    const temVinculos = !impacto.podeExcluirDireto
+
+    if (temVinculos || ehPadrao) {
+      // Regra: setor com vínculos (ou nativo do sistema) é inativado (ativo: false),
+      // garantindo que não quebre integridade relacional nem histórico
       if (existente) {
         await pb.collection('setores_subdivisoes').update(existente.id, {
           ativo: false,
@@ -478,7 +484,7 @@ export const setoresService = {
         })
       }
     } else {
-      // Setores customizados criados pelo usuário: removemos o registro do banco
+      // Sem vínculos e customizado: remoção física direta do banco
       if (existente) {
         await pb.collection('setores_subdivisoes').delete(existente.id)
       }
