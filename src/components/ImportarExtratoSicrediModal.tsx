@@ -762,17 +762,17 @@ export function ImportarExtratoSicrediModal({
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white border-[#E5E9F0]">
-          {/* Header */}
-          <div className="p-5 border-b border-[#E5E9F0] bg-slate-50/70">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold">
+        <DialogContent className="w-[98vw] sm:w-[96vw] lg:w-[95vw] xl:w-[94vw] max-w-7xl h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden bg-white border-[#E5E9F0]">
+          {/* Header Fixo */}
+          <div className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-slate-50/70 shrink-0">
+            <div className="flex items-start sm:items-center justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold shrink-0 mt-0.5 sm:mt-0">
                   <FileText className="h-5 w-5" />
                 </div>
-                <div>
-                  <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                    Importar Extrato Sicredi
+                <div className="min-w-0">
+                  <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                    <span>Importar Extrato Sicredi</span>
                     <Badge
                       variant="outline"
                       className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -785,7 +785,7 @@ export function ImportarExtratoSicrediModal({
                       Upload de PDF bancário Sicredi, leitura resiliente e conciliação em 2 níveis
                       (Exato + Semelhança)
                     </span>
-                    <span className="text-slate-300">•</span>
+                    <span className="text-slate-300 hidden sm:inline">•</span>
                     <span
                       className={`inline-flex items-center gap-1 font-medium px-2 py-0.5 rounded text-[11px] ${
                         contasPendentesBackend.length === 0 && !carregandoContasBackend
@@ -823,7 +823,7 @@ export function ImportarExtratoSicrediModal({
               </div>
 
               {/* Botões do topo: Alternar Modo Depuração e Configurações */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Button
                   type="button"
                   variant="outline"
@@ -846,7 +846,9 @@ export function ImportarExtratoSicrediModal({
                     title="Exibir texto bruto extraído para depuração e calibração de layout"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    <span>{modoDebugTexto ? 'Ocultar Texto Bruto' : 'Texto Bruto (Debug)'}</span>
+                    <span className="hidden sm:inline">
+                      {modoDebugTexto ? 'Ocultar Texto Bruto' : 'Texto Bruto (Debug)'}
+                    </span>
                   </Button>
                 )}
               </div>
@@ -1050,16 +1052,18 @@ export function ImportarExtratoSicrediModal({
 
           {/* CORPO: ETAPA 2 (CONFERÊNCIA) */}
           {etapa === 'conferencia' && (
-            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              {/* Barra de Ações e Resumo */}
-              <div className="p-4 border-b border-[#E5E9F0] bg-white flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden">
+              {/* Barra de Ações e Resumo - Quebra responsiva em linhas */}
+              <div className="p-3 sm:p-4 border-b border-[#E5E9F0] bg-white flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 shrink-0">
                 {/* Indicadores rápidos */}
-                <div className="flex items-center gap-2 flex-wrap text-xs">
-                  <span className="font-semibold text-slate-700">Lançamentos: {resumo.total}</span>
+                <div className="flex items-center gap-2 flex-wrap text-xs min-w-0">
+                  <span className="font-semibold text-slate-700 shrink-0">
+                    Lançamentos: {resumo.total}
+                  </span>
                   <span className="text-slate-300">•</span>
                   <Badge
                     variant="outline"
-                    className="bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold text-[10px] cursor-pointer"
+                    className="bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold text-[10px] cursor-pointer hover:bg-emerald-100 transition-colors"
                     onClick={() => {
                       setAbaConferencia('todos')
                       setFiltroNivel('fortes')
@@ -1069,7 +1073,7 @@ export function ImportarExtratoSicrediModal({
                   </Badge>
                   <Badge
                     variant="outline"
-                    className="bg-amber-50 text-amber-700 border-amber-300 font-semibold text-[10px] cursor-pointer"
+                    className="bg-amber-50 text-amber-700 border-amber-300 font-semibold text-[10px] cursor-pointer hover:bg-amber-100 transition-colors"
                     onClick={() => {
                       setAbaConferencia('todos')
                       setFiltroNivel('duvidosos')
@@ -1080,7 +1084,7 @@ export function ImportarExtratoSicrediModal({
                   {resumo.semMatch > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-rose-50 text-rose-700 border-rose-300 font-semibold text-[10px] cursor-pointer"
+                      className="bg-rose-50 text-rose-700 border-rose-300 font-semibold text-[10px] cursor-pointer hover:bg-rose-100 transition-colors"
                       onClick={() => {
                         setAbaConferencia('todos')
                         setFiltroNivel('sem_match')
@@ -1092,7 +1096,7 @@ export function ImportarExtratoSicrediModal({
                   {resumo.jaBaixados > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-slate-100 text-slate-700 border-slate-300 font-semibold text-[10px] cursor-pointer"
+                      className="bg-slate-100 text-slate-700 border-slate-300 font-semibold text-[10px] cursor-pointer hover:bg-slate-200 transition-colors"
                       onClick={() => {
                         setAbaConferencia('todos')
                         setFiltroNivel('ja_baixados')
@@ -1104,7 +1108,7 @@ export function ImportarExtratoSicrediModal({
                   {resumo.faltantes.length > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-orange-50 text-orange-700 border-orange-300 font-semibold text-[10px] cursor-pointer"
+                      className="bg-orange-50 text-orange-700 border-orange-300 font-semibold text-[10px] cursor-pointer hover:bg-orange-100 transition-colors"
                       onClick={() => {
                         setAbaConferencia('faltantes')
                         setFiltroNivel('todos')
@@ -1114,10 +1118,10 @@ export function ImportarExtratoSicrediModal({
                     </Badge>
                   )}
                   <span className="text-slate-300">•</span>
-                  <span className="text-emerald-700 font-bold">
+                  <span className="text-emerald-700 font-bold whitespace-nowrap">
                     Prontos para baixa: {resumo.aceitos} ({formatarMoeda(resumo.valorTotalAceito)})
                   </span>
-                  <span className="text-slate-300">•</span>
+                  <span className="text-slate-300 hidden md:inline">•</span>
                   <span className="text-slate-500 text-[11px] bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                     Base: <strong>{contasPendentesBackend.length} pendentes</strong> •{' '}
                     <strong>{contasRecebidasBackend.length} já baixadas</strong>
@@ -1125,7 +1129,7 @@ export function ImportarExtratoSicrediModal({
                 </div>
 
                 {/* Botão de aceitar todos os fortes */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 self-end lg:self-auto">
                   <Button
                     type="button"
                     size="sm"
@@ -1140,7 +1144,7 @@ export function ImportarExtratoSicrediModal({
 
               {/* CARD DE VALIDAÇÃO COM O CABEÇALHO / RODAPÉ DO RELATÓRIO REAL */}
               <div
-                className={`px-4 py-2.5 border-b text-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-2 ${
+                className={`px-4 py-2 border-b text-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-2 shrink-0 ${
                   resumo.bateComRelatorio && resumo.qtdEsperada
                     ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
                     : resumo.qtdEsperada
@@ -1148,26 +1152,26 @@ export function ImportarExtratoSicrediModal({
                       : 'bg-slate-50 border-slate-200 text-slate-700'
                 }`}
               >
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
                   {resumo.bateComRelatorio && resumo.qtdEsperada ? (
-                    <div className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                    <div className="flex items-center gap-1.5 font-semibold text-emerald-700 shrink-0">
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Conferência de Integridade: 100% dos boletos identificados</span>
                     </div>
                   ) : resumo.qtdEsperada ? (
-                    <div className="flex items-center gap-1.5 font-semibold text-amber-700">
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-700 shrink-0">
                       <AlertTriangle className="h-4 w-4" />
                       <span>Divergência com os totais declarados no relatório</span>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5 font-medium text-slate-600">
+                    <div className="flex items-center gap-1.5 font-medium text-slate-600 shrink-0">
                       <Info className="h-4 w-4 text-[#0F4C81]" />
                       <span>Totais do lote extraído</span>
                     </div>
                   )}
 
                   <span className="text-slate-400">|</span>
-                  <span>
+                  <span className="whitespace-nowrap">
                     Qtd Lida: <strong>{resumo.total}</strong>
                     {resumo.qtdEsperada !== undefined && (
                       <span className="text-slate-500"> / Esperada: {resumo.qtdEsperada}</span>
@@ -1175,7 +1179,7 @@ export function ImportarExtratoSicrediModal({
                   </span>
 
                   <span className="text-slate-400">•</span>
-                  <span>
+                  <span className="whitespace-nowrap">
                     Soma Liquidação:{' '}
                     <strong>{formatarMoeda(resumo.somaLiquidacaoTodosLancamentos)}</strong>
                     {resumo.valLiqEsperado !== undefined && (
@@ -1189,7 +1193,7 @@ export function ImportarExtratoSicrediModal({
                   {resumo.valNominalEsperado !== undefined && (
                     <>
                       <span className="text-slate-400">•</span>
-                      <span className="text-slate-600 text-[11px]">
+                      <span className="text-slate-600 text-[11px] whitespace-nowrap">
                         Valor Nominal Total: {formatarMoeda(resumo.somaNominalTodosLancamentos)}{' '}
                         (Relatório: {formatarMoeda(resumo.valNominalEsperado)})
                       </span>
@@ -1197,7 +1201,7 @@ export function ImportarExtratoSicrediModal({
                   )}
                 </div>
 
-                <div>
+                <div className="shrink-0">
                   {resumo.bateComRelatorio && resumo.qtdEsperada ? (
                     <Badge className="bg-emerald-600 text-white border-0 text-[10px] font-semibold">
                       ✓ Nenhum boleto ficou de fora
@@ -1213,10 +1217,10 @@ export function ImportarExtratoSicrediModal({
                 </div>
               </div>
 
-              {/* Abas e Filtros da tabela de conferência */}
-              <div className="p-3 bg-slate-50 border-b border-[#E5E9F0] flex flex-col sm:flex-row gap-2 items-center justify-between">
+              {/* Abas e Filtros da tabela de conferência - Reorganizado responsivamente sem estourar largura */}
+              <div className="p-3 bg-slate-50 border-b border-[#E5E9F0] flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between shrink-0">
                 {/* Abas Rápidas: Todos os Lançamentos vs Boletos Faltantes */}
-                <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                   <Button
                     type="button"
                     size="sm"
@@ -1225,7 +1229,7 @@ export function ImportarExtratoSicrediModal({
                       setAbaConferencia('todos')
                       setFiltroNivel('todos')
                     }}
-                    className={`h-7.5 text-xs ${
+                    className={`h-8 text-xs ${
                       abaConferencia === 'todos'
                         ? 'bg-[#0F4C81] text-white'
                         : 'bg-white border-[#E5E9F0] text-slate-700'
@@ -1241,7 +1245,7 @@ export function ImportarExtratoSicrediModal({
                       setAbaConferencia('faltantes')
                       setFiltroNivel('todos')
                     }}
-                    className={`h-7.5 text-xs gap-1.5 ${
+                    className={`h-8 text-xs gap-1.5 ${
                       abaConferencia === 'faltantes'
                         ? 'bg-orange-600 hover:bg-orange-700 text-white font-semibold'
                         : 'bg-white border-orange-200 text-orange-700 hover:bg-orange-50'
@@ -1252,14 +1256,14 @@ export function ImportarExtratoSicrediModal({
                   </Button>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto flex-1 max-w-lg">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 w-full min-w-0">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                     <Input
                       placeholder="Filtrar por descrição, cliente, boleto ou documento..."
                       value={buscaConferencia}
                       onChange={(e) => setBuscaConferencia(e.target.value)}
-                      className="pl-8 text-xs bg-white h-7.5 border-[#E5E9F0]"
+                      className="pl-8 text-xs bg-white h-8 border-[#E5E9F0] w-full"
                     />
                   </div>
 
@@ -1267,7 +1271,7 @@ export function ImportarExtratoSicrediModal({
                     value={filtroNivel}
                     onValueChange={(val) => setFiltroNivel(val as typeof filtroNivel)}
                   >
-                    <SelectTrigger className="w-[160px] h-7.5 text-xs bg-white border-[#E5E9F0]">
+                    <SelectTrigger className="w-full sm:w-[180px] h-8 text-xs bg-white border-[#E5E9F0] shrink-0">
                       <SelectValue placeholder="Situação" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
@@ -1334,8 +1338,8 @@ export function ImportarExtratoSicrediModal({
                   </div>
                 )}
 
-              {/* Tabela de Conferência com Rolagem */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {/* Tabela de Conferência com Rolagem Interna - Usando 100% da largura sem overflow horizontal */}
+              <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-3 min-w-0">
                 {itensFiltrados.length === 0 ? (
                   <div className="text-center py-12 text-slate-400 text-xs">
                     Nenhum lançamento corresponde ao filtro aplicado.
@@ -1354,7 +1358,7 @@ export function ImportarExtratoSicrediModal({
                     return (
                       <div
                         key={lanc.id}
-                        className={`p-3.5 rounded-xl border transition-all ${
+                        className={`p-3 sm:p-3.5 rounded-xl border transition-all min-w-0 ${
                           isIgnorado
                             ? 'bg-slate-50/60 border-slate-200 opacity-60'
                             : isAceito
@@ -1362,22 +1366,22 @@ export function ImportarExtratoSicrediModal({
                               : 'bg-white border-[#E5E9F0]'
                         }`}
                       >
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 min-w-0">
                           {/* Lado Esquerdo: Lançamento do Extrato */}
-                          <div className="flex-1 space-y-1">
+                          <div className="flex-1 min-w-0 space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[11px] font-semibold text-slate-500">
+                              <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
                                 📅 Crédito: {formatarData(lanc.data)}
                               </span>
                               {lanc.dataVencimento && (
-                                <span className="text-[10px] text-slate-400">
+                                <span className="text-[10px] text-slate-400 whitespace-nowrap">
                                   (Venc: {formatarData(lanc.dataVencimento)})
                                 </span>
                               )}
                               {lanc.numeroDocumento && (
                                 <Badge
                                   variant="outline"
-                                  className="font-mono text-[10px] bg-slate-100 text-slate-700 border-slate-300 font-bold"
+                                  className="font-mono text-[10px] bg-slate-100 text-slate-700 border-slate-300 font-bold shrink-0"
                                   title="Número do Documento do Extrato"
                                 >
                                   Nº Doc: {lanc.numeroDocumento}
@@ -1386,52 +1390,55 @@ export function ImportarExtratoSicrediModal({
                               {lanc.nossoNumero && (
                                 <Badge
                                   variant="outline"
-                                  className="font-mono text-[10px] bg-blue-50 text-blue-700 border-blue-200"
+                                  className="font-mono text-[10px] bg-blue-50 text-blue-700 border-blue-200 shrink-0"
                                   title="Nosso Número Sicredi"
                                 >
                                   Nosso Nº: {lanc.nossoNumero}
                                 </Badge>
                               )}
                               <span
-                                className="text-xs font-bold text-emerald-700"
+                                className="text-xs font-bold text-emerald-700 whitespace-nowrap"
                                 title="Valor de Liquidação (Crédito efetivo)"
                               >
                                 {formatarMoeda(lanc.valorLiquidado ?? lanc.valor)}
                               </span>
                               {lanc.valor !== lanc.valorLiquidado && (
-                                <span className="text-[10px] text-slate-400 line-through">
+                                <span className="text-[10px] text-slate-400 line-through whitespace-nowrap">
                                   {formatarMoeda(lanc.valor)}
                                 </span>
                               )}
                               {lanc.situacao && (
                                 <Badge
                                   variant="outline"
-                                  className="text-[9px] bg-slate-100 text-slate-600 border-slate-200 uppercase"
+                                  className="text-[9px] bg-slate-100 text-slate-600 border-slate-200 uppercase shrink-0"
                                 >
                                   {lanc.situacao}
                                 </Badge>
                               )}
                             </div>
-                            <div className="text-xs font-semibold text-slate-800 break-words">
+                            <div className="text-xs font-semibold text-slate-800 break-words line-clamp-2">
                               {lanc.pagador || lanc.descricao}
                             </div>
-                            <div className="text-[10px] text-slate-400 font-mono truncate">
+                            <div
+                              className="text-[10px] text-slate-400 font-mono truncate"
+                              title={lanc.linhaOriginal}
+                            >
                               Linha original: "{lanc.linhaOriginal}"
                             </div>
                           </div>
 
                           {/* Centro: Seta de Casamento */}
-                          <div className="flex items-center justify-center shrink-0 px-2">
-                            <ArrowRight className="h-4 w-4 text-slate-300 hidden lg:block" />
+                          <div className="flex items-center justify-center shrink-0 px-1 text-slate-300 hidden xl:flex">
+                            <ArrowRight className="h-4 w-4" />
                           </div>
 
                           {/* Lado Direito: Conta a Receber Sugerida OU Já Baixada */}
-                          <div className="flex-1 space-y-1 bg-slate-50/80 p-2.5 rounded-lg border border-slate-200/80">
+                          <div className="flex-1 min-w-0 space-y-1 bg-slate-50/80 p-2.5 rounded-lg border border-slate-200/80">
                             {item.statusConferencia === 'ja_baixado' ? (
                               <>
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-[11px] font-semibold text-slate-700">
+                                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                                    <span className="text-[11px] font-semibold text-slate-700 truncate max-w-[200px] sm:max-w-xs">
                                       {item.contaJaBaixada?.expand?.cliente?.nome ||
                                         conta?.expand?.cliente?.nome ||
                                         'Cliente'}
@@ -1440,7 +1447,7 @@ export function ImportarExtratoSicrediModal({
                                       conta?.numero_documento) && (
                                       <Badge
                                         variant="outline"
-                                        className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 border-slate-300"
+                                        className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 border-slate-300 shrink-0"
                                       >
                                         🏷️{' '}
                                         {item.contaJaBaixada?.numero_documento ||
@@ -1449,17 +1456,17 @@ export function ImportarExtratoSicrediModal({
                                     )}
                                   </div>
 
-                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold gap-1">
+                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold gap-1 shrink-0">
                                     <CheckCircle2 className="h-3 w-3 text-emerald-600" />✅ já
-                                    baixado em importação anterior
+                                    baixado
                                   </Badge>
                                 </div>
 
-                                <div className="text-xs text-slate-800 font-medium">
+                                <div className="text-xs text-slate-800 font-medium break-words">
                                   {item.contaJaBaixada?.descricao || conta?.descricao}
                                 </div>
 
-                                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                <div className="flex items-center justify-between text-[11px] text-slate-500 flex-wrap gap-1">
                                   <span>
                                     Baixado em:{' '}
                                     {formatarData(
@@ -1480,21 +1487,20 @@ export function ImportarExtratoSicrediModal({
                                 </div>
 
                                 <div className="text-[10px] text-slate-500 pt-0.5 border-t border-slate-200/60 mt-1">
-                                  Esta conta já consta liquidada no sistema. Não será oferecida para
-                                  baixa novamente para evitar duplicidades.
+                                  Esta conta já consta liquidada no sistema.
                                 </div>
                               </>
                             ) : conta ? (
                               <>
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-[11px] font-semibold text-slate-700">
+                                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                                    <span className="text-[11px] font-semibold text-slate-700 truncate max-w-[200px] sm:max-w-xs">
                                       {conta.expand?.cliente?.nome || 'Cliente não atribuído'}
                                     </span>
                                     {conta.numero_documento && (
                                       <Badge
                                         variant="outline"
-                                        className="font-mono text-[10px] font-bold text-[#0F4C81] bg-[#0F4C81]/10 border-[#0F4C81]/30"
+                                        className="font-mono text-[10px] font-bold text-[#0F4C81] bg-[#0F4C81]/10 border-[#0F4C81]/30 shrink-0"
                                       >
                                         🏷️ {conta.numero_documento}
                                       </Badge>
@@ -1503,20 +1509,20 @@ export function ImportarExtratoSicrediModal({
 
                                   {/* Badge de Nível de Match */}
                                   {match?.nivel === 'forte' ? (
-                                    <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] font-semibold gap-1">
+                                    <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] font-semibold gap-1 shrink-0">
                                       <CheckCircle2 className="h-3 w-3" />
                                       Forte ({match.score} pts
                                       {match.tipo === 'exato' ? ' • Exato' : ' • Semelhança'})
                                     </Badge>
                                   ) : match?.nivel === 'duvidoso' ? (
-                                    <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px] font-semibold gap-1">
+                                    <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px] font-semibold gap-1 shrink-0">
                                       <AlertTriangle className="h-3 w-3" />
                                       Duvidoso ({match?.score || 0} pts)
                                     </Badge>
                                   ) : null}
                                 </div>
 
-                                <div className="text-xs text-slate-800 font-medium">
+                                <div className="text-xs text-slate-800 font-medium break-words">
                                   {conta.descricao}
                                   {conta.curso && (
                                     <span className="text-[10px] text-[#EA580C] ml-1">
@@ -1525,7 +1531,7 @@ export function ImportarExtratoSicrediModal({
                                   )}
                                 </div>
 
-                                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                <div className="flex items-center justify-between text-[11px] text-slate-500 flex-wrap gap-1">
                                   <span>Vencimento: {formatarData(conta.data_vencimento)}</span>
                                   <span className="font-semibold text-slate-700">
                                     Valor conta: {formatarMoeda(conta.valor)}
@@ -1537,7 +1543,7 @@ export function ImportarExtratoSicrediModal({
                                     {match.motivos.map((m, mIdx) => (
                                       <span
                                         key={mIdx}
-                                        className="bg-white px-1.5 py-0.2 rounded border border-slate-200"
+                                        className="bg-white px-1.5 py-0.5 rounded border border-slate-200"
                                       >
                                         ✓ {m}
                                       </span>
@@ -1548,16 +1554,13 @@ export function ImportarExtratoSicrediModal({
                             ) : (
                               <div className="py-2 text-center text-xs text-rose-600 font-medium flex items-center justify-center gap-1.5">
                                 <HelpCircle className="h-4 w-4" />
-                                <span>
-                                  Nenhuma conta pendente correspondente encontrada com score
-                                  suficiente.
-                                </span>
+                                <span>Nenhuma conta pendente correspondente encontrada.</span>
                               </div>
                             )}
                           </div>
 
                           {/* Ações por Linha: Aceitar / Trocar / Ignorar / Reabrir */}
-                          <div className="flex items-center gap-1.5 shrink-0 justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                          <div className="flex items-center gap-1.5 shrink-0 justify-end pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-100">
                             {item.statusConferencia === 'ja_baixado' ? (
                               <Button
                                 type="button"
@@ -1638,15 +1641,15 @@ export function ImportarExtratoSicrediModal({
                 )}
               </div>
 
-              {/* Parâmetros Finais de Baixa (Conta Destino e Recibo) */}
-              <div className="p-4 bg-slate-50 border-t border-[#E5E9F0] space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              {/* Parâmetros Finais de Baixa (Conta Destino e Recibo) - Sempre fixo antes do rodapé */}
+              <div className="p-3 sm:p-4 bg-slate-50 border-t border-[#E5E9F0] shrink-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
                   <div>
                     <Label className="text-xs font-semibold text-slate-700">
                       Conta bancária / destino do crédito *
                     </Label>
                     <Select value={contaDestinoId} onValueChange={setContaDestinoId}>
-                      <SelectTrigger className="bg-white border-[#E5E9F0] h-8 text-xs mt-1">
+                      <SelectTrigger className="bg-white border-[#E5E9F0] h-8 text-xs mt-1 w-full">
                         <SelectValue placeholder="Selecione a conta" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -1662,7 +1665,7 @@ export function ImportarExtratoSicrediModal({
                     </Select>
                   </div>
 
-                  <div className="pt-4 sm:pt-0">
+                  <div className="pt-1 md:pt-4">
                     <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -1708,25 +1711,25 @@ export function ImportarExtratoSicrediModal({
             </div>
           )}
 
-          {/* Footer do Modal Principal */}
-          <DialogFooter className="p-4 border-t border-[#E5E9F0] bg-white gap-2 flex justify-between items-center">
+          {/* Footer do Modal Principal - Sempre fixo, visível e sem corte horizontal */}
+          <DialogFooter className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-white gap-2 flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center shrink-0 w-full">
             {etapa === 'conferencia' ? (
               <>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setEtapa('upload')}
-                  className="text-xs border-[#E5E9F0]"
+                  className="text-xs border-[#E5E9F0] w-full sm:w-auto"
                 >
                   Voltar ao Upload
                 </Button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleOpenChange(false)}
-                    className="text-xs border-[#E5E9F0]"
+                    className="text-xs border-[#E5E9F0] w-full sm:w-auto"
                   >
                     Cancelar
                   </Button>
@@ -1734,7 +1737,7 @@ export function ImportarExtratoSicrediModal({
                     type="button"
                     onClick={handleConfirmarBaixaEmLote}
                     disabled={resumo.aceitos === 0}
-                    className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                    className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs w-full sm:w-auto px-4 py-2"
                   >
                     Confirmar Baixa de {resumo.aceitos} Conta(s) (
                     {formatarMoeda(resumo.valorTotalAceito)})
@@ -1747,7 +1750,7 @@ export function ImportarExtratoSicrediModal({
                   type="button"
                   variant="outline"
                   onClick={() => handleOpenChange(false)}
-                  className="text-xs border-[#E5E9F0]"
+                  className="text-xs border-[#E5E9F0] w-full sm:w-auto"
                 >
                   Cancelar
                 </Button>
@@ -1755,7 +1758,7 @@ export function ImportarExtratoSicrediModal({
                   type="button"
                   onClick={handleUploadPdf}
                   disabled={!arquivoSelecionado || processandoPdf}
-                  className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs"
+                  className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs w-full sm:w-auto"
                 >
                   {processandoPdf ? (
                     <>

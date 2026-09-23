@@ -53,14 +53,28 @@ const DialogContent = React.forwardRef<
     },
     ref,
   ) => {
-
-
     const handleCloseButtonClick = (e: React.MouseEvent<HTMLButtonElement>) => {
       if (preventClose) {
         e.preventDefault()
         e.stopPropagation()
         onCloseAttempt?.()
       }
+    }
+
+    const handlePointerDownOutside = (e: any) => {
+      if (preventClose) {
+        e.preventDefault()
+        onCloseAttempt?.()
+      }
+      onPointerDownOutside?.(e)
+    }
+
+    const handleEscapeKeyDown = (e: any) => {
+      if (preventClose) {
+        e.preventDefault()
+        onCloseAttempt?.()
+      }
+      onEscapeKeyDown?.(e)
     }
 
     return (
