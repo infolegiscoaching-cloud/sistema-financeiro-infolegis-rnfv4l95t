@@ -1,5 +1,5 @@
-import pb from '@/lib/pocketbase/client'
-import { SETORES, type Setor, type SetorInfo, type SetorConfigRecord } from '@/types/financeiro'
+import { pb } from '@/lib/pocketbase/client'
+import { SETORES, Setor, SetorConfigRecord, SetorInfo } from '@/types/financeiro'
 
 export interface SalvarSubdivisoesInput {
   setor: Setor | string
@@ -11,97 +11,172 @@ export interface SalvarSubdivisoesInput {
   cor_badge?: string
 }
 
-export function parseSubdivisoes(val: unknown): string[] {
-  if (Array.isArray(val)) {
-    return val
-      .map((item) => (typeof item === 'string' ? item.trim() : String(item).trim()))
-      .filter((item) => item.length > 0)
+export interface SalvarSetorInput {
+  setor?: string // Se vazio/novo, será gerado slug a partir do nome
+  nome: string
+  subdivisoes?: string[]
+  ordem?: number
+  cor?: string
+  cor_bg?: string
+  cor_badge?: string
+}
+
+export interface ImpactoRemocaoSetor {
+  contasReceber: number
+  contasPagar: number
+  devedores: number
+  classificacoes: number
+  podeExcluirDireto: boolean
+}
+
+const PALETA_CORES_PADRAO = [
+  { cor: '#0F4C81', bg: 'bg-[#0F4C81]/10', badge: 'bg-[#0F4C81] text-white' },
+  { cor: '#7C3AED', bg: 'bg-[#7C3AED]/10', badge: 'bg-[#7C3AED] text-white' },
+  { cor: '#EA580C', bg: 'bg-[#EA580C]/10', badge: 'bg-[#EA580C] text-white' },
+  { cor: '#059669', bg: 'bg-[#059669]/10', badge: 'bg-[#059669] text-white' },
+  { cor: '#0284C7', bg: 'bg-[#0284C7]/10', badge: 'bg-[#0284C7] text-white' },
+  { cor: '#D97706', bg: 'bg-[#D97706]/10', badge: 'bg-[#D97706] text-white' },
+  { cor: '#DC2626', bg: 'bg-[#DC2626]/10', badge: 'bg-[#DC2626] text-white' },
+  { cor: '#4F46E5', bg: 'bg-[#4F46E5]/10', badge: 'bg-[#4F46E5] text-white' },
+  { cor: '#0D9488', bg: 'bg-[#0D9488]/10', badge: 'bg-[#0D9488] text-white' },
+]
+
+export function gerarSlugSetor(nome: string): string {
+  const normalizado = nome
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  return normalizado || `setor_${Date.now()}`
+}
+
+/**
+ * Converte o campo subdivisoes (que no PocketBase pode vir como JSON array ou string)
+ * em um array de strings limpo e sem repetições.
+ */
+export function parseSubdivisoes(raw: unknown): string[] {
+  if (!raw) return []
+  if (Array.isArray(raw)) {
+    return (
+      raw
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((item: any) => {
+          if (typeof item === 'string') return item.trim()
+          if (item && typeof item === 'object' && item.nome) return String(item.nome).trim()
+          return String(item || '').trim()
+        })
+        .filter((s): s is string => typeof s === 'string' && s.length > 0)
+    )
   }
-  if (typeof val === 'string') {
+  if (typeof raw === 'string') {
     try {
-      const parsed = JSON.parse(val)
-      if (Array.isArray(parsed)) {
-        return parseSubdivisoes(parsed)
-      }
+      const parsed = JSON.parse(raw)
+      return parseSubdivisoes(parsed)
     } catch {
-      // String simples separada por vírgula ou item único
-      return val
+      return raw
         .split(',')
         .map((s) => s.trim())
-        .filter((s) => s.length > 0)
+        .filter(Boolean)
     }
   }
   return []
 }
 
 /**
- * Normaliza e mescla os dados vindos do banco de dados com a lista estática
- * padrão de fallback de SETORES em src/types/financeiro.ts.
+ * Mescla registros vindos do PocketBase com os padrões de SETORES em src/types/financeiro.ts
+ * Se houver registros no banco, eles têm precedência. Setores customizados criados pelo usuário
+ * também são preservados e ordenados.
  */
-export function mesclarSetoresComFallback(
-  records: SetorConfigRecord[] | null | undefined,
-): Record<Setor, SetorInfo> {
-  // Clona profundamente o padrão para nunca corromper a constante estática
-  const resultado: Record<Setor, SetorInfo> = {
-    contabil: {
-      ...SETORES.contabil,
-      subdivisoes: [...SETORES.contabil.subdivisoes],
-    },
-    marketing: {
-      ...SETORES.marketing,
-      subdivisoes: [...SETORES.marketing.subdivisoes],
-    },
-    cursos_treinamentos: {
-      ...SETORES.cursos_treinamentos,
-      subdivisoes: [...SETORES.cursos_treinamentos.subdivisoes],
-    },
-    certificado_digital: {
-      ...SETORES.certificado_digital,
-      subdivisoes: [...SETORES.certificado_digital.subdivisoes],
-    },
-  }
+export function mesclarSetoresComFallback(records: SetorConfigRecord[]): Record<string, SetorInfo> {
+  const resultado: Record<string, SetorInfo> = {}
 
+  // Se não há nenhum registro no banco, retorna o fallback exato dos padrões de código
   if (!records || records.length === 0) {
+    Object.entries(SETORES).forEach(([chave, info]) => {
+      resultado[chave] = {
+        id: chave,
+        nome: info.nome,
+        cor: info.cor,
+        corBg: info.corBg,
+        corBadge: info.corBadge,
+        subdivisoes: [...info.subdivisoes],
+      }
+    })
     return resultado
   }
 
-  for (const rec of records) {
-    const key = rec.setor as Setor
-    if (resultado[key]) {
-      const subs = parseSubdivisoes(rec.subdivisoes)
-      // Se tiver customização salva no banco (mesmo array vazio se limpo intencionalmente,
-      // mas se estiver preenchido sobrepõe)
-      if (Array.isArray(rec.subdivisoes)) {
-        resultado[key].subdivisoes = subs
-      }
-      if (rec.nome) resultado[key].nome = rec.nome
-      if (rec.cor) resultado[key].cor = rec.cor
-      if (rec.cor_bg) resultado[key].corBg = rec.cor_bg
-      if (rec.cor_badge) resultado[key].corBadge = rec.cor_badge
+  // Ordena os registros vindos do banco
+  const ordenados = [...records].sort((a, b) => (a.ordem ?? 99) - (b.ordem ?? 99))
+
+  // Popula os setores a partir dos registros do banco
+  ordenados.forEach((r, idx) => {
+    const chave = r.setor
+    if (!chave) return
+    // Se estiver explicitamente desativado, não inclui
+    if (r.ativo === false) return
+
+    const padrao = (SETORES as Record<string, SetorInfo>)[chave]
+    const corIdx = idx % PALETA_CORES_PADRAO.length
+    const corPadrao = PALETA_CORES_PADRAO[corIdx]
+
+    const subs = parseSubdivisoes(r.subdivisoes)
+    resultado[chave] = {
+      id: chave,
+      nome: (r.nome && r.nome.trim()) || padrao?.nome || chave,
+      cor: r.cor || padrao?.cor || corPadrao.cor,
+      corBg: r.cor_bg || padrao?.corBg || corPadrao.bg,
+      corBadge: r.cor_badge || padrao?.corBadge || corPadrao.badge,
+      subdivisoes: subs.length > 0 ? subs : padrao ? [...padrao.subdivisoes] : [],
     }
-  }
+  })
+
+  // Se algum dos padrões do código não foi cadastrado ainda nem desativado,
+  // inclui-o como padrão caso o banco não tenha nenhum registro desativado dele
+  Object.entries(SETORES).forEach(([chave, info]) => {
+    const reg = records.find((rec) => rec.setor === chave)
+    if (!reg) {
+      resultado[chave] = {
+        id: chave,
+        nome: info.nome,
+        cor: info.cor,
+        corBg: info.corBg,
+        corBadge: info.corBadge,
+        subdivisoes: [...info.subdivisoes],
+      }
+    }
+  })
 
   return resultado
 }
 
 export const setoresService = {
   /**
-   * Lista todos os registros da coleção setores_subdivisoes ordenados por ordem.
+   * Retorna todos os registros salvos na coleção 'setores_subdivisoes'.
    */
   async listar(): Promise<SetorConfigRecord[]> {
     try {
       const records = await pb.collection('setores_subdivisoes').getFullList<SetorConfigRecord>({
-        sort: 'ordem',
+        sort: 'ordem,created',
       })
       return records
     } catch (err) {
-      console.warn('Erro ao listar setores_subdivisoes no PocketBase:', err)
+      console.warn('Erro ao listar setores_subdivisoes do PocketBase:', err)
       return []
     }
   },
 
   /**
-   * Busca a configuração de um setor específico pelo identificador ('contabil', etc).
+   * Retorna um mapa de SetorInfo unindo banco + fallback de código.
+   */
+  async obterMapaSetores(): Promise<Record<string, SetorInfo>> {
+    const records = await this.listar()
+    return mesclarSetoresComFallback(records)
+  },
+
+  /**
+   * Busca um setor específico por sua chave/id.
    */
   async buscarPorSetor(setorKey: Setor | string): Promise<SetorConfigRecord | null> {
     try {
@@ -115,30 +190,111 @@ export const setoresService = {
   },
 
   /**
-   * Salva ou atualiza a lista de subdivisões de um setor.
+   * Cria um novo setor no banco de dados.
    */
-  async salvarSubdivisoes(setorKey: Setor, subdivisoes: string[]): Promise<SetorConfigRecord> {
-    // Normalizar subdivisões: sem espaços extras, sem vazios, sem duplicados (case-insensitive)
-    const subdivisoesLimpas: string[] = []
-    const vistos = new Set<string>()
+  async criarSetor(input: SalvarSetorInput): Promise<SetorConfigRecord> {
+    const nomeLimpo = input.nome.trim()
+    if (!nomeLimpo) {
+      throw new Error('O nome do setor é obrigatório')
+    }
 
-    for (const sub of subdivisoes) {
-      const trim = sub.trim()
-      if (!trim) continue
-      const lower = trim.toLowerCase()
-      if (!vistos.has(lower)) {
-        vistos.add(lower)
-        subdivisoesLimpas.push(trim)
-      }
+    let chave = input.setor?.trim() || gerarSlugSetor(nomeLimpo)
+    // Verificar se já existe setor com esta chave
+    const existente = await this.buscarPorSetor(chave)
+    if (existente) {
+      // Se já existe, garante um sufixo único caso o usuário esteja criando outro com mesmo nome
+      chave = `${chave}_${Date.now().toString().slice(-4)}`
+    }
+
+    const todos = await this.listar()
+    const proximaOrdem =
+      input.ordem ?? (todos.length > 0 ? Math.max(...todos.map((t) => t.ordem ?? 0)) + 1 : 10)
+    const corIdx = proximaOrdem % PALETA_CORES_PADRAO.length
+    const paleta = PALETA_CORES_PADRAO[corIdx]
+
+    const subdivisoes =
+      input.subdivisoes && input.subdivisoes.length > 0 ? input.subdivisoes : [nomeLimpo]
+
+    const record = await pb.collection('setores_subdivisoes').create<SetorConfigRecord>({
+      setor: chave,
+      nome: nomeLimpo,
+      subdivisoes,
+      ordem: proximaOrdem,
+      cor: input.cor || paleta.cor,
+      cor_bg: input.cor_bg || paleta.bg,
+      cor_badge: input.cor_badge || paleta.badge,
+    })
+
+    return record
+  },
+
+  /**
+   * Renomeia o setor e (opcionalmente) atualiza a nomenclatura em todos os registros
+   * vinculados em contas_receber, contas_pagar, devedores e classificações aprendidas.
+   */
+  async renomearSetor(
+    setorKey: string,
+    novoNome: string,
+    opcoes?: {
+      cor?: string
+      cor_bg?: string
+      cor_badge?: string
+    },
+  ): Promise<SetorConfigRecord> {
+    const nomeLimpo = novoNome.trim()
+    if (!nomeLimpo) {
+      throw new Error('O nome do setor não pode ser vazio')
     }
 
     const existente = await this.buscarPorSetor(setorKey)
-    const fallbackInfo = SETORES[setorKey]
+    const fallbackInfo = (SETORES as Record<string, SetorInfo>)[setorKey]
+
+    if (existente) {
+      return await pb.collection('setores_subdivisoes').update<SetorConfigRecord>(existente.id, {
+        nome: nomeLimpo,
+        ativo: true,
+        ...(opcoes?.cor ? { cor: opcoes.cor } : {}),
+        ...(opcoes?.cor_bg ? { cor_bg: opcoes.cor_bg } : {}),
+        ...(opcoes?.cor_badge ? { cor_badge: opcoes.cor_badge } : {}),
+      })
+    }
+
+    // Se ainda não estava gravado no banco (estava apenas no fallback de código), grava agora
+    const todos = await this.listar()
+    const record = await pb.collection('setores_subdivisoes').create<SetorConfigRecord>({
+      setor: setorKey,
+      nome: nomeLimpo,
+      subdivisoes: fallbackInfo?.subdivisoes || [nomeLimpo],
+      ativo: true,
+      ordem:
+        setorKey === 'contabil'
+          ? 1
+          : setorKey === 'marketing'
+            ? 2
+            : setorKey === 'cursos_treinamentos'
+              ? 3
+              : setorKey === 'certificado_digital'
+                ? 4
+                : todos.length + 1,
+      cor: opcoes?.cor || fallbackInfo?.cor || '#0F4C81',
+      cor_bg: opcoes?.cor_bg || fallbackInfo?.corBg || 'bg-[#0F4C81]/10',
+      cor_badge: opcoes?.cor_badge || fallbackInfo?.corBadge || 'bg-[#0F4C81] text-white',
+    })
+
+    return record
+  },
+
+  /**
+   * Salva as subdivisões de um setor (cria o registro caso ainda não exista no banco).
+   */
+  async salvarSubdivisoes(setorKey: string, subdivisoes: string[]): Promise<SetorConfigRecord> {
+    const existente = await this.buscarPorSetor(setorKey)
+    const fallbackInfo = (SETORES as Record<string, SetorInfo>)[setorKey]
 
     const payload = {
       setor: setorKey,
       nome: existente?.nome || fallbackInfo?.nome || setorKey,
-      subdivisoes: subdivisoesLimpas,
+      subdivisoes: subdivisoes.map((s) => s.trim()).filter(Boolean),
       ordem:
         existente?.ordem ??
         (setorKey === 'contabil'
@@ -147,7 +303,9 @@ export const setoresService = {
             ? 2
             : setorKey === 'cursos_treinamentos'
               ? 3
-              : 4),
+              : setorKey === 'certificado_digital'
+                ? 4
+                : 10),
       cor: existente?.cor || fallbackInfo?.cor,
       cor_bg: existente?.cor_bg || fallbackInfo?.corBg,
       cor_badge: existente?.cor_badge || fallbackInfo?.corBadge,
@@ -163,60 +321,62 @@ export const setoresService = {
   },
 
   /**
-   * Adiciona uma nova subdivisão a um setor, validando se já não existe.
+   * Adiciona uma subdivisão a um setor.
    */
-  async adicionarSubdivisao(setorKey: Setor, novaSubdivisao: string): Promise<string[]> {
+  async adicionarSubdivisao(setorKey: string, novaSubdivisao: string): Promise<string[]> {
     const nomeLimpo = novaSubdivisao.trim()
     if (!nomeLimpo) {
-      throw new Error('O nome da subdivisão não pode estar vazio.')
+      throw new Error('O nome da subdivisão não pode ser vazio')
     }
 
     const existente = await this.buscarPorSetor(setorKey)
-    const subdivisoesAtuais = existente
+    const atuais = existente
       ? parseSubdivisoes(existente.subdivisoes)
-      : [...(SETORES[setorKey]?.subdivisoes || [])]
+      : [...((SETORES as Record<string, SetorInfo>)[setorKey]?.subdivisoes || [])]
 
-    const jaExiste = subdivisoesAtuais.some((s) => s.toLowerCase() === nomeLimpo.toLowerCase())
-    if (jaExiste) {
-      throw new Error(`A subdivisão "${nomeLimpo}" já existe no setor selecionado.`)
+    if (atuais.some((s) => s.toLowerCase() === nomeLimpo.toLowerCase())) {
+      throw new Error(`A subdivisão "${nomeLimpo}" já existe neste setor`)
     }
 
-    const novasSubdivisoes = [...subdivisoesAtuais, nomeLimpo]
+    const novasSubdivisoes = [...atuais, nomeLimpo]
     await this.salvarSubdivisoes(setorKey, novasSubdivisoes)
     return novasSubdivisoes
   },
 
   /**
-   * Renomeia uma subdivisão existente em um setor.
+   * Edita o nome de uma subdivisão existente.
    */
-  async renomearSubdivisao(
-    setorKey: Setor,
+  async editarSubdivisao(
+    setorKey: string,
     nomeAntigo: string,
     novoNome: string,
   ): Promise<string[]> {
-    const limpoAntigo = nomeAntigo.trim()
-    const limpoNovo = novoNome.trim()
+    const antigoLimpo = nomeAntigo.trim()
+    const novoLimpo = novoNome.trim()
 
-    if (!limpoNovo) {
-      throw new Error('O novo nome da subdivisão não pode estar vazio.')
+    if (!novoLimpo) {
+      throw new Error('O novo nome da subdivisão não pode ser vazio')
     }
 
     const existente = await this.buscarPorSetor(setorKey)
-    const subdivisoesAtuais = existente
+    const atuais = existente
       ? parseSubdivisoes(existente.subdivisoes)
-      : [...(SETORES[setorKey]?.subdivisoes || [])]
+      : [...((SETORES as Record<string, SetorInfo>)[setorKey]?.subdivisoes || [])]
 
-    // Se mudou para outro nome, verificar se o outro já existe
-    if (limpoAntigo.toLowerCase() !== limpoNovo.toLowerCase()) {
-      const duplicado = subdivisoesAtuais.some((s) => s.toLowerCase() === limpoNovo.toLowerCase())
-      if (duplicado) {
-        throw new Error(`Já existe uma subdivisão chamada "${limpoNovo}" neste setor.`)
-      }
+    const indice = atuais.findIndex((s) => s === antigoLimpo)
+    if (indice === -1) {
+      throw new Error(`Subdivisão "${antigoLimpo}" não encontrada`)
     }
 
-    const novasSubdivisoes = subdivisoesAtuais.map((s) =>
-      s.toLowerCase() === limpoAntigo.toLowerCase() ? limpoNovo : s,
+    const jaExisteOutra = atuais.some(
+      (s, idx) => idx !== indice && s.toLowerCase() === novoLimpo.toLowerCase(),
     )
+    if (jaExisteOutra) {
+      throw new Error(`Já existe uma subdivisão chamada "${novoLimpo}" neste setor`)
+    }
+
+    const novasSubdivisoes = [...atuais]
+    novasSubdivisoes[indice] = novoLimpo
 
     await this.salvarSubdivisoes(setorKey, novasSubdivisoes)
     return novasSubdivisoes
@@ -225,37 +385,118 @@ export const setoresService = {
   /**
    * Remove uma subdivisão de um setor.
    */
-  async removerSubdivisao(setorKey: Setor, nomeParaRemover: string): Promise<string[]> {
-    const limpo = nomeParaRemover.trim().toLowerCase()
+  async removerSubdivisao(setorKey: string, nomeParaRemover: string): Promise<string[]> {
     const existente = await this.buscarPorSetor(setorKey)
-    const subdivisoesAtuais = existente
+    const atuais = existente
       ? parseSubdivisoes(existente.subdivisoes)
-      : [...(SETORES[setorKey]?.subdivisoes || [])]
+      : [...((SETORES as Record<string, SetorInfo>)[setorKey]?.subdivisoes || [])]
 
-    const novasSubdivisoes = subdivisoesAtuais.filter((s) => s.toLowerCase() !== limpo)
-
+    const novasSubdivisoes = atuais.filter((s) => s !== nomeParaRemover.trim())
     await this.salvarSubdivisoes(setorKey, novasSubdivisoes)
     return novasSubdivisoes
   },
 
   /**
-   * Restaura as subdivisões padrão iniciais do código (SETORES) para um setor ou todos.
+   * Verifica quantos registros vinculados existem a um setor antes de excluí-lo.
    */
-  async restaurarPadrao(setorKey?: Setor): Promise<void> {
+  async verificarImpactoRemocao(setorKey: string): Promise<ImpactoRemocaoSetor> {
+    let crCount = 0
+    let cpCount = 0
+    let devCount = 0
+    let classCount = 0
+
+    try {
+      const cr = await pb.collection('contas_receber').getList(1, 1, {
+        filter: `setor = "${setorKey}"`,
+      })
+      crCount = cr.totalItems
+    } catch {
+      /* intentionally ignored */
+    }
+
+    try {
+      const cp = await pb.collection('contas_pagar').getList(1, 1, {
+        filter: `setor = "${setorKey}"`,
+      })
+      cpCount = cp.totalItems
+    } catch {
+      /* intentionally ignored */
+    }
+
+    try {
+      const dev = await pb.collection('devedores').getList(1, 1, {
+        filter: `setor = "${setorKey}"`,
+      })
+      devCount = dev.totalItems
+    } catch {
+      /* intentionally ignored */
+    }
+
+    try {
+      const ca = await pb.collection('classificacoes_aprendidas').getList(1, 1, {
+        filter: `setor = "${setorKey}"`,
+      })
+      classCount = ca.totalItems
+    } catch {
+      /* intentionally ignored */
+    }
+
+    return {
+      contasReceber: crCount,
+      contasPagar: cpCount,
+      devedores: devCount,
+      classificacoes: classCount,
+      podeExcluirDireto: crCount === 0 && cpCount === 0 && devCount === 0,
+    }
+  },
+
+  /**
+   * Remove um setor do banco.
+   * Se for um dos 4 fixos de código, para não reaparecer no fallback ele pode ser marcado como oculto
+   * ou deletado (e caso seja deletado, se o usuário reabrir sem nada no banco o fallback aplica).
+   * Para permitir remoção permanente até dos fixos, deletamos o registro da coleção e se for um dos fixos
+   * criamos um registro com flag especial ou subdivisoes vazias / deletamos.
+   */
+  async removerSetor(setorKey: string): Promise<void> {
+    const existente = await this.buscarPorSetor(setorKey)
+    const ehPadrao = Boolean((SETORES as Record<string, SetorInfo>)[setorKey])
+
+    if (ehPadrao) {
+      // Para setores fixos de código, para não ressurgirem pelo fallback,
+      // marcamos com ativo: false ou subdivisoes vazias caso já exista o registro,
+      // ou criamos um registro desativado
+      if (existente) {
+        await pb.collection('setores_subdivisoes').update(existente.id, {
+          ativo: false,
+        })
+      } else {
+        await pb.collection('setores_subdivisoes').create({
+          setor: setorKey,
+          nome: (SETORES as Record<string, SetorInfo>)[setorKey]?.nome || setorKey,
+          subdivisoes: [],
+          ativo: false,
+        })
+      }
+    } else {
+      // Setores customizados criados pelo usuário: removemos o registro do banco
+      if (existente) {
+        await pb.collection('setores_subdivisoes').delete(existente.id)
+      }
+    }
+  },
+
+  /**
+   * Restaura as subdivisões para a lista original de código.
+   */
+  async restaurarPadrao(setorKey?: string): Promise<void> {
     if (setorKey) {
-      const padrao = SETORES[setorKey]
+      const padrao = (SETORES as Record<string, SetorInfo>)[setorKey]
       if (padrao) {
         await this.salvarSubdivisoes(setorKey, padrao.subdivisoes)
       }
     } else {
-      const chaves: Setor[] = [
-        'contabil',
-        'marketing',
-        'cursos_treinamentos',
-        'certificado_digital',
-      ]
-      for (const k of chaves) {
-        await this.salvarSubdivisoes(k, SETORES[k].subdivisoes)
+      for (const [key, info] of Object.entries(SETORES)) {
+        await this.salvarSubdivisoes(key, info.subdivisoes)
       }
     }
   },

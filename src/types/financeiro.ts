@@ -1,4 +1,5 @@
-export type Setor = 'contabil' | 'marketing' | 'cursos_treinamentos' | 'certificado_digital'
+export type SetorPadrao = 'contabil' | 'marketing' | 'cursos_treinamentos' | 'certificado_digital'
+export type Setor = SetorPadrao | (string & {})
 
 export type StatusConta = 'pendente' | 'pago'
 
@@ -292,7 +293,7 @@ export interface ContaReceber extends RecordModel {
 }
 
 export interface SetorInfo {
-  id: Setor
+  id: string
   nome: string
   cor: string
   corBg: string
@@ -308,9 +309,10 @@ export interface SetorConfigRecord extends RecordModel {
   cor?: string
   cor_bg?: string
   cor_badge?: string
+  ativo?: boolean
 }
 
-export const SETORES: Record<Setor, SetorInfo> = {
+export const SETORES: Record<SetorPadrao, SetorInfo> & Record<string, SetorInfo> = {
   contabil: {
     id: 'contabil',
     nome: 'Contábil',

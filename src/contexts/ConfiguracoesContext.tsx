@@ -38,15 +38,21 @@ interface ConfiguracoesContextType {
     nomenclaturas_boletos_cursos?: string
   }) => Promise<ConfiguracoesEmitente>
   // Setores e subdivisões dinâmicos com fallback
-  setores: Record<Setor, SetorInfo>
+  setores: Record<string, SetorInfo>
+  setoresLista: SetorInfo[]
   setoresRecords: SetorConfigRecord[]
   loadingSetores: boolean
   recarregarSetores: () => Promise<void>
-  adicionarSubdivisao: (setorKey: Setor, novaSubdivisao: string) => Promise<string[]>
-  renomearSubdivisao: (setorKey: Setor, nomeAntigo: string, novoNome: string) => Promise<string[]>
-  removerSubdivisao: (setorKey: Setor, nomeParaRemover: string) => Promise<string[]>
-  restaurarPadraoSetores: (setorKey?: Setor) => Promise<void>
-  obterSubdivisoesDoSetor: (setorKey: Setor | string) => string[]
+  criarSetor: (input: { nome: string; chave?: string; subdivisoes?: string[] }) => Promise<void>
+  renomearSetor: (setorKey: string, novoNome: string) => Promise<void>
+  removerSetor: (setorKey: string) => Promise<void>
+  adicionarSubdivisao: (setorKey: string, novaSubdivisao: string) => Promise<string[]>
+  renomearSubdivisao: (setorKey: string, nomeAntigo: string, novoNome: string) => Promise<string[]>
+  removerSubdivisao: (setorKey: string, nomeParaRemover: string) => Promise<string[]>
+  restaurarPadraoSetores: (setorKey?: string) => Promise<void>
+  obterSubdivisoesDoSetor: (setorKey: string) => string[]
+  obterNomeSetor: (setorKey: string) => string
+  obterCorSetor: (setorKey: string) => { cor: string; corBg: string; corBadge: string }
 }
 
 // Fallback formatado padrão caso a requisição esteja em andamento ou offline
@@ -169,35 +175,87 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
   // Dicionário mesclado com fallback garantido
   const setores = mesclarSetoresComFallback(setoresRecords)
 
-  const adicionarSubdivisao = async (setorKey: Setor, novaSubdivisao: string) => {
+  // Lista ordenada de setores (para dropdowns, selects, abas)
+  const setoresLista: SetorInfo[] = Object.values(setores)
+
+  const criarSetor = async (input: { nome: string; chave?: string; subdivisoes?: string[] }) => {
+    await setoresService.criarSetor({
+      nome: input.nome,
+      setor: input.chave,
+      subdivisoes: input.subdivisoes,
+    })
+    await carregarSetores()
+  }
+
+  const renomearSetor = async (setorKey: string, novoNome: string) => {
+    await setoresService.renomearSetor(setorKey, novoNome)
+    await carregarSetores()
+  }
+
+  const removerSetor = async (setorKey: string) => {
+    await setoresService.removerSetor(setorKey)
+    await carregarSetores()
+  }
+
+  const adicionarSubdivisao = async (setorKey: string, novaSubdivisao: string) => {
     const res = await setoresService.adicionarSubdivisao(setorKey, novaSubdivisao)
     await carregarSetores()
     return res
   }
 
-  const renomearSubdivisao = async (setorKey: Setor, nomeAntigo: string, novoNome: string) => {
-    const res = await setoresService.renomearSubdivisao(setorKey, nomeAntigo, novoNome)
+  const renomearSubdivisao = async (setorKey: string, nomeAntigo: string, novoNome: string) => {
+    const res = await setoresService.editarSubdivisao(setorKey, nomeAntigo, novoNome)
     await carregarSetores()
     return res
   }
 
-  const removerSubdivisao = async (setorKey: Setor, nomeParaRemover: string) => {
+  const removerSubdivisao = async (setorKey: string, nomeParaRemover: string) => {
     const res = await setoresService.removerSubdivisao(setorKey, nomeParaRemover)
     await carregarSetores()
     return res
   }
 
-  const restaurarPadraoSetores = async (setorKey?: Setor) => {
+  const restaurarPadraoSetores = async (setorKey?: string) => {
     await setoresService.restaurarPadrao(setorKey)
     await carregarSetores()
   }
 
-  const obterSubdivisoesDoSetor = (setorKey: Setor | string): string[] => {
-    const s = setorKey as Setor
-    if (setores[s]?.subdivisoes) {
-      return setores[s].subdivisoes
+  const obterSubdivisoesDoSetor = (setorKey: string): string[] => {
+    if (setores[setorKey]?.subdivisoes) {
+      return setores[setorKey].subdivisoes
     }
-    return SETORES[s]?.subdivisoes || []
+    return (SETORES as Record<string, SetorInfo>)[setorKey]?.subdivisoes || []
+  }
+
+  const obterNomeSetor = (setorKey: string): string => {
+    if (!setorKey) return ''
+    if (setores[setorKey]?.nome) return setores[setorKey].nome
+    const fallback = (SETORES as Record<string, SetorInfo>)[setorKey]
+    if (fallback?.nome) return fallback.nome
+    return setorKey.replace(/_/g, ' ')
+  }
+
+  const obterCorSetor = (setorKey: string) => {
+    if (setores[setorKey]) {
+      return {
+        cor: setores[setorKey].cor,
+        corBg: setores[setorKey].corBg,
+        corBadge: setores[setorKey].corBadge,
+      }
+    }
+    const fallback = (SETORES as Record<string, SetorInfo>)[setorKey]
+    if (fallback) {
+      return {
+        cor: fallback.cor,
+        corBg: fallback.corBg,
+        corBadge: fallback.corBadge,
+      }
+    }
+    return {
+      cor: '#0F4C81',
+      corBg: 'bg-[#0F4C81]/10',
+      corBadge: 'bg-[#0F4C81] text-white',
+    }
   }
 
   return (
@@ -210,14 +268,20 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
         recarregar: carregar,
         salvarEmitente,
         setores,
+        setoresLista,
         setoresRecords,
         loadingSetores,
         recarregarSetores: carregarSetores,
+        criarSetor,
+        renomearSetor,
+        removerSetor,
         adicionarSubdivisao,
         renomearSubdivisao,
         removerSubdivisao,
         restaurarPadraoSetores,
         obterSubdivisoesDoSetor,
+        obterNomeSetor,
+        obterCorSetor,
       }}
     >
       {children}
@@ -239,14 +303,28 @@ export function useConfiguracoes(): ConfiguracoesContextType {
         return await configuracoesService.salvar(dados as any)
       },
       setores: SETORES,
+      setoresLista: Object.values(SETORES),
       setoresRecords: [],
       loadingSetores: false,
       recarregarSetores: async () => {},
+      criarSetor: async () => {},
+      renomearSetor: async () => {},
+      removerSetor: async () => {},
       adicionarSubdivisao: async () => [],
       renomearSubdivisao: async () => [],
       removerSubdivisao: async () => [],
       restaurarPadraoSetores: async () => {},
-      obterSubdivisoesDoSetor: (key) => SETORES[key as Setor]?.subdivisoes || [],
+      obterSubdivisoesDoSetor: (key) =>
+        (SETORES as Record<string, SetorInfo>)[key]?.subdivisoes || [],
+      obterNomeSetor: (key) => (SETORES as Record<string, SetorInfo>)[key]?.nome || key,
+      obterCorSetor: (key) => {
+        const f = (SETORES as Record<string, SetorInfo>)[key]
+        return {
+          cor: f?.cor || '#0F4C81',
+          corBg: f?.corBg || 'bg-[#0F4C81]/10',
+          corBadge: f?.corBadge || 'bg-[#0F4C81] text-white',
+        }
+      },
     }
   }
   return ctx
