@@ -297,10 +297,10 @@ export default function Layout() {
         {/* SIDEBAR DESKTOP */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
           {/* Logo Brand Oficial Infolegis - integrada sem tarja ou fundo retangular */}
-          <div className="h-16 w-full flex items-center justify-center px-6 border-b border-[#E5E9F0] bg-white">
+          <div className="h-16 w-full flex items-center justify-center px-4 border-b border-[#E5E9F0] bg-white">
             <InfolegisLogo
               variant="sidebar"
-              className="max-h-9 w-auto max-w-[190px] object-contain"
+              className="max-h-12 h-11 w-auto max-w-[210px] object-contain"
             />
           </div>
 
@@ -386,7 +386,7 @@ export default function Layout() {
                 <div className="flex items-center justify-start flex-1 h-full pr-10">
                   <InfolegisLogo
                     variant="horizontal"
-                    className="max-h-9 w-auto max-w-[180px] object-contain"
+                    className="max-h-12 h-11 w-auto max-w-[200px] object-contain"
                   />
                 </div>
                 <Button
@@ -467,7 +467,7 @@ export default function Layout() {
           {/* HEADER FIXO */}
           <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#E5E9F0] px-4 sm:px-8 flex items-center justify-between shadow-xs">
             {/* Esquerda: Menu hambúrguer (mobile) + Título da Página */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <Button
                 variant="ghost"
                 size="icon"
@@ -479,7 +479,10 @@ export default function Layout() {
               </Button>
               <div className="flex items-center gap-3 min-w-0">
                 <div className="lg:hidden shrink-0">
-                  <InfolegisLogo variant="horizontal" className="h-7 w-auto max-w-[130px]" />
+                  <InfolegisLogo
+                    variant="horizontal"
+                    className="h-9 max-h-10 w-auto max-w-[140px]"
+                  />
                 </div>
                 <div className="min-w-0">
                   <h1 className="text-base sm:text-xl font-bold text-[#1F3864] truncate">

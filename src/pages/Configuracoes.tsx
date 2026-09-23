@@ -19,6 +19,11 @@ import {
   Clock,
   Calendar,
   Shield,
+  Plus,
+  Trash2,
+  Edit2,
+  Check,
+  X,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -89,6 +94,13 @@ export default function Configuracoes() {
 
   const [salvando, setSalvando] = useState(false)
   const [alterado, setAlterado] = useState(false)
+
+  // Estado para cadastro de nova nomenclatura
+  const [novoCursoNome, setNovoCursoNome] = useState('')
+  const [novaSigla, setNovaSigla] = useState('')
+  const [mostrarFormNovoCurso, setMostrarFormNovoCurso] = useState(false)
+  const [editandoCursoKey, setEditandoCursoKey] = useState<string | null>(null)
+  const [nomeEditadoTemp, setNomeEditadoTemp] = useState('')
 
   // Confirmação de status de limpeza de dados fictícios
   const [limpezaConcluidaInfo, setLimpezaConcluidaInfo] = useState(true)
@@ -279,6 +291,91 @@ export default function Configuracoes() {
       [chave]: valor.toUpperCase().replace(/\s+/g, ''),
     }))
     setAlterado(true)
+  }
+
+  const handleRenomearCurso = (nomeAntigo: string, novoNome: string) => {
+    const nomeLimpo = novoNome.trim()
+    if (!nomeLimpo || nomeLimpo === nomeAntigo) return
+    setNomenclaturas((prev) => {
+      const proximo: Record<string, string> = {}
+      for (const [k, v] of Object.entries(prev)) {
+        if (k === nomeAntigo) {
+          proximo[nomeLimpo] = v
+        } else {
+          proximo[k] = v
+        }
+      }
+      return proximo
+    })
+    setAlterado(true)
+  }
+
+  const handleRemoverNomenclatura = (chave: string) => {
+    const isPadrao = Object.prototype.hasOwnProperty.call(NOMENCLATURAS_PADRAO, chave)
+    const msg = isPadrao
+      ? `Atenção: "${chave}" é uma das nomenclaturas padrão do sistema. Deseja realmente removê-la?`
+      : `Deseja remover a nomenclatura para o curso "${chave}"?`
+
+    if (!window.confirm(msg)) {
+      return
+    }
+
+    setNomenclaturas((prev) => {
+      const next = { ...prev }
+      delete next[chave]
+      return next
+    })
+    setAlterado(true)
+    toast({
+      title: 'Nomenclatura removida',
+      description: `Curso "${chave}" removido. Clique em "Salvar Nomenclaturas" para persistir.`,
+    })
+  }
+
+  const handleAdicionarNomenclatura = (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    const curso = novoCursoNome.trim()
+    const sigla = novaSigla.trim().toUpperCase().replace(/\s+/g, '')
+
+    if (!curso) {
+      toast({
+        title: 'Nome do curso obrigatório',
+        description: 'Informe o nome do curso (ex.: Certificado Digital).',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!sigla) {
+      toast({
+        title: 'Sigla obrigatória',
+        description: 'Informe a sigla ou prefixo (ex.: CERT).',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (nomenclaturas[curso]) {
+      toast({
+        title: 'Curso já cadastrado',
+        description: `O curso "${curso}" já existe na lista. Edite a sigla existente ou utilize outro nome.`,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setNomenclaturas((prev) => ({
+      ...prev,
+      [curso]: sigla,
+    }))
+    setNovoCursoNome('')
+    setNovaSigla('')
+    setMostrarFormNovoCurso(false)
+    setAlterado(true)
+    toast({
+      title: 'Nomenclatura adicionada!',
+      description: `Curso "${curso}" com prefixo "${sigla}" adicionado. Clique em "Salvar Nomenclaturas" para persistir.`,
+    })
   }
 
   // Salvar formulário
@@ -848,150 +945,249 @@ export default function Configuracoes() {
               {/* Card 2: Nomenclatura dos Boletos por Curso */}
               <Card className="border-[#E5E9F0] bg-white shadow-xs">
                 <CardHeader className="pb-3 border-b border-slate-100">
-                  <CardTitle className="text-sm font-bold text-[#0F4C81] flex items-center gap-2">
-                    <Bookmark className="h-4 w-4 text-[#0F4C81]" />
-                    Nomenclatura dos Boletos por Curso
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
-                    Defina a sigla ou prefixo impresso no Termo de Boletos e nas Contas a Receber
-                    para cada curso (ex.: &quot;INGLES 26/102007&quot;).
-                  </CardDescription>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-sm font-bold text-[#0F4C81] flex items-center gap-2">
+                        <Bookmark className="h-4 w-4 text-[#0F4C81]" />
+                        Nomenclatura dos Boletos por Curso
+                      </CardTitle>
+                      <CardDescription className="text-xs text-slate-500">
+                        Defina a sigla ou prefixo impresso no Termo de Boletos e nas Contas a
+                        Receber para cada curso (ex.: &quot;INGLES 26/102007&quot;).
+                      </CardDescription>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={mostrarFormNovoCurso ? 'secondary' : 'outline'}
+                      onClick={() => setMostrarFormNovoCurso((v) => !v)}
+                      className="text-xs h-8 gap-1 border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/10 self-start sm:self-auto shrink-0"
+                    >
+                      {mostrarFormNovoCurso ? (
+                        <>
+                          <X className="h-3.5 w-3.5 mr-1" />
+                          Fechar
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-3.5 w-3.5 mr-1" />+ Nova Nomenclatura
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </CardHeader>
 
                 <CardContent className="pt-4 space-y-4">
+                  {/* Formulário inline para cadastrar novo curso / nomenclatura */}
+                  {mostrarFormNovoCurso && (
+                    <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-lg space-y-3 animate-fade-in">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#1F3864] flex items-center gap-1.5">
+                          <Plus className="h-3.5 w-3.5 text-[#0F4C81]" />
+                          Adicionar Nomenclatura para Novo Curso
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          Ex.: &quot;Certificado Digital&quot; &rarr; &quot;CERT&quot;
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                        <div className="sm:col-span-7 space-y-1">
+                          <Label
+                            htmlFor="novo-curso-nome"
+                            className="text-[11px] font-semibold text-slate-700"
+                          >
+                            Nome do Curso / Área *
+                          </Label>
+                          <Input
+                            id="novo-curso-nome"
+                            value={novoCursoNome}
+                            onChange={(e) => setNovoCursoNome(e.target.value)}
+                            placeholder="Ex.: Certificado Digital"
+                            className="text-xs bg-white border-[#E5E9F0] h-8"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-3 space-y-1">
+                          <Label
+                            htmlFor="novo-curso-sigla"
+                            className="text-[11px] font-semibold text-slate-700"
+                          >
+                            Sigla / Prefixo *
+                          </Label>
+                          <Input
+                            id="novo-curso-sigla"
+                            value={novaSigla}
+                            onChange={(e) =>
+                              setNovaSigla(e.target.value.toUpperCase().replace(/\s+/g, ''))
+                            }
+                            placeholder="CERT"
+                            maxLength={8}
+                            className="text-xs font-mono uppercase bg-white border-[#E5E9F0] h-8"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2 flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => handleAdicionarNomenclatura()}
+                            className="w-full bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-8 font-semibold"
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            Inserir
+                          </Button>
+                        </div>
+                      </div>
+
+                      {novaSigla && (
+                        <p className="text-[11px] text-blue-900/80 font-medium pt-0.5">
+                          Exemplo de boleto gerado:{' '}
+                          <strong className="font-mono text-[#0F4C81]">
+                            {novaSigla} 26/102007
+                          </strong>
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Grid de campos com os cursos e siglas */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <Label
-                        htmlFor="sigla-ingles"
-                        className="text-xs font-semibold text-slate-700"
-                      >
-                        Inglês
-                      </Label>
-                      <Input
-                        id="sigla-ingles"
-                        value={nomenclaturas['Curso de Inglês'] || 'INGLES'}
-                        onChange={(e) =>
-                          handleNomenclaturaChange('Curso de Inglês', e.target.value)
-                        }
-                        placeholder="INGLES"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
+                    {Object.entries(nomenclaturas).map(([chave, sigla]) => {
+                      const isPadrao = Object.prototype.hasOwnProperty.call(
+                        NOMENCLATURAS_PADRAO,
+                        chave,
+                      )
+                      const isEditandoNome = editandoCursoKey === chave
 
-                    <div className="space-y-1">
-                      <Label htmlFor="sigla-info" className="text-xs font-semibold text-slate-700">
-                        Informática
-                      </Label>
-                      <Input
-                        id="sigla-info"
-                        value={nomenclaturas['Curso de Informática'] || 'INFO'}
-                        onChange={(e) =>
-                          handleNomenclaturaChange('Curso de Informática', e.target.value)
-                        }
-                        placeholder="INFO"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
+                      return (
+                        <div
+                          key={chave}
+                          className="p-2.5 rounded-lg border border-slate-200/80 bg-slate-50/40 hover:bg-slate-50/90 transition-colors space-y-1.5 group relative"
+                        >
+                          <div className="flex items-center justify-between gap-1.5 min-w-0">
+                            {isEditandoNome ? (
+                              <div className="flex items-center gap-1 flex-1 min-w-0">
+                                <Input
+                                  value={nomeEditadoTemp}
+                                  onChange={(e) => setNomeEditadoTemp(e.target.value)}
+                                  className="h-6 text-xs px-1.5 py-0 bg-white"
+                                  autoFocus
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault()
+                                      handleRenomearCurso(chave, nomeEditadoTemp)
+                                      setEditandoCursoKey(null)
+                                    } else if (e.key === 'Escape') {
+                                      setEditandoCursoKey(null)
+                                    }
+                                  }}
+                                />
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-6 w-6 text-emerald-600 hover:bg-emerald-50 shrink-0"
+                                  onClick={() => {
+                                    handleRenomearCurso(chave, nomeEditadoTemp)
+                                    setEditandoCursoKey(null)
+                                  }}
+                                  title="Confirmar renomeação"
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-6 w-6 text-slate-400 hover:bg-slate-200/60 shrink-0"
+                                  onClick={() => setEditandoCursoKey(null)}
+                                  title="Cancelar"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                <span
+                                  className="text-xs font-semibold text-slate-700 truncate"
+                                  title={chave}
+                                >
+                                  {chave}
+                                </span>
+                                {isPadrao ? (
+                                  <span className="text-[9px] uppercase px-1 py-0.5 rounded bg-slate-200/60 text-slate-500 font-medium shrink-0">
+                                    Padrão
+                                  </span>
+                                ) : (
+                                  <span className="text-[9px] uppercase px-1 py-0.5 rounded bg-blue-100 text-[#0F4C81] font-bold shrink-0">
+                                    Novo
+                                  </span>
+                                )}
+                              </div>
+                            )}
 
-                    <div className="space-y-1">
-                      <Label htmlFor="sigla-adm" className="text-xs font-semibold text-slate-700">
-                        Assistente Administrativo
-                      </Label>
-                      <Input
-                        id="sigla-adm"
-                        value={nomenclaturas['Curso de Assistente Administrativo'] || 'ADM'}
-                        onChange={(e) =>
-                          handleNomenclaturaChange(
-                            'Curso de Assistente Administrativo',
-                            e.target.value,
-                          )
-                        }
-                        placeholder="ADM"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
+                            {/* Ações: Renomear nome do curso e Excluir */}
+                            {!isEditandoNome && (
+                              <div className="flex items-center gap-0.5 shrink-0 opacity-80 group-hover:opacity-100">
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setNomeEditadoTemp(chave)
+                                    setEditandoCursoKey(chave)
+                                  }}
+                                  className="h-6 w-6 text-slate-400 hover:text-[#0F4C81] hover:bg-slate-200/60"
+                                  title="Renomear nome do curso"
+                                >
+                                  <Edit2 className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => handleRemoverNomenclatura(chave)}
+                                  className="h-6 w-6 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                  title={
+                                    isPadrao
+                                      ? 'Remover nomenclatura (padrão)'
+                                      : 'Remover nomenclatura'
+                                  }
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
 
-                    <div className="space-y-1">
-                      <Label htmlFor="sigla-cont" className="text-xs font-semibold text-slate-700">
-                        Serviços Contábeis
-                      </Label>
-                      <Input
-                        id="sigla-cont"
-                        value={nomenclaturas['Serviços Contábeis'] || 'CONT'}
-                        onChange={(e) =>
-                          handleNomenclaturaChange('Serviços Contábeis', e.target.value)
-                        }
-                        placeholder="CONT"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label htmlFor="sigla-mkt" className="text-xs font-semibold text-slate-700">
-                        Marketing
-                      </Label>
-                      <Input
-                        id="sigla-mkt"
-                        value={nomenclaturas['Marketing'] || 'MKT'}
-                        onChange={(e) => handleNomenclaturaChange('Marketing', e.target.value)}
-                        placeholder="MKT"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label htmlFor="sigla-reneg" className="text-xs font-semibold text-slate-700">
-                        Negociação
-                      </Label>
-                      <Input
-                        id="sigla-reneg"
-                        value={nomenclaturas['Negociação'] || 'RENEG'}
-                        onChange={(e) => handleNomenclaturaChange('Negociação', e.target.value)}
-                        placeholder="RENEG"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label htmlFor="sigla-trein" className="text-xs font-semibold text-slate-700">
-                        Treinamentos
-                      </Label>
-                      <Input
-                        id="sigla-trein"
-                        value={nomenclaturas['Treinamentos'] || 'TREIN'}
-                        onChange={(e) => handleNomenclaturaChange('Treinamentos', e.target.value)}
-                        placeholder="TREIN"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label
-                        htmlFor="sigla-palest"
-                        className="text-xs font-semibold text-slate-700"
-                      >
-                        Palestras
-                      </Label>
-                      <Input
-                        id="sigla-palest"
-                        value={nomenclaturas['Palestras'] || 'PALEST'}
-                        onChange={(e) => handleNomenclaturaChange('Palestras', e.target.value)}
-                        placeholder="PALEST"
-                        className="text-xs font-mono uppercase bg-slate-50/50 border-[#E5E9F0]"
-                      />
-                    </div>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              value={sigla}
+                              onChange={(e) => handleNomenclaturaChange(chave, e.target.value)}
+                              placeholder="SIGLA"
+                              maxLength={8}
+                              className="text-xs font-mono uppercase bg-white border-[#E5E9F0] h-8"
+                            />
+                            <span className="text-[10px] text-slate-400 font-mono shrink-0 hidden sm:inline">
+                              26/102007
+                            </span>
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <span className="text-[11px] text-slate-500">
                       Exemplo de saída:{' '}
                       <strong className="font-mono text-[#0F4C81]">
-                        {nomenclaturas['Curso de Inglês'] || 'INGLES'} 26/102007
+                        {Object.values(nomenclaturas)[0] || 'INGLES'} 26/102007
                       </strong>
                     </span>
                     <Button
                       type="button"
-                      onClick={(e) => {
+                      onClick={() => {
                         const form = document.getElementById(
                           'form-config-emitente',
                         ) as HTMLFormElement
@@ -999,7 +1195,7 @@ export default function Configuracoes() {
                       }}
                       disabled={salvando}
                       size="sm"
-                      className="bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-8 px-3"
+                      className="bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-8 px-4 font-semibold shrink-0"
                     >
                       <Save className="h-3 w-3 mr-1" />
                       Salvar Nomenclaturas

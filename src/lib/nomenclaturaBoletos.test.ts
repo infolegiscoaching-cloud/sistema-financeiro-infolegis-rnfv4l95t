@@ -20,6 +20,29 @@ describe('nomenclaturaBoletos utilitário', () => {
     expect(obterPrefixoCurso(null)).toBe('INGLES')
   })
 
+  it('obterPrefixoCurso reconhece cursos customizados cadastrados dinamicamente', () => {
+    const configMap = {
+      ...NOMENCLATURAS_PADRAO,
+      'Certificado Digital': 'CERT',
+      'Oratória e Comunicação': 'ORAT',
+    }
+
+    // Busca exata
+    expect(obterPrefixoCurso('Certificado Digital', configMap)).toBe('CERT')
+    // Busca por heurística/substring
+    expect(obterPrefixoCurso('Turma de Certificado Digital 2026', configMap)).toBe('CERT')
+    expect(obterPrefixoCurso('Oratória e Comunicação Avançada', configMap)).toBe('ORAT')
+  })
+
+  it('listarOpcoesNomenclaturas inclui cursos novos customizados', () => {
+    const configMap = {
+      ...NOMENCLATURAS_PADRAO,
+      'Certificado Digital': 'CERT',
+    }
+    const opcoes = listarOpcoesNomenclaturas(configMap)
+    expect(opcoes.some((o) => o.label === 'Certificado Digital' && o.prefixo === 'CERT')).toBe(true)
+  })
+
   it('listarOpcoesNomenclaturas lista os prefixos esperados', () => {
     const opcoes = listarOpcoesNomenclaturas()
     const prefixos = opcoes.map((o) => o.prefixo)

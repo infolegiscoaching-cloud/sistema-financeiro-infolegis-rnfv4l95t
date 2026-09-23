@@ -38,21 +38,46 @@ export function obterPrefixoCurso(
   if (!cursoOuTurma) return 'INGLES'
   const map = configMap || NOMENCLATURAS_PADRAO
 
-  // 1. Busca exata
-  if (map[cursoOuTurma]) return map[cursoOuTurma]
+  // 1. Busca exata (com e sem trim)
+  const chaveExata = cursoOuTurma.trim()
+  if (map[chaveExata]) return map[chaveExata].trim().toUpperCase()
+  if (map[cursoOuTurma]) return map[cursoOuTurma].trim().toUpperCase()
+
+  // 1.1 Busca case-insensitive em chaves customizadas ou padrão cadastradas no map
+  const c = chaveExata.toLowerCase()
+  for (const [k, v] of Object.entries(map)) {
+    if (k.toLowerCase() === c && v) {
+      return v.trim().toUpperCase()
+    }
+  }
 
   // 2. Busca por substring / heurística
-  const c = cursoOuTurma.toLowerCase()
-  if (c.includes('inglês') || c.includes('ingles')) return map['Curso de Inglês'] || 'INGLES'
-  if (c.includes('informát') || c.includes('informat')) return map['Curso de Informática'] || 'INFO'
+  if (c.includes('inglês') || c.includes('ingles'))
+    return (map['Curso de Inglês'] || 'INGLES').trim().toUpperCase()
+  if (c.includes('informát') || c.includes('informat'))
+    return (map['Curso de Informática'] || 'INFO').trim().toUpperCase()
   if (c.includes('administra') || c.includes('assistente'))
-    return map['Assistente Administrativo'] || map['Curso de Assistente Administrativo'] || 'ADM'
-  if (c.includes('contáb') || c.includes('contab')) return map['Serviços Contábeis'] || 'CONT'
-  if (c.includes('marketing') || c.includes('mkt')) return map['Marketing'] || 'MKT'
-  if (c.includes('negocia') || c.includes('reneg')) return map['Negociação'] || 'RENEG'
-  if (c.includes('empreend')) return map['Empreendedorismo e Negócios'] || 'RENEG'
-  if (c.includes('treina')) return map['Treinamentos'] || 'TREIN'
-  if (c.includes('palestr')) return map['Palestras'] || 'PALEST'
+    return (map['Assistente Administrativo'] || map['Curso de Assistente Administrativo'] || 'ADM')
+      .trim()
+      .toUpperCase()
+  if (c.includes('contáb') || c.includes('contab'))
+    return (map['Serviços Contábeis'] || 'CONT').trim().toUpperCase()
+  if (c.includes('marketing') || c.includes('mkt'))
+    return (map['Marketing'] || 'MKT').trim().toUpperCase()
+  if (c.includes('negocia') || c.includes('reneg'))
+    return (map['Negociação'] || 'RENEG').trim().toUpperCase()
+  if (c.includes('empreend'))
+    return (map['Empreendedorismo e Negócios'] || 'RENEG').trim().toUpperCase()
+  if (c.includes('treina')) return (map['Treinamentos'] || 'TREIN').trim().toUpperCase()
+  if (c.includes('palestr')) return (map['Palestras'] || 'PALEST').trim().toUpperCase()
+
+  // 2.1 Heurística sobre entradas dinâmicas adicionadas pelo usuário (se o nome do curso cadastrado está contido no nome da turma ou vice-versa)
+  for (const [k, v] of Object.entries(map)) {
+    const kNorm = k.toLowerCase().trim()
+    if (kNorm.length >= 3 && (c.includes(kNorm) || kNorm.includes(c)) && v) {
+      return v.trim().toUpperCase()
+    }
+  }
 
   // Fallback: sigla limpa
   const limpo = cursoOuTurma.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
@@ -84,18 +109,21 @@ export function listarOpcoesNomenclaturas(
 
   for (const chave of chavesOrdenadas) {
     const prefixo = (map[chave] || '').trim().toUpperCase()
-    if (prefixo && !prefixosVistos.has(prefixo)) {
+    if (prefixo) {
       itens.push({ label: chave, prefixo })
-      prefixosVistos.add(prefixo)
+      prefixosVistos.add(`${chave}:::${prefixo}`)
     }
   }
 
   // Adiciona outras chaves personalizadas caso existam na configuração
   for (const [chave, prefixoBruto] of Object.entries(map)) {
+    if (chavesOrdenadas.includes(chave)) continue
     const prefixo = (prefixoBruto || '').trim().toUpperCase()
-    if (prefixo && !prefixosVistos.has(prefixo)) {
-      itens.push({ label: chave, prefixo })
-      prefixosVistos.add(prefixo)
+    const chaveTrim = chave.trim()
+    const chaveUnica = `${chaveTrim}:::${prefixo}`
+    if (prefixo && chaveTrim && !prefixosVistos.has(chaveUnica)) {
+      itens.push({ label: chaveTrim, prefixo })
+      prefixosVistos.add(chaveUnica)
     }
   }
 
