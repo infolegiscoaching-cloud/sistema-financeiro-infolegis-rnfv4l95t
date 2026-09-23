@@ -74,6 +74,7 @@ import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
 import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { ReciboModal } from '@/components/ReciboModal'
 import { ImportarExtratoSicrediModal } from '@/components/ImportarExtratoSicrediModal'
 import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
@@ -167,6 +168,7 @@ export default function ContasReceber() {
   const [itemEmEdicao, setItemEmEdicao] = useState<ContaReceber | null>(null)
   const [itemParaExcluir, setItemParaExcluir] = useState<ContaReceber | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const [confirmarDescarteReceitaAberto, setConfirmarDescarteReceitaAberto] = useState(false)
 
   // Modal rápido de Marcar como Recebido (espelho do Contas a Pagar)
   const [modalMarcarRecebidoAberto, setModalMarcarRecebidoAberto] = useState(false)
@@ -178,6 +180,8 @@ export default function ContasReceber() {
   const [tipoPagamentoModal, setTipoPagamentoModal] = useState<TipoPagamentoReceber>('pix')
   const [salvandoRecebimento, setSalvandoRecebimento] = useState(false)
   const [gerarReciboAoReceber, setGerarReciboAoReceber] = useState(true)
+  const [confirmarDescarteRecebimentoAberto, setConfirmarDescarteRecebimentoAberto] =
+    useState(false)
 
   // Desconto / Juros no Recebimento
   const [tipoAjusteModal, setTipoAjusteModal] = useState<'nenhum' | 'desconto' | 'juros'>('nenhum')
@@ -202,6 +206,7 @@ export default function ContasReceber() {
   const [contaLoteId, setContaLoteId] = useState<string>('nenhuma')
   const [observacaoLote, setObservacaoLote] = useState<string>('')
   const [salvandoLote, setSalvandoLote] = useState(false)
+  const [confirmarDescarteLoteAberto, setConfirmarDescarteLoteAberto] = useState(false)
 
   // Formulário de Cadastro / Edição
   const [descricao, setDescricao] = useState('')
@@ -276,6 +281,166 @@ export default function ContasReceber() {
       }
     },
   })
+
+  // Verificação de alterações não salvas (isDirty) para Receita (Criar / Editar)
+  const isReceitaDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!itemEmEdicao) {
+      const today = new Date().toISOString().slice(0, 10)
+      const defaultData = today.startsWith(selectedMonth) ? today : `${selectedMonth}-10`
+      const defaultContaId = contas.length > 0 ? contas[0].id : 'nenhuma'
+      const subsContabil = obterSubdivisoesDoSetor('contabil')
+      const defaultOrigem = subsContabil[0] || 'Honorários'
+
+      return Boolean(
+        descricao.trim() ||
+        valor.trim() ||
+        setor !== 'contabil' ||
+        origem !== defaultOrigem ||
+        curso !== 'Curso de Inglês' ||
+        clienteId !== 'nenhum' ||
+        dataVencimento !== defaultData ||
+        tipoPagamento !== 'pix' ||
+        contaId !== defaultContaId ||
+        status !== 'pendente' ||
+        dataRecebimento.trim() ||
+        numeroDocBoleto.trim(),
+      )
+    }
+
+    const dvOriginal = itemEmEdicao.data_vencimento ? itemEmEdicao.data_vencimento.slice(0, 10) : ''
+    const drOriginal = itemEmEdicao.data_recebimento
+      ? itemEmEdicao.data_recebimento.slice(0, 10)
+      : ''
+    const docOriginal = itemEmEdicao.numero_documento || itemEmEdicao.identificador_titulo || ''
+    const { numero: numDocOrig } = decomporNumeroDocumento(docOriginal, opcoesNomenclaturas)
+
+    return (
+      descricao.trim() !== (itemEmEdicao.descricao || '').trim() ||
+      valor.trim() !== String(itemEmEdicao.valor ?? '').trim() ||
+      setor !== itemEmEdicao.setor ||
+      origem !== (itemEmEdicao.origem || '') ||
+      curso !== ((itemEmEdicao.curso as CursoEspecifico) || 'Curso de Inglês') ||
+      clienteId !== (itemEmEdicao.cliente || 'nenhum') ||
+      dataVencimento !== dvOriginal ||
+      tipoPagamento !== (itemEmEdicao.tipo_pagamento || 'pix') ||
+      contaId !== (itemEmEdicao.conta || 'nenhuma') ||
+      status !== (itemEmEdicao.status || 'pendente') ||
+      dataRecebimento !== drOriginal ||
+      numeroDocBoleto.trim() !== (numDocOrig || '').trim()
+    )
+  }, [
+    modalAberto,
+    itemEmEdicao,
+    selectedMonth,
+    contas,
+    obterSubdivisoesDoSetor,
+    descricao,
+    valor,
+    setor,
+    origem,
+    curso,
+    clienteId,
+    dataVencimento,
+    tipoPagamento,
+    contaId,
+    status,
+    dataRecebimento,
+    numeroDocBoleto,
+    opcoesNomenclaturas,
+  ])
+
+  // Verificação de alterações no modal rápido de recebimento
+  const isRecebimentoDirty = useMemo(() => {
+    if (!modalMarcarRecebidoAberto || !itemParaReceber) return false
+    const valorNumGravado =
+      itemParaReceber.valor_recebido !== undefined && itemParaReceber.valor_recebido !== null
+        ? Number(itemParaReceber.valor_recebido)
+        : 0
+    const valorOriginalReceb =
+      valorNumGravado > 0 ? String(valorNumGravado) : String(itemParaReceber.valor ?? '')
+    const tipoAjusteOriginal = itemParaReceber.tipo_ajuste || 'nenhum'
+    const modoAjusteOriginal = itemParaReceber.tipo_valor_ajuste || 'reais'
+    const valorAjusteInputOriginal =
+      itemParaReceber.ajuste_original_input !== undefined &&
+      itemParaReceber.ajuste_original_input !== null
+        ? String(itemParaReceber.ajuste_original_input)
+        : itemParaReceber.valor_ajuste !== undefined && itemParaReceber.valor_ajuste !== null
+          ? String(itemParaReceber.valor_ajuste)
+          : ''
+    const docBoletoInicial =
+      itemParaReceber.tipo_pagamento === 'boleto'
+        ? itemParaReceber.numero_documento || itemParaReceber.identificador_titulo || ''
+        : itemParaReceber.numero_documento || ''
+    const today = new Date().toISOString().slice(0, 10)
+    const dataInicial = itemParaReceber.data_vencimento
+      ? itemParaReceber.data_vencimento.slice(0, 10)
+      : today
+    const contaInicial = itemParaReceber.conta || (contas.length > 0 ? contas[0].id : 'nenhuma')
+    const tipoPagInicial = itemParaReceber.tipo_pagamento || 'pix'
+
+    return (
+      valorRecebidoModal.trim() !== valorOriginalReceb.trim() ||
+      tipoAjusteModal !== tipoAjusteOriginal ||
+      modoAjusteModal !== modoAjusteOriginal ||
+      valorAjusteInputModal.trim() !== valorAjusteInputOriginal.trim() ||
+      numeroDocumentoModal.trim() !== docBoletoInicial.trim() ||
+      dataRecebimentoModal !== dataInicial ||
+      contaModalId !== contaInicial ||
+      tipoPagamentoModal !== tipoPagInicial ||
+      !gerarReciboAoReceber
+    )
+  }, [
+    modalMarcarRecebidoAberto,
+    itemParaReceber,
+    valorRecebidoModal,
+    tipoAjusteModal,
+    modoAjusteModal,
+    valorAjusteInputModal,
+    numeroDocumentoModal,
+    dataRecebimentoModal,
+    contaModalId,
+    tipoPagamentoModal,
+    gerarReciboAoReceber,
+    contas,
+  ])
+
+  // Verificação de alterações no modal de baixa em lote
+  const isLoteDirty = useMemo(() => {
+    if (!modalLoteAberto) return false
+    const hoje = new Date().toISOString().slice(0, 10)
+    return Boolean(
+      (dataRecebimentoLote && dataRecebimentoLote !== hoje) ||
+      tipoPagamentoLote !== 'pix' ||
+      contaLoteId !== 'nenhuma' ||
+      observacaoLote.trim(),
+    )
+  }, [modalLoteAberto, dataRecebimentoLote, tipoPagamentoLote, contaLoteId, observacaoLote])
+
+  const tentarFecharModalReceita = () => {
+    if (isReceitaDirty) {
+      setConfirmarDescarteReceitaAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
+
+  const tentarFecharModalRecebimento = () => {
+    if (isRecebimentoDirty) {
+      setConfirmarDescarteRecebimentoAberto(true)
+    } else {
+      setModalMarcarRecebidoAberto(false)
+      setItemParaReceber(null)
+    }
+  }
+
+  const tentarFecharModalLote = () => {
+    if (isLoteDirty) {
+      setConfirmarDescarteLoteAberto(true)
+    } else {
+      setModalLoteAberto(false)
+    }
+  }
 
   // Carregamento de clientes e contas bancárias (apenas uma vez no início)
   const carregarAuxiliares = useCallback(async () => {
@@ -2252,9 +2417,51 @@ export default function ContasReceber() {
         )}
       </Card>
 
+      {/* Diálogos de confirmação de descarte de alterações */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteReceitaAberto}
+        onConfirm={() => {
+          setConfirmarDescarteReceitaAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteReceitaAberto(false)}
+      />
+
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteRecebimentoAberto}
+        onConfirm={() => {
+          setConfirmarDescarteRecebimentoAberto(false)
+          setModalMarcarRecebidoAberto(false)
+          setItemParaReceber(null)
+        }}
+        onCancel={() => setConfirmarDescarteRecebimentoAberto(false)}
+      />
+
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteLoteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteLoteAberto(false)
+          setModalLoteAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteLoteAberto(false)}
+      />
+
       {/* MODAL COMPLETO: CRIAR / EDITAR */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalReceita()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          preventClose={isReceitaDirty}
+          onCloseAttempt={tentarFecharModalReceita}
+          className="sm:max-w-xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto"
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -2664,7 +2871,7 @@ export default function ContasReceber() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModalReceita}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar
@@ -2689,8 +2896,21 @@ export default function ContasReceber() {
       </Dialog>
 
       {/* MODAL RÁPIDO: CONFIRMAR RECEBIMENTO (ESPELHO DO CONTAS A PAGAR) */}
-      <Dialog open={modalMarcarRecebidoAberto} onOpenChange={setModalMarcarRecebidoAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalMarcarRecebidoAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalRecebimento()
+          } else {
+            setModalMarcarRecebidoAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          preventClose={isRecebimentoDirty}
+          onCloseAttempt={tentarFecharModalRecebimento}
+          className="sm:max-w-md bg-white border-[#E5E9F0]"
+        >
           <form onSubmit={handleConfirmarRecebimento}>
             <DialogHeader>
               <div className="flex items-center gap-2 text-emerald-600">
@@ -3007,7 +3227,7 @@ export default function ContasReceber() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalMarcarRecebidoAberto(false)}
+                onClick={tentarFecharModalRecebimento}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar
@@ -3066,8 +3286,21 @@ export default function ContasReceber() {
       </AlertDialog>
 
       {/* MODAL DE CONFIRMAÇÃO DE BAIXA EM LOTE (F1) */}
-      <Dialog open={modalLoteAberto} onOpenChange={setModalLoteAberto}>
-        <DialogContent className="sm:max-w-[480px] bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalLoteAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalLote()
+          } else {
+            setModalLoteAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          preventClose={isLoteDirty}
+          onCloseAttempt={tentarFecharModalLote}
+          className="sm:max-w-[480px] bg-white border-[#E5E9F0]"
+        >
           <DialogHeader>
             <div className="flex items-center gap-2 text-emerald-600">
               <CheckCircle2 className="h-5 w-5" />
@@ -3183,7 +3416,7 @@ export default function ContasReceber() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setModalLoteAberto(false)}
+              onClick={tentarFecharModalLote}
               disabled={salvandoLote}
               className="text-xs border-[#E5E9F0]"
             >

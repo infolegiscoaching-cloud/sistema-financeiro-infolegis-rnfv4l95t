@@ -514,19 +514,9 @@ export default function Colaboradores() {
         }}
       >
         <DialogContent
+          preventClose={isColaboradorDirty}
+          onCloseAttempt={tentarFecharModal}
           className="max-w-md bg-white"
-          onPointerDownOutside={(e) => {
-            if (isColaboradorDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isColaboradorDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-800">

@@ -195,19 +195,9 @@ export function NovoUsuarioModal({ open, onOpenChange, onSuccess }: NovoUsuarioM
         }}
       >
         <DialogContent
+          preventClose={isFormDirty}
+          onCloseAttempt={handleTentarFechar}
           className="max-w-2xl max-h-[90vh] overflow-y-auto"
-          onPointerDownOutside={(e) => {
-            if (isFormDirty) {
-              e.preventDefault()
-              handleTentarFechar()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isFormDirty) {
-              e.preventDefault()
-              handleTentarFechar()
-            }
-          }}
         >
           <DialogHeader>
             <div className="flex items-center gap-2">

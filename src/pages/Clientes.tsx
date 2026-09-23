@@ -1407,19 +1407,9 @@ export default function Clientes() {
         }}
       >
         <DialogContent
+          preventClose={isClienteDirty}
+          onCloseAttempt={tentarFecharModalCliente}
           className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto"
-          onPointerDownOutside={(e) => {
-            if (isClienteDirty) {
-              e.preventDefault()
-              tentarFecharModalCliente()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isClienteDirty) {
-              e.preventDefault()
-              tentarFecharModalCliente()
-            }
-          }}
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
@@ -2416,19 +2406,9 @@ export default function Clientes() {
         }}
       >
         <DialogContent
+          preventClose={isSocioDirty}
+          onCloseAttempt={tentarFecharModalSocio}
           className="sm:max-w-md bg-white border-[#E5E9F0]"
-          onPointerDownOutside={(e) => {
-            if (isSocioDirty) {
-              e.preventDefault()
-              tentarFecharModalSocio()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isSocioDirty) {
-              e.preventDefault()
-              tentarFecharModalSocio()
-            }
-          }}
         >
           <DialogHeader>
             <div className="flex items-center gap-2 text-[#0F4C81]">

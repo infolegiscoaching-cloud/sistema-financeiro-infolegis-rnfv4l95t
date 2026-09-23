@@ -967,19 +967,9 @@ export default function Comissoes() {
         }}
       >
         <DialogContent
+          preventClose={isComissaoDirty}
+          onCloseAttempt={tentarFecharModal}
           className="max-w-lg bg-white"
-          onPointerDownOutside={(e) => {
-            if (isComissaoDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isComissaoDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-800">

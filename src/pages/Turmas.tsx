@@ -658,19 +658,9 @@ export default function Turmas() {
         }}
       >
         <DialogContent
+          preventClose={isTurmaDirty}
+          onCloseAttempt={tentarFecharModal}
           className="sm:max-w-md bg-white border-[#E5E9F0]"
-          onPointerDownOutside={(e) => {
-            if (isTurmaDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isTurmaDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>

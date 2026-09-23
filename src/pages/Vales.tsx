@@ -928,19 +928,9 @@ export default function Vales() {
         }}
       >
         <DialogContent
+          preventClose={isValeDirty}
+          onCloseAttempt={tentarFecharModal}
           className="sm:max-w-md bg-white border-[#E5E9F0]"
-          onPointerDownOutside={(e) => {
-            if (isValeDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isValeDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>

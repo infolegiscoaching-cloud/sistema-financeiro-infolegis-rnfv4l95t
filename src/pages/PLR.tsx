@@ -1504,19 +1504,9 @@ export default function PLR() {
         }}
       >
         <DialogContent
+          preventClose={isPeriodoDirty}
+          onCloseAttempt={tentarFecharModalPeriodo}
           className="max-w-md bg-white"
-          onPointerDownOutside={(e) => {
-            if (isPeriodoDirty) {
-              e.preventDefault()
-              tentarFecharModalPeriodo()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isPeriodoDirty) {
-              e.preventDefault()
-              tentarFecharModalPeriodo()
-            }
-          }}
         >
           <form onSubmit={handleSalvarPeriodo}>
             <DialogHeader>
@@ -1640,19 +1630,9 @@ export default function PLR() {
         }}
       >
         <DialogContent
+          preventClose={isDistribuicaoDirty}
+          onCloseAttempt={tentarFecharModalDistribuicao}
           className="max-w-md bg-white"
-          onPointerDownOutside={(e) => {
-            if (isDistribuicaoDirty) {
-              e.preventDefault()
-              tentarFecharModalDistribuicao()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isDistribuicaoDirty) {
-              e.preventDefault()
-              tentarFecharModalDistribuicao()
-            }
-          }}
         >
           <form onSubmit={handleSalvarDistribuicao}>
             <DialogHeader>

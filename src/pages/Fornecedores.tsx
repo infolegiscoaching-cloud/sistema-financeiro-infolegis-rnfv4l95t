@@ -588,19 +588,9 @@ export default function Fornecedores() {
         }}
       >
         <DialogContent
+          preventClose={isFornecedorDirty}
+          onCloseAttempt={tentarFecharModal}
           className="sm:max-w-lg bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto"
-          onPointerDownOutside={(e) => {
-            if (isFornecedorDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isFornecedorDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>

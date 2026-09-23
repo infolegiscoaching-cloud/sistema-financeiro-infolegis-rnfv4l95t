@@ -1136,19 +1136,9 @@ export default function Alunos() {
         }}
       >
         <DialogContent
+          preventClose={isAlunoDirty}
+          onCloseAttempt={tentarFecharModal}
           className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto"
-          onPointerDownOutside={(e) => {
-            if (isAlunoDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isAlunoDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>

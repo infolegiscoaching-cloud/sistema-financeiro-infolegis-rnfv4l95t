@@ -711,19 +711,9 @@ export function SetoresSubdivisoesTab() {
         }}
       >
         <DialogContent
+          preventClose={Boolean(novoSetorNome.trim() || novoSetorSubsTexto.trim())}
+          onCloseAttempt={() => setConfirmarDescarteNovoSetor(true)}
           className="max-w-md bg-white border-slate-200"
-          onPointerDownOutside={(e) => {
-            if (novoSetorNome.trim() || novoSetorSubsTexto.trim()) {
-              e.preventDefault()
-              setConfirmarDescarteNovoSetor(true)
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (novoSetorNome.trim() || novoSetorSubsTexto.trim()) {
-              e.preventDefault()
-              setConfirmarDescarteNovoSetor(true)
-            }
-          }}
         >
           <form onSubmit={handleCriarSetor}>
             <DialogHeader>
@@ -840,25 +830,12 @@ export function SetoresSubdivisoesTab() {
         }}
       >
         <DialogContent
+          preventClose={Boolean(
+            novoNomeSetorInput.trim() !== '' &&
+            novoNomeSetorInput.trim() !== (modalRenomearSetor?.nomeAtual || ''),
+          )}
+          onCloseAttempt={() => setConfirmarDescarteRenomear(true)}
           className="max-w-md bg-white border-slate-200"
-          onPointerDownOutside={(e) => {
-            const alterado =
-              novoNomeSetorInput.trim() !== '' &&
-              novoNomeSetorInput.trim() !== (modalRenomearSetor?.nomeAtual || '')
-            if (alterado) {
-              e.preventDefault()
-              setConfirmarDescarteRenomear(true)
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            const alterado =
-              novoNomeSetorInput.trim() !== '' &&
-              novoNomeSetorInput.trim() !== (modalRenomearSetor?.nomeAtual || '')
-            if (alterado) {
-              e.preventDefault()
-              setConfirmarDescarteRenomear(true)
-            }
-          }}
         >
           <form onSubmit={handleSalvarRenomearSetor}>
             <DialogHeader>

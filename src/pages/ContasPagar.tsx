@@ -58,6 +58,7 @@ import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { contasPagarService } from '@/services/financeiro'
 import { fornecedoresService } from '@/services/fornecedores'
 import { recibosService } from '@/services/recibos'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { ReciboModal } from '@/components/ReciboModal'
 import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
 import { PeriodoFilterPopover } from '@/components/PeriodoFilterPopover'
@@ -103,6 +104,7 @@ export default function ContasPagar() {
   const [itemEmEdicao, setItemEmEdicao] = useState<ContaPagar | null>(null)
   const [itemParaExcluir, setItemParaExcluir] = useState<ContaPagar | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const [confirmarDescarteDespesaAberto, setConfirmarDescarteDespesaAberto] = useState(false)
 
   // Modal rápido de Marcar como Pago
   const [modalMarcarPagoAberto, setModalMarcarPagoAberto] = useState(false)
@@ -114,6 +116,7 @@ export default function ContasPagar() {
   const [dataPagamentoModal, setDataPagamentoModal] = useState<string>('')
   const [salvandoPagamento, setSalvandoPagamento] = useState(false)
   const [gerarReciboAoPagar, setGerarReciboAoPagar] = useState(false)
+  const [confirmarDescartePagamentoAberto, setConfirmarDescartePagamentoAberto] = useState(false)
 
   // Recibo Modal
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
@@ -127,6 +130,7 @@ export default function ContasPagar() {
   const [tipoSaidaLote, setTipoSaidaLote] = useState<TipoSaida>('pagamento')
   const [observacaoLote, setObservacaoLote] = useState<string>('')
   const [salvandoLote, setSalvandoLote] = useState(false)
+  const [confirmarDescarteLoteAberto, setConfirmarDescarteLoteAberto] = useState(false)
 
   // Formulário Principal
   const [descricao, setDescricao] = useState('')
@@ -187,6 +191,138 @@ export default function ContasPagar() {
       }
     },
   })
+
+  // Verificação de alterações (isDirty) para Despesa (Criar / Editar)
+  const isDespesaDirty = useMemo(() => {
+    if (!modalAberto) return false
+    const today = new Date().toISOString().slice(0, 10)
+    if (!itemEmEdicao) {
+      const defaultData = today.startsWith(selectedMonth) ? today : `${selectedMonth}-10`
+      const subsContabil = obterSubdivisoesDoSetor('contabil')
+      const defaultOrigem = subsContabil[0] || 'Honorários'
+
+      return Boolean(
+        descricao.trim() ||
+        valor.trim() ||
+        setor !== 'contabil' ||
+        origem !== defaultOrigem ||
+        curso !== 'Curso de Inglês' ||
+        fornecedorId !== 'nenhum' ||
+        dataVencimento !== defaultData ||
+        status !== 'pendente' ||
+        tipoSaida !== 'pagamento' ||
+        (dataPagamento && dataPagamento !== today),
+      )
+    }
+
+    const dvOriginal = itemEmEdicao.data_vencimento ? itemEmEdicao.data_vencimento.slice(0, 10) : ''
+    const dpOriginal = itemEmEdicao.data_pagamento
+      ? itemEmEdicao.data_pagamento.slice(0, 10)
+      : today
+
+    return (
+      descricao.trim() !== (itemEmEdicao.descricao || '').trim() ||
+      valor.trim() !== String(itemEmEdicao.valor ?? '').trim() ||
+      setor !== itemEmEdicao.setor ||
+      origem !== (itemEmEdicao.origem || '') ||
+      curso !== ((itemEmEdicao.curso as CursoEspecifico) || 'Curso de Inglês') ||
+      fornecedorId !== (itemEmEdicao.fornecedor || 'nenhum') ||
+      dataVencimento !== dvOriginal ||
+      status !== (itemEmEdicao.status || 'pendente') ||
+      (status === 'pago' && tipoSaida !== (itemEmEdicao.tipo_saida || 'pagamento')) ||
+      (status === 'pago' && dataPagamento !== dpOriginal)
+    )
+  }, [
+    modalAberto,
+    itemEmEdicao,
+    selectedMonth,
+    obterSubdivisoesDoSetor,
+    descricao,
+    valor,
+    setor,
+    origem,
+    curso,
+    fornecedorId,
+    dataVencimento,
+    status,
+    tipoSaida,
+    dataPagamento,
+  ])
+
+  // Verificação de alterações no modal rápido de pagamento
+  const isPagamentoDirty = useMemo(() => {
+    if (!modalMarcarPagoAberto || !contaParaMarcarPago) return false
+    const valorNumGravado =
+      contaParaMarcarPago.valor_pago !== undefined && contaParaMarcarPago.valor_pago !== null
+        ? Number(contaParaMarcarPago.valor_pago)
+        : 0
+    const valorInicial =
+      valorNumGravado > 0 ? String(valorNumGravado) : String(contaParaMarcarPago.valor ?? '')
+    const tipoSaidaInicial = contaParaMarcarPago.tipo_saida || 'pagamento'
+    const formaPagInicial = contaParaMarcarPago.forma_pagamento || 'pix'
+    const docInicial = contaParaMarcarPago.numero_documento || ''
+    const today = new Date().toISOString().slice(0, 10)
+    const dataInicial = contaParaMarcarPago.data_pagamento
+      ? contaParaMarcarPago.data_pagamento.slice(0, 10)
+      : contaParaMarcarPago.data_vencimento
+        ? contaParaMarcarPago.data_vencimento.slice(0, 10)
+        : today
+
+    return (
+      tipoSaidaModal !== tipoSaidaInicial ||
+      formaPagamentoModal !== formaPagInicial ||
+      valorPagoModal.trim() !== valorInicial.trim() ||
+      numeroDocumentoModal.trim() !== docInicial.trim() ||
+      dataPagamentoModal !== dataInicial ||
+      gerarReciboAoPagar
+    )
+  }, [
+    modalMarcarPagoAberto,
+    contaParaMarcarPago,
+    tipoSaidaModal,
+    formaPagamentoModal,
+    valorPagoModal,
+    numeroDocumentoModal,
+    dataPagamentoModal,
+    gerarReciboAoPagar,
+  ])
+
+  // Verificação de alterações no modal de baixa em lote de despesas
+  const isLoteDirty = useMemo(() => {
+    if (!modalLoteAberto) return false
+    const hoje = new Date().toISOString().slice(0, 10)
+    return Boolean(
+      (dataPagamentoLote && dataPagamentoLote !== hoje) ||
+      formaPagamentoLote !== 'pix' ||
+      tipoSaidaLote !== 'pagamento' ||
+      observacaoLote.trim(),
+    )
+  }, [modalLoteAberto, dataPagamentoLote, formaPagamentoLote, tipoSaidaLote, observacaoLote])
+
+  const tentarFecharModalDespesa = () => {
+    if (isDespesaDirty) {
+      setConfirmarDescarteDespesaAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
+
+  const tentarFecharModalPagamento = () => {
+    if (isPagamentoDirty) {
+      setConfirmarDescartePagamentoAberto(true)
+    } else {
+      setModalMarcarPagoAberto(false)
+      setContaParaMarcarPago(null)
+    }
+  }
+
+  const tentarFecharModalLote = () => {
+    if (isLoteDirty) {
+      setConfirmarDescarteLoteAberto(true)
+    } else {
+      setModalLoteAberto(false)
+    }
+  }
 
   const carregarDados = useCallback(async () => {
     try {
@@ -1311,9 +1447,51 @@ export default function ContasPagar() {
         </div>
       </Card>
 
+      {/* Diálogos de confirmação de descarte de alterações */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteDespesaAberto}
+        onConfirm={() => {
+          setConfirmarDescarteDespesaAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteDespesaAberto(false)}
+      />
+
+      <ConfirmarDescarteDialog
+        open={confirmarDescartePagamentoAberto}
+        onConfirm={() => {
+          setConfirmarDescartePagamentoAberto(false)
+          setModalMarcarPagoAberto(false)
+          setContaParaMarcarPago(null)
+        }}
+        onCancel={() => setConfirmarDescartePagamentoAberto(false)}
+      />
+
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteLoteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteLoteAberto(false)
+          setModalLoteAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteLoteAberto(false)}
+      />
+
       {/* MODAL DE CRIAÇÃO / EDIÇÃO */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-lg bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalDespesa()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          preventClose={isDespesaDirty}
+          onCloseAttempt={tentarFecharModalDespesa}
+          className="sm:max-w-lg bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto"
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -1597,7 +1775,7 @@ export default function ContasPagar() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModalDespesa}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar
@@ -1622,8 +1800,21 @@ export default function ContasPagar() {
       </Dialog>
 
       {/* MODAL RÁPIDO: MARCAR COMO PAGO */}
-      <Dialog open={modalMarcarPagoAberto} onOpenChange={setModalMarcarPagoAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalMarcarPagoAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalPagamento()
+          } else {
+            setModalMarcarPagoAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          preventClose={isPagamentoDirty}
+          onCloseAttempt={tentarFecharModalPagamento}
+          className="sm:max-w-md bg-white border-[#E5E9F0]"
+        >
           <form onSubmit={handleConfirmarMarcarPago}>
             <DialogHeader>
               <div className="flex items-center gap-2 text-emerald-600">
@@ -1806,7 +1997,7 @@ export default function ContasPagar() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalMarcarPagoAberto(false)}
+                onClick={tentarFecharModalPagamento}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar
@@ -1865,8 +2056,21 @@ export default function ContasPagar() {
       </AlertDialog>
 
       {/* MODAL DE CONFIRMAÇÃO DE BAIXA EM LOTE (F1) */}
-      <Dialog open={modalLoteAberto} onOpenChange={setModalLoteAberto}>
-        <DialogContent className="sm:max-w-[480px] bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalLoteAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalLote()
+          } else {
+            setModalLoteAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          preventClose={isLoteDirty}
+          onCloseAttempt={tentarFecharModalLote}
+          className="sm:max-w-[480px] bg-white border-[#E5E9F0]"
+        >
           <DialogHeader>
             <div className="flex items-center gap-2 text-emerald-600">
               <CheckCircle2 className="h-5 w-5" />
@@ -1984,7 +2188,7 @@ export default function ContasPagar() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setModalLoteAberto(false)}
+              onClick={tentarFecharModalLote}
               disabled={salvandoLote}
               className="text-xs border-[#E5E9F0]"
             >

@@ -797,19 +797,9 @@ export default function Recibos() {
         }}
       >
         <DialogContent
+          preventClose={isReciboDirty}
+          onCloseAttempt={tentarFecharModal}
           className="sm:max-w-lg bg-white border-[#E5E9F0]"
-          onPointerDownOutside={(e) => {
-            if (isReciboDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isReciboDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>

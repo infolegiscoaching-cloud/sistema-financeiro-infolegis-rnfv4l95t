@@ -504,19 +504,9 @@ export default function Contas() {
         }}
       >
         <DialogContent
+          preventClose={isContaDirty}
+          onCloseAttempt={tentarFecharModal}
           className="sm:max-w-md bg-white border-[#E5E9F0]"
-          onPointerDownOutside={(e) => {
-            if (isContaDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isContaDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>

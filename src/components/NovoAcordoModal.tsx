@@ -471,19 +471,9 @@ export function NovoAcordoModal({
         }}
       >
         <DialogContent
+          preventClose={isAcordoDirty}
+          onCloseAttempt={tentarFecharModal}
           className="sm:max-w-4xl max-h-[92vh] flex flex-col bg-white border-[#E5E9F0] p-0 overflow-hidden"
-          onPointerDownOutside={(e) => {
-            if (isAcordoDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isAcordoDirty) {
-              e.preventDefault()
-              tentarFecharModal()
-            }
-          }}
         >
           {/* Top Header */}
           <div className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-slate-50/70">

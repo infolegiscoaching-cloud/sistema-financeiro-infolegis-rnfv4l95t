@@ -2495,19 +2495,9 @@ export default function DevedoresECobrancas() {
         }}
       >
         <DialogContent
+          preventClose={isDevedorDirty}
+          onCloseAttempt={tentarFecharModalDevedor}
           className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white border-[#E5E9F0]"
-          onPointerDownOutside={(e) => {
-            if (isDevedorDirty) {
-              e.preventDefault()
-              tentarFecharModalDevedor()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isDevedorDirty) {
-              e.preventDefault()
-              tentarFecharModalDevedor()
-            }
-          }}
         >
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-[#1F3864]">
@@ -2847,19 +2837,9 @@ export default function DevedoresECobrancas() {
         }}
       >
         <DialogContent
+          preventClose={isReceberDirty}
+          onCloseAttempt={tentarFecharModalReceber}
           className="sm:max-w-md bg-white border-[#E5E9F0]"
-          onPointerDownOutside={(e) => {
-            if (isReceberDirty) {
-              e.preventDefault()
-              tentarFecharModalReceber()
-            }
-          }}
-          onEscapeKeyDown={(e) => {
-            if (isReceberDirty) {
-              e.preventDefault()
-              tentarFecharModalReceber()
-            }
-          }}
         >
           <form onSubmit={handleConfirmarRecebimentoConta}>
             <DialogHeader>
