@@ -47,6 +47,7 @@ import { contasService } from '@/services/contas'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { baixarPdfTermoAcordo } from '@/lib/pdfTermoAcordo'
+import { calcularRefaturamento } from '@/lib/calculoRefaturamento'
 import type { AcordoRenegociacao } from '@/types/financeiro'
 
 export interface NovoAcordoModalProps {
@@ -235,80 +236,46 @@ export function NovoAcordoModal({
     buscarContas()
   }, [open, devedor, toast])
 
-  // Total das contas selecionadas
-  const totalSelecionado = useMemo(() => {
-    return contasVencidas
-      .filter((c) => contasSelecionadasIds.includes(c.id))
-      .reduce((sum, c) => sum + Number(c.valor || 0), 0)
-  }, [contasVencidas, contasSelecionadasIds])
+  // Cálculos reativos centralizados via módulo testável
+  const calculoRefaturamento = useMemo(() => {
+    return calcularRefaturamento({
+      titulos: contasVencidas,
+      idsSelecionados: contasSelecionadasIds,
+      valorJurosInput,
+      modoJuros,
+      valorDescontoInput,
+      modoDesconto,
+      valorEntrada,
+      numParcelas,
+      dataPrimeiroVencimento,
+      periodicidade,
+    })
+  }, [
+    contasVencidas,
+    contasSelecionadasIds,
+    valorJurosInput,
+    modoJuros,
+    valorDescontoInput,
+    modoDesconto,
+    valorEntrada,
+    numParcelas,
+    dataPrimeiroVencimento,
+    periodicidade,
+  ])
 
-  // Cálculo dinâmico do valor monetário de juros
-  const jurosCalculado = useMemo(() => {
-    const num = parseFloat(valorJurosInput.replace(',', '.'))
-    if (isNaN(num) || num <= 0) return 0
-    if (modoJuros === 'reais') return num
-    return (totalSelecionado * num) / 100
-  }, [valorJurosInput, modoJuros, totalSelecionado])
+  const {
+    totalSelecionado,
+    jurosCalculado,
+    descontoCalculado,
+    valorComAjuste,
+    totalAParcelar,
+    parcelas: parcelasCalculadas,
+  } = calculoRefaturamento
 
-  // Cálculo dinâmico do valor monetário de desconto
-  const descontoCalculado = useMemo(() => {
-    const num = parseFloat(valorDescontoInput.replace(',', '.'))
-    if (isNaN(num) || num <= 0) return 0
-    if (modoDesconto === 'reais') return num
-    return (totalSelecionado * num) / 100
-  }, [valorDescontoInput, modoDesconto, totalSelecionado])
-
-  // Valor com Ajuste = totalSelecionado + juros − desconto
-  const valorComAjuste = useMemo(() => {
-    return Math.max(0, totalSelecionado + jurosCalculado - descontoCalculado)
-  }, [totalSelecionado, jurosCalculado, descontoCalculado])
-
-  // Total a ser parcelado (Valor com Ajuste − entrada)
-  const totalAParcelar = useMemo(() => {
-    const vEntrada = typeof valorEntrada === 'number' ? valorEntrada : 0
-    return Math.max(0, valorComAjuste - vEntrada)
-  }, [valorComAjuste, valorEntrada])
-
-  // Recalcula as parcelas com base em número de parcelas, entrada, 1º vencimento e periodicidade
+  // Sincroniza a grade editável quando os parâmetros de parcelamento ou valores mudam
   useEffect(() => {
-    if (numParcelas <= 0 || totalAParcelar <= 0 || !dataPrimeiroVencimento) {
-      setParcelasCustomizadas([])
-      return
-    }
-
-    const valorBase = Math.floor((totalAParcelar / numParcelas) * 100) / 100
-    const diferencaCentavos = Math.round((totalAParcelar - valorBase * numParcelas) * 100) / 100
-
-    const parcelas: DefinicaoParcelaInput[] = []
-    const [ano, mes, dia] = dataPrimeiroVencimento.split('-').map(Number)
-
-    for (let i = 0; i < numParcelas; i++) {
-      // Primeira parcela absorve eventuais arredondamentos de centavos
-      const vParc = i === 0 ? Number((valorBase + diferencaCentavos).toFixed(2)) : valorBase
-
-      let dataVenc: Date
-      if (periodicidade === 'semanal') {
-        const dBase = new Date(ano, mes - 1, dia)
-        dataVenc = new Date(dBase.getTime() + i * 7 * 24 * 60 * 60 * 1000)
-      } else if (periodicidade === 'quinzenal') {
-        const dBase = new Date(ano, mes - 1, dia)
-        dataVenc = new Date(dBase.getTime() + i * 15 * 24 * 60 * 60 * 1000)
-      } else {
-        // Mensal
-        dataVenc = new Date(ano, mes - 1 + i, dia)
-      }
-
-      const dataIsoStr = dataVenc.toISOString().slice(0, 10)
-
-      parcelas.push({
-        numero: i + 1,
-        valor: vParc,
-        data_vencimento: dataIsoStr,
-      })
-    }
-
-    setParcelasCustomizadas(parcelas)
-  }, [numParcelas, totalAParcelar, dataPrimeiroVencimento, periodicidade])
+    setParcelasCustomizadas(parcelasCalculadas)
+  }, [parcelasCalculadas])
 
   // Manipulador para alterar vencimento de parcela individual
   const handleVencimentoParcelaChange = (idx: number, novoVenc: string) => {

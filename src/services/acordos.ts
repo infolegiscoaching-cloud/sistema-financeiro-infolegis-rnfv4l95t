@@ -378,6 +378,7 @@ export const acordosService = {
 
         await pb.collection('contas_receber').update(cOrig.id, {
           status: 'renegociada',
+          saldo_restante: 0,
           acordo_renegociacao: acordoCriado.id,
           observacao: obsAtualizacao,
         })
