@@ -63,6 +63,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useRealtime } from '@/hooks/use-realtime'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { devedoresService, type DevedorInput } from '@/services/devedores'
 import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
@@ -118,6 +119,7 @@ export default function DevedoresECobrancas() {
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const { currentOption, selectedMonth } = useMonthFilter()
+  const { setores, setoresLista, obterNomeSetor, obterCorSetor } = useConfiguracoes()
 
   // Filtro de Período nos Devedores
   const [modoPeriodoDevedor, setModoPeriodoDevedor] = useState<'mes' | 'intervalo'>('mes')
@@ -1543,9 +1545,9 @@ export default function DevedoresECobrancas() {
                         <SelectItem value="todos" className="text-xs">
                           Todos os Setores
                         </SelectItem>
-                        {SETORES_DEVEDOR.map((s) => (
-                          <SelectItem key={s} value={s} className="text-xs">
-                            {s}
+                        {setoresLista.map((s) => (
+                          <SelectItem key={s.id} value={s.nome} className="text-xs">
+                            {s.nome}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1993,7 +1995,7 @@ export default function DevedoresECobrancas() {
                         <SelectItem value="todos" className="text-xs">
                           Todos os Setores
                         </SelectItem>
-                        {Object.values(SETORES).map((s) => (
+                        {setoresLista.map((s) => (
                           <SelectItem key={s.id} value={s.id} className="text-xs">
                             {s.nome}
                           </SelectItem>
@@ -2070,7 +2072,8 @@ export default function DevedoresECobrancas() {
                       contasFiltradasPorFaixa.map((c) => {
                         const urg = c.urgencia
                         const cli = c.expand?.cliente
-                        const setorInfo = SETORES[c.setor]
+                        const corInfo = obterCorSetor(c.setor)
+                        const nomeSetor = obterNomeSetor(c.setor)
 
                         return (
                           <tr
@@ -2126,12 +2129,12 @@ export default function DevedoresECobrancas() {
                               <span
                                 className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
                                 style={{
-                                  backgroundColor: `${setorInfo?.cor}15`,
-                                  color: setorInfo?.cor || '#0F4C81',
+                                  backgroundColor: corInfo.corBg,
+                                  color: corInfo.cor,
                                 }}
                               >
                                 {getSetorIcon(c.setor)}
-                                {setorInfo?.nome || c.setor}
+                                {nomeSetor}
                               </span>
                             </td>
 
@@ -2490,9 +2493,9 @@ export default function DevedoresECobrancas() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white">
-                    {SETORES_DEVEDOR.map((s) => (
-                      <SelectItem key={s} value={s} className="text-xs">
-                        {s}
+                    {setoresLista.map((s) => (
+                      <SelectItem key={s.id} value={s.nome} className="text-xs">
+                        {s.nome}
                       </SelectItem>
                     ))}
                   </SelectContent>

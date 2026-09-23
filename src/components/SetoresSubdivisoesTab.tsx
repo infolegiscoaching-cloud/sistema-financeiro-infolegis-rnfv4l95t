@@ -11,53 +11,93 @@ import {
   Loader2,
   FolderTree,
   Sparkles,
+  ShieldAlert,
+  Edit3,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import type { Setor } from '@/types/financeiro'
 import { SETORES } from '@/types/financeiro'
 
-const ORDEM_SETORES: Setor[] = [
-  'contabil',
-  'marketing',
-  'cursos_treinamentos',
-  'certificado_digital',
-]
-
 export function SetoresSubdivisoesTab() {
   const { toast } = useToast()
   const {
     setores,
+    setoresLista,
     loadingSetores,
+    criarSetor,
+    renomearSetor,
+    removerSetor,
     adicionarSubdivisao,
     renomearSubdivisao,
     removerSubdivisao,
     restaurarPadraoSetores,
+    verificarImpactoRemocao,
   } = useConfiguracoes()
 
-  // Estados de adição por setor
+  // Estados de adição de nova subdivisão por setor
   const [novoInputPorSetor, setNovoInputPorSetor] = useState<Record<string, string>>({})
   const [salvandoPorSetor, setSalvandoPorSetor] = useState<Record<string, boolean>>({})
 
   // Estados de edição inline de subdivisão
-  // Ex: { 'contabil::Honorários': 'Honorários Mensais' }
   const [editandoChave, setEditandoChave] = useState<string | null>(null)
   const [valorEdicao, setValorEdicao] = useState('')
 
-  // Ações de confirmação de exclusão
+  // Ações de confirmação de exclusão de subdivisão
   const [subdivisaoParaExcluir, setSubdivisaoParaExcluir] = useState<{
-    setor: Setor
+    setor: string
     nome: string
   } | null>(null)
 
   // Restaurar padrão de um setor
   const [restaurandoSetor, setRestaurandoSetor] = useState<string | null>(null)
 
-  const handleIniciarEdicao = (setor: Setor, sub: string) => {
+  // Modal Novo Setor
+  const [modalNovoSetorAberto, setModalNovoSetorAberto] = useState(false)
+  const [novoSetorNome, setNovoSetorNome] = useState('')
+  const [novoSetorSubsTexto, setNovoSetorSubsTexto] = useState('')
+  const [salvandoNovoSetor, setSalvandoNovoSetor] = useState(false)
+
+  // Modal Renomear Setor
+  const [modalRenomearSetor, setModalRenomearSetor] = useState<{
+    setorKey: string
+    nomeAtual: string
+  } | null>(null)
+  const [novoNomeSetorInput, setNovoNomeSetorInput] = useState('')
+  const [salvandoRenomeacaoSetor, setSalvandoRenomeacaoSetor] = useState(false)
+
+  // Modal Excluir/Inativar Setor com Verificação de Impacto
+  const [modalRemoverSetor, setModalRemoverSetor] = useState<{
+    setorKey: string
+    nome: string
+    ehFixo: boolean
+  } | null>(null)
+  const [carregandoImpacto, setCarregandoImpacto] = useState(false)
+  const [impactoSetor, setImpactoSetor] = useState<{
+    contasReceber: number
+    contasPagar: number
+    devedores: number
+    classificacoes: number
+    podeExcluirDireto: boolean
+  } | null>(null)
+  const [confirmouImpactoCheckbox, setConfirmouImpactoCheckbox] = useState(false)
+  const [salvandoRemocaoSetor, setSalvandoRemocaoSetor] = useState(false)
+
+  // --- SUBDIVISÕES INLINE ---
+  const handleIniciarEdicao = (setor: string, sub: string) => {
     setEditandoChave(`${setor}::${sub}`)
     setValorEdicao(sub)
   }
@@ -67,7 +107,7 @@ export function SetoresSubdivisoesTab() {
     setValorEdicao('')
   }
 
-  const handleSalvarEdicao = async (setor: Setor, nomeAntigo: string) => {
+  const handleSalvarEdicao = async (setor: string, nomeAntigo: string) => {
     const limpo = valorEdicao.trim()
     if (!limpo) {
       toast({
@@ -103,7 +143,7 @@ export function SetoresSubdivisoesTab() {
     }
   }
 
-  const handleAdicionar = async (setor: Setor) => {
+  const handleAdicionarSub = async (setor: string) => {
     const texto = (novoInputPorSetor[setor] || '').trim()
     if (!texto) {
       toast({
@@ -134,7 +174,7 @@ export function SetoresSubdivisoesTab() {
     }
   }
 
-  const handleConfirmarExclusao = async () => {
+  const handleConfirmarExclusaoSub = async () => {
     if (!subdivisaoParaExcluir) return
     const { setor, nome } = subdivisaoParaExcluir
     setSalvandoPorSetor((prev) => ({ ...prev, [setor]: true }))
@@ -157,7 +197,7 @@ export function SetoresSubdivisoesTab() {
     }
   }
 
-  const handleRestaurarPadrao = async (setor: Setor) => {
+  const handleRestaurarPadrao = async (setor: string) => {
     setRestaurandoSetor(setor)
     try {
       await restaurarPadraoSetores(setor)
@@ -177,6 +217,156 @@ export function SetoresSubdivisoesTab() {
     }
   }
 
+  // --- GERENCIAMENTO DO SETOR (CRIAR, RENOMEAR, REMOVER) ---
+  const handleAbrirNovoSetor = () => {
+    setNovoSetorNome('')
+    setNovoSetorSubsTexto('')
+    setModalNovoSetorAberto(true)
+  }
+
+  const handleCriarSetor = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const nomeLimpo = novoSetorNome.trim()
+    if (!nomeLimpo) {
+      toast({
+        title: 'Nome obrigatório',
+        description: 'Informe o nome do novo setor.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const subdivisoes = novoSetorSubsTexto
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+
+    setSalvandoNovoSetor(true)
+    try {
+      await criarSetor({
+        nome: nomeLimpo,
+        subdivisoes: subdivisoes.length > 0 ? subdivisoes : [nomeLimpo],
+      })
+      toast({
+        title: 'Setor criado com sucesso!',
+        description: `O setor "${nomeLimpo}" foi adicionado e já está disponível em todo o sistema.`,
+      })
+      setModalNovoSetorAberto(false)
+      setNovoSetorNome('')
+      setNovoSetorSubsTexto('')
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao criar setor',
+        description: error?.message || 'Não foi possível criar o setor.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoNovoSetor(false)
+    }
+  }
+
+  const handleAbrirRenomearSetor = (setorKey: string, nomeAtual: string) => {
+    setModalRenomearSetor({ setorKey, nomeAtual })
+    setNovoNomeSetorInput(nomeAtual)
+  }
+
+  const handleSalvarRenomearSetor = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!modalRenomearSetor) return
+
+    const nomeLimpo = novoNomeSetorInput.trim()
+    if (!nomeLimpo) {
+      toast({
+        title: 'Nome obrigatório',
+        description: 'Informe a nova nomenclatura do setor.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setSalvandoRenomeacaoSetor(true)
+    try {
+      await renomearSetor(modalRenomearSetor.setorKey, nomeLimpo)
+      toast({
+        title: 'Nomenclatura do setor atualizada!',
+        description: `Setor renomeado para "${nomeLimpo}". O novo nome é refletido em tempo real em todas as telas.`,
+      })
+      setModalRenomearSetor(null)
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao renomear setor',
+        description: error?.message || 'Não foi possível renomear o setor.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoRenomeacaoSetor(false)
+    }
+  }
+
+  const handleAbrirRemoverSetor = async (setorKey: string, nome: string) => {
+    const ehFixo = Boolean((SETORES as Record<string, unknown>)[setorKey])
+    setModalRemoverSetor({ setorKey, nome, ehFixo })
+    setConfirmouImpactoCheckbox(false)
+    setImpactoSetor(null)
+    setCarregandoImpacto(true)
+
+    try {
+      const impacto = await verificarImpactoRemocao(setorKey)
+      setImpactoSetor(impacto)
+    } catch (err) {
+      console.warn('Erro ao verificar impacto de remoção do setor:', err)
+      setImpactoSetor({
+        contasReceber: 0,
+        contasPagar: 0,
+        devedores: 0,
+        classificacoes: 0,
+        podeExcluirDireto: true,
+      })
+    } finally {
+      setCarregandoImpacto(false)
+    }
+  }
+
+  const handleConfirmarRemocaoSetor = async () => {
+    if (!modalRemoverSetor) return
+    const { setorKey, nome } = modalRemoverSetor
+
+    const totalVinculados =
+      (impactoSetor?.contasReceber || 0) +
+      (impactoSetor?.contasPagar || 0) +
+      (impactoSetor?.devedores || 0)
+
+    if (totalVinculados > 0 && !confirmouImpactoCheckbox) {
+      toast({
+        title: 'Confirmação necessária',
+        description: 'Marque a caixa confirmando ciência dos registros vinculados.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setSalvandoRemocaoSetor(true)
+    try {
+      await removerSetor(setorKey)
+      toast({
+        title: 'Setor removido',
+        description: `O setor "${nome}" foi removido das opções ativas. Lançamentos históricos continuarão exibindo o rótulo original.`,
+      })
+      setModalRemoverSetor(null)
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao remover setor',
+        description: error?.message || 'Falha ao remover setor.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoRemocaoSetor(false)
+    }
+  }
+
   if (loadingSetores) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[300px]">
@@ -188,7 +378,7 @@ export function SetoresSubdivisoesTab() {
 
   return (
     <div className="space-y-6">
-      {/* Banner Explicativo */}
+      {/* Banner Explicativo com Ação de Criar Novo Setor */}
       <div className="bg-gradient-to-r from-[#0F4C81]/10 via-sky-50 to-white border border-[#0F4C81]/20 rounded-xl p-5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -205,33 +395,42 @@ export function SetoresSubdivisoesTab() {
                 </Badge>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
-                Adicione, renomeie e organize livremente os subsetores e origens de cada área de
-                negócio. As opções cadastradas aqui alimentam imediatamente os formulários de{' '}
-                <strong>Contas a Receber</strong>, <strong>Contas a Pagar</strong> e a configuração
-                de parceiros da <strong>Prestação de Contas</strong>.
+                Crie novos setores, altere as <strong>nomenclaturas</strong> de áreas existentes
+                (inclusive Contábil, Marketing, Cursos e Certificado Digital) e organize as
+                subdivisões de cada um. As alterações refletem imediatamente em formulários,
+                filtros, relatórios e apurações.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+            <Button
+              type="button"
+              onClick={handleAbrirNovoSetor}
+              className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-semibold h-9 px-3 gap-1.5 shadow-xs"
+            >
+              <Plus className="h-4 w-4" />
+              Novo Setor
+            </Button>
             <Badge
               variant="outline"
-              className="text-[11px] bg-emerald-50 text-emerald-800 border-emerald-300 gap-1.5 py-1 px-2.5"
+              className="text-[11px] bg-emerald-50 text-emerald-800 border-emerald-300 gap-1.5 py-1 px-2.5 hidden sm:inline-flex"
             >
               <Sparkles className="h-3 w-3 text-emerald-600" />
-              Persistido no banco de dados
+              {setoresLista.length} setores ativos
             </Badge>
           </div>
         </div>
       </div>
 
-      {/* Grid de Setores (2 colunas em telas médias/grandes) */}
+      {/* Grid de Setores Dinâmicos */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {ORDEM_SETORES.map((setorKey) => {
-          const info = setores[setorKey] || SETORES[setorKey]
+        {setoresLista.map((info) => {
+          const setorKey = info.id
           const subdivisoes = info?.subdivisoes || []
           const salvandoEste = Boolean(salvandoPorSetor[setorKey])
           const restaurandoEste = restaurandoSetor === setorKey
           const novoTexto = novoInputPorSetor[setorKey] || ''
+          const ehFixo = Boolean((SETORES as Record<string, unknown>)[setorKey])
 
           return (
             <Card
@@ -241,16 +440,25 @@ export function SetoresSubdivisoesTab() {
               {/* Top border colorido conforme o setor */}
               <div className="h-1.5 w-full" style={{ backgroundColor: info?.cor || '#0F4C81' }} />
 
-              <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
+              <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className="h-3 w-3 rounded-full shrink-0"
                       style={{ backgroundColor: info?.cor || '#0F4C81' }}
                     />
-                    <CardTitle className="text-base font-bold text-[#1F3864]">
+                    <CardTitle className="text-base font-bold text-[#1F3864] truncate">
                       {info?.nome || setorKey}
                     </CardTitle>
+                    {ehFixo && (
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] font-semibold text-sky-700 bg-sky-50 border-sky-200"
+                        title="Setor nativo da empresa (pode ter nomenclatura alterada)"
+                      >
+                        Nativo
+                      </Badge>
+                    )}
                     <Badge
                       variant="outline"
                       className="text-[10px] font-semibold text-slate-600 bg-slate-50 border-slate-200"
@@ -258,7 +466,7 @@ export function SetoresSubdivisoesTab() {
                       {subdivisoes.length} subdivisões
                     </Badge>
                   </div>
-                  <CardDescription className="text-xs text-slate-500 mt-1">
+                  <CardDescription className="text-xs text-slate-500 mt-1 truncate">
                     {setorKey === 'contabil' &&
                       'Serviços de contabilidade, consultorias e rotinas societárias'}
                     {setorKey === 'marketing' &&
@@ -267,25 +475,56 @@ export function SetoresSubdivisoesTab() {
                       'Cursos profissionalizantes, treinamentos in company e palestras'}
                     {setorKey === 'certificado_digital' &&
                       'Emissão e validação de certificados digitais e-CPF e e-CNPJ'}
+                    {!ehFixo && `Identificador interno: ${setorKey}`}
                   </CardDescription>
                 </div>
 
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleRestaurarPadrao(setorKey)}
-                  disabled={restaurandoEste || salvandoEste}
-                  className="text-[11px] text-slate-500 hover:text-slate-800 hover:bg-slate-100 h-8 px-2"
-                  title="Restaurar subdivisões padrão deste setor"
-                >
-                  {restaurandoEste ? (
-                    <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                  ) : (
-                    <RotateCcw className="h-3 w-3 mr-1 text-slate-400" />
+                <div className="flex items-center gap-1 shrink-0">
+                  {/* Renomear Setor (Nomenclatura) */}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleAbrirRenomearSetor(setorKey, info.nome)}
+                    className="text-xs text-slate-600 hover:text-[#0F4C81] hover:bg-blue-50 h-8 px-2 gap-1"
+                    title="Alterar nomenclatura deste setor"
+                  >
+                    <Edit3 className="h-3.5 w-3.5 text-slate-500" />
+                    <span className="hidden sm:inline">Renomear</span>
+                  </Button>
+
+                  {/* Restaurar Padrão (se for nativo) */}
+                  {ehFixo && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRestaurarPadrao(setorKey)}
+                      disabled={restaurandoEste || salvandoEste}
+                      className="text-[11px] text-slate-500 hover:text-slate-800 hover:bg-slate-100 h-8 px-2"
+                      title="Restaurar subdivisões padrão deste setor"
+                    >
+                      {restaurandoEste ? (
+                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                      ) : (
+                        <RotateCcw className="h-3 w-3 mr-1 text-slate-400" />
+                      )}
+                      <span className="hidden sm:inline">Padrão</span>
+                    </Button>
                   )}
-                  Padrão
-                </Button>
+
+                  {/* Remover / Inativar Setor */}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleAbrirRemoverSetor(setorKey, info.nome)}
+                    className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                    title={ehFixo ? 'Inativar este setor' : 'Remover este setor'}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </CardHeader>
 
               <CardContent className="pt-4 flex-1 flex flex-col justify-between space-y-4">
@@ -413,7 +652,7 @@ export function SetoresSubdivisoesTab() {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault()
-                          handleAdicionar(setorKey)
+                          handleAdicionarSub(setorKey)
                         }
                       }}
                       className="h-9 text-xs bg-white border-[#E5E9F0]"
@@ -421,7 +660,7 @@ export function SetoresSubdivisoesTab() {
                     <Button
                       type="button"
                       size="sm"
-                      onClick={() => handleAdicionar(setorKey)}
+                      onClick={() => handleAdicionarSub(setorKey)}
                       disabled={!novoTexto.trim() || salvandoEste}
                       className="h-9 px-3 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white shrink-0 font-semibold gap-1"
                     >
@@ -445,7 +684,325 @@ export function SetoresSubdivisoesTab() {
         })}
       </div>
 
-      {/* Modal / Diálogo de Confirmação de Exclusão */}
+      {/* Modal / Diálogo: Criar Novo Setor */}
+      <Dialog open={modalNovoSetorAberto} onOpenChange={setModalNovoSetorAberto}>
+        <DialogContent className="max-w-md bg-white border-slate-200">
+          <form onSubmit={handleCriarSetor}>
+            <DialogHeader>
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81]">
+                  <FolderTree className="h-5 w-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-base font-bold text-slate-800">
+                    Cadastrar Novo Setor
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-slate-500">
+                    Adicione um setor de negócio com suas subdivisões iniciais.
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4 text-xs">
+              <div className="space-y-1.5">
+                <Label htmlFor="nomeSetor" className="text-xs font-semibold text-slate-700">
+                  Nome do Setor <span className="text-rose-500">*</span>
+                </Label>
+                <Input
+                  id="nomeSetor"
+                  placeholder="Ex.: Advocacia, Consultoria Tributária, Projetos..."
+                  value={novoSetorNome}
+                  onChange={(e) => setNovoSetorNome(e.target.value)}
+                  autoFocus
+                  required
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="subdivisoesTexto" className="text-xs font-semibold text-slate-700">
+                  Subdivisões Iniciais (opcional)
+                </Label>
+                <textarea
+                  id="subdivisoesTexto"
+                  rows={3}
+                  placeholder="Digite subdivisões separadas por vírgula ou por linha (ex: Contratos, Pareceres, Perícias)"
+                  value={novoSetorSubsTexto}
+                  onChange={(e) => setNovoSetorSubsTexto(e.target.value)}
+                  className="w-full text-xs p-2.5 rounded-md border border-[#E5E9F0] focus:border-[#0F4C81] focus:outline-none"
+                />
+                <p className="text-[11px] text-slate-400">
+                  Caso deixe em branco, criaremos uma subdivisão com o próprio nome do setor.
+                </p>
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModalNovoSetorAberto(false)}
+                className="text-xs h-8"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={salvandoNovoSetor || !novoSetorNome.trim()}
+                className="text-xs h-8 bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold"
+              >
+                {salvandoNovoSetor ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    Salvando...
+                  </>
+                ) : (
+                  'Criar Setor'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal / Diálogo: Renomear Setor (Nomenclatura) */}
+      <Dialog
+        open={Boolean(modalRenomearSetor)}
+        onOpenChange={(aberto) => !aberto && setModalRenomearSetor(null)}
+      >
+        <DialogContent className="max-w-md bg-white border-slate-200">
+          <form onSubmit={handleSalvarRenomearSetor}>
+            <DialogHeader>
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-sky-50 text-[#0F4C81]">
+                  <Edit3 className="h-5 w-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-base font-bold text-slate-800">
+                    Alterar Nomenclatura do Setor
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-slate-500">
+                    O novo nome será exibido em todos os formulários, relatórios e filtros.
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4 text-xs">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1 text-slate-600">
+                <span className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+                  Nomenclatura Atual:
+                </span>
+                <p className="font-semibold text-slate-800 text-sm">
+                  {modalRenomearSetor?.nomeAtual}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="novoNomeSetor" className="text-xs font-semibold text-slate-700">
+                  Nova Nomenclatura <span className="text-rose-500">*</span>
+                </Label>
+                <Input
+                  id="novoNomeSetor"
+                  value={novoNomeSetorInput}
+                  onChange={(e) => setNovoNomeSetorInput(e.target.value)}
+                  autoFocus
+                  required
+                  className="h-9 text-xs"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModalRenomearSetor(null)}
+                className="text-xs h-8"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={salvandoRenomeacaoSetor || !novoNomeSetorInput.trim()}
+                className="text-xs h-8 bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold"
+              >
+                {salvandoRenomeacaoSetor ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    Salvando...
+                  </>
+                ) : (
+                  'Salvar Nomenclatura'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal / Diálogo: Remover / Inativar Setor com Análise de Impacto */}
+      <Dialog
+        open={Boolean(modalRemoverSetor)}
+        onOpenChange={(aberto) => !aberto && setModalRemoverSetor(null)}
+      >
+        <DialogContent className="max-w-md bg-white border-slate-200">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5 text-rose-600">
+              <div className="h-9 w-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <ShieldAlert className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-slate-900">
+                  {modalRemoverSetor?.ehFixo ? 'Inativar Setor Nativo' : 'Remover Setor'}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500">
+                  Setor: <strong>{modalRemoverSetor?.nome}</strong>
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="space-y-3.5 py-2 text-xs">
+            {carregandoImpacto ? (
+              <div className="flex flex-col items-center justify-center py-6 text-slate-500 space-y-2">
+                <Loader2 className="h-6 w-6 animate-spin text-[#0F4C81]" />
+                <p>Verificando lançamentos vinculados no banco de dados...</p>
+              </div>
+            ) : (
+              <>
+                {/* Resumo do impacto */}
+                {(() => {
+                  const total =
+                    (impactoSetor?.contasReceber || 0) +
+                    (impactoSetor?.contasPagar || 0) +
+                    (impactoSetor?.devedores || 0) +
+                    (impactoSetor?.classificacoes || 0)
+
+                  return (
+                    <div
+                      className={`p-3.5 rounded-lg border space-y-2 ${
+                        total > 0
+                          ? 'bg-amber-50 border-amber-200 text-amber-900'
+                          : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 font-bold">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        <span>
+                          {total > 0
+                            ? `Impacto detectado: ${total} registro(s) vinculado(s)`
+                            : 'Nenhum lançamento vinculado detectado'}
+                        </span>
+                      </div>
+
+                      {total > 0 && (
+                        <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
+                            <span className="text-slate-500 block">Contas a Receber:</span>
+                            <strong className="text-slate-800 text-xs">
+                              {impactoSetor?.contasReceber || 0}
+                            </strong>
+                          </div>
+                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
+                            <span className="text-slate-500 block">Contas a Pagar:</span>
+                            <strong className="text-slate-800 text-xs">
+                              {impactoSetor?.contasPagar || 0}
+                            </strong>
+                          </div>
+                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
+                            <span className="text-slate-500 block">Devedores / Cobranças:</span>
+                            <strong className="text-slate-800 text-xs">
+                              {impactoSetor?.devedores || 0}
+                            </strong>
+                          </div>
+                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
+                            <span className="text-slate-500 block">Regras IA / Histórico:</span>
+                            <strong className="text-slate-800 text-xs">
+                              {impactoSetor?.classificacoes || 0}
+                            </strong>
+                          </div>
+                        </div>
+                      )}
+
+                      <p className="text-[11px] leading-relaxed pt-1">
+                        {total > 0
+                          ? 'Os lançamentos existentes NÃO serão apagados e continuarão exibindo o rótulo original. O setor deixará de aparecer em novas seleções e formulários.'
+                          : 'Este setor não possui vínculos ativos e pode ser removido com segurança.'}
+                      </p>
+                    </div>
+                  )
+                })()}
+
+                {/* Checkbox de confirmação explícita quando há impacto */}
+                {Boolean(
+                  (impactoSetor?.contasReceber || 0) +
+                    (impactoSetor?.contasPagar || 0) +
+                    (impactoSetor?.devedores || 0) >
+                  0,
+                ) && (
+                  <label className="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={confirmouImpactoCheckbox}
+                      onChange={(e) => setConfirmouImpactoCheckbox(e.target.checked)}
+                      className="mt-0.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                    />
+                    <span className="text-[11px] text-slate-700 leading-tight">
+                      Estou ciente de que este setor possui registros vinculados e confirmo que
+                      desejo inativá-lo das opções futuras.
+                    </span>
+                  </label>
+                )}
+              </>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setModalRemoverSetor(null)}
+              className="text-xs h-8"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleConfirmarRemocaoSetor}
+              disabled={
+                salvandoRemocaoSetor ||
+                carregandoImpacto ||
+                Boolean(
+                  (impactoSetor?.contasReceber || 0) +
+                    (impactoSetor?.contasPagar || 0) +
+                    (impactoSetor?.devedores || 0) >
+                    0 && !confirmouImpactoCheckbox,
+                )
+              }
+              className="text-xs h-8 bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+            >
+              {salvandoRemocaoSetor ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Removendo...
+                </>
+              ) : (
+                'Confirmar Remoção'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal / Diálogo de Confirmação de Exclusão de Subdivisão */}
       {subdivisaoParaExcluir && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
           <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-xl space-y-4">
@@ -491,7 +1048,7 @@ export function SetoresSubdivisoesTab() {
               <Button
                 type="button"
                 size="sm"
-                onClick={handleConfirmarExclusao}
+                onClick={handleConfirmarExclusaoSub}
                 className="text-xs h-8 bg-rose-600 hover:bg-rose-700 text-white font-semibold"
               >
                 Sim, Remover

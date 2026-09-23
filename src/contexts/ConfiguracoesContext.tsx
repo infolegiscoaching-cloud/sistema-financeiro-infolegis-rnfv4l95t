@@ -53,6 +53,13 @@ interface ConfiguracoesContextType {
   obterSubdivisoesDoSetor: (setorKey: string) => string[]
   obterNomeSetor: (setorKey: string) => string
   obterCorSetor: (setorKey: string) => { cor: string; corBg: string; corBadge: string }
+  verificarImpactoRemocao: (setorKey: string) => Promise<{
+    contasReceber: number
+    contasPagar: number
+    devedores: number
+    classificacoes: number
+    podeExcluirDireto: boolean
+  }>
 }
 
 // Fallback formatado padrão caso a requisição esteja em andamento ou offline
@@ -282,6 +289,7 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
         obterSubdivisoesDoSetor,
         obterNomeSetor,
         obterCorSetor,
+        verificarImpactoRemocao: (key) => setoresService.verificarImpactoRemocao(key),
       }}
     >
       {children}
@@ -325,6 +333,13 @@ export function useConfiguracoes(): ConfiguracoesContextType {
           corBadge: f?.corBadge || 'bg-[#0F4C81] text-white',
         }
       },
+      verificarImpactoRemocao: async () => ({
+        contasReceber: 0,
+        contasPagar: 0,
+        devedores: 0,
+        classificacoes: 0,
+        podeExcluirDireto: true,
+      }),
     }
   }
   return ctx

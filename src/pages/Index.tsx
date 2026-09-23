@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useAuth } from '@/contexts/AuthContext'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasPagarService, contasReceberService } from '@/services/financeiro'
 import {
   metricasDashboardService,
@@ -43,6 +44,7 @@ import { calcularUrgenciaConta } from '@/utils/datasFinanceiras'
 export default function Index() {
   const { selectedMonth, currentOption } = useMonthFilter()
   const { isAdmin } = useAuth()
+  const { setores, setoresLista, obterNomeSetor, obterCorSetor } = useConfiguracoes()
   const [contasPagar, setContasPagar] = useState<ContaPagar[]>([])
   const [contasReceber, setContasReceber] = useState<ContaReceber[]>([])
   const [metricasDecisao, setMetricasDecisao] = useState<MetricasPainelDecisao | null>(null)
@@ -200,81 +202,85 @@ export default function Index() {
     return totalReceberMes - totalPagarMes
   }, [totalReceberMes, totalPagarMes])
 
-  // Agrupamento de Receitas por Setor e Subdivisões
+  // Agrupamento de Receitas por Setor e Subdivisões (Totalmente Dinâmico)
   const receitasAgrupadas = useMemo(() => {
     const setoresData: Record<
-      Setor,
+      string,
       {
+        id: string
+        nome: string
+        cor: string
+        corBg: string
+        corBadge: string
+        subdivisoesCadastradas: string[]
         total: number
         subdivisoes: Record<string, number>
       }
-    > = {
-      contabil: {
+    > = {}
+
+    // Inicializa todos os setores cadastrados / ativos
+    setoresLista.forEach((s) => {
+      const subsIniciais: Record<string, number> = {}
+      s.subdivisoes.forEach((sub) => {
+        subsIniciais[sub] = 0
+      })
+      setoresData[s.id] = {
+        id: s.id,
+        nome: s.nome,
+        cor: s.cor,
+        corBg: s.corBg,
+        corBadge: s.corBadge,
+        subdivisoesCadastradas: [...s.subdivisoes],
         total: 0,
-        subdivisoes: {
-          Honorários: 0,
-          Consultoria: 0,
-          'Serviços Contábeis': 0,
-        },
-      },
-      marketing: {
-        total: 0,
-        subdivisoes: {
-          'Serviços de Marketing': 0,
-        },
-      },
-      cursos_treinamentos: {
-        total: 0,
-        subdivisoes: {
-          'Curso de Inglês': 0,
-          'Curso de Informática': 0,
-          'Empreendedorismo e Negócios': 0,
-          'Assistente Administrativo': 0,
-          Treinamentos: 0,
-          Palestras: 0,
-        },
-      },
-      certificado_digital: {
-        total: 0,
-        subdivisoes: {
-          'Certificado Digital': 0,
-        },
-      },
-    }
+        subdivisoes: subsIniciais,
+      }
+    })
 
     contasReceberDoMes.forEach((item) => {
-      const setorKey = item.setor
-      if (setoresData[setorKey]) {
-        setoresData[setorKey].total += Number(item.valor || 0)
-        // Usar item.curso quando for setor cursos_treinamentos, ou fallback para origem
-        const sub =
-          setorKey === 'cursos_treinamentos' && item.curso ? item.curso : item.origem || 'Outros'
-
-        if (setoresData[setorKey].subdivisoes[sub] !== undefined) {
-          setoresData[setorKey].subdivisoes[sub] += Number(item.valor || 0)
-        } else {
-          setoresData[setorKey].subdivisoes[sub] = Number(item.valor || 0)
+      const setorKey = item.setor || 'outros'
+      if (!setoresData[setorKey]) {
+        const corInfo = obterCorSetor(setorKey)
+        setoresData[setorKey] = {
+          id: setorKey,
+          nome: obterNomeSetor(setorKey),
+          cor: corInfo.cor,
+          corBg: corInfo.corBg,
+          corBadge: corInfo.corBadge,
+          subdivisoesCadastradas: [],
+          total: 0,
+          subdivisoes: {},
         }
+      }
+
+      const valorNum = Number(item.valor || 0)
+      setoresData[setorKey].total += valorNum
+
+      // Usar item.curso quando for setor cursos_treinamentos, ou fallback para origem
+      const sub =
+        setorKey === 'cursos_treinamentos' && item.curso ? item.curso : item.origem || 'Geral'
+
+      if (setoresData[setorKey].subdivisoes[sub] !== undefined) {
+        setoresData[setorKey].subdivisoes[sub] += valorNum
+      } else {
+        setoresData[setorKey].subdivisoes[sub] = valorNum
       }
     })
 
     return setoresData
-  }, [contasReceberDoMes])
+  }, [contasReceberDoMes, setoresLista, obterCorSetor, obterNomeSetor])
 
-  // Agrupamento de Despesas por Setor
+  // Agrupamento de Despesas por Setor (Totalmente Dinâmico)
   const despesasAgrupadas = useMemo(() => {
-    const setoresDespesas: Record<Setor, number> = {
-      contabil: 0,
-      marketing: 0,
-      cursos_treinamentos: 0,
-      certificado_digital: 0,
-    }
+    const setoresDespesas: Record<string, number> = {}
+
+    // Inicializa os setores ativos
+    setoresLista.forEach((s) => {
+      setoresDespesas[s.id] = 0
+    })
 
     contasPagarDoMes.forEach((item) => {
-      const setorKey = item.setor
-      if (setoresDespesas[setorKey] !== undefined) {
-        setoresDespesas[setorKey] += Number(item.valor || 0)
-      }
+      const setorKey = item.setor || 'outros'
+      setoresDespesas[setorKey] = (setoresDespesas[setorKey] || 0) + Number(item.valor || 0)
     })
 
     const maxDespesa = Math.max(...Object.values(setoresDespesas), 1)
@@ -283,7 +289,7 @@ export default function Index() {
       valores: setoresDespesas,
       maxDespesa,
     }
-  }, [contasPagarDoMes])
+  }, [contasPagarDoMes, setoresLista])
 
   if (loading) {
     return (
@@ -555,182 +561,88 @@ export default function Index() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-              {/* Setor 1: Contábil */}
-              <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between bg-white">
-                <CardHeader className="pb-3 border-b border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
-                        <Calculator className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-sm font-bold text-slate-800">
-                          Setor Contábil
-                        </CardTitle>
-                        <CardDescription className="text-[11px] text-slate-400">
-                          Honorários e consultoria
-                        </CardDescription>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-xs text-slate-400 font-medium">Total do mês</span>
-                    <p className="text-xl font-extrabold text-[#0F4C81]">
-                      {formatarMoeda(receitasAgrupadas.contabil.total)}
-                    </p>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-4 flex-1 space-y-2.5">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Subdivisões de Origem
-                  </p>
-                  {SETORES.contabil.subdivisoes.map((sub) => {
-                    const val = receitasAgrupadas.contabil.subdivisoes[sub] || 0
-                    return (
-                      <div
-                        key={sub}
-                        className="flex items-center justify-between text-xs py-1.5 px-2 rounded-md bg-slate-50/70 border border-slate-100/70"
-                      >
-                        <span className="text-slate-600 font-medium">{sub}</span>
-                        <span className="font-bold text-slate-800">{formatarMoeda(val)}</span>
-                      </div>
-                    )
-                  })}
-                </CardContent>
-              </Card>
+              {Object.values(receitasAgrupadas).map((setorData) => {
+                const subChaves = Object.keys(setorData.subdivisoes)
+                const corSetor = setorData.cor || '#0F4C81'
 
-              {/* Setor 2: Marketing */}
-              <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between bg-white">
-                <CardHeader className="pb-3 border-b border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-lg bg-[#7C3AED]/10 text-[#7C3AED] flex items-center justify-center">
-                        <Megaphone className="h-4 w-4" />
+                return (
+                  <Card
+                    key={setorData.id}
+                    className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between bg-white overflow-hidden"
+                  >
+                    <div className="h-1 w-full" style={{ backgroundColor: corSetor }} />
+                    <CardHeader className="pb-3 border-b border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="h-8 w-8 rounded-lg flex items-center justify-center font-bold text-xs"
+                            style={{
+                              backgroundColor: `${corSetor}15`,
+                              color: corSetor,
+                            }}
+                          >
+                            {setorData.id === 'contabil' ? (
+                              <Calculator className="h-4 w-4" />
+                            ) : setorData.id === 'marketing' ? (
+                              <Megaphone className="h-4 w-4" />
+                            ) : setorData.id === 'cursos_treinamentos' ? (
+                              <GraduationCap className="h-4 w-4" />
+                            ) : setorData.id === 'certificado_digital' ? (
+                              <ShieldCheck className="h-4 w-4" />
+                            ) : (
+                              <BarChart3 className="h-4 w-4" />
+                            )}
+                          </div>
+                          <div>
+                            <CardTitle className="text-sm font-bold text-slate-800">
+                              {setorData.nome}
+                            </CardTitle>
+                            <CardDescription className="text-[11px] text-slate-400">
+                              {subChaves.length} subdivisão(ões)
+                            </CardDescription>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <CardTitle className="text-sm font-bold text-slate-800">
-                          Setor Marketing
-                        </CardTitle>
-                        <CardDescription className="text-[11px] text-slate-400">
-                          Serviços de comunicação
-                        </CardDescription>
+                      <div className="mt-3">
+                        <span className="text-xs text-slate-400 font-medium">Total do mês</span>
+                        <p className="text-xl font-extrabold" style={{ color: corSetor }}>
+                          {formatarMoeda(setorData.total)}
+                        </p>
                       </div>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-xs text-slate-400 font-medium">Total do mês</span>
-                    <p className="text-xl font-extrabold text-[#7C3AED]">
-                      {formatarMoeda(receitasAgrupadas.marketing.total)}
-                    </p>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-4 flex-1 space-y-2.5">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Subdivisões de Origem
-                  </p>
-                  {SETORES.marketing.subdivisoes.map((sub) => {
-                    const val = receitasAgrupadas.marketing.subdivisoes[sub] || 0
-                    return (
-                      <div
-                        key={sub}
-                        className="flex items-center justify-between text-xs py-1.5 px-2 rounded-md bg-slate-50/70 border border-slate-100/70"
-                      >
-                        <span className="text-slate-600 font-medium">{sub}</span>
-                        <span className="font-bold text-slate-800">{formatarMoeda(val)}</span>
-                      </div>
-                    )
-                  })}
-                </CardContent>
-              </Card>
-
-              {/* Setor 3: Cursos e Treinamentos */}
-              <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between bg-white">
-                <CardHeader className="pb-3 border-b border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-lg bg-[#EA580C]/10 text-[#EA580C] flex items-center justify-center">
-                        <GraduationCap className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-sm font-bold text-slate-800">
-                          Cursos & Treinamentos
-                        </CardTitle>
-                        <CardDescription className="text-[11px] text-slate-400">
-                          Capacitações corporativas
-                        </CardDescription>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-xs text-slate-400 font-medium">Total do mês</span>
-                    <p className="text-xl font-extrabold text-[#EA580C]">
-                      {formatarMoeda(receitasAgrupadas.cursos_treinamentos.total)}
-                    </p>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-4 flex-1 space-y-2">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Subdivisões de Origem
-                  </p>
-                  {SETORES.cursos_treinamentos.subdivisoes.map((sub) => {
-                    const val = receitasAgrupadas.cursos_treinamentos.subdivisoes[sub] || 0
-                    return (
-                      <div
-                        key={sub}
-                        className="flex items-center justify-between text-xs py-1 px-2 rounded-md bg-slate-50/70 border border-slate-100/70"
-                      >
-                        <span className="text-slate-600 font-medium truncate max-w-[150px]">
-                          {sub}
-                        </span>
-                        <span className="font-bold text-slate-800">{formatarMoeda(val)}</span>
-                      </div>
-                    )
-                  })}
-                </CardContent>
-              </Card>
-
-              {/* Setor 4: Certificado Digital */}
-              <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between bg-white">
-                <CardHeader className="pb-3 border-b border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-lg bg-[#059669]/10 text-[#059669] flex items-center justify-center">
-                        <ShieldCheck className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-sm font-bold text-slate-800">
-                          Certificado Digital
-                        </CardTitle>
-                        <CardDescription className="text-[11px] text-slate-400">
-                          Prestação de serviço própria
-                        </CardDescription>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-xs text-slate-400 font-medium">Total do mês</span>
-                    <p className="text-xl font-extrabold text-[#059669]">
-                      {formatarMoeda(receitasAgrupadas.certificado_digital.total)}
-                    </p>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-4 flex-1 space-y-3">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Origem do Item
-                  </p>
-                  <div className="p-3 bg-emerald-50/60 border border-emerald-100 rounded-lg">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-emerald-800 font-semibold">Certificado Digital</span>
-                      <span className="font-bold text-emerald-700">
-                        {formatarMoeda(receitasAgrupadas.certificado_digital.total)}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-emerald-600/80 mt-1">
-                      Item com prestação própria independente de subdivisões.
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
+                    </CardHeader>
+                    <CardContent className="pt-4 flex-1 space-y-2">
+                      <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                        Subdivisões de Origem
+                      </p>
+                      {subChaves.length === 0 ? (
+                        <div className="text-xs text-slate-400 italic py-2">
+                          Sem movimentação no mês
+                        </div>
+                      ) : (
+                        subChaves.slice(0, 6).map((sub) => {
+                          const val = setorData.subdivisoes[sub] || 0
+                          return (
+                            <div
+                              key={sub}
+                              className="flex items-center justify-between text-xs py-1.5 px-2 rounded-md bg-slate-50/70 border border-slate-100/70"
+                            >
+                              <span className="text-slate-600 font-medium truncate max-w-[150px]">
+                                {sub}
+                              </span>
+                              <span className="font-bold text-slate-800">{formatarMoeda(val)}</span>
+                            </div>
+                          )
+                        })
+                      )}
+                      {subChaves.length > 6 && (
+                        <p className="text-[10px] text-slate-400 text-center">
+                          +{subChaves.length - 6} outras subdivisões
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                )
+              })}
             </div>
           </section>
 
@@ -751,10 +663,8 @@ export default function Index() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {(
-                ['contabil', 'marketing', 'cursos_treinamentos', 'certificado_digital'] as Setor[]
-              ).map((setorKey) => {
-                const info = SETORES[setorKey]
+              {setoresLista.map((info) => {
+                const setorKey = info.id
                 const gasto = despesasAgrupadas.valores[setorKey] || 0
                 const percentual = Math.round((gasto / despesasAgrupadas.maxDespesa) * 100)
 
@@ -762,7 +672,13 @@ export default function Index() {
                   <Card key={setorKey} className="border-[#E5E9F0] shadow-xs bg-white">
                     <CardContent className="p-5 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700">{info.nome}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: info.cor || '#0F4C81' }}
+                          />
+                          <span className="text-xs font-semibold text-slate-700">{info.nome}</span>
+                        </div>
                         <Badge
                           variant="outline"
                           className="text-[11px] border-slate-200 text-slate-500 font-medium"
@@ -871,15 +787,21 @@ export default function Index() {
                                 )}
                               </td>
                               <td className="py-2.5 px-4 whitespace-nowrap">
-                                <span
-                                  className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
-                                  style={{
-                                    backgroundColor: `${SETORES[conta.setor]?.cor}15`,
-                                    color: SETORES[conta.setor]?.cor || '#0F4C81',
-                                  }}
-                                >
-                                  {SETORES[conta.setor]?.nome || conta.setor}
-                                </span>
+                                {(() => {
+                                  const corInfo = obterCorSetor(conta.setor)
+                                  const nomeSetor = obterNomeSetor(conta.setor)
+                                  return (
+                                    <span
+                                      className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
+                                      style={{
+                                        backgroundColor: corInfo.corBg,
+                                        color: corInfo.cor,
+                                      }}
+                                    >
+                                      {nomeSetor}
+                                    </span>
+                                  )
+                                })()}
                               </td>
                               <td className="py-2.5 px-4 text-right font-bold text-rose-600 whitespace-nowrap">
                                 {formatarMoeda(conta.valor)}
@@ -965,15 +887,21 @@ export default function Index() {
                               </td>
                               <td className="py-2.5 px-4 whitespace-nowrap">
                                 <div className="flex flex-col">
-                                  <span
-                                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold w-fit"
-                                    style={{
-                                      backgroundColor: `${SETORES[conta.setor]?.cor}15`,
-                                      color: SETORES[conta.setor]?.cor || '#0F4C81',
-                                    }}
-                                  >
-                                    {SETORES[conta.setor]?.nome || conta.setor}
-                                  </span>
+                                  {(() => {
+                                    const corInfo = obterCorSetor(conta.setor)
+                                    const nomeSetor = obterNomeSetor(conta.setor)
+                                    return (
+                                      <span
+                                        className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold w-fit"
+                                        style={{
+                                          backgroundColor: corInfo.corBg,
+                                          color: corInfo.cor,
+                                        }}
+                                      >
+                                        {nomeSetor}
+                                      </span>
+                                    )
+                                  })()}
                                   <span className="text-[10px] text-slate-500 font-medium mt-0.5">
                                     {conta.setor === 'cursos_treinamentos' && conta.curso
                                       ? `🎓 ${conta.curso}`

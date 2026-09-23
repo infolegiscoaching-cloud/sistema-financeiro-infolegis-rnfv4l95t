@@ -40,13 +40,13 @@ import {
   Handshake,
 } from 'lucide-react'
 import {
-  SETORES,
   formatarMoeda,
   formatarData,
   type Setor,
   type ContaReceber,
   type ContaPagar,
 } from '@/types/financeiro'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasReceberService, contasPagarService } from '@/services/financeiro'
 
 export interface PrestacaoContasModalProps {
@@ -69,6 +69,8 @@ interface ItemCruzado {
 }
 
 export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: PrestacaoContasModalProps) {
+  const { setores, setoresLista, obterNomeSetor, obterCorSetor, obterSubdivisoesDoSetor } =
+    useConfiguracoes()
   const [receitas, setReceitas] = useState<ContaReceber[]>([])
   const [despesas, setDespesas] = useState<ContaPagar[]>([])
   const [loading, setLoading] = useState(false)
@@ -120,21 +122,21 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
   const subsetoresDisponiveis = useMemo(() => {
     if (filtroSetor === 'todos') {
       const todos = new Set<string>()
-      Object.values(SETORES).forEach((s) => {
+      setoresLista.forEach((s) => {
         s.subdivisoes.forEach((sub) => todos.add(sub))
       })
       return Array.from(todos)
     }
-    const info = SETORES[filtroSetor as Setor]
-    return info ? info.subdivisoes : []
-  }, [filtroSetor])
+    return obterSubdivisoesDoSetor(filtroSetor)
+  }, [filtroSetor, setoresLista, obterSubdivisoesDoSetor])
 
   // Normalização do subsetor para Conta a Receber
   const getSubsetorReceita = (r: ContaReceber): string => {
     if (r.setor === 'cursos_treinamentos') {
       return (r.curso as string) || r.origem || 'Cursos e Treinamentos'
     }
-    return r.origem || SETORES[r.setor]?.subdivisoes[0] || 'Geral'
+    const subs = obterSubdivisoesDoSetor(r.setor)
+    return r.origem || subs[0] || 'Geral'
   }
 
   // Normalização do subsetor para Conta a Pagar
@@ -142,7 +144,8 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
     if (d.setor === 'cursos_treinamentos') {
       return (d.curso as string) || d.origem || 'Cursos e Treinamentos'
     }
-    return d.origem || SETORES[d.setor]?.subdivisoes[0] || 'Geral'
+    const subs = obterSubdivisoesDoSetor(d.setor)
+    return d.origem || subs[0] || 'Geral'
   }
 
   // Aplicação dos filtros em Receitas
@@ -414,7 +417,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
     return list.sort((a, b) => (b.data || '').localeCompare(a.data || ''))
   }, [receitasFiltradas, despesasFiltradas])
 
-  const getSetorIcon = (s: Setor) => {
+  const getSetorIcon = (s: string) => {
     switch (s) {
       case 'contabil':
         return <Calculator className="h-3.5 w-3.5 mr-1" />
@@ -794,7 +797,8 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                       </tr>
                     ) : (
                       consolidacaoPorSubsetor.map((item, idx) => {
-                        const setorInfo = SETORES[item.setor]
+                        const corInfo = obterCorSetor(item.setor)
+                        const nomeSetor = obterNomeSetor(item.setor)
                         const saldoNominal = item.receitaTotal - item.despesaTotal
                         const saldoRealizado = item.receitaRealizada - item.despesaRealizada
 
@@ -804,12 +808,12 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                               <span
                                 className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
                                 style={{
-                                  backgroundColor: `${setorInfo?.cor}15`,
-                                  color: setorInfo?.cor || '#0F4C81',
+                                  backgroundColor: corInfo.corBg,
+                                  color: corInfo.cor,
                                 }}
                               >
                                 {getSetorIcon(item.setor)}
-                                {setorInfo?.nome || item.setor}
+                                {nomeSetor}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 font-semibold text-slate-800">
@@ -1031,7 +1035,8 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                       </tr>
                     ) : (
                       receitasFiltradas.map((r) => {
-                        const setorInfo = SETORES[r.setor]
+                        const corInfo = obterCorSetor(r.setor)
+                        const nomeSetor = obterNomeSetor(r.setor)
                         return (
                           <tr key={r.id} className="hover:bg-slate-50 transition-colors">
                             <td className="py-2 px-3 whitespace-nowrap text-slate-600">
@@ -1045,11 +1050,12 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                               <span
                                 className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
                                 style={{
-                                  backgroundColor: `${setorInfo?.cor}15`,
-                                  color: setorInfo?.cor || '#0F4C81',
+                                  backgroundColor: corInfo.corBg,
+                                  color: corInfo.cor,
                                 }}
                               >
-                                {setorInfo?.nome || r.setor}
+                                {getSetorIcon(r.setor)}
+                                {nomeSetor}
                               </span>
                             </td>
                             <td className="py-2 px-3 text-slate-700 font-medium">
@@ -1104,7 +1110,8 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                       </tr>
                     ) : (
                       despesasFiltradas.map((d) => {
-                        const setorInfo = SETORES[d.setor]
+                        const corInfo = obterCorSetor(d.setor)
+                        const nomeSetor = obterNomeSetor(d.setor)
                         return (
                           <tr key={d.id} className="hover:bg-slate-50 transition-colors">
                             <td className="py-2 px-3 whitespace-nowrap text-slate-600">
@@ -1118,11 +1125,12 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                               <span
                                 className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
                                 style={{
-                                  backgroundColor: `${setorInfo?.cor}15`,
-                                  color: setorInfo?.cor || '#0F4C81',
+                                  backgroundColor: corInfo.corBg,
+                                  color: corInfo.cor,
                                 }}
                               >
-                                {setorInfo?.nome || d.setor}
+                                {getSetorIcon(d.setor)}
+                                {nomeSetor}
                               </span>
                             </td>
                             <td className="py-2 px-3 text-slate-700 font-medium">

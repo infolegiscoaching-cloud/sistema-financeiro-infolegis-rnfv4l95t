@@ -81,7 +81,8 @@ import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 export default function ContasPagar() {
   const { currentOption, selectedMonth } = useMonthFilter()
   const { toast } = useToast()
-  const { setores, obterSubdivisoesDoSetor } = useConfiguracoes()
+  const { setores, setoresLista, obterSubdivisoesDoSetor, obterNomeSetor, obterCorSetor } =
+    useConfiguracoes()
   const [contas, setContas] = useState<ContaPagar[]>([])
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
   const [loading, setLoading] = useState(true)
@@ -643,7 +644,7 @@ export default function ContasPagar() {
       .reduce((acc, c) => acc + Number(c.valor || 0), 0)
   }, [contasFiltradas])
 
-  const getSetorIcon = (s: Setor) => {
+  const getSetorIcon = (s: string) => {
     switch (s) {
       case 'contabil':
         return <Calculator className="h-3.5 w-3.5 mr-1" />
@@ -822,7 +823,7 @@ export default function ContasPagar() {
                   <SelectItem value="todos" className="text-xs">
                     Todos os Setores
                   </SelectItem>
-                  {Object.values(setores).map((s: SetorInfo) => (
+                  {setoresLista.map((s) => (
                     <SelectItem key={s.id} value={s.id} className="text-xs">
                       {s.nome}
                     </SelectItem>
@@ -877,7 +878,8 @@ export default function ContasPagar() {
                 </tr>
               ) : (
                 contasFiltradas.map((conta) => {
-                  const setorInfo = setores[conta.setor] || SETORES[conta.setor]
+                  const corInfo = obterCorSetor(conta.setor)
+                  const nomeSetor = obterNomeSetor(conta.setor)
                   const isPago = conta.status === 'pago'
                   const fornecedorNome = conta.expand?.fornecedor?.nome
                   const isCursos = conta.setor === 'cursos_treinamentos'
@@ -937,12 +939,12 @@ export default function ContasPagar() {
                           <span
                             className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
                             style={{
-                              backgroundColor: `${setorInfo?.cor}15`,
-                              color: setorInfo?.cor || '#0F4C81',
+                              backgroundColor: corInfo.corBg,
+                              color: corInfo.cor,
                             }}
                           >
                             {getSetorIcon(conta.setor)}
-                            {setorInfo?.nome || conta.setor}
+                            {nomeSetor}
                           </span>
                           {!isCursos && (
                             <span className="text-[10px] text-slate-500 font-medium bg-slate-100 px-1.5 py-0.2 rounded">
@@ -1143,7 +1145,7 @@ export default function ContasPagar() {
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      {Object.values(setores).map((s: SetorInfo) => (
+                      {setoresLista.map((s) => (
                         <SelectItem key={s.id} value={s.id} className="text-xs">
                           {s.nome}
                         </SelectItem>

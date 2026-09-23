@@ -63,7 +63,6 @@ import { contasReceberService, contasPagarService } from '@/services/financeiro'
 import { ParceiroModal } from '@/components/ParceiroModal'
 import { FechamentoConfirmarModal } from '@/components/FechamentoConfirmarModal'
 import {
-  SETORES,
   formatarMoeda,
   formatarData,
   formatarDataHora,
@@ -173,8 +172,10 @@ export default function PrestacaoContas() {
     return apuracaoAoVivo.totalRepasse
   }, [fechamentoMesAtual, apuracaoAoVivo.totalRepasse])
 
+  const { obterNomeSetor } = useConfiguracoes()
+
   // Helpers de setor
-  const getNomeSetor = (setor: Setor) => SETORES[setor]?.nome || setor
+  const getNomeSetor = (setor: string) => obterNomeSetor(setor)
 
   // Ações de Parceiro
   const handleNovoParceiro = () => {

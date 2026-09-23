@@ -33,7 +33,7 @@ import {
   X,
   ChevronDown,
 } from 'lucide-react'
-import { SETORES, type Setor, type ParceiroPrestacaoContas } from '@/types/financeiro'
+import { type Setor, type ParceiroPrestacaoContas } from '@/types/financeiro'
 import type { ParceiroInput } from '@/services/prestacaoContas'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 
@@ -44,28 +44,13 @@ export interface ParceiroModalProps {
   onSalvar: (dados: ParceiroInput) => Promise<void>
 }
 
-const SETORES_DISPONIVEIS: { id: Setor; nome: string; badge: string }[] = [
-  { id: 'contabil', nome: 'Contábil', badge: 'bg-[#0F4C81] text-white' },
-  { id: 'marketing', nome: 'Marketing', badge: 'bg-[#7C3AED] text-white' },
-  {
-    id: 'cursos_treinamentos',
-    nome: 'Cursos e Treinamentos',
-    badge: 'bg-[#EA580C] text-white',
-  },
-  {
-    id: 'certificado_digital',
-    nome: 'Certificado Digital',
-    badge: 'bg-[#059669] text-white',
-  },
-]
-
 export function ParceiroModal({
   open,
   onOpenChange,
   parceiroParaEditar,
   onSalvar,
 }: ParceiroModalProps) {
-  const { setores, obterSubdivisoesDoSetor } = useConfiguracoes()
+  const { setores, setoresLista, obterSubdivisoesDoSetor, obterNomeSetor } = useConfiguracoes()
   const [nome, setNome] = useState('')
   const [percentual, setPercentual] = useState('50')
   const [baseCalculo, setBaseCalculo] = useState<'lucro' | 'receita'>('lucro')
@@ -326,7 +311,7 @@ export function ParceiroModal({
             </div>
 
             <div className="space-y-2.5">
-              {SETORES_DISPONIVEIS.map((s) => {
+              {setoresLista.map((s) => {
                 const isSelected = setoresSelecionados.includes(s.id)
                 const subdivisoesAtuais = obterSubdivisoesDoSetor(s.id)
 

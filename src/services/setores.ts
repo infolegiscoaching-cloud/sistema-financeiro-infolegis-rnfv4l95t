@@ -1,4 +1,4 @@
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import { SETORES, Setor, SetorConfigRecord, SetorInfo } from '@/types/financeiro'
 
 export interface SalvarSubdivisoesInput {

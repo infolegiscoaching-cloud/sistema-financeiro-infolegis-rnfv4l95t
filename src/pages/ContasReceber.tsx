@@ -101,7 +101,14 @@ import { useRealtime } from '@/hooks/use-realtime'
 export default function ContasReceber() {
   const { currentOption, selectedMonth } = useMonthFilter()
   const { toast } = useToast()
-  const { nomenclaturasBoletos, setores, obterSubdivisoesDoSetor } = useConfiguracoes()
+  const {
+    nomenclaturasBoletos,
+    setores,
+    setoresLista,
+    obterSubdivisoesDoSetor,
+    obterNomeSetor,
+    obterCorSetor,
+  } = useConfiguracoes()
 
   // Opções de nomenclatura por curso obtidas dinamicamente das configurações
   const opcoesNomenclaturas = useMemo(() => {
@@ -1043,7 +1050,7 @@ export default function ContasReceber() {
     return receitasFiltradas.slice(inicio, inicio + itensPorPagina)
   }, [receitasFiltradas, paginaCorreta, itensPorPagina])
 
-  const getSetorIcon = (s: Setor) => {
+  const getSetorIcon = (s: string) => {
     switch (s) {
       case 'contabil':
         return <Calculator className="h-3.5 w-3.5 mr-1" />
@@ -1054,10 +1061,9 @@ export default function ContasReceber() {
       case 'certificado_digital':
         return <ShieldCheck className="h-3.5 w-3.5 mr-1" />
       default:
-        return <Building2 className="h-3.5 w-3.5 mr-1" />
+        return <Landmark className="h-3.5 w-3.5 mr-1" />
     }
   }
-
   const renderBadgeTipoPagamento = (tipo?: TipoPagamentoReceber) => {
     if (!tipo) return null
     const labelMap: Record<TipoPagamentoReceber, { label: string; color: string }> = {
@@ -1258,7 +1264,7 @@ export default function ContasReceber() {
                   <SelectItem value="todos" className="text-xs">
                     Todos os Setores
                   </SelectItem>
-                  {Object.values(setores).map((s: SetorInfo) => (
+                  {setoresLista.map((s) => (
                     <SelectItem key={s.id} value={s.id} className="text-xs">
                       {s.nome}
                     </SelectItem>
@@ -1351,7 +1357,8 @@ export default function ContasReceber() {
                 </tr>
               ) : (
                 receitasPaginadas.map((r) => {
-                  const setorInfo = setores[r.setor] || SETORES[r.setor]
+                  const corInfo = obterCorSetor(r.setor)
+                  const nomeSetor = obterNomeSetor(r.setor)
                   const clienteVinculado = r.expand?.cliente
                   const contaVinculada = r.expand?.conta
                   const isRecebido = r.status === 'recebido'
@@ -1425,12 +1432,12 @@ export default function ContasReceber() {
                           <span
                             className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
                             style={{
-                              backgroundColor: `${setorInfo?.cor}15`,
-                              color: setorInfo?.cor || '#0F4C81',
+                              backgroundColor: corInfo.corBg,
+                              color: corInfo.cor,
                             }}
                           >
                             {getSetorIcon(r.setor)}
-                            {setorInfo?.nome || r.setor}
+                            {nomeSetor}
                           </span>
                           {!isCursos && (
                             <span className="text-[10px] text-slate-500 font-medium bg-slate-100 px-1.5 py-0.2 rounded">
@@ -1820,7 +1827,7 @@ export default function ContasReceber() {
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      {Object.values(setores).map((s: SetorInfo) => (
+                      {setoresLista.map((s) => (
                         <SelectItem key={s.id} value={s.id} className="text-xs">
                           {s.nome}
                         </SelectItem>
