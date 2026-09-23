@@ -28,7 +28,10 @@ import {
   ChevronsLeft,
   ChevronsRight,
   FileText,
+  X,
+  CheckSquare,
 } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -162,6 +165,17 @@ export default function ContasReceber() {
   // Visualização de Recibo
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
   const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
+
+  // Baixa em Lote (F1)
+  const [selecionadasIds, setSelecionadasIds] = useState<string[]>([])
+  const [modalLoteAberto, setModalLoteAberto] = useState(false)
+  const [dataRecebimentoLote, setDataRecebimentoLote] = useState(
+    new Date().toISOString().slice(0, 10),
+  )
+  const [tipoPagamentoLote, setTipoPagamentoLote] = useState<TipoPagamentoReceber>('pix')
+  const [contaLoteId, setContaLoteId] = useState<string>('nenhuma')
+  const [observacaoLote, setObservacaoLote] = useState<string>('')
+  const [salvandoLote, setSalvandoLote] = useState(false)
 
   // Formulário de Cadastro / Edição
   const [descricao, setDescricao] = useState('')
@@ -908,6 +922,172 @@ export default function ContasReceber() {
     }
   }
 
+  // Baixa em Lote - Ações e Helpers (F1)
+  const isContaElegivelReceber = useCallback((r: ContaReceber) => {
+    const st = r.status || 'pendente'
+    return st === 'pendente' || st === 'atrasada'
+  }, [])
+
+  const contasElegiveisReceberVisiveis = useMemo(() => {
+    return receitasFiltradas.filter(isContaElegivelReceber)
+  }, [receitasFiltradas, isContaElegivelReceber])
+
+  const todasElegiveisSelecionadas = useMemo(() => {
+    if (contasElegiveisReceberVisiveis.length === 0) return false
+    return contasElegiveisReceberVisiveis.every((c) => selecionadasIds.includes(c.id))
+  }, [contasElegiveisReceberVisiveis, selecionadasIds])
+
+  const algumaElegivelSelecionada = useMemo(() => {
+    return (
+      contasElegiveisReceberVisiveis.some((c) => selecionadasIds.includes(c.id)) &&
+      !todasElegiveisSelecionadas
+    )
+  }, [contasElegiveisReceberVisiveis, selecionadasIds, todasElegiveisSelecionadas])
+
+  const toggleSelecionarTodas = () => {
+    if (todasElegiveisSelecionadas) {
+      const idsVisiveis = new Set(contasElegiveisReceberVisiveis.map((c) => c.id))
+      setSelecionadasIds((prev) => prev.filter((id) => !idsVisiveis.has(id)))
+    } else {
+      const idsParaAdicionar = contasElegiveisReceberVisiveis.map((c) => c.id)
+      setSelecionadasIds((prev) => Array.from(new Set([...prev, ...idsParaAdicionar])))
+    }
+  }
+
+  const toggleSelecionarConta = (id: string) => {
+    setSelecionadasIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
+
+  const contasSelecionadasReceber = useMemo(() => {
+    const mapa = new Map(receitas.map((r) => [r.id, r]))
+    return selecionadasIds.map((id) => mapa.get(id)).filter((c): c is ContaReceber => !!c)
+  }, [receitas, selecionadasIds])
+
+  const totalValorSelecionadas = useMemo(() => {
+    return contasSelecionadasReceber.reduce((acc, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return acc + (saldo > 0 ? saldo : 0)
+    }, 0)
+  }, [contasSelecionadasReceber])
+
+  const handleAbrirModalLote = () => {
+    if (selecionadasIds.length === 0) return
+    setDataRecebimentoLote(new Date().toISOString().slice(0, 10))
+    setTipoPagamentoLote('pix')
+    setContaLoteId(contas.length > 0 ? contas[0].id : 'nenhuma')
+    setObservacaoLote('')
+    setModalLoteAberto(true)
+  }
+
+  const handleConfirmarBaixaLote = async () => {
+    if (contasSelecionadasReceber.length === 0) return
+    setSalvandoLote(true)
+    try {
+      const dataFinalIso = `${dataRecebimentoLote || new Date().toISOString().slice(0, 10)} 12:00:00.000Z`
+      const contaObj = contas.find((c) => c.id === contaLoteId)
+      const nomeContaRef = contaObj
+        ? `${contaObj.nome}${contaObj.instituicao ? ` — ${contaObj.instituicao}` : ''}`
+        : 'Conta Não Informada'
+      const prefixoForma =
+        tipoPagamentoLote === 'pix'
+          ? 'PIX'
+          : tipoPagamentoLote === 'cartao'
+            ? 'Cartão'
+            : tipoPagamentoLote === 'dinheiro'
+              ? 'Dinheiro'
+              : tipoPagamentoLote === 'boleto'
+                ? 'Boleto'
+                : tipoPagamentoLote.toUpperCase()
+
+      const updatesPromises = contasSelecionadasReceber.map((c) => {
+        // Se houver saldo parcial anterior, liquida o saldo restante
+        const saldoEfetivo =
+          c.saldo_restante !== undefined &&
+          c.saldo_restante !== null &&
+          Number(c.saldo_restante) > 0
+            ? Number(c.saldo_restante)
+            : Number(c.valor || 0)
+        const valorRecebidoCalculado =
+          c.total_recebido !== undefined &&
+          c.total_recebido !== null &&
+          Number(c.total_recebido) > 0
+            ? Number(c.total_recebido) + saldoEfetivo
+            : saldoEfetivo
+
+        const docFinal =
+          tipoPagamentoLote === 'boleto'
+            ? c.numero_documento || c.identificador_titulo || `Boleto — ${nomeContaRef}`
+            : `${prefixoForma} — ${nomeContaRef}${observacaoLote ? ` (${observacaoLote.trim()})` : ''}`
+
+        return contasReceberService.atualizar(c.id, {
+          status: 'recebido',
+          data_recebimento: dataFinalIso,
+          valor_recebido: valorRecebidoCalculado,
+          saldo_restante: 0,
+          total_recebido: valorRecebidoCalculado,
+          numero_documento: docFinal,
+          tipo_pagamento: tipoPagamentoLote,
+          conta: contaLoteId !== 'nenhuma' ? contaLoteId : null,
+        })
+      })
+
+      await Promise.all(updatesPromises)
+
+      // Atualização otimista no estado local
+      const idsSet = new Set(selecionadasIds)
+      setReceitas((prev) =>
+        prev.map((r) => {
+          if (!idsSet.has(r.id)) return r
+          const saldoEfetivo =
+            r.saldo_restante !== undefined &&
+            r.saldo_restante !== null &&
+            Number(r.saldo_restante) > 0
+              ? Number(r.saldo_restante)
+              : Number(r.valor || 0)
+          const valorRecebidoCalculado =
+            r.total_recebido !== undefined &&
+            r.total_recebido !== null &&
+            Number(r.total_recebido) > 0
+              ? Number(r.total_recebido) + saldoEfetivo
+              : saldoEfetivo
+          return {
+            ...r,
+            status: 'recebido',
+            data_recebimento: dataFinalIso,
+            valor_recebido: valorRecebidoCalculado,
+            saldo_restante: 0,
+            total_recebido: valorRecebidoCalculado,
+            tipo_pagamento: tipoPagamentoLote,
+            conta: contaLoteId !== 'nenhuma' ? contaLoteId : undefined,
+          }
+        }),
+      )
+
+      toast({
+        title: 'Baixa em lote concluída!',
+        description: `${contasSelecionadasReceber.length} contas baixadas com sucesso — Total: ${formatarMoeda(totalValorSelecionadas)}`,
+      })
+
+      setSelecionadasIds([])
+      setModalLoteAberto(false)
+      await carregarReceitas()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro na baixa em lote',
+        description: error?.message || 'Falha ao baixar algumas contas em lote.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoLote(false)
+    }
+  }
+
   // Confirmar exclusão
   const handleConfirmarExclusao = async () => {
     if (!itemParaExcluir) return
@@ -1344,12 +1524,61 @@ export default function ContasReceber() {
         </CardContent>
       </Card>
 
+      {/* Toolbar de Baixa em Lote (F1) */}
+      {selecionadasIds.length > 0 && (
+        <div className="bg-[#0F4C81] text-white p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-md animate-fade-in">
+          <div className="flex items-center gap-2">
+            <CheckSquare className="h-5 w-5 text-emerald-300" />
+            <span className="font-semibold text-sm">
+              {selecionadasIds.length}{' '}
+              {selecionadasIds.length === 1 ? 'conta selecionada' : 'contas selecionadas'}
+            </span>
+            <span className="text-white/60">•</span>
+            <span className="text-sm font-bold text-emerald-200">
+              Total: {formatarMoeda(totalValorSelecionadas)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleAbrirModalLote}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-3 shadow-sm gap-1.5"
+            >
+              <Check className="h-4 w-4 stroke-[2.5]" />
+              Receber selecionadas
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setSelecionadasIds([])}
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8 px-3"
+            >
+              <X className="h-3.5 w-3.5 mr-1" />
+              Limpar seleção
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* TABELA COMPLETA */}
       <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
+                <th className="py-2.5 px-3 text-center w-10">
+                  <Checkbox
+                    checked={
+                      todasElegiveisSelecionadas
+                        ? true
+                        : algumaElegivelSelecionada
+                          ? 'indeterminate'
+                          : false
+                    }
+                    onCheckedChange={toggleSelecionarTodas}
+                    disabled={contasElegiveisReceberVisiveis.length === 0}
+                    aria-label="Marcar todas as contas a receber elegíveis visíveis"
+                    className="border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]"
+                  />
+                </th>
                 <th className="py-2.5 px-3 text-left w-24">Data</th>
                 <th className="py-2.5 px-3 text-left min-w-[170px]">Descrição da Receita</th>
                 <th className="py-2.5 px-3 text-left min-w-[120px] max-w-[160px]">
@@ -1365,7 +1594,7 @@ export default function ContasReceber() {
             <tbody className="divide-y divide-slate-100">
               {receitasFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Nenhuma conta a receber encontrada para os filtros selecionados.
                   </td>
                 </tr>
@@ -1378,9 +1607,29 @@ export default function ContasReceber() {
                   const isRecebido = r.status === 'recebido'
                   const isRenegociada = r.status === 'renegociada'
                   const isCursos = r.setor === 'cursos_treinamentos'
+                  const elegivel = isContaElegivelReceber(r)
+                  const isChecked = selecionadasIds.includes(r.id)
 
                   return (
-                    <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr
+                      key={r.id}
+                      className={`hover:bg-slate-50/70 transition-colors ${isChecked ? 'bg-blue-50/40' : ''}`}
+                    >
+                      {/* Checkbox de Linha */}
+                      <td className="py-2.5 px-3 text-center">
+                        <Checkbox
+                          checked={isChecked}
+                          disabled={!elegivel}
+                          onCheckedChange={() => toggleSelecionarConta(r.id)}
+                          aria-label={`Selecionar conta ${r.descricao}`}
+                          className={
+                            !elegivel
+                              ? 'opacity-40 cursor-not-allowed border-slate-300'
+                              : 'border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]'
+                          }
+                        />
+                      </td>
+
                       {/* Data de Vencimento / Recebimento */}
                       <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
                         <div>{formatarData(r.data_vencimento)}</div>
@@ -2550,6 +2799,149 @@ export default function ContasReceber() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MODAL DE CONFIRMAÇÃO DE BAIXA EM LOTE (F1) */}
+      <Dialog open={modalLoteAberto} onOpenChange={setModalLoteAberto}>
+        <DialogContent className="sm:max-w-[480px] bg-white border-[#E5E9F0]">
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-emerald-600">
+              <CheckCircle2 className="h-5 w-5" />
+              <DialogTitle className="text-base font-bold text-slate-800">
+                Baixa em Lote de Receitas
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-slate-500">
+              Liquidar simultaneamente as contas a receber selecionadas. Se houver saldo parcial
+              anterior, o saldo restante será quitado.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* Resumo da Seleção */}
+            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-emerald-900">
+                  {contasSelecionadasReceber.length}{' '}
+                  {contasSelecionadasReceber.length === 1
+                    ? 'conta selecionada'
+                    : 'contas selecionadas'}
+                </p>
+                <p className="text-[11px] text-emerald-700">Total das pendências a baixar</p>
+              </div>
+              <div className="text-right">
+                <span className="text-lg font-bold text-emerald-700">
+                  {formatarMoeda(totalValorSelecionadas)}
+                </span>
+              </div>
+            </div>
+
+            {/* Data do Recebimento */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">
+                Data do Recebimento <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                type="date"
+                value={dataRecebimentoLote}
+                onChange={(e) => setDataRecebimentoLote(e.target.value)}
+                className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]"
+              />
+            </div>
+
+            {/* Forma de Pagamento */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">
+                Forma de Recebimento <span className="text-rose-500">*</span>
+              </Label>
+              <Select
+                value={tipoPagamentoLote}
+                onValueChange={(val: TipoPagamentoReceber) => setTipoPagamentoLote(val)}
+              >
+                <SelectTrigger className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Selecione a forma" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="pix" className="text-xs">
+                    PIX
+                  </SelectItem>
+                  <SelectItem value="cartao" className="text-xs">
+                    Cartão
+                  </SelectItem>
+                  <SelectItem value="boleto" className="text-xs">
+                    Boleto Bancário
+                  </SelectItem>
+                  <SelectItem value="transferencia" className="text-xs">
+                    Transferência Bancária
+                  </SelectItem>
+                  <SelectItem value="dinheiro" className="text-xs">
+                    Dinheiro em Espécie
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Conta Bancária de Destino */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">
+                Conta Bancária / Caixa de Destino
+              </Label>
+              <Select value={contaLoteId} onValueChange={setContaLoteId}>
+                <SelectTrigger className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Selecione a conta" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="nenhuma" className="text-xs">
+                    Nenhuma conta específica
+                  </SelectItem>
+                  {contas.map((c) => (
+                    <SelectItem key={c.id} value={c.id} className="text-xs">
+                      {c.nome} ({c.instituicao})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Observação Opcional */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">Observação (opcional)</Label>
+              <Input
+                placeholder="Ex: Baixa em lote Sicredi, Acordo coletivo..."
+                value={observacaoLote}
+                onChange={(e) => setObservacaoLote(e.target.value)}
+                className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModalLoteAberto(false)}
+              disabled={salvandoLote}
+              className="text-xs border-[#E5E9F0]"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmarBaixaLote}
+              disabled={salvandoLote}
+              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+            >
+              {salvandoLote ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Baixando {contasSelecionadasReceber.length} contas...
+                </>
+              ) : (
+                `Confirmar Baixa (${formatarMoeda(totalValorSelecionadas)})`
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
       <ReciboModal

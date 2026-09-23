@@ -74,6 +74,12 @@ export function NovoAcordoModal({
   // Seleção de contas
   const [contasSelecionadasIds, setContasSelecionadasIds] = useState<string[]>([])
 
+  // Modo de Negociação: Padrão RENEG ou Refaturamento Agrupado (F2)
+  const [modoOperacao, setModoOperacao] = useState<'renegociacao' | 'refaturamento'>(
+    'refaturamento',
+  )
+  const [periodicidade, setPeriodicidade] = useState<'mensal' | 'quinzenal' | 'semanal'>('mensal')
+
   // Parâmetros do acordo
   const [numParcelas, setNumParcelas] = useState<number>(3)
   const [valorEntrada, setValorEntrada] = useState<number | ''>(0)
@@ -222,7 +228,7 @@ export function NovoAcordoModal({
     return Math.max(0, valorComAjuste - vEntrada)
   }, [valorComAjuste, valorEntrada])
 
-  // Recalcula as parcelas com base em número de parcelas, entrada e 1º vencimento
+  // Recalcula as parcelas com base em número de parcelas, entrada, 1º vencimento e periodicidade
   useEffect(() => {
     if (numParcelas <= 0 || totalAParcelar <= 0 || !dataPrimeiroVencimento) {
       setParcelasCustomizadas([])
@@ -239,8 +245,18 @@ export function NovoAcordoModal({
       // Primeira parcela absorve eventuais arredondamentos de centavos
       const vParc = i === 0 ? Number((valorBase + diferencaCentavos).toFixed(2)) : valorBase
 
-      // Mês subsequente
-      const dataVenc = new Date(ano, mes - 1 + i, dia)
+      let dataVenc: Date
+      if (periodicidade === 'semanal') {
+        const dBase = new Date(ano, mes - 1, dia)
+        dataVenc = new Date(dBase.getTime() + i * 7 * 24 * 60 * 60 * 1000)
+      } else if (periodicidade === 'quinzenal') {
+        const dBase = new Date(ano, mes - 1, dia)
+        dataVenc = new Date(dBase.getTime() + i * 15 * 24 * 60 * 60 * 1000)
+      } else {
+        // Mensal
+        dataVenc = new Date(ano, mes - 1 + i, dia)
+      }
+
       const dataIsoStr = dataVenc.toISOString().slice(0, 10)
 
       parcelas.push({
@@ -251,7 +267,7 @@ export function NovoAcordoModal({
     }
 
     setParcelasCustomizadas(parcelas)
-  }, [numParcelas, totalAParcelar, dataPrimeiroVencimento])
+  }, [numParcelas, totalAParcelar, dataPrimeiroVencimento, periodicidade])
 
   // Manipulador para alterar vencimento de parcela individual
   const handleVencimentoParcelaChange = (idx: number, novoVenc: string) => {
@@ -373,6 +389,8 @@ export function NovoAcordoModal({
         valorDesconto: !isNaN(numDescVal) && numDescVal > 0 ? numDescVal : undefined,
         tipoDesconto: !isNaN(numDescVal) && numDescVal > 0 ? modoDesconto : undefined,
         observacao: observacao.trim() || undefined,
+        modoRefaturamento: modoOperacao === 'refaturamento',
+        periodicidade,
       })
 
       setAcordoCriadoSucesso(acordoCriado)
@@ -601,14 +619,55 @@ export function NovoAcordoModal({
 
           {/* ETAPA 2: Condições do Parcelamento, Juros e Desconto */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <div className="h-6 w-6 rounded-full bg-[#0F4C81] text-white flex items-center justify-center text-xs font-bold">
-                2
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <div className="flex items-center gap-2">
+                <div className="h-6 w-6 rounded-full bg-[#0F4C81] text-white flex items-center justify-center text-xs font-bold">
+                  2
+                </div>
+                <h3 className="font-bold text-slate-800 text-sm">
+                  Condições do Acordo / Refaturamento, Juros & Descontos
+                </h3>
               </div>
-              <h3 className="font-bold text-slate-800 text-sm">
-                Condições do Acordo, Juros & Descontos
-              </h3>
+              <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setModoOperacao('refaturamento')}
+                  className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-all ${
+                    modoOperacao === 'refaturamento'
+                      ? 'bg-[#0F4C81] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Refaturamento Agrupado
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModoOperacao('renegociacao')}
+                  className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-all ${
+                    modoOperacao === 'renegociacao'
+                      ? 'bg-[#0F4C81] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Renegociação Padrão
+                </button>
+              </div>
             </div>
+
+            {modoOperacao === 'refaturamento' && (
+              <div className="p-3 bg-amber-50/80 border border-amber-200/80 rounded-lg text-xs text-amber-900 flex items-start gap-2">
+                <Info className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                <div>
+                  <strong className="font-semibold">Modo Refaturamento Agrupado:</strong>
+                  <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                    Todas as contas selecionadas serão somadas e liquidadas com o status{' '}
+                    <span className="font-semibold underline">renegociada</span>, gerando
+                    automaticamente uma nova conta a receber para cada parcela acordada (status
+                    pendente, vinculada ao devedor e com referência ao acordo).
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Bloco de Ajustes Financeiros (Juros e Descontos R$ / %) */}
             <div className="p-3.5 rounded-lg border border-[#E5E9F0] bg-slate-50/70 space-y-3">
@@ -753,7 +812,31 @@ export function NovoAcordoModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-lg border border-[#E5E9F0]">
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-lg border border-[#E5E9F0]">
+              {/* Periodicidade */}
+              <div className="space-y-1 sm:col-span-1">
+                <Label className="text-xs font-semibold text-slate-700">Periodicidade</Label>
+                <Select
+                  value={periodicidade}
+                  onValueChange={(val: 'mensal' | 'quinzenal' | 'semanal') => setPeriodicidade(val)}
+                >
+                  <SelectTrigger className="h-8 text-xs bg-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="mensal" className="text-xs">
+                      Mensal (a cada 30 dias)
+                    </SelectItem>
+                    <SelectItem value="quinzenal" className="text-xs">
+                      Quinzenal (a cada 15 dias)
+                    </SelectItem>
+                    <SelectItem value="semanal" className="text-xs">
+                      Semanal (a cada 7 dias)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               {/* Valor de Entrada */}
               <div className="space-y-1 sm:col-span-1">
                 <Label className="text-xs font-semibold text-slate-700">
@@ -860,7 +943,9 @@ export function NovoAcordoModal({
                   3
                 </div>
                 <h3 className="font-bold text-slate-800 text-sm">
-                  Projeção das Parcelas RENEG ({parcelasCustomizadas.length} parcelas)
+                  {modoOperacao === 'refaturamento'
+                    ? `Projeção das Novas Parcelas Refaturadas (${parcelasCustomizadas.length} parcelas)`
+                    : `Projeção das Parcelas RENEG (${parcelasCustomizadas.length} parcelas)`}
                 </h3>
               </div>
               <div className="text-xs text-slate-500">
@@ -892,7 +977,9 @@ export function NovoAcordoModal({
                         </td>
                         <td className="py-2 px-3">
                           <span className="font-mono text-[11px] text-[#0F4C81] font-semibold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                            RENEG-2026-XXXX (Parcela {p.numero})
+                            {modoOperacao === 'refaturamento'
+                              ? `REFAT-PARC ${p.numero}/${numParcelas}`
+                              : `RENEG-2026-XXXX (Parcela ${p.numero})`}
                           </span>
                         </td>
                         <td className="py-2 px-3">

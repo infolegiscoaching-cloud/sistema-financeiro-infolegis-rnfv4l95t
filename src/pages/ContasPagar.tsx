@@ -19,7 +19,10 @@ import {
   RotateCcw,
   Check,
   Calendar,
+  X,
+  CheckSquare,
 } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -115,6 +118,15 @@ export default function ContasPagar() {
   // Recibo Modal
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
   const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
+
+  // Baixa em Lote (F1)
+  const [selecionadasIds, setSelecionadasIds] = useState<string[]>([])
+  const [modalLoteAberto, setModalLoteAberto] = useState(false)
+  const [dataPagamentoLote, setDataPagamentoLote] = useState(new Date().toISOString().slice(0, 10))
+  const [formaPagamentoLote, setFormaPagamentoLote] = useState<string>('pix')
+  const [tipoSaidaLote, setTipoSaidaLote] = useState<TipoSaida>('pagamento')
+  const [observacaoLote, setObservacaoLote] = useState<string>('')
+  const [salvandoLote, setSalvandoLote] = useState(false)
 
   // Formulário Principal
   const [descricao, setDescricao] = useState('')
@@ -529,6 +541,163 @@ export default function ContasPagar() {
     }
   }
 
+  // Baixa em Lote - Ações e Helpers (F1)
+  const isContaElegivelPagar = useCallback((c: ContaPagar) => {
+    const st = c.status || 'pendente'
+    return st === 'pendente' || st === 'atrasada'
+  }, [])
+
+  const contasElegiveisPagarVisiveis = useMemo(() => {
+    return contasFiltradas.filter(isContaElegivelPagar)
+  }, [contasFiltradas, isContaElegivelPagar])
+
+  const todasElegiveisSelecionadas = useMemo(() => {
+    if (contasElegiveisPagarVisiveis.length === 0) return false
+    return contasElegiveisPagarVisiveis.every((c) => selecionadasIds.includes(c.id))
+  }, [contasElegiveisPagarVisiveis, selecionadasIds])
+
+  const algumaElegivelSelecionada = useMemo(() => {
+    return (
+      contasElegiveisPagarVisiveis.some((c) => selecionadasIds.includes(c.id)) &&
+      !todasElegiveisSelecionadas
+    )
+  }, [contasElegiveisPagarVisiveis, selecionadasIds, todasElegiveisSelecionadas])
+
+  const toggleSelecionarTodas = () => {
+    if (todasElegiveisSelecionadas) {
+      const idsVisiveis = new Set(contasElegiveisPagarVisiveis.map((c) => c.id))
+      setSelecionadasIds((prev) => prev.filter((id) => !idsVisiveis.has(id)))
+    } else {
+      const idsParaAdicionar = contasElegiveisPagarVisiveis.map((c) => c.id)
+      setSelecionadasIds((prev) => Array.from(new Set([...prev, ...idsParaAdicionar])))
+    }
+  }
+
+  const toggleSelecionarConta = (id: string) => {
+    setSelecionadasIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
+
+  const contasSelecionadasPagar = useMemo(() => {
+    const mapa = new Map(contas.map((c) => [c.id, c]))
+    return selecionadasIds.map((id) => mapa.get(id)).filter((c): c is ContaPagar => !!c)
+  }, [contas, selecionadasIds])
+
+  const totalValorSelecionadas = useMemo(() => {
+    return contasSelecionadasPagar.reduce((acc, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return acc + (saldo > 0 ? saldo : 0)
+    }, 0)
+  }, [contasSelecionadasPagar])
+
+  const handleAbrirModalLote = () => {
+    if (selecionadasIds.length === 0) return
+    setDataPagamentoLote(new Date().toISOString().slice(0, 10))
+    setFormaPagamentoLote('pix')
+    setTipoSaidaLote('pagamento')
+    setObservacaoLote('')
+    setModalLoteAberto(true)
+  }
+
+  const handleConfirmarBaixaLote = async () => {
+    if (contasSelecionadasPagar.length === 0) return
+    setSalvandoLote(true)
+    try {
+      const dataFinalIso = `${dataPagamentoLote || new Date().toISOString().slice(0, 10)} 12:00:00.000Z`
+      const prefixoForma =
+        formaPagamentoLote === 'pix'
+          ? 'PIX'
+          : formaPagamentoLote === 'cartao'
+            ? 'Cartão'
+            : formaPagamentoLote === 'dinheiro'
+              ? 'Dinheiro'
+              : formaPagamentoLote === 'boleto'
+                ? 'Boleto'
+                : formaPagamentoLote.toUpperCase()
+
+      const updatesPromises = contasSelecionadasPagar.map((c) => {
+        // Se houver saldo parcial anterior, liquida o saldo restante
+        const saldoEfetivo =
+          c.saldo_restante !== undefined &&
+          c.saldo_restante !== null &&
+          Number(c.saldo_restante) > 0
+            ? Number(c.saldo_restante)
+            : Number(c.valor || 0)
+        const valorPagoCalculado =
+          c.total_pago !== undefined && c.total_pago !== null && Number(c.total_pago) > 0
+            ? Number(c.total_pago) + saldoEfetivo
+            : saldoEfetivo
+
+        const docFinal = c.numero_documento
+          ? `${c.numero_documento}${observacaoLote ? ` (${observacaoLote.trim()})` : ''}`
+          : `${prefixoForma}${observacaoLote ? ` — ${observacaoLote.trim()}` : ''}`
+
+        return contasPagarService.atualizar(c.id, {
+          status: 'pago',
+          data_pagamento: dataFinalIso,
+          valor_pago: valorPagoCalculado,
+          saldo_restante: 0,
+          total_pago: valorPagoCalculado,
+          numero_documento: docFinal,
+          tipo_saida: tipoSaidaLote,
+          forma_pagamento: formaPagamentoLote,
+        })
+      })
+
+      await Promise.all(updatesPromises)
+
+      // Atualização otimista no estado local
+      const idsSet = new Set(selecionadasIds)
+      setContas((prev) =>
+        prev.map((c) => {
+          if (!idsSet.has(c.id)) return c
+          const saldoEfetivo =
+            c.saldo_restante !== undefined &&
+            c.saldo_restante !== null &&
+            Number(c.saldo_restante) > 0
+              ? Number(c.saldo_restante)
+              : Number(c.valor || 0)
+          const valorPagoCalculado =
+            c.total_pago !== undefined && c.total_pago !== null && Number(c.total_pago) > 0
+              ? Number(c.total_pago) + saldoEfetivo
+              : saldoEfetivo
+          return {
+            ...c,
+            status: 'pago',
+            data_pagamento: dataFinalIso,
+            valor_pago: valorPagoCalculado,
+            saldo_restante: 0,
+            total_pago: valorPagoCalculado,
+            tipo_saida: tipoSaidaLote,
+            forma_pagamento: formaPagamentoLote,
+          }
+        }),
+      )
+
+      toast({
+        title: 'Baixa em lote concluída!',
+        description: `${contasSelecionadasPagar.length} contas baixadas com sucesso — Total: ${formatarMoeda(totalValorSelecionadas)}`,
+      })
+
+      setSelecionadasIds([])
+      setModalLoteAberto(false)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro na baixa em lote',
+        description: error?.message || 'Falha ao baixar algumas contas a pagar em lote.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoLote(false)
+    }
+  }
+
   // Excluir conta
   const handleConfirmarExclusao = async () => {
     if (!itemParaExcluir) return
@@ -854,12 +1023,61 @@ export default function ContasPagar() {
         </CardContent>
       </Card>
 
+      {/* Toolbar de Baixa em Lote (F1) */}
+      {selecionadasIds.length > 0 && (
+        <div className="bg-[#0F4C81] text-white p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-md animate-fade-in">
+          <div className="flex items-center gap-2">
+            <CheckSquare className="h-5 w-5 text-emerald-300" />
+            <span className="font-semibold text-sm">
+              {selecionadasIds.length}{' '}
+              {selecionadasIds.length === 1 ? 'conta selecionada' : 'contas selecionadas'}
+            </span>
+            <span className="text-white/60">•</span>
+            <span className="text-sm font-bold text-emerald-200">
+              Total: {formatarMoeda(totalValorSelecionadas)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleAbrirModalLote}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-3 shadow-sm gap-1.5"
+            >
+              <Check className="h-4 w-4 stroke-[2.5]" />
+              Pagar selecionadas
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setSelecionadasIds([])}
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8 px-3"
+            >
+              <X className="h-3.5 w-3.5 mr-1" />
+              Limpar seleção
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* TABELA COMPLETA */}
       <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
+                <th className="py-2.5 px-3 text-center w-10">
+                  <Checkbox
+                    checked={
+                      todasElegiveisSelecionadas
+                        ? true
+                        : algumaElegivelSelecionada
+                          ? 'indeterminate'
+                          : false
+                    }
+                    onCheckedChange={toggleSelecionarTodas}
+                    disabled={contasElegiveisPagarVisiveis.length === 0}
+                    aria-label="Marcar todas as contas a pagar elegíveis visíveis"
+                    className="border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]"
+                  />
+                </th>
                 <th className="py-2.5 px-3 text-left w-24">Vencimento</th>
                 <th className="py-2.5 px-3 text-left min-w-[180px]">Descrição da Conta</th>
                 <th className="py-2.5 px-3 text-left min-w-[130px] max-w-[180px]">Fornecedor</th>
@@ -872,7 +1090,7 @@ export default function ContasPagar() {
             <tbody className="divide-y divide-slate-100">
               {contasFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     Nenhuma conta a pagar encontrada com os filtros atuais.
                   </td>
                 </tr>
@@ -883,9 +1101,29 @@ export default function ContasPagar() {
                   const isPago = conta.status === 'pago'
                   const fornecedorNome = conta.expand?.fornecedor?.nome
                   const isCursos = conta.setor === 'cursos_treinamentos'
+                  const elegivel = isContaElegivelPagar(conta)
+                  const isChecked = selecionadasIds.includes(conta.id)
 
                   return (
-                    <tr key={conta.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr
+                      key={conta.id}
+                      className={`hover:bg-slate-50/70 transition-colors ${isChecked ? 'bg-blue-50/40' : ''}`}
+                    >
+                      {/* Checkbox da Linha */}
+                      <td className="py-2.5 px-3 text-center">
+                        <Checkbox
+                          checked={isChecked}
+                          disabled={!elegivel}
+                          onCheckedChange={() => toggleSelecionarConta(conta.id)}
+                          aria-label={`Selecionar conta ${conta.descricao}`}
+                          className={
+                            !elegivel
+                              ? 'opacity-40 cursor-not-allowed border-slate-300'
+                              : 'border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]'
+                          }
+                        />
+                      </td>
+
                       {/* Vencimento */}
                       <td className="py-2.5 px-3 whitespace-nowrap text-slate-600 font-medium">
                         {formatarData(conta.data_vencimento)}
@@ -1627,6 +1865,151 @@ export default function ContasPagar() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MODAL DE CONFIRMAÇÃO DE BAIXA EM LOTE (F1) */}
+      <Dialog open={modalLoteAberto} onOpenChange={setModalLoteAberto}>
+        <DialogContent className="sm:max-w-[480px] bg-white border-[#E5E9F0]">
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-emerald-600">
+              <CheckCircle2 className="h-5 w-5" />
+              <DialogTitle className="text-base font-bold text-slate-800">
+                Baixa em Lote de Despesas
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-slate-500">
+              Liquidar simultaneamente as contas a pagar selecionadas. Se houver saldo parcial
+              anterior, o saldo restante será quitado.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* Resumo da Seleção */}
+            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-emerald-900">
+                  {contasSelecionadasPagar.length}{' '}
+                  {contasSelecionadasPagar.length === 1
+                    ? 'conta selecionada'
+                    : 'contas selecionadas'}
+                </p>
+                <p className="text-[11px] text-emerald-700">Total das pendências a quitar</p>
+              </div>
+              <div className="text-right">
+                <span className="text-lg font-bold text-emerald-700">
+                  {formatarMoeda(totalValorSelecionadas)}
+                </span>
+              </div>
+            </div>
+
+            {/* Data do Pagamento */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">
+                Data do Pagamento <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                type="date"
+                value={dataPagamentoLote}
+                onChange={(e) => setDataPagamentoLote(e.target.value)}
+                className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]"
+              />
+            </div>
+
+            {/* Forma de Pagamento */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">
+                Forma de Pagamento <span className="text-rose-500">*</span>
+              </Label>
+              <Select
+                value={formaPagamentoLote}
+                onValueChange={(val: string) => setFormaPagamentoLote(val)}
+              >
+                <SelectTrigger className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Selecione a forma" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="pix" className="text-xs">
+                    PIX
+                  </SelectItem>
+                  <SelectItem value="boleto" className="text-xs">
+                    Boleto Bancário
+                  </SelectItem>
+                  <SelectItem value="transferencia" className="text-xs">
+                    Transferência Bancária (TED/DOC)
+                  </SelectItem>
+                  <SelectItem value="cartao" className="text-xs">
+                    Cartão de Débito / Crédito
+                  </SelectItem>
+                  <SelectItem value="dinheiro" className="text-xs">
+                    Dinheiro em Espécie
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Tipo de Saída */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">Tipo de Saída</Label>
+              <Select
+                value={tipoSaidaLote}
+                onValueChange={(val: TipoSaida) => setTipoSaidaLote(val)}
+              >
+                <SelectTrigger className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Tipo de saída" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="pagamento" className="text-xs">
+                    Pagamento Fornecedor / Despesa
+                  </SelectItem>
+                  <SelectItem value="adiantamento" className="text-xs">
+                    Adiantamento
+                  </SelectItem>
+                  <SelectItem value="vale" className="text-xs">
+                    Vale Operacional
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Observação Opcional */}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-slate-700">Observação (opcional)</Label>
+              <Input
+                placeholder="Ex: Lote Sicredi, quitação mensal acordada..."
+                value={observacaoLote}
+                onChange={(e) => setObservacaoLote(e.target.value)}
+                className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModalLoteAberto(false)}
+              disabled={salvandoLote}
+              className="text-xs border-[#E5E9F0]"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmarBaixaLote}
+              disabled={salvandoLote}
+              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+            >
+              {salvandoLote ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Pagando {contasSelecionadasPagar.length} contas...
+                </>
+              ) : (
+                `Confirmar Pagamento (${formatarMoeda(totalValorSelecionadas)})`
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
       <ReciboModal

@@ -31,6 +31,8 @@ export interface CriarAcordoInput {
   valorDesconto?: number
   tipoDesconto?: 'reais' | 'percentual'
   observacao?: string
+  modoRefaturamento?: boolean
+  periodicidade?: 'mensal' | 'quinzenal' | 'semanal'
 }
 
 export interface RegistrarRecebimentoParcelaInput {
@@ -327,22 +329,34 @@ export const acordosService = {
       const p = input.parcelas[i]
       const codigoParcela = codigosParcelas[i]
       const dataVencIso = `${p.data_vencimento} 12:00:00.000Z`
-      const desc = `Parcela ${p.numero}/${numParcelas} — Acordo ${codigoAcordo} | ${input.devedorNome} | Título: ${codigoParcela}`
+      const desc = input.modoRefaturamento
+        ? `Parcela ${p.numero}/${numParcelas} — Refaturamento ${codigoAcordo} | ${input.devedorNome}`
+        : `Parcela ${p.numero}/${numParcelas} — Acordo ${codigoAcordo} | ${input.devedorNome} | Título: ${codigoParcela}`
+
+      // Buscar clienteId a partir das contas originais para manter vinculação consistente
+      const clienteOrig = input.contasOriginais.find((c) => c.cliente)?.cliente
 
       const crParcela = await pb.collection('contas_receber').create({
         descricao: desc,
         setor: 'contabil',
-        origem: `Acordo ${codigoAcordo}`,
+        origem: input.modoRefaturamento
+          ? `Refaturamento ${codigoAcordo}`
+          : `Acordo ${codigoAcordo}`,
+        cliente: clienteOrig || null,
         valor: p.valor,
         data_vencimento: dataVencIso,
         status: 'pendente',
         tipo_pagamento: 'boleto',
         conta: null,
         conciliado: false,
-        tipo_lancamento: `renegociacao_parcela_${p.numero}_${numParcelas}`,
+        tipo_lancamento: input.modoRefaturamento
+          ? `refaturamento_parcela_${p.numero}_${numParcelas}`
+          : `renegociacao_parcela_${p.numero}_${numParcelas}`,
         identificador_titulo: codigoParcela,
         acordo_renegociacao: acordoCriado.id,
-        observacao: `Parcela gerada via Acordo de Renegociação ${codigoAcordo}. Dados para emissão fora do sistema: Título ${codigoParcela}, Venc. ${p.data_vencimento}, Valor R$ ${p.valor.toFixed(2)}.`,
+        observacao: input.modoRefaturamento
+          ? `Parcela gerada via Refaturamento agrupado ${codigoAcordo}. Dados para emissão fora do sistema: Título ${codigoParcela}, Venc. ${p.data_vencimento}, Valor R$ ${p.valor.toFixed(2)}.`
+          : `Parcela gerada via Acordo de Renegociação ${codigoAcordo}. Dados para emissão fora do sistema: Título ${codigoParcela}, Venc. ${p.data_vencimento}, Valor R$ ${p.valor.toFixed(2)}.`,
       })
 
       parcelasResumo.push({
@@ -358,10 +372,14 @@ export const acordosService = {
     // 4. Marca as contas originais como 'renegociada' e vincula ao acordo
     for (const cOrig of input.contasOriginais) {
       try {
+        const obsAtualizacao = input.modoRefaturamento
+          ? `Título refaturado através do Acordo de Refaturamento ${codigoAcordo} em ${new Date().toLocaleDateString('pt-BR')}. Substituído por ${numParcelas} nova(s) parcela(s).`
+          : `Título renegociado através do Acordo ${codigoAcordo} em ${new Date().toLocaleDateString('pt-BR')}.`
+
         await pb.collection('contas_receber').update(cOrig.id, {
           status: 'renegociada',
           acordo_renegociacao: acordoCriado.id,
-          observacao: `Título renegociado através do Acordo ${codigoAcordo} em ${new Date().toLocaleDateString('pt-BR')}.`,
+          observacao: obsAtualizacao,
         })
       } catch (e) {
         console.warn(`Erro ao atualizar conta original ${cOrig.id} para renegociada:`, e)
@@ -381,9 +399,13 @@ export const acordosService = {
     // 6. Se devedor existir, atualiza status para 'Negociando' e recalcula saldo
     if (input.devedorId) {
       try {
+        const obsDevedor = input.modoRefaturamento
+          ? `Refaturamento agrupado ${codigoAcordo} firmado em ${new Date().toLocaleDateString('pt-BR')}. Dívida original substituída por ${numParcelas}x parcela(s) refaturada(s).`
+          : `Acordo de renegociação ${codigoAcordo} firmado em ${new Date().toLocaleDateString('pt-BR')}. Parcelado em ${numParcelas}x de RENEG.`
+
         await pb.collection('devedores').update(input.devedorId, {
           status: 'Negociando',
-          observacao: `Acordo de renegociação ${codigoAcordo} firmado em ${new Date().toLocaleDateString('pt-BR')}. Parcelado em ${numParcelas}x de RENEG.`,
+          observacao: obsDevedor,
           valor_em_aberto: valorRenegociado,
           parcelas_em_aberto: numParcelas,
         })
@@ -394,9 +416,11 @@ export const acordosService = {
 
     // 7. Auditoria do acordo criado
     await auditService.registrar({
-      acao: 'Criação de Acordo de Renegociação',
+      acao: input.modoRefaturamento
+        ? 'Refaturamento Agrupado de Dívida'
+        : 'Criação de Acordo de Renegociação',
       area: 'Acordos de Renegociação',
-      detalhe: `Acordo ${codigoAcordo} criado para "${input.devedorNome}". Dívida original: R$ ${input.valorTotalOriginal.toFixed(2)}, Entrada: R$ ${valorEntrada.toFixed(2)}, Renegociado: ${numParcelas}x de R$ ${(valorRenegociado / numParcelas).toFixed(2)}. ${input.contasOriginais.length} título(s) marcados como renegociados.`,
+      detalhe: `${input.modoRefaturamento ? 'Refaturamento' : 'Acordo'} ${codigoAcordo} criado para "${input.devedorNome}". Dívida original somada: R$ ${input.valorTotalOriginal.toFixed(2)}, Entrada: R$ ${valorEntrada.toFixed(2)}, Condição: ${numParcelas}x de R$ ${(valorRenegociado / numParcelas).toFixed(2)}. ${input.contasOriginais.length} título(s) baixados como renegociados e novas parcelas geradas em contas a receber.`,
     })
 
     return acordoAtualizado
