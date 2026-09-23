@@ -48,6 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { comissoesService } from '@/services/comissoes'
@@ -101,6 +102,50 @@ export default function Comissoes() {
   const [formValorComissao, setFormValorComissao] = useState('')
   const [formData, setFormData] = useState('')
   const [formObservacao, setFormObservacao] = useState('')
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
+
+  const isComissaoDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!itemEmEdicao) {
+      return Boolean(
+        formValorVenda.trim() ||
+        formPercentual !== '10' ||
+        formValorComissao.trim() ||
+        formObservacao.trim() ||
+        (colaboradores.length > 0 && formColaborador !== colaboradores[0].id) ||
+        formTipo !== 'Venda de Curso',
+      )
+    }
+    const dataInicial = itemEmEdicao.data ? itemEmEdicao.data.split('T')[0] : ''
+    return (
+      formColaborador !== itemEmEdicao.colaborador ||
+      formTipo !== (itemEmEdicao.tipo || 'Venda de Curso') ||
+      formValorVenda.trim() !== String(itemEmEdicao.valor_venda || '') ||
+      formPercentual.trim() !== String(itemEmEdicao.percentual ?? '10') ||
+      formValorComissao.trim() !== String(itemEmEdicao.valor_comissao || '') ||
+      formData !== dataInicial ||
+      formObservacao.trim() !== (itemEmEdicao.observacao || '').trim()
+    )
+  }, [
+    modalAberto,
+    itemEmEdicao,
+    colaboradores,
+    formColaborador,
+    formTipo,
+    formValorVenda,
+    formPercentual,
+    formValorComissao,
+    formData,
+    formObservacao,
+  ])
+
+  const tentarFecharModal = () => {
+    if (isComissaoDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
 
   // Carregar dados
   const carregarDados = useCallback(async () => {
@@ -900,9 +945,42 @@ export default function Comissoes() {
         </div>
       </Card>
 
+      {/* Diálogo de confirmação de descarte de comissão */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* Modal de Cadastro / Edição com Cálculo Automático */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="max-w-lg bg-white">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="max-w-lg bg-white"
+          onPointerDownOutside={(e) => {
+            if (isComissaoDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isComissaoDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-800">
               {itemEmEdicao ? 'Editar Registro de Comissão' : 'Lançar Nova Comissão'}
@@ -1040,7 +1118,7 @@ export default function Comissoes() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs h-9"
               >
                 Cancelar

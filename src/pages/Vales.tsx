@@ -47,6 +47,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { valesService } from '@/services/vales'
@@ -98,6 +99,7 @@ export default function Vales() {
   const [formStatus, setFormStatus] = useState<StatusValeAdiantamento>('Pendente')
   const [formConta, setFormConta] = useState('')
   const [formObservacao, setFormObservacao] = useState('')
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
 
   // Carregar dados
   const carregarDados = useCallback(async () => {
@@ -156,6 +158,53 @@ export default function Vales() {
     if (caixa) return caixa.id
     return contas[0]?.id || ''
   }, [contas])
+
+  const isValeDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!itemEmEdicao) {
+      const hoje = new Date().toISOString().split('T')[0]
+      const colabInicial = colaboradores.length > 0 ? colaboradores[0].id : ''
+      return Boolean(
+        (formColaborador && formColaborador !== colabInicial) ||
+        formTipo !== 'Adiantamento' ||
+        formValor.trim() ||
+        (formData && formData !== hoje) ||
+        formStatus !== 'Pendente' ||
+        (formConta && formConta !== contaCaixaPadraoId) ||
+        formObservacao.trim(),
+      )
+    }
+    const dataInicial = itemEmEdicao.data ? itemEmEdicao.data.split('T')[0] : ''
+    return (
+      formColaborador !== itemEmEdicao.colaborador ||
+      formTipo !== (itemEmEdicao.tipo || 'Adiantamento') ||
+      formValor.trim() !== String(itemEmEdicao.valor || '') ||
+      formData !== dataInicial ||
+      formStatus !== (itemEmEdicao.status || 'Pendente') ||
+      formConta !== (itemEmEdicao.conta || '') ||
+      formObservacao.trim() !== (itemEmEdicao.observacao || '').trim()
+    )
+  }, [
+    modalAberto,
+    itemEmEdicao,
+    colaboradores,
+    contaCaixaPadraoId,
+    formColaborador,
+    formTipo,
+    formValor,
+    formData,
+    formStatus,
+    formConta,
+    formObservacao,
+  ])
+
+  const tentarFecharModal = () => {
+    if (isValeDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
 
   // Abrir modal Novo
   const handleNovo = () => {
@@ -857,9 +906,42 @@ export default function Vales() {
         </div>
       </Card>
 
+      {/* Diálogo de confirmação de descarte de vale */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* Modal de Cadastro / Edição */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          onPointerDownOutside={(e) => {
+            if (isValeDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isValeDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -1028,7 +1110,7 @@ export default function Vales() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar

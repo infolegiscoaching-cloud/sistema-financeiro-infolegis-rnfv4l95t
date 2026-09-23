@@ -60,6 +60,7 @@ import type { Recibo, TipoRecibo, OrigemRecibo, NaturezaRecibo } from '@/types/f
 import { ORIGENS_RECIBO, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 import { baixarPdfRecibo, getNomeArquivoRecibo } from '@/lib/pdfRecibo'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 
 export default function Recibos() {
   const { toast } = useToast()
@@ -95,6 +96,54 @@ export default function Recibos() {
   const [formDescricao, setFormDescricao] = useState('')
   const [formFormaPagamento, setFormFormaPagamento] = useState('PIX')
   const [formObservacao, setFormObservacao] = useState('')
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
+
+  const isReciboDirty = useMemo(() => {
+    if (!modalFormAberto) return false
+    if (!reciboEmEdicao) {
+      const hoje = new Date().toISOString().split('T')[0]
+      return Boolean(
+        formNomePessoa.trim() ||
+        formDocumento.trim() ||
+        formNatureza !== 'Entrada' ||
+        formValor.trim() ||
+        (formData && formData !== hoje) ||
+        formDescricao.trim() ||
+        formFormaPagamento !== 'PIX' ||
+        formObservacao.trim(),
+      )
+    }
+    const dataEdicao = reciboEmEdicao.data ? reciboEmEdicao.data.split('T')[0] : ''
+    return (
+      formNomePessoa.trim() !== (reciboEmEdicao.nome_pessoa || '').trim() ||
+      formDocumento.trim() !== (reciboEmEdicao.documento || '').trim() ||
+      formNatureza !== (reciboEmEdicao.natureza || 'Entrada') ||
+      formValor.trim() !== String(reciboEmEdicao.valor || '') ||
+      formData !== dataEdicao ||
+      formDescricao.trim() !== (reciboEmEdicao.descricao || '').trim() ||
+      formFormaPagamento !== (reciboEmEdicao.forma_pagamento || 'PIX') ||
+      formObservacao.trim() !== (reciboEmEdicao.observacao || '').trim()
+    )
+  }, [
+    modalFormAberto,
+    reciboEmEdicao,
+    formNomePessoa,
+    formDocumento,
+    formNatureza,
+    formValor,
+    formData,
+    formDescricao,
+    formFormaPagamento,
+    formObservacao,
+  ])
+
+  const tentarFecharModal = () => {
+    if (isReciboDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalFormAberto(false)
+    }
+  }
 
   // Carregar dados
   const carregarDados = useCallback(async () => {
@@ -726,9 +775,42 @@ export default function Recibos() {
         onOpenChange={setModalVisualizacaoAberto}
       />
 
+      {/* Diálogo de confirmação de descarte de recibo */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalFormAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* MODAL: EMISSÃO DE RECIBO AVULSO / EDIÇÃO */}
-      <Dialog open={modalFormAberto} onOpenChange={setModalFormAberto}>
-        <DialogContent className="sm:max-w-lg bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalFormAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalFormAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-lg bg-white border-[#E5E9F0]"
+          onPointerDownOutside={(e) => {
+            if (isReciboDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isReciboDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -905,7 +987,7 @@ export default function Recibos() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalFormAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar

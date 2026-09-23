@@ -52,6 +52,7 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { plrPeriodosService, plrDistribuicoesService } from '@/services/plr'
 import { colaboradoresService } from '@/services/colaboradores'
 import { contasPagarService, contasReceberService } from '@/services/financeiro'
@@ -116,6 +117,11 @@ export default function PLR() {
   const [formDistValor, setFormDistValor] = useState('')
   const [formDistObservacao, setFormDistObservacao] = useState('')
   const [formDistStatus, setFormDistStatus] = useState<StatusPLRDistribuicao>('Pendente')
+
+  // Estados de confirmação de descarte
+  const [confirmarDescartePeriodoAberto, setConfirmarDescartePeriodoAberto] = useState(false)
+  const [confirmarDescarteDistribuicaoAberto, setConfirmarDescarteDistribuicaoAberto] =
+    useState(false)
 
   // Carregar dados de forma otimizada por período e mês
   const carregarDados = useCallback(
@@ -360,6 +366,98 @@ export default function PLR() {
     )
     return colaboradores.filter((c) => !colabsJaInseridos.has(c.id))
   }, [colaboradores, distribuicoes, distribuicaoEmEdicao])
+
+  const isPeriodoDirty = useMemo(() => {
+    if (!modalPeriodoAberto) return false
+    if (!periodoEmEdicao) {
+      const hoje = new Date()
+      const ano = hoje.getFullYear()
+      const mes = String(hoje.getMonth() + 1).padStart(2, '0')
+      const dtIniPadrao = `${ano}-${mes}-01`
+      const ultimoDia = new Date(ano, hoje.getMonth() + 1, 0).getDate()
+      const dtFimPadrao = `${ano}-${mes}-${String(ultimoDia).padStart(2, '0')}`
+      return Boolean(
+        formPeriodoNome.trim() ||
+        (formPeriodoDataInicio && formPeriodoDataInicio !== dtIniPadrao) ||
+        (formPeriodoDataFim && formPeriodoDataFim !== dtFimPadrao) ||
+        formPeriodoLucroManual.trim(),
+      )
+    }
+    const dtIniEdicao = periodoEmEdicao.data_inicio ? periodoEmEdicao.data_inicio.split('T')[0] : ''
+    const dtFimEdicao = periodoEmEdicao.data_fim ? periodoEmEdicao.data_fim.split('T')[0] : ''
+    const lucroEdicao =
+      periodoEmEdicao.lucro_distribuivel !== null &&
+      periodoEmEdicao.lucro_distribuivel !== undefined &&
+      periodoEmEdicao.lucro_distribuivel > 0
+        ? String(periodoEmEdicao.lucro_distribuivel)
+        : ''
+    return (
+      formPeriodoNome.trim() !== (periodoEmEdicao.nome || '').trim() ||
+      formPeriodoDataInicio !== dtIniEdicao ||
+      formPeriodoDataFim !== dtFimEdicao ||
+      formPeriodoLucroManual.trim() !== lucroEdicao.trim()
+    )
+  }, [
+    modalPeriodoAberto,
+    periodoEmEdicao,
+    formPeriodoNome,
+    formPeriodoDataInicio,
+    formPeriodoDataFim,
+    formPeriodoLucroManual,
+  ])
+
+  const tentarFecharModalPeriodo = () => {
+    if (isPeriodoDirty) {
+      setConfirmarDescartePeriodoAberto(true)
+    } else {
+      setModalPeriodoAberto(false)
+    }
+  }
+
+  const isDistribuicaoDirty = useMemo(() => {
+    if (!modalDistribuicaoAberto) return false
+    if (!distribuicaoEmEdicao) {
+      const colabInicial = colaboradoresDisponiveis.length > 0 ? colaboradoresDisponiveis[0].id : ''
+      return Boolean(
+        (formDistColaborador && formDistColaborador !== colabInicial) ||
+        formDistPercentual.trim() ||
+        formDistValor.trim() ||
+        formDistObservacao.trim() ||
+        formDistStatus !== 'Pendente',
+      )
+    }
+    const percEdicao =
+      distribuicaoEmEdicao.percentual !== null &&
+      distribuicaoEmEdicao.percentual !== undefined &&
+      distribuicaoEmEdicao.percentual > 0
+        ? String(distribuicaoEmEdicao.percentual)
+        : ''
+    const valEdicao = distribuicaoEmEdicao.valor ? String(distribuicaoEmEdicao.valor) : ''
+    return (
+      formDistColaborador !== distribuicaoEmEdicao.colaborador ||
+      formDistPercentual.trim() !== percEdicao.trim() ||
+      formDistValor.trim() !== valEdicao.trim() ||
+      formDistObservacao.trim() !== (distribuicaoEmEdicao.observacao || '').trim() ||
+      formDistStatus !== (distribuicaoEmEdicao.status || 'Pendente')
+    )
+  }, [
+    modalDistribuicaoAberto,
+    distribuicaoEmEdicao,
+    colaboradoresDisponiveis,
+    formDistColaborador,
+    formDistPercentual,
+    formDistValor,
+    formDistObservacao,
+    formDistStatus,
+  ])
+
+  const tentarFecharModalDistribuicao = () => {
+    if (isDistribuicaoDirty) {
+      setConfirmarDescarteDistribuicaoAberto(true)
+    } else {
+      setModalDistribuicaoAberto(false)
+    }
+  }
 
   // CÁLCULO AUTOMÁTICO EM TEMPO REAL NO MODAL DE DISTRIBUIÇÃO:
   // Ao digitar o percentual, calcula automaticamente o valor (percentual * lucro vigente / 100)
@@ -1374,9 +1472,52 @@ export default function PLR() {
         </div>
       </div>
 
+      {/* Diálogo de confirmação de descarte de período de PLR */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescartePeriodoAberto}
+        onConfirm={() => {
+          setConfirmarDescartePeriodoAberto(false)
+          setModalPeriodoAberto(false)
+        }}
+        onCancel={() => setConfirmarDescartePeriodoAberto(false)}
+      />
+
+      {/* Diálogo de confirmação de descarte de distribuição de PLR */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteDistribuicaoAberto}
+        onConfirm={() => {
+          setConfirmarDescarteDistribuicaoAberto(false)
+          setModalDistribuicaoAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteDistribuicaoAberto(false)}
+      />
+
       {/* MODAL: NOVO / EDITAR PERÍODO */}
-      <Dialog open={modalPeriodoAberto} onOpenChange={setModalPeriodoAberto}>
-        <DialogContent className="max-w-md bg-white">
+      <Dialog
+        open={modalPeriodoAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalPeriodo()
+          } else {
+            setModalPeriodoAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="max-w-md bg-white"
+          onPointerDownOutside={(e) => {
+            if (isPeriodoDirty) {
+              e.preventDefault()
+              tentarFecharModalPeriodo()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isPeriodoDirty) {
+              e.preventDefault()
+              tentarFecharModalPeriodo()
+            }
+          }}
+        >
           <form onSubmit={handleSalvarPeriodo}>
             <DialogHeader>
               <DialogTitle className="text-slate-900 font-bold">
@@ -1461,7 +1602,7 @@ export default function PLR() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setModalPeriodoAberto(false)}
+                onClick={tentarFecharModalPeriodo}
                 disabled={salvandoPeriodo}
                 className="text-xs"
               >
@@ -1488,8 +1629,31 @@ export default function PLR() {
       </Dialog>
 
       {/* MODAL: NOVA / EDITAR DISTRIBUIÇÃO */}
-      <Dialog open={modalDistribuicaoAberto} onOpenChange={setModalDistribuicaoAberto}>
-        <DialogContent className="max-w-md bg-white">
+      <Dialog
+        open={modalDistribuicaoAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalDistribuicao()
+          } else {
+            setModalDistribuicaoAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="max-w-md bg-white"
+          onPointerDownOutside={(e) => {
+            if (isDistribuicaoDirty) {
+              e.preventDefault()
+              tentarFecharModalDistribuicao()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isDistribuicaoDirty) {
+              e.preventDefault()
+              tentarFecharModalDistribuicao()
+            }
+          }}
+        >
           <form onSubmit={handleSalvarDistribuicao}>
             <DialogHeader>
               <DialogTitle className="text-slate-900 font-bold">
@@ -1633,7 +1797,7 @@ export default function PLR() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setModalDistribuicaoAberto(false)}
+                onClick={tentarFecharModalDistribuicao}
                 disabled={salvandoDistribuicao}
                 className="text-xs"
               >

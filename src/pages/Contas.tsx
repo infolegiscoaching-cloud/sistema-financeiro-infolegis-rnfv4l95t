@@ -48,6 +48,7 @@ import { useToast } from '@/hooks/use-toast'
 import { contasService } from '@/services/contas'
 import type { ContaBancaria, TipoContaBancaria } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 
 export default function Contas() {
   const { toast } = useToast()
@@ -68,6 +69,28 @@ export default function Contas() {
   const [instituicao, setInstituicao] = useState('')
   const [tipo, setTipo] = useState<TipoContaBancaria>('banco')
   const [observacao, setObservacao] = useState('')
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
+
+  const isContaDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!itemEmEdicao) {
+      return Boolean(nome.trim() || instituicao.trim() || tipo !== 'banco' || observacao.trim())
+    }
+    return (
+      nome.trim() !== (itemEmEdicao.nome || '').trim() ||
+      instituicao.trim() !== (itemEmEdicao.instituicao || '').trim() ||
+      tipo !== (itemEmEdicao.tipo || 'banco') ||
+      observacao.trim() !== (itemEmEdicao.observacao || '').trim()
+    )
+  }, [modalAberto, itemEmEdicao, nome, instituicao, tipo, observacao])
+
+  const tentarFecharModal = () => {
+    if (isContaDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
 
   const carregarContas = useCallback(async () => {
     try {
@@ -459,9 +482,42 @@ export default function Contas() {
         </div>
       </Card>
 
+      {/* Diálogo de confirmação de descarte de conta */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* MODAL CRIAR / EDITAR */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          onPointerDownOutside={(e) => {
+            if (isContaDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isContaDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -544,7 +600,7 @@ export default function Contas() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar

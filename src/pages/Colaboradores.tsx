@@ -49,6 +49,7 @@ import { useToast } from '@/hooks/use-toast'
 import { colaboradoresService } from '@/services/colaboradores'
 import { SETORES_COLABORADOR, type Colaborador, type SetorColaborador } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 
 export default function Colaboradores() {
   const { toast } = useToast()
@@ -69,6 +70,28 @@ export default function Colaboradores() {
   const [cargo, setCargo] = useState('')
   const [setor, setSetor] = useState<SetorColaborador>('Contábil')
   const [observacao, setObservacao] = useState('')
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
+
+  const isColaboradorDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!itemEmEdicao) {
+      return Boolean(nome.trim() || cargo.trim() || setor !== 'Contábil' || observacao.trim())
+    }
+    return (
+      nome.trim() !== (itemEmEdicao.nome || '').trim() ||
+      cargo.trim() !== (itemEmEdicao.cargo || '').trim() ||
+      setor !== (itemEmEdicao.setor || 'Contábil') ||
+      observacao.trim() !== (itemEmEdicao.observacao || '').trim()
+    )
+  }, [modalAberto, itemEmEdicao, nome, cargo, setor, observacao])
+
+  const tentarFecharModal = () => {
+    if (isColaboradorDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
 
   const carregarColaboradores = useCallback(async () => {
     try {
@@ -469,9 +492,42 @@ export default function Colaboradores() {
         </div>
       </Card>
 
+      {/* Diálogo de confirmação de descarte de colaborador */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* Modal de Cadastro / Edição */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="max-w-md bg-white">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="max-w-md bg-white"
+          onPointerDownOutside={(e) => {
+            if (isColaboradorDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isColaboradorDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-800">
               {itemEmEdicao ? 'Editar Colaborador' : 'Novo Colaborador'}
@@ -535,7 +591,7 @@ export default function Colaboradores() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs h-9"
               >
                 Cancelar

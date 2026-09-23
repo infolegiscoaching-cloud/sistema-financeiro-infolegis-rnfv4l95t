@@ -44,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { useToast } from '@/hooks/use-toast'
 import { fornecedoresService } from '@/services/fornecedores'
 import type { Fornecedor, TipoFornecedor } from '@/types/financeiro'
@@ -71,6 +72,39 @@ export default function Fornecedores() {
   const [email, setEmail] = useState('')
   const [endereco, setEndereco] = useState('')
   const [observacao, setObservacao] = useState('')
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
+
+  const isFornecedorDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!itemEmEdicao) {
+      return Boolean(
+        nome.trim() ||
+        tipo !== 'pj' ||
+        cpfCnpj.trim() ||
+        telefone.trim() ||
+        email.trim() ||
+        endereco.trim() ||
+        observacao.trim(),
+      )
+    }
+    return (
+      nome.trim() !== (itemEmEdicao.nome || '').trim() ||
+      tipo !== (itemEmEdicao.tipo || 'pj') ||
+      cpfCnpj.trim() !== (itemEmEdicao.cpf_cnpj || '').trim() ||
+      telefone.trim() !== (itemEmEdicao.telefone || '').trim() ||
+      email.trim() !== (itemEmEdicao.email || '').trim() ||
+      endereco.trim() !== (itemEmEdicao.endereco || '').trim() ||
+      observacao.trim() !== (itemEmEdicao.observacao || '').trim()
+    )
+  }, [modalAberto, itemEmEdicao, nome, tipo, cpfCnpj, telefone, email, endereco, observacao])
+
+  const tentarFecharModal = () => {
+    if (isFornecedorDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
 
   const carregarFornecedores = useCallback(async () => {
     try {
@@ -532,9 +566,42 @@ export default function Fornecedores() {
         </div>
       </Card>
 
+      {/* Diálogo de confirmação de descarte de fornecedor */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* MODAL CRIAR / EDITAR FORNECEDOR */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-lg bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-lg bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto"
+          onPointerDownOutside={(e) => {
+            if (isFornecedorDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isFornecedorDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -678,7 +745,7 @@ export default function Fornecedores() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar
