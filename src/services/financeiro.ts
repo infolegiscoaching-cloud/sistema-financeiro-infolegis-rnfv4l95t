@@ -245,12 +245,16 @@ export const contasReceberService = {
    * para 'pendente' e limpando data_recebimento, valor_recebido, descontos/juros e conciliação.
    */
   async reabrirComoPendente(id: string): Promise<ContaReceber> {
+    const atual = await pb.collection('contas_receber').getOne<ContaReceber>(id)
     const atualizada = await pb.collection('contas_receber').update<ContaReceber>(
       id,
       {
         status: 'pendente',
         data_recebimento: null,
         valor_recebido: 0,
+        total_recebido: 0,
+        saldo_restante: Number(atual.valor || 0),
+        historico_recebimentos: [],
         tipo_ajuste: 'nenhum',
         valor_ajuste: 0,
         tipo_valor_ajuste: null,
@@ -391,6 +395,13 @@ export const contasReceberService = {
     status?: string
     data_recebimento?: string
     valor_recebido?: number | null
+    saldo_restante?: number | null
+    total_recebido?: number | null
+    historico_recebimentos?: any
+    parcelamento_id?: string | null
+    parcela_numero?: number | null
+    parcela_total?: number | null
+    valor_total_parcelamento?: number | null
     numero_documento?: string | null
     tipo_ajuste?: 'nenhum' | 'desconto' | 'juros' | null
     valor_ajuste?: number | null
@@ -430,6 +441,13 @@ export const contasReceberService = {
       status: string
       data_recebimento: string | null
       valor_recebido: number | null
+      saldo_restante: number | null
+      total_recebido: number | null
+      historico_recebimentos: any
+      parcelamento_id: string | null
+      parcela_numero: number | null
+      parcela_total: number | null
+      valor_total_parcelamento: number | null
       numero_documento: string | null
       tipo_ajuste: 'nenhum' | 'desconto' | 'juros' | null
       valor_ajuste: number | null

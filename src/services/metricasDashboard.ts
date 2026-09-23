@@ -294,8 +294,14 @@ export const metricasDashboardService = {
         c.tipo_saida !== 'adiantamento',
     )
 
-    // 1. Total a receber pendente (geral)
-    const totalReceberPendente = crPendentes.reduce((acc, c) => acc + Number(c.valor || 0), 0)
+    // 1. Total a receber pendente (geral, considerando saldo_restante quando houver recebimento parcial)
+    const totalReceberPendente = crPendentes.reduce((acc, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return acc + saldo
+    }, 0)
     const qtdReceberPendente = crPendentes.length
 
     // 2. Total a pagar pendente (geral)
@@ -309,7 +315,13 @@ export const metricasDashboardService = {
       const urg = calcularUrgenciaConta(c.data_vencimento)
       return urg.status === 'vencida'
     })
-    const valorTotalAtraso = titulosEmAtraso.reduce((acc, c) => acc + Number(c.valor || 0), 0)
+    const valorTotalAtraso = titulosEmAtraso.reduce((acc, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return acc + saldo
+    }, 0)
     const qtdTitulosAtraso = titulosEmAtraso.length
 
     // Quantidade e valor de devedores em atraso
@@ -326,7 +338,13 @@ export const metricasDashboardService = {
         // Inclui títulos que vencem hoje (0) ou nos próximos dias até diasMax
         return urg.dias >= 0 && urg.dias <= diasMax
       })
-      const soma = itens.reduce((acc, c) => acc + Number(c.valor || 0), 0)
+      const soma = itens.reduce((acc, c) => {
+        const saldo =
+          c.saldo_restante !== undefined && c.saldo_restante !== null
+            ? Number(c.saldo_restante)
+            : Number(c.valor || 0)
+        return acc + saldo
+      }, 0)
       return { soma, qtd: itens.length }
     }
 
@@ -406,16 +424,28 @@ export const metricasDashboardService = {
     )
     const totalPagarMesAnterior = cpMesAnterior.reduce((acc, c) => acc + Number(c.valor || 0), 0)
 
-    // - Contas a receber do mês (com vencimento no mês, pendentes)
+    // - Contas a receber do mês (com vencimento no mês, pendentes, usando saldo restante)
     const crMesAtual = crLimpoMesAtual.filter(
       (c) => extrairMesAno(c.data_vencimento) === mesAtualChave && c.status === 'pendente',
     )
-    const totalReceberMesAtual = crMesAtual.reduce((acc, c) => acc + Number(c.valor || 0), 0)
+    const totalReceberMesAtual = crMesAtual.reduce((acc, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return acc + saldo
+    }, 0)
 
     const crMesAnterior = crLimpoMesAnt.filter(
       (c) => extrairMesAno(c.data_vencimento) === mesAnteriorChave && c.status === 'pendente',
     )
-    const totalReceberMesAnterior = crMesAnterior.reduce((acc, c) => acc + Number(c.valor || 0), 0)
+    const totalReceberMesAnterior = crMesAnterior.reduce((acc, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return acc + saldo
+    }, 0)
 
     // Variações
     const varRecebido = calcularVariacao(totalRecebidoMesAtual, totalRecebidoMesAnterior)

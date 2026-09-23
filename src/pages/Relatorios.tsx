@@ -214,18 +214,32 @@ export default function Relatorios() {
 
   const totaisContasReceber = useMemo(() => {
     const totalValor = contasReceberFiltradas.reduce((sum, c) => sum + Number(c.valor || 0), 0)
-    const totalRecebido = contasReceberFiltradas
-      .filter((c) => c.status === 'recebido')
-      .reduce((sum, c) => {
+    const totalRecebido = contasReceberFiltradas.reduce((sum, c) => {
+      if (c.status === 'recebido') {
         const valRec =
           c.valor_recebido !== undefined && c.valor_recebido !== null
             ? Number(c.valor_recebido)
             : Number(c.valor || 0)
         return sum + valRec
-      }, 0)
+      }
+      if (
+        c.total_recebido !== undefined &&
+        c.total_recebido !== null &&
+        Number(c.total_recebido) > 0
+      ) {
+        return sum + Number(c.total_recebido)
+      }
+      return sum
+    }, 0)
     const totalPendente = contasReceberFiltradas
       .filter((c) => (c.status || 'pendente') === 'pendente')
-      .reduce((sum, c) => sum + Number(c.valor || 0), 0)
+      .reduce((sum, c) => {
+        const saldo =
+          c.saldo_restante !== undefined && c.saldo_restante !== null
+            ? Number(c.saldo_restante)
+            : Number(c.valor || 0)
+        return sum + saldo
+      }, 0)
     const totalRenegociada = contasReceberFiltradas
       .filter((c) => c.status === 'renegociada')
       .reduce((sum, c) => sum + Number(c.valor || 0), 0)

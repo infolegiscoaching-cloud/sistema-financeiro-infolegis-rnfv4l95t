@@ -258,6 +258,12 @@ export interface Recibo extends RecordModel {
   observacao?: string
 }
 
+export interface ItemHistoricoRecebimento {
+  data: string
+  valor: number
+  observacao?: string
+}
+
 export interface ContaReceber extends RecordModel {
   descricao: string
   setor: Setor
@@ -271,6 +277,13 @@ export interface ContaReceber extends RecordModel {
   status?: StatusRecebimento
   data_recebimento?: string
   valor_recebido?: number
+  saldo_restante?: number
+  total_recebido?: number
+  historico_recebimentos?: ItemHistoricoRecebimento[]
+  parcelamento_id?: string
+  parcela_numero?: number
+  parcela_total?: number
+  valor_total_parcelamento?: number
   numero_documento?: string
   tipo_ajuste?: 'nenhum' | 'desconto' | 'juros'
   valor_ajuste?: number

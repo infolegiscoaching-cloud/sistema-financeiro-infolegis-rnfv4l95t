@@ -188,9 +188,18 @@ export default function Index() {
     })
   }, [contasReceber, selectedMonth])
 
-  // Cálculos de totais do mês
+  // Cálculos de totais do mês (usando saldo_restante quando pendente com recebimento parcial)
   const totalReceberMes = useMemo(() => {
-    return contasReceberDoMes.reduce((sum, item) => sum + Number(item.valor || 0), 0)
+    return contasReceberDoMes.reduce((sum, item) => {
+      if ((item.status || 'pendente') === 'pendente') {
+        const saldo =
+          item.saldo_restante !== undefined && item.saldo_restante !== null
+            ? Number(item.saldo_restante)
+            : Number(item.valor || 0)
+        return sum + saldo
+      }
+      return sum + Number(item.valor || 0)
+    }, 0)
   }, [contasReceberDoMes])
 
   const totalPagarMes = useMemo(() => {

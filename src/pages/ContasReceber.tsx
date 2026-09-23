@@ -1019,20 +1019,34 @@ export default function ContasReceber() {
   }, [receitasFiltradas])
 
   const totalRecebido = useMemo(() => {
-    return receitasFiltradas
-      .filter((r) => r.status === 'recebido')
-      .reduce((acc, r) => {
+    return receitasFiltradas.reduce((acc, r) => {
+      if (r.status === 'recebido') {
         const numRecebido =
           r.valor_recebido !== undefined && r.valor_recebido !== null ? Number(r.valor_recebido) : 0
         const valRecebido = numRecebido > 0 ? numRecebido : Number(r.valor || 0)
         return acc + valRecebido
-      }, 0)
+      }
+      if (
+        r.total_recebido !== undefined &&
+        r.total_recebido !== null &&
+        Number(r.total_recebido) > 0
+      ) {
+        return acc + Number(r.total_recebido)
+      }
+      return acc
+    }, 0)
   }, [receitasFiltradas])
 
   const totalPendente = useMemo(() => {
     return receitasFiltradas
       .filter((r) => (r.status || 'pendente') === 'pendente')
-      .reduce((acc, r) => acc + Number(r.valor || 0), 0)
+      .reduce((acc, r) => {
+        const saldo =
+          r.saldo_restante !== undefined && r.saldo_restante !== null
+            ? Number(r.saldo_restante)
+            : Number(r.valor || 0)
+        return acc + saldo
+      }, 0)
   }, [receitasFiltradas])
 
   const totalRenegociado = useMemo(() => {
