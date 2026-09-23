@@ -615,7 +615,7 @@ export default function Configuracoes() {
                   if (form) form.requestSubmit()
                 }}
                 disabled={salvando}
-                className="bg-[#1F3864] hover:bg-[#16294a] text-white font-semibold text-xs h-9 px-4 shadow-sm"
+                className="bg-[#0F4C81] hover:bg-[#0c3d68] active:bg-[#0a3255] text-white font-bold text-xs h-9 px-4 shadow-sm transition-all"
               >
                 {salvando ? (
                   <>
@@ -624,7 +624,7 @@ export default function Configuracoes() {
                   </>
                 ) : (
                   <>
-                    <Save className="h-3.5 w-3.5 mr-1.5 text-[#B5A419]" />
+                    <Save className="h-3.5 w-3.5 mr-1.5 text-amber-300" />
                     Salvar Alterações
                   </>
                 )}
@@ -826,7 +826,7 @@ export default function Configuracoes() {
                       <Button
                         type="submit"
                         disabled={salvando}
-                        className="bg-[#1F3864] hover:bg-[#16294a] text-white font-semibold text-xs h-9 px-4"
+                        className="bg-[#0F4C81] hover:bg-[#0c3d68] active:bg-[#0a3255] text-white font-bold text-xs h-9 px-4 shadow-sm transition-all"
                       >
                         {salvando ? (
                           <>
@@ -835,7 +835,7 @@ export default function Configuracoes() {
                           </>
                         ) : (
                           <>
-                            <Save className="h-3.5 w-3.5 mr-1.5 text-[#B5A419]" />
+                            <Save className="h-3.5 w-3.5 mr-1.5 text-amber-300" />
                             Salvar Alterações
                           </>
                         )}

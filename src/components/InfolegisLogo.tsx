@@ -1,15 +1,17 @@
-import type { FC, ImgHTMLAttributes } from 'react'
+import { useState, useEffect, type FC, type ImgHTMLAttributes } from 'react'
 
 // Assets salvos em alta definição extraídos dos anexos
 import logoHorizontalImg from '@/assets/logo-infolegis-0d2e0.jpeg'
 import logoVerticalImg from '@/assets/logo-infolegis2-c7ea3.jpeg'
 import logoSidebarImg from '@/assets/logo-infolegis2-02e74.jpeg'
 import logoHorizontalUploadedImg from '@/assets/logo-infolegis2-fe620.jpeg'
+import { getLogoInfolegisProcessadaDataUrl } from '@/lib/logoInfolegis'
 
 export { logoHorizontalImg, logoVerticalImg, logoSidebarImg, logoHorizontalUploadedImg }
 
 export interface InfolegisLogoProps extends ImgHTMLAttributes<HTMLImageElement> {
   variant?: 'horizontal' | 'vertical' | 'icon' | 'sidebar'
+  transparent?: boolean
 }
 
 /**
@@ -17,43 +19,52 @@ export interface InfolegisLogoProps extends ImgHTMLAttributes<HTMLImageElement> 
  * Versão horizontal: símbolo π dourado + "INFOLEGIS" azul marinho (#1F3864 e #B5A419)
  * Versão vertical/símbolo: símbolo π dourado + INFOLEGIS empilhado
  * Versão icon: apenas o símbolo π estilizado em coluna clássica
+ *
+ * Utiliza por padrão integração perfeita sem fundo opaco/retângulo claro:
+ * 1) Aplica mix-blend-multiply em fundos claros
+ * 2) Carrega a versão tratada com fundo 100% transparente em memória via canvas
  */
 export const InfolegisLogo: FC<InfolegisLogoProps> = ({
   variant = 'horizontal',
   className = '',
   alt = 'INFOLEGIS',
+  transparent = true,
+  style,
   ...props
 }) => {
-  if (variant === 'vertical') {
-    return (
-      <img
-        src={logoVerticalImg}
-        alt={alt}
-        className={`object-contain select-none ${className}`}
-        loading="eager"
-        {...props}
-      />
-    )
-  }
+  const [transparentDataUrl, setTransparentDataUrl] = useState<string | null>(null)
 
-  if (variant === 'sidebar') {
-    return (
-      <img
-        src={logoSidebarImg}
-        alt={alt}
-        className={`object-contain select-none ${className}`}
-        loading="eager"
-        {...props}
-      />
-    )
-  }
+  useEffect(() => {
+    let isMounted = true
+    if (transparent) {
+      getLogoInfolegisProcessadaDataUrl().then((dataUrl) => {
+        if (isMounted && dataUrl) {
+          setTransparentDataUrl(dataUrl)
+        }
+      })
+    }
+    return () => {
+      isMounted = false
+    }
+  }, [transparent])
+
+  // Fallback e imagens originais para cada variante
+  let fallbackSrc = logoHorizontalImg
+  if (variant === 'vertical') fallbackSrc = logoVerticalImg
+  if (variant === 'sidebar') fallbackSrc = logoSidebarImg
+
+  const finalSrc = transparentDataUrl || fallbackSrc
 
   return (
     <img
-      src={logoHorizontalImg}
+      src={finalSrc}
       alt={alt}
-      className={`object-contain select-none ${className}`}
+      className={`object-contain select-none mix-blend-multiply ${className}`}
       loading="eager"
+      style={{
+        backgroundColor: 'transparent',
+        ...style,
+      }}
       {...props}
     />
   )

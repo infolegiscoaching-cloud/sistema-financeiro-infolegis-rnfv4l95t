@@ -296,11 +296,11 @@ export default function Layout() {
       <div className="flex flex-1">
         {/* SIDEBAR DESKTOP */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
-          {/* Logo Brand Oficial Infolegis - cabeçalho proporcional e sem cortes */}
-          <div className="h-16 w-full flex items-center justify-center px-4 border-b border-[#E5E9F0] bg-white">
+          {/* Logo Brand Oficial Infolegis - integrada sem tarja ou fundo retangular */}
+          <div className="h-16 w-full flex items-center justify-center px-6 border-b border-[#E5E9F0] bg-white">
             <InfolegisLogo
               variant="sidebar"
-              className="max-h-10 w-auto max-w-full object-contain"
+              className="max-h-9 w-auto max-w-[190px] object-contain"
             />
           </div>
 
@@ -385,8 +385,8 @@ export default function Layout() {
               <div className="h-16 flex items-center justify-between px-4 border-b border-[#E5E9F0] relative bg-white">
                 <div className="flex items-center justify-start flex-1 h-full pr-10">
                   <InfolegisLogo
-                    variant="sidebar"
-                    className="max-h-10 w-auto max-w-full object-contain"
+                    variant="horizontal"
+                    className="max-h-9 w-auto max-w-[180px] object-contain"
                   />
                 </div>
                 <Button
@@ -477,13 +477,15 @@ export default function Layout() {
               >
                 <Menu className="h-5 w-5" />
               </Button>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="lg:hidden shrink-0">
-                  <InfolegisLogo variant="horizontal" className="h-7 w-auto" />
+                  <InfolegisLogo variant="horizontal" className="h-7 w-auto max-w-[130px]" />
                 </div>
-                <div>
-                  <h1 className="text-lg sm:text-xl font-bold text-[#1F3864]">{getPageTitle()}</h1>
-                  <p className="hidden sm:block text-xs text-slate-400">
+                <div className="min-w-0">
+                  <h1 className="text-base sm:text-xl font-bold text-[#1F3864] truncate">
+                    {getPageTitle()}
+                  </h1>
+                  <p className="hidden sm:block text-xs text-slate-400 truncate">
                     {emitente.nomeFantasia} &bull; {emitente.razaoSocial} &bull; CNPJ{' '}
                     {emitente.cnpj}
                   </p>

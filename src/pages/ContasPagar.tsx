@@ -1015,14 +1015,13 @@ export default function ContasPagar() {
                           {/* Ação Rápida de Quitar ou Reabrir */}
                           {!isPago ? (
                             <Button
-                              variant="outline"
                               size="sm"
                               onClick={() => handleAbrirMarcarComoPago(conta)}
-                              className="h-7 px-2 text-[11px] text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 font-semibold shrink-0"
-                              title="Marcar como Pago"
+                              className="h-7 px-2.5 text-[11px] text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 font-bold shrink-0 shadow-xs transition-all"
+                              title="Baixar / Marcar conta como paga"
                             >
-                              <Check className="h-3.5 w-3.5 mr-1" />
-                              Pagar
+                              <Check className="h-3.5 w-3.5 mr-1 stroke-[2.5]" />
+                              Baixar
                             </Button>
                           ) : (
                             <>

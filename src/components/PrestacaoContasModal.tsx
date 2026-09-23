@@ -487,7 +487,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                   <SelectItem value="todos" className="text-xs">
                     Todos os Setores
                   </SelectItem>
-                  {Object.values(SETORES).map((s) => (
+                  {setoresLista.map((s) => (
                     <SelectItem key={s.id} value={s.id} className="text-xs">
                       {s.nome}
                     </SelectItem>

@@ -52,6 +52,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { useRealtime } from '@/hooks/use-realtime'
 import {
   parceirosService,

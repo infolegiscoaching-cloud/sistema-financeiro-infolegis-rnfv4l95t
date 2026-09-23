@@ -1593,7 +1593,7 @@ export default function DevedoresECobrancas() {
                       <th className="py-2 px-2 text-center w-20">Parcelas</th>
                       <th className="py-2 px-2 text-center w-24">Vencimento</th>
                       <th className="py-2 px-2 text-center w-24">Status</th>
-                      <th className="py-2 px-3 text-right w-52 sticky right-0 z-20 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] border-l border-slate-200">
+                      <th className="py-2 px-3 text-right w-44 sm:w-52 sticky right-0 z-20 bg-slate-50 shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.08)] border-l border-slate-200">
                         Ações de Cobrança
                       </th>
                     </tr>
@@ -1704,19 +1704,30 @@ export default function DevedoresECobrancas() {
                           </td>
 
                           {/* Ações de Cobrança Integradas (Coluna Sticky Right Fixa) */}
-                          <td className="py-2.5 px-3 text-right whitespace-nowrap sticky right-0 z-10 bg-white group-hover:bg-slate-50 transition-colors shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] border-l border-slate-200">
+                          <td className="py-2.5 px-2.5 sm:px-3 text-right whitespace-nowrap sticky right-0 z-10 bg-white group-hover:bg-slate-50 transition-colors shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.08)] border-l border-slate-200">
                             <div className="flex items-center justify-end gap-1">
-                              {/* Renegociar (Módulo RENEG) */}
+                              {/* Renegociar (Módulo RENEG) - Destaque com alto contraste */}
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleIniciarAcordo(d)}
                                 disabled={d.valor_em_aberto <= 0}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-blue-200 hover:bg-blue-50 font-semibold shrink-0 disabled:opacity-40"
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/80 border-[#0F4C81]/30 hover:bg-[#0F4C81] hover:text-white font-bold shrink-0 disabled:opacity-40 transition-all duration-150"
                                 title="Renegociar dívida (gerar acordo RENEG)"
                               >
-                                <Handshake className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                                <Handshake className="h-3 w-3 mr-1" />
                                 Renegociar
+                              </Button>
+
+                              {/* Cobrança Inteligente: WhatsApp, E-mail (3 tons) e PDF */}
+                              <Button
+                                size="sm"
+                                onClick={() => handleAbrirCobranca(d)}
+                                className="h-7 px-2.5 text-[11px] bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-bold shadow-xs shrink-0"
+                                title="Ações de Cobrança: WhatsApp, E-mail nos 3 tons e Notificação Extrajudicial em PDF"
+                              >
+                                <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
+                                Cobrar
                               </Button>
 
                               {/* Histórico Cronológico / Ficha */}
@@ -1724,22 +1735,11 @@ export default function DevedoresECobrancas() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleAbrirFicha(d)}
-                                className="h-7 px-2 text-[11px] text-slate-600 border-slate-200 hover:bg-slate-50 font-medium shrink-0"
+                                className="h-7 px-2 text-[11px] text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900 font-medium shrink-0"
                                 title="Ficha do Devedor: Histórico cronológico e registro de ações com operador"
                               >
                                 <History className="h-3 w-3 mr-1 text-slate-500" />
                                 Histórico
-                              </Button>
-
-                              {/* Cobrança Inteligente: WhatsApp, E-mail (3 tons) e PDF */}
-                              <Button
-                                size="sm"
-                                onClick={() => handleAbrirCobranca(d)}
-                                className="h-7 px-2.5 text-[11px] bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs shrink-0"
-                                title="Ações de Cobrança: WhatsApp, E-mail nos 3 tons e Notificação Extrajudicial em PDF"
-                              >
-                                <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
-                                Cobrar
                               </Button>
 
                               {/* Quitação rápida */}
@@ -1747,9 +1747,9 @@ export default function DevedoresECobrancas() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  title="Marcar como quitado"
+                                  title="Marcar como quitado / baixar"
                                   onClick={() => handleQuitarRapido(d)}
-                                  className="h-7 w-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 shrink-0"
+                                  className="h-7 w-7 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded shrink-0"
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -1761,7 +1761,7 @@ export default function DevedoresECobrancas() {
                                 size="icon"
                                 title="Editar dados do devedor"
                                 onClick={() => handleEditarDevedor(d)}
-                                className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 shrink-0"
+                                className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 rounded shrink-0"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
@@ -1773,7 +1773,7 @@ export default function DevedoresECobrancas() {
                                   size="icon"
                                   title="Excluir devedor"
                                   onClick={() => setItemParaExcluir(d.devedorOriginal!)}
-                                  className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
+                                  className="h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -2164,11 +2164,11 @@ export default function DevedoresECobrancas() {
                                 <Button
                                   size="sm"
                                   onClick={() => handleAbrirRecebimentoConta(c)}
-                                  className="h-7 px-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs shrink-0"
-                                  title="Registrar recebimento agora"
+                                  className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold shadow-xs shrink-0 transition-all"
+                                  title="Baixar / Registrar recebimento agora"
                                 >
-                                  <Check className="h-3 w-3 mr-1" />
-                                  Receber
+                                  <Check className="h-3 w-3 mr-1 stroke-[2.5]" />
+                                  Baixar
                                 </Button>
                               </div>
                             </td>

@@ -20,25 +20,25 @@
     --popover-foreground: 218 39% 17%;
 
     --primary: 208 79% 28%;
-    --primary-foreground: 210 40% 98%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 179 100% 32%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 216 28% 95%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 16% 45%;
 
     --accent: 214 32% 93%;
     --accent-foreground: 208 79% 28%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 56%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 218 25% 91%;
+    --border: 218 25% 90%;
     --input: 218 25% 88%;
     --ring: 208 79% 28%;
 
-    --radius: 0.75rem;
+    --radius: 0.625rem;
 
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 218 39% 17%;
@@ -121,6 +121,36 @@
   }
   ::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
+  }
+
+  /* Micro-interações e transições padrão para elementos interativos */
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role='button'] {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill, stroke, opacity,
+      box-shadow, transform;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
+
+  /* Remoção de arrasto horizontal acidental na raiz da aplicação */
+  html,
+  body {
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Suporte touch fluido em rolagens de tabelas */
+  .overflow-x-auto,
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 }
 
