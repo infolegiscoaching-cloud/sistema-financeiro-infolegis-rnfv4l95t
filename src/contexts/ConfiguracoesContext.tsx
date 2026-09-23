@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { ConfiguracoesEmitente, Setor, SetorInfo, SetorConfigRecord } from '@/types/financeiro'
 import { SETORES } from '@/types/financeiro'
 import { configuracoesService, DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
-import { setoresService, mesclarSetoresComFallback } from '@/services/setores'
+import { setoresService, mesclarSetoresComFallback, PALETA_CORES_PADRAO } from '@/services/setores'
 import { useRealtime } from '@/hooks/use-realtime'
 
 export interface DadosEmitenteFormatados {
@@ -258,10 +258,19 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
         corBadge: fallback.corBadge,
       }
     }
+    // Atribuição estável baseada no hash do setorKey caso não esteja no mapa
+    let hash = 0
+    const str = String(setorKey || '')
+    for (let i = 0; i < str.length; i++) {
+      hash = (hash << 5) - hash + str.charCodeAt(i)
+      hash |= 0
+    }
+    const idx = Math.abs(hash) % PALETA_CORES_PADRAO.length
+    const paleta = PALETA_CORES_PADRAO[idx]
     return {
-      cor: '#0F4C81',
-      corBg: 'bg-[#0F4C81]/10',
-      corBadge: 'bg-[#0F4C81] text-white',
+      cor: paleta.cor,
+      corBg: paleta.bg,
+      corBadge: paleta.badge,
     }
   }
 
@@ -327,10 +336,25 @@ export function useConfiguracoes(): ConfiguracoesContextType {
       obterNomeSetor: (key) => (SETORES as Record<string, SetorInfo>)[key]?.nome || key,
       obterCorSetor: (key) => {
         const f = (SETORES as Record<string, SetorInfo>)[key]
+        if (f) {
+          return {
+            cor: f.cor,
+            corBg: f.corBg,
+            corBadge: f.corBadge,
+          }
+        }
+        let hash = 0
+        const str = String(key || '')
+        for (let i = 0; i < str.length; i++) {
+          hash = (hash << 5) - hash + str.charCodeAt(i)
+          hash |= 0
+        }
+        const idx = Math.abs(hash) % PALETA_CORES_PADRAO.length
+        const paleta = PALETA_CORES_PADRAO[idx]
         return {
-          cor: f?.cor || '#0F4C81',
-          corBg: f?.corBg || 'bg-[#0F4C81]/10',
-          corBadge: f?.corBadge || 'bg-[#0F4C81] text-white',
+          cor: paleta.cor,
+          corBg: paleta.bg,
+          corBadge: paleta.badge,
         }
       },
       verificarImpactoRemocao: async () => ({

@@ -30,6 +30,9 @@ import {
   FileText,
   X,
   CheckSquare,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
@@ -131,6 +134,29 @@ export default function ContasReceber() {
   const [dataInicioPeriodo, setDataInicioPeriodo] = useState<string>('')
   const [dataFimPeriodo, setDataFimPeriodo] = useState<string>('')
   const [apenasMesSelecionado, setApenasMesSelecionado] = useState(true)
+
+  // Ordenação de colunas da tabela
+  type ColunaOrdenacao =
+    | 'data'
+    | 'descricao'
+    | 'cliente'
+    | 'setor'
+    | 'forma_conta'
+    | 'situacao'
+    | 'valor'
+
+  const [colunaOrdenacao, setColunaOrdenacao] = useState<ColunaOrdenacao | null>(null)
+  const [direcaoOrdenacao, setDirecaoOrdenacao] = useState<'asc' | 'desc'>('asc')
+
+  const handleAlternarOrdenacao = (coluna: ColunaOrdenacao) => {
+    if (colunaOrdenacao === coluna) {
+      setDirecaoOrdenacao((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setColunaOrdenacao(coluna)
+      setDirecaoOrdenacao('asc')
+    }
+    setPaginaAtual(1)
+  }
 
   // Paginação sob demanda na tabela
   const [paginaAtual, setPaginaAtual] = useState(1)
@@ -1235,14 +1261,109 @@ export default function ContasReceber() {
     }
   }
 
-  // Paginação dos itens filtrados
-  const totalPaginas = Math.max(1, Math.ceil(receitasFiltradas.length / itensPorPagina))
+  // Ordenação dos itens filtrados
+  const receitasOrdenadas = useMemo(() => {
+    if (!colunaOrdenacao) return receitasFiltradas
+
+    const parseDataTimestamp = (dataStr?: string) => {
+      if (!dataStr) return 0
+      const apenasData = dataStr.slice(0, 10)
+      const parsed = Date.parse(`${apenasData}T00:00:00`)
+      return isNaN(parsed) ? 0 : parsed
+    }
+
+    const obterValorComparavel = (r: ContaReceber) => {
+      if (r.status === 'recebido') {
+        const recebido =
+          r.valor_recebido !== undefined && r.valor_recebido !== null ? Number(r.valor_recebido) : 0
+        return recebido > 0 ? recebido : Number(r.valor || 0)
+      }
+      if (r.saldo_restante !== undefined && r.saldo_restante !== null) {
+        return Number(r.saldo_restante)
+      }
+      return Number(r.valor || 0)
+    }
+
+    const obterRotuloStatus = (st?: string) => {
+      switch (st) {
+        case 'recebido':
+          return 'Recebido'
+        case 'renegociada':
+          return 'Renegociada'
+        case 'atrasada':
+          return 'Em Atraso'
+        case 'pendente':
+        default:
+          return 'Pendente'
+      }
+    }
+
+    const lista = [...receitasFiltradas]
+
+    lista.sort((a, b) => {
+      let res = 0
+
+      switch (colunaOrdenacao) {
+        case 'data': {
+          const tA = parseDataTimestamp(a.data_vencimento)
+          const tB = parseDataTimestamp(b.data_vencimento)
+          res = tA - tB
+          break
+        }
+        case 'descricao': {
+          const descA = a.descricao || ''
+          const descB = b.descricao || ''
+          res = descA.localeCompare(descB, 'pt-BR', { sensitivity: 'base' })
+          break
+        }
+        case 'cliente': {
+          const cliA = a.expand?.cliente?.nome || ''
+          const cliB = b.expand?.cliente?.nome || ''
+          res = cliA.localeCompare(cliB, 'pt-BR', { sensitivity: 'base' })
+          break
+        }
+        case 'setor': {
+          const setA = obterNomeSetor(a.setor) || a.origem || ''
+          const setB = obterNomeSetor(b.setor) || b.origem || ''
+          res = setA.localeCompare(setB, 'pt-BR', { sensitivity: 'base' })
+          break
+        }
+        case 'forma_conta': {
+          const fcA = `${a.tipo_pagamento || ''} ${a.expand?.conta?.nome || ''}`
+          const fcB = `${b.tipo_pagamento || ''} ${b.expand?.conta?.nome || ''}`
+          res = fcA.localeCompare(fcB, 'pt-BR', { sensitivity: 'base' })
+          break
+        }
+        case 'situacao': {
+          const rotA = obterRotuloStatus(a.status)
+          const rotB = obterRotuloStatus(b.status)
+          res = rotA.localeCompare(rotB, 'pt-BR', { sensitivity: 'base' })
+          break
+        }
+        case 'valor': {
+          const vA = obterValorComparavel(a)
+          const vB = obterValorComparavel(b)
+          res = vA - vB
+          break
+        }
+        default:
+          res = 0
+      }
+
+      return direcaoOrdenacao === 'asc' ? res : -res
+    })
+
+    return lista
+  }, [receitasFiltradas, colunaOrdenacao, direcaoOrdenacao, obterNomeSetor])
+
+  // Paginação dos itens filtrados e ordenados
+  const totalPaginas = Math.max(1, Math.ceil(receitasOrdenadas.length / itensPorPagina))
   const paginaCorreta = Math.min(paginaAtual, totalPaginas)
 
   const receitasPaginadas = useMemo(() => {
     const inicio = (paginaCorreta - 1) * itensPorPagina
-    return receitasFiltradas.slice(inicio, inicio + itensPorPagina)
-  }, [receitasFiltradas, paginaCorreta, itensPorPagina])
+    return receitasOrdenadas.slice(inicio, inicio + itensPorPagina)
+  }, [receitasOrdenadas, paginaCorreta, itensPorPagina])
 
   const getSetorIcon = (s: string) => {
     switch (s) {
@@ -1562,7 +1683,7 @@ export default function ContasReceber() {
       <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
+            <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold select-none">
               <tr>
                 <th className="py-2.5 px-3 text-center w-10">
                   <Checkbox
@@ -1579,20 +1700,152 @@ export default function ContasReceber() {
                     className="border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]"
                   />
                 </th>
-                <th className="py-2.5 px-3 text-left w-24">Data</th>
-                <th className="py-2.5 px-3 text-left min-w-[170px]">Descrição da Receita</th>
-                <th className="py-2.5 px-3 text-left min-w-[120px] max-w-[160px]">
-                  Cliente / Empresa
+
+                {/* Coluna Data */}
+                <th
+                  onClick={() => handleAlternarOrdenacao('data')}
+                  className="py-2.5 px-3 text-left w-24 cursor-pointer hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                  title="Ordenar por Data"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Data</span>
+                    {colunaOrdenacao === 'data' ? (
+                      direcaoOrdenacao === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
+                    )}
+                  </div>
                 </th>
-                <th className="py-2.5 px-3 text-left w-28">Setor / Origem</th>
-                <th className="py-2.5 px-3 text-left w-28">Forma / Conta</th>
-                <th className="py-2.5 px-3 text-center w-24">Situação</th>
-                <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor (R$)</th>
+
+                {/* Coluna Descrição da Receita */}
+                <th
+                  onClick={() => handleAlternarOrdenacao('descricao')}
+                  className="py-2.5 px-3 text-left min-w-[170px] cursor-pointer hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                  title="Ordenar por Descrição da Receita"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Descrição da Receita</span>
+                    {colunaOrdenacao === 'descricao' ? (
+                      direcaoOrdenacao === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
+                    )}
+                  </div>
+                </th>
+
+                {/* Coluna Cliente / Empresa */}
+                <th
+                  onClick={() => handleAlternarOrdenacao('cliente')}
+                  className="py-2.5 px-3 text-left min-w-[120px] max-w-[160px] cursor-pointer hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                  title="Ordenar por Cliente / Empresa"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Cliente / Empresa</span>
+                    {colunaOrdenacao === 'cliente' ? (
+                      direcaoOrdenacao === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
+                    )}
+                  </div>
+                </th>
+
+                {/* Coluna Setor / Origem */}
+                <th
+                  onClick={() => handleAlternarOrdenacao('setor')}
+                  className="py-2.5 px-3 text-left w-28 cursor-pointer hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                  title="Ordenar por Setor / Origem"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Setor / Origem</span>
+                    {colunaOrdenacao === 'setor' ? (
+                      direcaoOrdenacao === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
+                    )}
+                  </div>
+                </th>
+
+                {/* Coluna Forma / Conta */}
+                <th
+                  onClick={() => handleAlternarOrdenacao('forma_conta')}
+                  className="py-2.5 px-3 text-left w-28 cursor-pointer hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                  title="Ordenar por Forma / Conta"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Forma / Conta</span>
+                    {colunaOrdenacao === 'forma_conta' ? (
+                      direcaoOrdenacao === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
+                    )}
+                  </div>
+                </th>
+
+                {/* Coluna Situação */}
+                <th
+                  onClick={() => handleAlternarOrdenacao('situacao')}
+                  className="py-2.5 px-3 text-center w-24 cursor-pointer hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                  title="Ordenar por Situação"
+                >
+                  <div className="flex items-center justify-center gap-1">
+                    <span>Situação</span>
+                    {colunaOrdenacao === 'situacao' ? (
+                      direcaoOrdenacao === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
+                    )}
+                  </div>
+                </th>
+
+                {/* Coluna Valor (R$) */}
+                <th
+                  onClick={() => handleAlternarOrdenacao('valor')}
+                  className="py-2.5 px-3 text-right w-28 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                  title="Ordenar por Valor"
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    <span>Valor (R$)</span>
+                    {colunaOrdenacao === 'valor' ? (
+                      direcaoOrdenacao === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
+                    )}
+                  </div>
+                </th>
+
                 <th className="py-2.5 px-3 text-center w-36">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {receitasFiltradas.length === 0 ? (
+              {receitasOrdenadas.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-slate-400">
                     Nenhuma conta a receber encontrada para os filtros selecionados.
@@ -1640,7 +1893,7 @@ export default function ContasReceber() {
                         )}
                       </td>
 
-                      {/* Descrição */}
+                      {/* Descrição com etiqueta de setor e subtítulo/origem */}
                       <td className="py-2.5 px-3 text-slate-900 font-medium break-words">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="leading-snug">{r.descricao}</span>
@@ -1654,13 +1907,25 @@ export default function ContasReceber() {
                             </Badge>
                           )}
                         </div>
-                        {isCursos && (r.curso || r.origem) && (
-                          <div className="flex items-center gap-1 mt-0.5">
-                            <span className="text-[10px] font-semibold text-[#EA580C] bg-[#EA580C]/10 px-1.5 py-0.2 rounded">
-                              🎓 {r.curso || r.origem}
-                            </span>
-                          </div>
-                        )}
+                        {/* Etiqueta (chip) do setor padronizada para todos os setores */}
+                        <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-tight ${corInfo.corBg}`}
+                            style={{ color: corInfo.cor }}
+                          >
+                            {getSetorIcon(r.setor)}
+                            {nomeSetor}
+                          </span>
+
+                          {/* Subdivisão ou curso específico se houver */}
+                          {(r.curso || r.origem) &&
+                            r.curso !== nomeSetor &&
+                            r.origem !== nomeSetor && (
+                              <span className="inline-flex items-center text-[10px] text-slate-500 font-medium bg-slate-100 border border-slate-200/60 px-1.5 py-0.5 rounded">
+                                {isCursos ? `🎓 ${r.curso || r.origem}` : r.origem || r.curso}
+                              </span>
+                            )}
+                        </div>
                       </td>
 
                       {/* Cliente */}
@@ -1904,19 +2169,19 @@ export default function ContasReceber() {
         </div>
 
         {/* Rodapé de Paginação */}
-        {receitasFiltradas.length > 0 && (
+        {receitasOrdenadas.length > 0 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-slate-50/50 border-t border-[#E5E9F0] text-xs text-slate-600">
             <div className="flex items-center gap-2">
               <span>
                 Mostrando{' '}
                 <strong className="text-slate-800">
-                  {Math.min((paginaCorreta - 1) * itensPorPagina + 1, receitasFiltradas.length)}
+                  {Math.min((paginaCorreta - 1) * itensPorPagina + 1, receitasOrdenadas.length)}
                 </strong>{' '}
                 a{' '}
                 <strong className="text-slate-800">
-                  {Math.min(paginaCorreta * itensPorPagina, receitasFiltradas.length)}
+                  {Math.min(paginaCorreta * itensPorPagina, receitasOrdenadas.length)}
                 </strong>{' '}
-                de <strong className="text-slate-800">{receitasFiltradas.length}</strong> receitas
+                de <strong className="text-slate-800">{receitasOrdenadas.length}</strong> receitas
               </span>
               <div className="hidden sm:flex items-center gap-1.5 ml-4">
                 <span className="text-slate-400">Linhas por página:</span>

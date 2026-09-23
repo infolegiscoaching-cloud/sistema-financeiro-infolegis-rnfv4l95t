@@ -29,7 +29,7 @@ export interface ImpactoRemocaoSetor {
   podeExcluirDireto: boolean
 }
 
-const PALETA_CORES_PADRAO = [
+export const PALETA_CORES_PADRAO = [
   { cor: '#0F4C81', bg: 'bg-[#0F4C81]/10', badge: 'bg-[#0F4C81] text-white' },
   { cor: '#7C3AED', bg: 'bg-[#7C3AED]/10', badge: 'bg-[#7C3AED] text-white' },
   { cor: '#EA580C', bg: 'bg-[#EA580C]/10', badge: 'bg-[#EA580C] text-white' },
