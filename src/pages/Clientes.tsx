@@ -24,6 +24,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { AtualizarCnpjsModal } from '@/components/AtualizarCnpjsModal'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -185,6 +186,70 @@ export default function Clientes() {
   const [socioFormNome, setSocioFormNome] = useState('')
   const [socioFormQualificacao, setSocioFormQualificacao] = useState('')
   const [socioFormFaixaEtaria, setSocioFormFaixaEtaria] = useState('')
+
+  // Proteção contra descarte acidental de dados não salvos
+  const [confirmarDescarteClienteAberto, setConfirmarDescarteClienteAberto] = useState(false)
+  const [confirmarDescarteSocioAberto, setConfirmarDescarteSocioAberto] = useState(false)
+
+  // Determina se o formulário do cliente possui alterações não salvas
+  const isClienteDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!itemEmEdicao) {
+      return Boolean(
+        nome.trim() ||
+        nomeSocio.trim() ||
+        cpf.trim() ||
+        cnpj.trim() ||
+        telefone.trim() ||
+        email.trim() ||
+        endereco.trim() ||
+        observacao.trim() ||
+        nomeFantasia.trim() ||
+        cidade.trim() ||
+        estado.trim() ||
+        cep.trim() ||
+        quadroSocios.length > 0,
+      )
+    }
+    return camposTocados.size > 0
+  }, [
+    modalAberto,
+    itemEmEdicao,
+    camposTocados,
+    nome,
+    nomeSocio,
+    cpf,
+    cnpj,
+    telefone,
+    email,
+    endereco,
+    observacao,
+    nomeFantasia,
+    cidade,
+    estado,
+    cep,
+    quadroSocios,
+  ])
+
+  const isSocioDirty = Boolean(
+    socioFormNome.trim() || socioFormQualificacao.trim() || socioFormFaixaEtaria.trim(),
+  )
+
+  const tentarFecharModalCliente = () => {
+    if (isClienteDirty) {
+      setConfirmarDescarteClienteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
+
+  const tentarFecharModalSocio = () => {
+    if (isSocioDirty) {
+      setConfirmarDescarteSocioAberto(true)
+    } else {
+      setModalSocioAberto(false)
+    }
+  }
 
   const abrirModalNovoSocio = () => {
     setIndiceSocioEmEdicao(null)
@@ -1319,9 +1384,43 @@ export default function Clientes() {
         </div>
       </Card>
 
+      {/* Diálogo de confirmação de descarte de cliente */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteClienteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteClienteAberto(false)
+          setCamposTocados(new Set())
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteClienteAberto(false)}
+      />
+
       {/* MODAL CRIAR / EDITAR CLIENTE */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalCliente()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto"
+          onPointerDownOutside={(e) => {
+            if (isClienteDirty) {
+              e.preventDefault()
+              tentarFecharModalCliente()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isClienteDirty) {
+              e.preventDefault()
+              tentarFecharModalCliente()
+            }
+          }}
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -2096,7 +2195,7 @@ export default function Clientes() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModalCliente}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar
@@ -2292,9 +2391,45 @@ export default function Clientes() {
         </DialogContent>
       </Dialog>
 
+      {/* Diálogo de confirmação de descarte de sócio */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteSocioAberto}
+        onConfirm={() => {
+          setConfirmarDescarteSocioAberto(false)
+          setSocioFormNome('')
+          setSocioFormQualificacao('')
+          setSocioFormFaixaEtaria('')
+          setModalSocioAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteSocioAberto(false)}
+      />
+
       {/* MODAL INCLUIR / EDITAR SÓCIO MANUALMENTE NO QSA */}
-      <Dialog open={modalSocioAberto} onOpenChange={setModalSocioAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalSocioAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalSocio()
+          } else {
+            setModalSocioAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          onPointerDownOutside={(e) => {
+            if (isSocioDirty) {
+              e.preventDefault()
+              tentarFecharModalSocio()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isSocioDirty) {
+              e.preventDefault()
+              tentarFecharModalSocio()
+            }
+          }}
+        >
           <DialogHeader>
             <div className="flex items-center gap-2 text-[#0F4C81]">
               <User className="h-5 w-5" />
@@ -2358,7 +2493,7 @@ export default function Clientes() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setModalSocioAberto(false)}
+                onClick={tentarFecharModalSocio}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar

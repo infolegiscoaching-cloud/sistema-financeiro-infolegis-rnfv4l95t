@@ -251,6 +251,17 @@ export function InfolegisChatAssistant() {
     }
   }, [conversationId])
 
+  // Ouvinte global para abrir o painel da Secretária ao clicar na notificação
+  useEffect(() => {
+    const handleAbrirSecretaria = () => {
+      setIsOpen(true)
+    }
+    window.addEventListener('abrir-secretaria-infolegis', handleAbrirSecretaria)
+    return () => {
+      window.removeEventListener('abrir-secretaria-infolegis', handleAbrirSecretaria)
+    }
+  }, [])
+
   // Para síntese de fala quando o componente desmontar
   useEffect(() => {
     return () => {
@@ -395,6 +406,19 @@ export function InfolegisChatAssistant() {
       if (isTtsEnabled && result.content) {
         handleToggleSpeak(assistantMsgId, result.content)
       }
+
+      // Se o painel estiver minimizado/fechado enquanto finalizou, dispara toast WhatsApp
+      if (!isOpen && result.content) {
+        window.dispatchEvent(
+          new CustomEvent('notificacao-secretaria-infolegis', {
+            detail: {
+              titulo: 'Secretária Infolegis',
+              previa: result.content.slice(0, 140),
+              conversaId: result.conversation_id || conversationId || undefined,
+            },
+          }),
+        )
+      }
     } catch (err: unknown) {
       const errorStr = err instanceof Error ? err.message : String(err)
       // Se não foi cancelamento manual
@@ -420,6 +444,18 @@ export function InfolegisChatAssistant() {
 
           if (isTtsEnabled && syncRes.content) {
             handleToggleSpeak(assistantMsgId, syncRes.content)
+          }
+
+          if (!isOpen && syncRes.content) {
+            window.dispatchEvent(
+              new CustomEvent('notificacao-secretaria-infolegis', {
+                detail: {
+                  titulo: 'Secretária Infolegis',
+                  previa: syncRes.content.slice(0, 140),
+                  conversaId: syncRes.conversation_id || conversationId || undefined,
+                },
+              }),
+            )
           }
         } catch (syncErr: unknown) {
           const finalErrMsg =

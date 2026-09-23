@@ -47,6 +47,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { useRealtime } from '@/hooks/use-realtime'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { turmasService, type TurmaInput } from '@/services/turmas'
 import { alunosService } from '@/services/alunos'
 import {
@@ -82,6 +83,29 @@ export default function Turmas() {
   const [cursoLivre, setCursoLivre] = useState(false)
   const [cursoCustom, setCursoCustom] = useState('')
   const [ativa, setAtiva] = useState(true)
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
+
+  const isTurmaDirty = useMemo(() => {
+    if (!modalAberto) return false
+    const cursoFinal = cursoLivre ? cursoCustom.trim() : curso
+    if (!turmaEmEdicao) {
+      return Boolean(nome.trim() || tipo !== 'curso' || cursoLivre || cursoCustom.trim() || !ativa)
+    }
+    return (
+      nome.trim() !== (turmaEmEdicao.nome || '').trim() ||
+      tipo !== turmaEmEdicao.tipo ||
+      cursoFinal !== (turmaEmEdicao.curso || '') ||
+      ativa !== (turmaEmEdicao.ativa !== false)
+    )
+  }, [modalAberto, turmaEmEdicao, nome, tipo, curso, cursoLivre, cursoCustom, ativa])
+
+  const tentarFecharModal = () => {
+    if (isTurmaDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
 
   const carregarDados = useCallback(async () => {
     try {
@@ -612,9 +636,42 @@ export default function Turmas() {
         </div>
       </Card>
 
+      {/* Confirmação de descarte: Turma */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* MODAL: CRIAR / EDITAR TURMA */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          onPointerDownOutside={(e) => {
+            if (isTurmaDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isTurmaDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -722,7 +779,7 @@ export default function Turmas() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar

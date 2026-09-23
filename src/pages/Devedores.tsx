@@ -75,6 +75,7 @@ import { CobrancaInteligenteModal } from '@/components/CobrancaInteligenteModal'
 import { FichaDevedorHistoricoModal } from '@/components/FichaDevedorHistoricoModal'
 import { NovoAcordoModal } from '@/components/NovoAcordoModal'
 import { ReciboModal } from '@/components/ReciboModal'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { PeriodoFilterPopover } from '@/components/PeriodoFilterPopover'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import { analisarDevedorComIA, type AlertaCobrancaDia } from '@/services/iaCobranca'
@@ -235,6 +236,88 @@ export default function DevedoresECobrancas() {
   // Modal Recibo
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
   const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
+
+  // Proteção contra descarte de alterações não salvas
+  const [confirmarDescarteDevedorAberto, setConfirmarDescarteDevedorAberto] = useState(false)
+  const [confirmarDescarteReceberAberto, setConfirmarDescarteReceberAberto] = useState(false)
+
+  const isDevedorDirty = useMemo(() => {
+    if (!modalDevedorAberto) return false
+    if (!devedorEmEdicao) {
+      return Boolean(
+        formNome.trim() ||
+        formCpfCnpj.trim() ||
+        formTelefone.trim() ||
+        formWhatsapp.trim() ||
+        formEmail.trim() ||
+        formCentroCusto.trim() ||
+        formDescricaoDivida.trim() ||
+        formValorTotal !== '' ||
+        formValorEmAberto !== '' ||
+        formObservacao.trim(),
+      )
+    }
+    return (
+      formNome.trim() !== (devedorEmEdicao.nome || '').trim() ||
+      formTipo !== devedorEmEdicao.tipo ||
+      formCpfCnpj.trim() !== (devedorEmEdicao.cpf_cnpj || '').trim() ||
+      formTelefone.trim() !== (devedorEmEdicao.telefone || '').trim() ||
+      formWhatsapp.trim() !== (devedorEmEdicao.whatsapp || '').trim() ||
+      formEmail.trim() !== (devedorEmEdicao.email || '').trim() ||
+      formSetor !== devedorEmEdicao.setor ||
+      formCentroCusto.trim() !== (devedorEmEdicao.centro_custo || '').trim() ||
+      formDescricaoDivida.trim() !== (devedorEmEdicao.descricao_divida || '').trim() ||
+      Number(formValorTotal) !== Number(devedorEmEdicao.valor_total) ||
+      Number(formValorEmAberto) !== Number(devedorEmEdicao.valor_em_aberto) ||
+      Number(formParcelasEmAberto) !== Number(devedorEmEdicao.parcelas_em_aberto) ||
+      formStatus !== devedorEmEdicao.status ||
+      formObservacao.trim() !== (devedorEmEdicao.observacoes || '').trim()
+    )
+  }, [
+    modalDevedorAberto,
+    devedorEmEdicao,
+    formNome,
+    formTipo,
+    formCpfCnpj,
+    formTelefone,
+    formWhatsapp,
+    formEmail,
+    formSetor,
+    formCentroCusto,
+    formDescricaoDivida,
+    formValorTotal,
+    formValorEmAberto,
+    formParcelasEmAberto,
+    formStatus,
+    formObservacao,
+  ])
+
+  const isReceberDirty = useMemo(() => {
+    if (!modalReceberAberto || !contaParaReceber) return false
+    return editouValorManual || tipoAjusteModal !== 'nenhum' || valorAjusteInputModal !== ''
+  }, [
+    modalReceberAberto,
+    contaParaReceber,
+    editouValorManual,
+    tipoAjusteModal,
+    valorAjusteInputModal,
+  ])
+
+  const tentarFecharModalDevedor = () => {
+    if (isDevedorDirty) {
+      setConfirmarDescarteDevedorAberto(true)
+    } else {
+      setModalDevedorAberto(false)
+    }
+  }
+
+  const tentarFecharModalReceber = () => {
+    if (isReceberDirty) {
+      setConfirmarDescarteReceberAberto(true)
+    } else {
+      setModalReceberAberto(false)
+    }
+  }
 
   // Carregar dados principais de devedores e contas
   const carregarDados = useCallback(async () => {
@@ -2388,11 +2471,44 @@ export default function DevedoresECobrancas() {
         )}
       </Tabs>
 
+      {/* Diálogo de confirmação de descarte: Devedor */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteDevedorAberto}
+        onConfirm={() => {
+          setConfirmarDescarteDevedorAberto(false)
+          setModalDevedorAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteDevedorAberto(false)}
+      />
+
       {/* ========================================================
           MODAL DE CRUD: NOVO / EDITAR DEVEDOR
           ======================================================== */}
-      <Dialog open={modalDevedorAberto} onOpenChange={setModalDevedorAberto}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalDevedorAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalDevedor()
+          } else {
+            setModalDevedorAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white border-[#E5E9F0]"
+          onPointerDownOutside={(e) => {
+            if (isDevedorDirty) {
+              e.preventDefault()
+              tentarFecharModalDevedor()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isDevedorDirty) {
+              e.preventDefault()
+              tentarFecharModalDevedor()
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-[#1F3864]">
               {devedorEmEdicao ? 'Editar Devedor' : 'Novo Devedor'}
@@ -2620,7 +2736,7 @@ export default function DevedoresECobrancas() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setModalDevedorAberto(false)}
+                onClick={tentarFecharModalDevedor}
                 className="text-xs"
               >
                 Cancelar
@@ -2709,9 +2825,42 @@ export default function DevedoresECobrancas() {
         cliente={avisoCliente}
       />
 
+      {/* Diálogo de confirmação de descarte: Recebimento rápido */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteReceberAberto}
+        onConfirm={() => {
+          setConfirmarDescarteReceberAberto(false)
+          setModalReceberAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteReceberAberto(false)}
+      />
+
       {/* Modal Baixar / Receber Conta Individual */}
-      <Dialog open={modalReceberAberto} onOpenChange={setModalReceberAberto}>
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+      <Dialog
+        open={modalReceberAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModalReceber()
+          } else {
+            setModalReceberAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          onPointerDownOutside={(e) => {
+            if (isReceberDirty) {
+              e.preventDefault()
+              tentarFecharModalReceber()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isReceberDirty) {
+              e.preventDefault()
+              tentarFecharModalReceber()
+            }
+          }}
+        >
           <form onSubmit={handleConfirmarRecebimentoConta}>
             <DialogHeader>
               <div className="flex items-center gap-2 text-emerald-600">
@@ -2803,7 +2952,7 @@ export default function DevedoresECobrancas() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalReceberAberto(false)}
+                onClick={tentarFecharModalReceber}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar

@@ -44,6 +44,7 @@ import { GestaoUsuariosTab } from '@/components/GestaoUsuariosTab'
 import { AuditoriaTab } from '@/components/AuditoriaTab'
 import { SetoresSubdivisoesTab } from '@/components/SetoresSubdivisoesTab'
 import { FolderTree } from 'lucide-react'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 
 export default function Configuracoes() {
   const { isAdmin } = useAuth()
@@ -59,6 +60,10 @@ export default function Configuracoes() {
       : 'usuarios'
   const [activeTab, setActiveTab] = useState(abaValida)
 
+  // Proteção de descarte de alterações não salvas ao trocar de aba
+  const [abaAlvoPendente, setAbaAlvoPendente] = useState<string | null>(null)
+  const [modalDescarteAbaAberto, setModalDescarteAbaAberto] = useState(false)
+
   useEffect(() => {
     if (tabParam && ['setores', 'usuarios', 'auditoria', 'emitente'].includes(tabParam)) {
       setActiveTab(tabParam)
@@ -66,12 +71,31 @@ export default function Configuracoes() {
   }, [tabParam])
 
   const handleTabChange = (novaAba: string) => {
+    if (activeTab === 'emitente' && alterado && novaAba !== 'emitente') {
+      setAbaAlvoPendente(novaAba)
+      setModalDescarteAbaAberto(true)
+      return
+    }
     setActiveTab(novaAba)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
       next.set('tab', novaAba)
       return next
     })
+  }
+
+  const confirmarTrocaAbaDescarte = () => {
+    setAlterado(false)
+    setModalDescarteAbaAberto(false)
+    if (abaAlvoPendente) {
+      setActiveTab(abaAlvoPendente)
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.set('tab', abaAlvoPendente)
+        return next
+      })
+      setAbaAlvoPendente(null)
+    }
   }
 
   const { emitente, rawConfig, nomenclaturasBoletos, loading, salvarEmitente } = useConfiguracoes()
@@ -635,6 +659,18 @@ export default function Configuracoes() {
           </div>
         </div>
       </div>
+
+      {/* Diálogo de confirmação para descarte ao trocar de aba */}
+      <ConfirmarDescarteDialog
+        open={modalDescarteAbaAberto}
+        onConfirm={confirmarTrocaAbaDescarte}
+        onCancel={() => {
+          setModalDescarteAbaAberto(false)
+          setAbaAlvoPendente(null)
+        }}
+        titulo="Descartar alterações das configurações?"
+        descricao="Existem alterações não salvas nos dados do emitente e nomenclaturas de boletos. Se você mudar de aba agora, essas modificações serão perdidas."
+      />
 
       {/* Navegação por Abas das Configurações */}
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">

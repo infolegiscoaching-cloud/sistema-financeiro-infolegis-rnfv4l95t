@@ -65,6 +65,7 @@ import {
 import { turmasService } from '@/services/turmas'
 import { MatriculaLoteModal } from '@/components/MatriculaLoteModal'
 import { DocumentosMatriculaModal } from '@/components/DocumentosMatriculaModal'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { FileText, Download } from 'lucide-react'
 import type { Aluno, Turma, FormaPagamentoAluno, MeioPagamentoAluno } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
@@ -121,6 +122,9 @@ export default function Alunos() {
   // Modal de Documentos (Ficha Cadastral, Contrato, Termo de Boletos)
   const [modalDocumentosAberto, setModalDocumentosAberto] = useState(false)
   const [alunoDocumentos, setAlunoDocumentos] = useState<Aluno | null>(null)
+
+  // Confirmação de descarte de alterações
+  const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
 
   // Formulário de Cadastro/Edição
   const [nome, setNome] = useState('')
@@ -281,6 +285,71 @@ export default function Alunos() {
       return true
     })
   }, [alunos, filtroTurma, filtroStatus, filtroForma, busca])
+
+  // Verificar se o formulário do aluno foi alterado
+  const isAlunoDirty = useMemo(() => {
+    if (!modalAberto) return false
+    if (!alunoEmEdicao) {
+      return Boolean(
+        nome.trim() ||
+        cpf.trim() ||
+        email.trim() ||
+        telefone.trim() ||
+        endereco.trim() ||
+        naturalidade.trim() ||
+        profissao.trim() ||
+        dataNascimento ||
+        estadoCivil.trim() ||
+        menorOuDependente ||
+        temTaxaMatricula ||
+        valor.trim() ||
+        numeroInicialBoleto.trim(),
+      )
+    }
+    return (
+      nome.trim() !== (alunoEmEdicao.nome || '').trim() ||
+      cpf.trim() !== (alunoEmEdicao.cpf || '').trim() ||
+      email.trim() !== (alunoEmEdicao.email || '').trim() ||
+      telefone.trim() !== (alunoEmEdicao.telefone || '').trim() ||
+      endereco.trim() !== (alunoEmEdicao.endereco || '').trim() ||
+      naturalidade.trim() !== (alunoEmEdicao.naturalidade || '').trim() ||
+      profissao.trim() !== (alunoEmEdicao.profissao || '').trim() ||
+      turmaId !== alunoEmEdicao.turma ||
+      formaPagamento !== alunoEmEdicao.forma_pagamento ||
+      meioPagamento !== alunoEmEdicao.meio_pagamento ||
+      valor.trim() !== String(alunoEmEdicao.valor || '') ||
+      menorOuDependente !== Boolean(alunoEmEdicao.menor_ou_dependente) ||
+      temTaxaMatricula !==
+        Boolean(alunoEmEdicao.valor_matricula && alunoEmEdicao.valor_matricula > 0)
+    )
+  }, [
+    modalAberto,
+    alunoEmEdicao,
+    nome,
+    cpf,
+    email,
+    telefone,
+    endereco,
+    naturalidade,
+    profissao,
+    turmaId,
+    formaPagamento,
+    meioPagamento,
+    valor,
+    menorOuDependente,
+    temTaxaMatricula,
+    dataNascimento,
+    estadoCivil,
+    numeroInicialBoleto,
+  ])
+
+  const tentarFecharModal = () => {
+    if (isAlunoDirty) {
+      setConfirmarDescarteAberto(true)
+    } else {
+      setModalAberto(false)
+    }
+  }
 
   // Abrir modal novo aluno
   const handleNovo = () => {
@@ -1045,9 +1114,42 @@ export default function Alunos() {
         </div>
       </Card>
 
+      {/* Diálogo de confirmação de descarte de aluno */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteAberto}
+        onConfirm={() => {
+          setConfirmarDescarteAberto(false)
+          setModalAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteAberto(false)}
+      />
+
       {/* MODAL: CRIAR / EDITAR ALUNO */}
-      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto">
+      <Dialog
+        open={modalAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            tentarFecharModal()
+          } else {
+            setModalAberto(true)
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto"
+          onPointerDownOutside={(e) => {
+            if (isAlunoDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (isAlunoDirty) {
+              e.preventDefault()
+              tentarFecharModal()
+            }
+          }}
+        >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
@@ -1709,7 +1811,7 @@ export default function Alunos() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setModalAberto(false)}
+                onClick={tentarFecharModal}
                 className="text-xs border-[#E5E9F0]"
               >
                 Cancelar

@@ -31,6 +31,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import type { Setor } from '@/types/financeiro'
 import { SETORES } from '@/types/financeiro'
+import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 
 export function SetoresSubdivisoesTab() {
   const { toast } = useToast()
@@ -70,6 +71,7 @@ export function SetoresSubdivisoesTab() {
   const [novoSetorNome, setNovoSetorNome] = useState('')
   const [novoSetorSubsTexto, setNovoSetorSubsTexto] = useState('')
   const [salvandoNovoSetor, setSalvandoNovoSetor] = useState(false)
+  const [confirmarDescarteNovoSetor, setConfirmarDescarteNovoSetor] = useState(false)
 
   // Modal Renomear Setor
   const [modalRenomearSetor, setModalRenomearSetor] = useState<{
@@ -78,6 +80,7 @@ export function SetoresSubdivisoesTab() {
   } | null>(null)
   const [novoNomeSetorInput, setNovoNomeSetorInput] = useState('')
   const [salvandoRenomeacaoSetor, setSalvandoRenomeacaoSetor] = useState(false)
+  const [confirmarDescarteRenomear, setConfirmarDescarteRenomear] = useState(false)
 
   // Modal Excluir/Inativar Setor com Verificação de Impacto
   const [modalRemoverSetor, setModalRemoverSetor] = useState<{
@@ -684,9 +687,44 @@ export function SetoresSubdivisoesTab() {
         })}
       </div>
 
+      {/* Confirmação de descarte: Novo Setor */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteNovoSetor}
+        onConfirm={() => {
+          setConfirmarDescarteNovoSetor(false)
+          setNovoSetorNome('')
+          setNovoSetorSubsTexto('')
+          setModalNovoSetorAberto(false)
+        }}
+        onCancel={() => setConfirmarDescarteNovoSetor(false)}
+      />
+
       {/* Modal / Diálogo: Criar Novo Setor */}
-      <Dialog open={modalNovoSetorAberto} onOpenChange={setModalNovoSetorAberto}>
-        <DialogContent className="max-w-md bg-white border-slate-200">
+      <Dialog
+        open={modalNovoSetorAberto}
+        onOpenChange={(aberto) => {
+          if (!aberto && (novoSetorNome.trim() || novoSetorSubsTexto.trim())) {
+            setConfirmarDescarteNovoSetor(true)
+            return
+          }
+          setModalNovoSetorAberto(aberto)
+        }}
+      >
+        <DialogContent
+          className="max-w-md bg-white border-slate-200"
+          onPointerDownOutside={(e) => {
+            if (novoSetorNome.trim() || novoSetorSubsTexto.trim()) {
+              e.preventDefault()
+              setConfirmarDescarteNovoSetor(true)
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (novoSetorNome.trim() || novoSetorSubsTexto.trim()) {
+              e.preventDefault()
+              setConfirmarDescarteNovoSetor(true)
+            }
+          }}
+        >
           <form onSubmit={handleCriarSetor}>
             <DialogHeader>
               <div className="flex items-center gap-2">
@@ -743,7 +781,13 @@ export function SetoresSubdivisoesTab() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setModalNovoSetorAberto(false)}
+                onClick={() => {
+                  if (novoSetorNome.trim() || novoSetorSubsTexto.trim()) {
+                    setConfirmarDescarteNovoSetor(true)
+                  } else {
+                    setModalNovoSetorAberto(false)
+                  }
+                }}
                 className="text-xs h-8"
               >
                 Cancelar
@@ -768,12 +812,54 @@ export function SetoresSubdivisoesTab() {
         </DialogContent>
       </Dialog>
 
+      {/* Confirmação de descarte: Renomear Setor */}
+      <ConfirmarDescarteDialog
+        open={confirmarDescarteRenomear}
+        onConfirm={() => {
+          setConfirmarDescarteRenomear(false)
+          setModalRenomearSetor(null)
+          setNovoNomeSetorInput('')
+        }}
+        onCancel={() => setConfirmarDescarteRenomear(false)}
+      />
+
       {/* Modal / Diálogo: Renomear Setor (Nomenclatura) */}
       <Dialog
         open={Boolean(modalRenomearSetor)}
-        onOpenChange={(aberto) => !aberto && setModalRenomearSetor(null)}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            const alterado =
+              novoNomeSetorInput.trim() !== '' &&
+              novoNomeSetorInput.trim() !== (modalRenomearSetor?.nomeAtual || '')
+            if (alterado) {
+              setConfirmarDescarteRenomear(true)
+              return
+            }
+            setModalRenomearSetor(null)
+          }
+        }}
       >
-        <DialogContent className="max-w-md bg-white border-slate-200">
+        <DialogContent
+          className="max-w-md bg-white border-slate-200"
+          onPointerDownOutside={(e) => {
+            const alterado =
+              novoNomeSetorInput.trim() !== '' &&
+              novoNomeSetorInput.trim() !== (modalRenomearSetor?.nomeAtual || '')
+            if (alterado) {
+              e.preventDefault()
+              setConfirmarDescarteRenomear(true)
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            const alterado =
+              novoNomeSetorInput.trim() !== '' &&
+              novoNomeSetorInput.trim() !== (modalRenomearSetor?.nomeAtual || '')
+            if (alterado) {
+              e.preventDefault()
+              setConfirmarDescarteRenomear(true)
+            }
+          }}
+        >
           <form onSubmit={handleSalvarRenomearSetor}>
             <DialogHeader>
               <div className="flex items-center gap-2">
@@ -821,7 +907,16 @@ export function SetoresSubdivisoesTab() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setModalRenomearSetor(null)}
+                onClick={() => {
+                  const alterado =
+                    novoNomeSetorInput.trim() !== '' &&
+                    novoNomeSetorInput.trim() !== (modalRenomearSetor?.nomeAtual || '')
+                  if (alterado) {
+                    setConfirmarDescarteRenomear(true)
+                  } else {
+                    setModalRenomearSetor(null)
+                  }
+                }}
                 className="text-xs h-8"
               >
                 Cancelar
