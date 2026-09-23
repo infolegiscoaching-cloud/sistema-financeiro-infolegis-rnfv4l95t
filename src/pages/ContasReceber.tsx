@@ -922,10 +922,157 @@ export default function ContasReceber() {
     }
   }
 
+  // Confirmar exclusão
+  const handleConfirmarExclusao = async () => {
+    if (!itemParaExcluir) return
+    try {
+      await contasReceberService.excluir(itemParaExcluir.id)
+      toast({
+        title: 'Receita excluída!',
+        description: 'O lançamento de receita foi removido com sucesso.',
+      })
+      const idExcluido = itemParaExcluir.id
+      setItemParaExcluir(null)
+      setReceitas((prev) => prev.filter((r) => r.id !== idExcluido))
+      await carregarReceitas()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao excluir',
+        description: error?.message || 'Falha ao remover receita.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Filtragem - excluir estornos automáticos gerados por vales descontados
+  const receitasFiltradas = useMemo(() => {
+    return receitas.filter((r) => {
+      // Excluir lançamentos originados de vales e estornos de vales (módulo dedicado)
+      if (r.origem_vale || r.tipo_lancamento === 'estorno_vale') {
+        return false
+      }
+
+      const vencimentoIso = (r.data_vencimento || '').slice(0, 10)
+
+      if (modoPeriodo === 'mes') {
+        if (apenasMesSelecionado && vencimentoIso && !vencimentoIso.startsWith(selectedMonth)) {
+          return false
+        }
+      } else {
+        // Modo Intervalo de datas: data de início e fim
+        if (dataInicioPeriodo && vencimentoIso && vencimentoIso < dataInicioPeriodo) {
+          return false
+        }
+        if (dataFimPeriodo && vencimentoIso && vencimentoIso > dataFimPeriodo) {
+          return false
+        }
+      }
+      if (filtroSetor !== 'todos' && r.setor !== filtroSetor) {
+        return false
+      }
+      if (filtroStatus !== 'todos') {
+        const itemStatus = r.status || 'pendente'
+        if (itemStatus !== filtroStatus) return false
+      }
+      if (filtroConta !== 'todos') {
+        if (filtroConta === 'sem_conta' && r.conta) return false
+        if (filtroConta !== 'sem_conta' && r.conta !== filtroConta) return false
+      }
+      if (filtroCliente !== 'todos') {
+        if (filtroCliente === 'sem_cliente' && r.cliente) return false
+        if (filtroCliente !== 'sem_cliente' && r.cliente !== filtroCliente) return false
+      }
+      if (busca.trim()) {
+        const termo = busca.toLowerCase()
+        const clienteNome = (r.expand?.cliente?.nome || '').toLowerCase()
+        const contaNome = (r.expand?.conta?.nome || '').toLowerCase()
+        const contaInst = (r.expand?.conta?.instituicao || '').toLowerCase()
+        const matchDesc = (r.descricao || '').toLowerCase().includes(termo)
+        const matchOrigem = (r.origem || '').toLowerCase().includes(termo)
+        const matchCurso = (r.curso || '').toLowerCase().includes(termo)
+        const matchSetor = (setores[r.setor]?.nome || SETORES[r.setor]?.nome || '')
+          .toLowerCase()
+          .includes(termo)
+        const matchCliente = clienteNome.includes(termo)
+        const matchConta = contaNome.includes(termo) || contaInst.includes(termo)
+        const matchTipoPag = (r.tipo_pagamento || '').toLowerCase().includes(termo)
+        const matchTitulo = (r.identificador_titulo || '').toLowerCase().includes(termo)
+        if (
+          !matchDesc &&
+          !matchOrigem &&
+          !matchCurso &&
+          !matchSetor &&
+          !matchCliente &&
+          !matchConta &&
+          !matchTipoPag &&
+          !matchTitulo
+        ) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [
+    receitas,
+    modoPeriodo,
+    apenasMesSelecionado,
+    selectedMonth,
+    dataInicioPeriodo,
+    dataFimPeriodo,
+    filtroSetor,
+    filtroStatus,
+    filtroConta,
+    filtroCliente,
+    busca,
+  ])
+
+  // Totalizadores
+  const totalReceitas = useMemo(() => {
+    return receitasFiltradas.reduce((acc, r) => acc + Number(r.valor || 0), 0)
+  }, [receitasFiltradas])
+
+  const totalRecebido = useMemo(() => {
+    return receitasFiltradas.reduce((acc, r) => {
+      if (r.status === 'recebido') {
+        const numRecebido =
+          r.valor_recebido !== undefined && r.valor_recebido !== null ? Number(r.valor_recebido) : 0
+        const valRecebido = numRecebido > 0 ? numRecebido : Number(r.valor || 0)
+        return acc + valRecebido
+      }
+      if (
+        r.total_recebido !== undefined &&
+        r.total_recebido !== null &&
+        Number(r.total_recebido) > 0
+      ) {
+        return acc + Number(r.total_recebido)
+      }
+      return acc
+    }, 0)
+  }, [receitasFiltradas])
+
+  const totalPendente = useMemo(() => {
+    return receitasFiltradas
+      .filter((r) => (r.status || 'pendente') === 'pendente')
+      .reduce((acc, r) => {
+        const saldo =
+          r.saldo_restante !== undefined && r.saldo_restante !== null
+            ? Number(r.saldo_restante)
+            : Number(r.valor || 0)
+        return acc + saldo
+      }, 0)
+  }, [receitasFiltradas])
+
+  const totalRenegociado = useMemo(() => {
+    return receitasFiltradas
+      .filter((r) => r.status === 'renegociada')
+      .reduce((acc, r) => acc + Number(r.valor || 0), 0)
+  }, [receitasFiltradas])
+
   // Baixa em Lote - Ações e Helpers (F1)
   const isContaElegivelReceber = useCallback((r: ContaReceber) => {
     const st = r.status || 'pendente'
-    return st === 'pendente' || st === 'atrasada'
+    return (st as string) === 'pendente' || (st as string) === 'atrasada'
   }, [])
 
   const contasElegiveisReceberVisiveis = useMemo(() => {
@@ -1087,153 +1234,6 @@ export default function ContasReceber() {
       setSalvandoLote(false)
     }
   }
-
-  // Confirmar exclusão
-  const handleConfirmarExclusao = async () => {
-    if (!itemParaExcluir) return
-    try {
-      await contasReceberService.excluir(itemParaExcluir.id)
-      toast({
-        title: 'Receita excluída!',
-        description: 'O lançamento de receita foi removido com sucesso.',
-      })
-      const idExcluido = itemParaExcluir.id
-      setItemParaExcluir(null)
-      setReceitas((prev) => prev.filter((r) => r.id !== idExcluido))
-      await carregarReceitas()
-    } catch (err: unknown) {
-      const error = err as { message?: string }
-      toast({
-        title: 'Erro ao excluir',
-        description: error?.message || 'Falha ao remover receita.',
-        variant: 'destructive',
-      })
-    }
-  }
-
-  // Filtragem - excluir estornos automáticos gerados por vales descontados
-  const receitasFiltradas = useMemo(() => {
-    return receitas.filter((r) => {
-      // Excluir lançamentos originados de vales e estornos de vales (módulo dedicado)
-      if (r.origem_vale || r.tipo_lancamento === 'estorno_vale') {
-        return false
-      }
-
-      const vencimentoIso = (r.data_vencimento || '').slice(0, 10)
-
-      if (modoPeriodo === 'mes') {
-        if (apenasMesSelecionado && vencimentoIso && !vencimentoIso.startsWith(selectedMonth)) {
-          return false
-        }
-      } else {
-        // Modo Intervalo de datas: data de início e fim
-        if (dataInicioPeriodo && vencimentoIso && vencimentoIso < dataInicioPeriodo) {
-          return false
-        }
-        if (dataFimPeriodo && vencimentoIso && vencimentoIso > dataFimPeriodo) {
-          return false
-        }
-      }
-      if (filtroSetor !== 'todos' && r.setor !== filtroSetor) {
-        return false
-      }
-      if (filtroStatus !== 'todos') {
-        const itemStatus = r.status || 'pendente'
-        if (itemStatus !== filtroStatus) return false
-      }
-      if (filtroConta !== 'todos') {
-        if (filtroConta === 'sem_conta' && r.conta) return false
-        if (filtroConta !== 'sem_conta' && r.conta !== filtroConta) return false
-      }
-      if (filtroCliente !== 'todos') {
-        if (filtroCliente === 'sem_cliente' && r.cliente) return false
-        if (filtroCliente !== 'sem_cliente' && r.cliente !== filtroCliente) return false
-      }
-      if (busca.trim()) {
-        const termo = busca.toLowerCase()
-        const clienteNome = (r.expand?.cliente?.nome || '').toLowerCase()
-        const contaNome = (r.expand?.conta?.nome || '').toLowerCase()
-        const contaInst = (r.expand?.conta?.instituicao || '').toLowerCase()
-        const matchDesc = (r.descricao || '').toLowerCase().includes(termo)
-        const matchOrigem = (r.origem || '').toLowerCase().includes(termo)
-        const matchCurso = (r.curso || '').toLowerCase().includes(termo)
-        const matchSetor = (setores[r.setor]?.nome || SETORES[r.setor]?.nome || '')
-          .toLowerCase()
-          .includes(termo)
-        const matchCliente = clienteNome.includes(termo)
-        const matchConta = contaNome.includes(termo) || contaInst.includes(termo)
-        const matchTipoPag = (r.tipo_pagamento || '').toLowerCase().includes(termo)
-        const matchTitulo = (r.identificador_titulo || '').toLowerCase().includes(termo)
-        if (
-          !matchDesc &&
-          !matchOrigem &&
-          !matchCurso &&
-          !matchSetor &&
-          !matchCliente &&
-          !matchConta &&
-          !matchTipoPag &&
-          !matchTitulo
-        ) {
-          return false
-        }
-      }
-      return true
-    })
-  }, [
-    receitas,
-    modoPeriodo,
-    apenasMesSelecionado,
-    selectedMonth,
-    dataInicioPeriodo,
-    dataFimPeriodo,
-    filtroSetor,
-    filtroStatus,
-    filtroConta,
-    filtroCliente,
-    busca,
-  ])
-
-  // Totalizadores
-  const totalReceitas = useMemo(() => {
-    return receitasFiltradas.reduce((acc, r) => acc + Number(r.valor || 0), 0)
-  }, [receitasFiltradas])
-
-  const totalRecebido = useMemo(() => {
-    return receitasFiltradas.reduce((acc, r) => {
-      if (r.status === 'recebido') {
-        const numRecebido =
-          r.valor_recebido !== undefined && r.valor_recebido !== null ? Number(r.valor_recebido) : 0
-        const valRecebido = numRecebido > 0 ? numRecebido : Number(r.valor || 0)
-        return acc + valRecebido
-      }
-      if (
-        r.total_recebido !== undefined &&
-        r.total_recebido !== null &&
-        Number(r.total_recebido) > 0
-      ) {
-        return acc + Number(r.total_recebido)
-      }
-      return acc
-    }, 0)
-  }, [receitasFiltradas])
-
-  const totalPendente = useMemo(() => {
-    return receitasFiltradas
-      .filter((r) => (r.status || 'pendente') === 'pendente')
-      .reduce((acc, r) => {
-        const saldo =
-          r.saldo_restante !== undefined && r.saldo_restante !== null
-            ? Number(r.saldo_restante)
-            : Number(r.valor || 0)
-        return acc + saldo
-      }, 0)
-  }, [receitasFiltradas])
-
-  const totalRenegociado = useMemo(() => {
-    return receitasFiltradas
-      .filter((r) => r.status === 'renegociada')
-      .reduce((acc, r) => acc + Number(r.valor || 0), 0)
-  }, [receitasFiltradas])
 
   // Paginação dos itens filtrados
   const totalPaginas = Math.max(1, Math.ceil(receitasFiltradas.length / itensPorPagina))

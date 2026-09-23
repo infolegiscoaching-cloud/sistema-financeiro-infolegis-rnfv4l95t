@@ -541,163 +541,6 @@ export default function ContasPagar() {
     }
   }
 
-  // Baixa em Lote - Ações e Helpers (F1)
-  const isContaElegivelPagar = useCallback((c: ContaPagar) => {
-    const st = c.status || 'pendente'
-    return st === 'pendente' || st === 'atrasada'
-  }, [])
-
-  const contasElegiveisPagarVisiveis = useMemo(() => {
-    return contasFiltradas.filter(isContaElegivelPagar)
-  }, [contasFiltradas, isContaElegivelPagar])
-
-  const todasElegiveisSelecionadas = useMemo(() => {
-    if (contasElegiveisPagarVisiveis.length === 0) return false
-    return contasElegiveisPagarVisiveis.every((c) => selecionadasIds.includes(c.id))
-  }, [contasElegiveisPagarVisiveis, selecionadasIds])
-
-  const algumaElegivelSelecionada = useMemo(() => {
-    return (
-      contasElegiveisPagarVisiveis.some((c) => selecionadasIds.includes(c.id)) &&
-      !todasElegiveisSelecionadas
-    )
-  }, [contasElegiveisPagarVisiveis, selecionadasIds, todasElegiveisSelecionadas])
-
-  const toggleSelecionarTodas = () => {
-    if (todasElegiveisSelecionadas) {
-      const idsVisiveis = new Set(contasElegiveisPagarVisiveis.map((c) => c.id))
-      setSelecionadasIds((prev) => prev.filter((id) => !idsVisiveis.has(id)))
-    } else {
-      const idsParaAdicionar = contasElegiveisPagarVisiveis.map((c) => c.id)
-      setSelecionadasIds((prev) => Array.from(new Set([...prev, ...idsParaAdicionar])))
-    }
-  }
-
-  const toggleSelecionarConta = (id: string) => {
-    setSelecionadasIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    )
-  }
-
-  const contasSelecionadasPagar = useMemo(() => {
-    const mapa = new Map(contas.map((c) => [c.id, c]))
-    return selecionadasIds.map((id) => mapa.get(id)).filter((c): c is ContaPagar => !!c)
-  }, [contas, selecionadasIds])
-
-  const totalValorSelecionadas = useMemo(() => {
-    return contasSelecionadasPagar.reduce((acc, c) => {
-      const saldo =
-        c.saldo_restante !== undefined && c.saldo_restante !== null
-          ? Number(c.saldo_restante)
-          : Number(c.valor || 0)
-      return acc + (saldo > 0 ? saldo : 0)
-    }, 0)
-  }, [contasSelecionadasPagar])
-
-  const handleAbrirModalLote = () => {
-    if (selecionadasIds.length === 0) return
-    setDataPagamentoLote(new Date().toISOString().slice(0, 10))
-    setFormaPagamentoLote('pix')
-    setTipoSaidaLote('pagamento')
-    setObservacaoLote('')
-    setModalLoteAberto(true)
-  }
-
-  const handleConfirmarBaixaLote = async () => {
-    if (contasSelecionadasPagar.length === 0) return
-    setSalvandoLote(true)
-    try {
-      const dataFinalIso = `${dataPagamentoLote || new Date().toISOString().slice(0, 10)} 12:00:00.000Z`
-      const prefixoForma =
-        formaPagamentoLote === 'pix'
-          ? 'PIX'
-          : formaPagamentoLote === 'cartao'
-            ? 'Cartão'
-            : formaPagamentoLote === 'dinheiro'
-              ? 'Dinheiro'
-              : formaPagamentoLote === 'boleto'
-                ? 'Boleto'
-                : formaPagamentoLote.toUpperCase()
-
-      const updatesPromises = contasSelecionadasPagar.map((c) => {
-        // Se houver saldo parcial anterior, liquida o saldo restante
-        const saldoEfetivo =
-          c.saldo_restante !== undefined &&
-          c.saldo_restante !== null &&
-          Number(c.saldo_restante) > 0
-            ? Number(c.saldo_restante)
-            : Number(c.valor || 0)
-        const valorPagoCalculado =
-          c.total_pago !== undefined && c.total_pago !== null && Number(c.total_pago) > 0
-            ? Number(c.total_pago) + saldoEfetivo
-            : saldoEfetivo
-
-        const docFinal = c.numero_documento
-          ? `${c.numero_documento}${observacaoLote ? ` (${observacaoLote.trim()})` : ''}`
-          : `${prefixoForma}${observacaoLote ? ` — ${observacaoLote.trim()}` : ''}`
-
-        return contasPagarService.atualizar(c.id, {
-          status: 'pago',
-          data_pagamento: dataFinalIso,
-          valor_pago: valorPagoCalculado,
-          saldo_restante: 0,
-          total_pago: valorPagoCalculado,
-          numero_documento: docFinal,
-          tipo_saida: tipoSaidaLote,
-          forma_pagamento: formaPagamentoLote,
-        })
-      })
-
-      await Promise.all(updatesPromises)
-
-      // Atualização otimista no estado local
-      const idsSet = new Set(selecionadasIds)
-      setContas((prev) =>
-        prev.map((c) => {
-          if (!idsSet.has(c.id)) return c
-          const saldoEfetivo =
-            c.saldo_restante !== undefined &&
-            c.saldo_restante !== null &&
-            Number(c.saldo_restante) > 0
-              ? Number(c.saldo_restante)
-              : Number(c.valor || 0)
-          const valorPagoCalculado =
-            c.total_pago !== undefined && c.total_pago !== null && Number(c.total_pago) > 0
-              ? Number(c.total_pago) + saldoEfetivo
-              : saldoEfetivo
-          return {
-            ...c,
-            status: 'pago',
-            data_pagamento: dataFinalIso,
-            valor_pago: valorPagoCalculado,
-            saldo_restante: 0,
-            total_pago: valorPagoCalculado,
-            tipo_saida: tipoSaidaLote,
-            forma_pagamento: formaPagamentoLote,
-          }
-        }),
-      )
-
-      toast({
-        title: 'Baixa em lote concluída!',
-        description: `${contasSelecionadasPagar.length} contas baixadas com sucesso — Total: ${formatarMoeda(totalValorSelecionadas)}`,
-      })
-
-      setSelecionadasIds([])
-      setModalLoteAberto(false)
-      await carregarDados()
-    } catch (err: unknown) {
-      const error = err as { message?: string }
-      toast({
-        title: 'Erro na baixa em lote',
-        description: error?.message || 'Falha ao baixar algumas contas a pagar em lote.',
-        variant: 'destructive',
-      })
-    } finally {
-      setSalvandoLote(false)
-    }
-  }
-
   // Excluir conta
   const handleConfirmarExclusao = async () => {
     if (!itemParaExcluir) return
@@ -812,6 +655,161 @@ export default function ContasPagar() {
       .filter((c) => c.status !== 'pago')
       .reduce((acc, c) => acc + Number(c.valor || 0), 0)
   }, [contasFiltradas])
+
+  // Baixa em Lote - Ações e Helpers (F1)
+  const isContaElegivelPagar = useCallback((c: ContaPagar) => {
+    const st = c.status || 'pendente'
+    return (st as string) === 'pendente' || (st as string) === 'atrasada'
+  }, [])
+
+  const contasElegiveisPagarVisiveis = useMemo(() => {
+    return contasFiltradas.filter(isContaElegivelPagar)
+  }, [contasFiltradas, isContaElegivelPagar])
+
+  const todasElegiveisSelecionadas = useMemo(() => {
+    if (contasElegiveisPagarVisiveis.length === 0) return false
+    return contasElegiveisPagarVisiveis.every((c) => selecionadasIds.includes(c.id))
+  }, [contasElegiveisPagarVisiveis, selecionadasIds])
+
+  const algumaElegivelSelecionada = useMemo(() => {
+    return (
+      contasElegiveisPagarVisiveis.some((c) => selecionadasIds.includes(c.id)) &&
+      !todasElegiveisSelecionadas
+    )
+  }, [contasElegiveisPagarVisiveis, selecionadasIds, todasElegiveisSelecionadas])
+
+  const toggleSelecionarTodas = () => {
+    if (todasElegiveisSelecionadas) {
+      const idsVisiveis = new Set(contasElegiveisPagarVisiveis.map((c) => c.id))
+      setSelecionadasIds((prev) => prev.filter((id) => !idsVisiveis.has(id)))
+    } else {
+      const idsParaAdicionar = contasElegiveisPagarVisiveis.map((c) => c.id)
+      setSelecionadasIds((prev) => Array.from(new Set([...prev, ...idsParaAdicionar])))
+    }
+  }
+
+  const toggleSelecionarConta = (id: string) => {
+    setSelecionadasIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
+
+  const contasSelecionadasPagar = useMemo(() => {
+    const mapa = new Map(contas.map((c) => [c.id, c]))
+    return selecionadasIds.map((id) => mapa.get(id)).filter((c): c is ContaPagar => !!c)
+  }, [contas, selecionadasIds])
+
+  const totalValorSelecionadas = useMemo(() => {
+    return contasSelecionadasPagar.reduce((acc, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return acc + (saldo > 0 ? saldo : 0)
+    }, 0)
+  }, [contasSelecionadasPagar])
+
+  const handleAbrirModalLote = () => {
+    if (selecionadasIds.length === 0) return
+    setDataPagamentoLote(new Date().toISOString().slice(0, 10))
+    setFormaPagamentoLote('pix')
+    setTipoSaidaLote('pagamento')
+    setObservacaoLote('')
+    setModalLoteAberto(true)
+  }
+
+  const handleConfirmarBaixaLote = async () => {
+    if (contasSelecionadasPagar.length === 0) return
+    setSalvandoLote(true)
+    try {
+      const dataFinalIso = `${dataPagamentoLote || new Date().toISOString().slice(0, 10)} 12:00:00.000Z`
+      const prefixoForma =
+        formaPagamentoLote === 'pix'
+          ? 'PIX'
+          : formaPagamentoLote === 'cartao'
+            ? 'Cartão'
+            : formaPagamentoLote === 'dinheiro'
+              ? 'Dinheiro'
+              : formaPagamentoLote === 'boleto'
+                ? 'Boleto'
+                : formaPagamentoLote.toUpperCase()
+
+      const updatesPromises = contasSelecionadasPagar.map((c) => {
+        // Se houver saldo parcial anterior, liquida o saldo restante
+        const saldoEfetivo =
+          c.saldo_restante !== undefined &&
+          c.saldo_restante !== null &&
+          Number(c.saldo_restante) > 0
+            ? Number(c.saldo_restante)
+            : Number(c.valor || 0)
+        const valorPagoCalculado =
+          c.total_pago !== undefined && c.total_pago !== null && Number(c.total_pago) > 0
+            ? Number(c.total_pago) + saldoEfetivo
+            : saldoEfetivo
+
+        const docFinal = c.numero_documento
+          ? `${c.numero_documento}${observacaoLote ? ` (${observacaoLote.trim()})` : ''}`
+          : `${prefixoForma}${observacaoLote ? ` — ${observacaoLote.trim()}` : ''}`
+
+        return contasPagarService.atualizar(c.id, {
+          status: 'pago',
+          data_pagamento: dataFinalIso,
+          valor_pago: valorPagoCalculado,
+          numero_documento: docFinal,
+          tipo_saida: tipoSaidaLote,
+          forma_pagamento: formaPagamentoLote,
+        })
+      })
+
+      await Promise.all(updatesPromises)
+
+      // Atualização otimista no estado local
+      const idsSet = new Set(selecionadasIds)
+      setContas((prev) =>
+        prev.map((c) => {
+          if (!idsSet.has(c.id)) return c
+          const saldoEfetivo =
+            c.saldo_restante !== undefined &&
+            c.saldo_restante !== null &&
+            Number(c.saldo_restante) > 0
+              ? Number(c.saldo_restante)
+              : Number(c.valor || 0)
+          const valorPagoCalculado =
+            c.total_pago !== undefined && c.total_pago !== null && Number(c.total_pago) > 0
+              ? Number(c.total_pago) + saldoEfetivo
+              : saldoEfetivo
+          return {
+            ...c,
+            status: 'pago',
+            data_pagamento: dataFinalIso,
+            valor_pago: valorPagoCalculado,
+            saldo_restante: 0,
+            total_pago: valorPagoCalculado,
+            tipo_saida: tipoSaidaLote,
+            forma_pagamento: formaPagamentoLote,
+          }
+        }),
+      )
+
+      toast({
+        title: 'Baixa em lote concluída!',
+        description: `${contasSelecionadasPagar.length} contas baixadas com sucesso — Total: ${formatarMoeda(totalValorSelecionadas)}`,
+      })
+
+      setSelecionadasIds([])
+      setModalLoteAberto(false)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro na baixa em lote',
+        description: error?.message || 'Falha ao baixar algumas contas a pagar em lote.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoLote(false)
+    }
+  }
 
   const getSetorIcon = (s: string) => {
     switch (s) {

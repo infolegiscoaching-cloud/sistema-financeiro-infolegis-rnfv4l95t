@@ -566,6 +566,7 @@ export interface ContaOriginalDetalhe {
   id: string
   descricao: string
   valor: number
+  cliente?: string
   data_vencimento?: string
   identificador_titulo?: string
   origem?: string
