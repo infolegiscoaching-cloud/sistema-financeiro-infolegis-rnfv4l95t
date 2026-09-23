@@ -39,6 +39,13 @@ export function useUnsavedChanges(initialDirty = false, options?: UseUnsavedChan
 
   const cancelarDescarte = useCallback(() => {
     setAvisoAberto(false)
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        if (typeof document !== 'undefined' && document.body.style.pointerEvents === 'none') {
+          document.body.style.pointerEvents = ''
+        }
+      }, 0)
+    }
   }, [])
 
   const resetDirty = useCallback(() => {
