@@ -33,6 +33,7 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Edit3,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
@@ -76,6 +77,8 @@ import { recibosService } from '@/services/recibos'
 import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { ConfirmarSemClienteDialog } from '@/components/ConfirmarSemClienteDialog'
+import { ConfirmarExclusaoLoteDialog } from '@/components/ConfirmarExclusaoLoteDialog'
+import { ModalEdicaoLote } from '@/components/ModalEdicaoLote'
 import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 import { ReciboModal } from '@/components/ReciboModal'
 import { ImportarExtratoSicrediModal } from '@/components/ImportarExtratoSicrediModal'
@@ -200,9 +203,13 @@ export default function ContasReceber() {
   const [reciboModalAberto, setReciboModalAberto] = useState(false)
   const [reciboSelecionado, setReciboSelecionado] = useState<Recibo | null>(null)
 
-  // Baixa em Lote (F1)
+  // Baixa e Ações em Lote (F1)
   const [selecionadasIds, setSelecionadasIds] = useState<string[]>([])
   const [modalLoteAberto, setModalLoteAberto] = useState(false)
+  const [modalExclusaoLoteAberto, setModalExclusaoLoteAberto] = useState(false)
+  const [modalEdicaoLoteAberto, setModalEdicaoLoteAberto] = useState(false)
+  const [excluindoLote, setExcluindoLote] = useState(false)
+  const [editandoLote, setEditandoLote] = useState(false)
   const [dataRecebimentoLote, setDataRecebimentoLote] = useState(
     new Date().toISOString().slice(0, 10),
   )
@@ -1357,6 +1364,175 @@ export default function ContasReceber() {
     setModalLoteAberto(true)
   }
 
+  // AÇÃO LOTE 1: Excluir selecionadas
+  const handleAbrirExclusaoLote = () => {
+    if (selecionadasIds.length === 0) return
+    setModalExclusaoLoteAberto(true)
+  }
+
+  const handleConfirmarExclusaoLote = async () => {
+    if (contasSelecionadasReceber.length === 0) return
+    setExcluindoLote(true)
+    try {
+      const idsParaExcluir = [...selecionadasIds]
+      await Promise.all(idsParaExcluir.map((id) => contasReceberService.excluir(id)))
+
+      // Remoção otimista local
+      const idsSet = new Set(idsParaExcluir)
+      setReceitas((prev) => prev.filter((r) => !idsSet.has(r.id)))
+      setSelecionadasIds([])
+      setModalExclusaoLoteAberto(false)
+
+      toast({
+        title: 'Contas excluídas com sucesso!',
+        description: `${idsParaExcluir.length} ${
+          idsParaExcluir.length === 1
+            ? 'conta a receber foi removida'
+            : 'contas a receber foram removidas'
+        } do sistema.`,
+      })
+
+      await carregarReceitas()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao excluir contas em lote',
+        description: error?.message || 'Falha ao remover algumas contas selecionadas.',
+        variant: 'destructive',
+      })
+    } finally {
+      setExcluindoLote(false)
+    }
+  }
+
+  // AÇÃO LOTE 2: Alterar selecionadas em lote
+  const handleAbrirEdicaoLote = () => {
+    if (selecionadasIds.length === 0) return
+    setModalEdicaoLoteAberto(true)
+  }
+
+  const handleConfirmarEdicaoLote = async (dados: {
+    valor?: number
+    dataVencimento?: string
+    pessoaId?: string | null
+    descricao?: string
+    contaId?: string | null
+  }) => {
+    if (contasSelecionadasReceber.length === 0) return
+    setEditandoLote(true)
+    try {
+      const updatesPromises = contasSelecionadasReceber.map((c) => {
+        const payload: Record<string, any> = {}
+
+        if (dados.descricao !== undefined) {
+          payload.descricao = dados.descricao
+        }
+
+        if (dados.dataVencimento !== undefined) {
+          payload.data_vencimento = `${dados.dataVencimento} 12:00:00.000Z`
+        }
+
+        if (dados.pessoaId !== undefined) {
+          payload.cliente = dados.pessoaId
+        }
+
+        if (dados.contaId !== undefined) {
+          payload.conta = dados.contaId
+        }
+
+        if (dados.valor !== undefined) {
+          const isParcial =
+            c.saldo_restante !== undefined &&
+            c.saldo_restante !== null &&
+            Number(c.saldo_restante) < Number(c.valor || 0) &&
+            Number(c.saldo_restante) > 0
+
+          if (isParcial) {
+            // Aplica ao saldo restante da parcial
+            payload.saldo_restante = dados.valor
+          } else {
+            // Aplica ao valor integral
+            payload.valor = dados.valor
+            if (c.saldo_restante !== undefined && c.saldo_restante !== null) {
+              payload.saldo_restante = dados.valor
+            }
+          }
+        }
+
+        return contasReceberService.atualizar(c.id, payload)
+      })
+
+      await Promise.all(updatesPromises)
+
+      // Atualização otimista local
+      const idsSet = new Set(selecionadasIds)
+      setReceitas((prev) =>
+        prev.map((r) => {
+          if (!idsSet.has(r.id)) return r
+          const novoObj = { ...r }
+          if (dados.descricao !== undefined) novoObj.descricao = dados.descricao
+          if (dados.dataVencimento !== undefined)
+            novoObj.data_vencimento = `${dados.dataVencimento} 12:00:00.000Z`
+          if (dados.pessoaId !== undefined) {
+            novoObj.cliente = dados.pessoaId || undefined
+            if (dados.pessoaId) {
+              const cli = clientes.find((cliItem) => cliItem.id === dados.pessoaId)
+              novoObj.expand = { ...novoObj.expand, cliente: cli }
+            } else {
+              novoObj.expand = { ...novoObj.expand, cliente: undefined }
+            }
+          }
+          if (dados.contaId !== undefined) {
+            novoObj.conta = dados.contaId || undefined
+            if (dados.contaId) {
+              const cta = contas.find((ctaItem) => ctaItem.id === dados.contaId)
+              novoObj.expand = { ...novoObj.expand, conta: cta }
+            } else {
+              novoObj.expand = { ...novoObj.expand, conta: undefined }
+            }
+          }
+          if (dados.valor !== undefined) {
+            const isParcial =
+              r.saldo_restante !== undefined &&
+              r.saldo_restante !== null &&
+              Number(r.saldo_restante) < Number(r.valor || 0) &&
+              Number(r.saldo_restante) > 0
+
+            if (isParcial) {
+              novoObj.saldo_restante = dados.valor
+            } else {
+              novoObj.valor = dados.valor
+              if (novoObj.saldo_restante !== undefined && novoObj.saldo_restante !== null) {
+                novoObj.saldo_restante = dados.valor
+              }
+            }
+          }
+          return novoObj
+        }),
+      )
+
+      toast({
+        title: 'Alteração em lote concluída!',
+        description: `${contasSelecionadasReceber.length} ${
+          contasSelecionadasReceber.length === 1 ? 'conta alterada' : 'contas alteradas'
+        } com sucesso.`,
+      })
+
+      setSelecionadasIds([])
+      setModalEdicaoLoteAberto(false)
+      await carregarReceitas()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro na alteração em lote',
+        description: error?.message || 'Falha ao atualizar algumas contas em lote.',
+        variant: 'destructive',
+      })
+    } finally {
+      setEditandoLote(false)
+    }
+  }
+
   const handleConfirmarBaixaLote = async () => {
     if (contasSelecionadasReceber.length === 0) return
     setSalvandoLote(true)
@@ -1859,13 +2035,29 @@ export default function ContasReceber() {
               Total: {formatarMoeda(totalValorSelecionadas)}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
             <Button
               onClick={handleAbrirModalLote}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-3 shadow-sm gap-1.5"
             >
               <Check className="h-4 w-4 stroke-[2.5]" />
               Receber selecionadas
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleAbrirEdicaoLote}
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-semibold text-xs h-8 px-3 gap-1.5"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Alterar selecionadas
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleAbrirExclusaoLote}
+              className="bg-rose-600/90 hover:bg-rose-600 text-white border-rose-500 font-semibold text-xs h-8 px-3 gap-1.5 shadow-xs"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Excluir selecionadas
             </Button>
             <Button
               variant="outline"
@@ -3488,6 +3680,30 @@ export default function ContasReceber() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO EM LOTE (Overlay simples sem Radix) */}
+      <ConfirmarExclusaoLoteDialog
+        open={modalExclusaoLoteAberto}
+        onOpenChange={setModalExclusaoLoteAberto}
+        quantidadeContas={contasSelecionadasReceber.length}
+        valorTotal={totalValorSelecionadas}
+        carregando={excluindoLote}
+        tipo="receber"
+        onConfirm={handleConfirmarExclusaoLote}
+        onCancel={() => setModalExclusaoLoteAberto(false)}
+      />
+
+      {/* MODAL DE ALTERAÇÃO EM LOTE COM RESUMO DE CONFIRMAÇÃO (Overlay simples sem Radix) */}
+      <ModalEdicaoLote
+        open={modalEdicaoLoteAberto}
+        onClose={() => setModalEdicaoLoteAberto(false)}
+        quantidadeContas={contasSelecionadasReceber.length}
+        tipo="receber"
+        clientes={clientes}
+        contasBancarias={contas}
+        carregando={editandoLote}
+        onConfirmar={handleConfirmarEdicaoLote}
+      />
 
       {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
       <ReciboModal
