@@ -387,6 +387,8 @@ export const setoresService = {
 
   /**
    * Remove uma subdivisão de um setor.
+   * Regra de integridade: todo setor precisa ter pelo menos uma subdivisão ativa.
+   * Se a remoção deixaria o setor sem nenhuma subdivisão, lança um erro amigável em pt-BR.
    */
   async removerSubdivisao(setorKey: string, nomeParaRemover: string): Promise<string[]> {
     const existente = await this.buscarPorSetor(setorKey)
@@ -395,6 +397,12 @@ export const setoresService = {
       : [...((SETORES as Record<string, SetorInfo>)[setorKey]?.subdivisoes || [])]
 
     const novasSubdivisoes = atuais.filter((s) => s !== nomeParaRemover.trim())
+    if (novasSubdivisoes.length === 0) {
+      throw new Error(
+        'O setor precisa ter pelo menos uma subdivisão. Cadastre outra antes de remover esta.',
+      )
+    }
+
     await this.salvarSubdivisoes(setorKey, novasSubdivisoes)
     return novasSubdivisoes
   },

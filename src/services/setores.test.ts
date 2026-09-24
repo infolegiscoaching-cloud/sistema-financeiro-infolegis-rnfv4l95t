@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { parseSubdivisoes, mesclarSetoresComFallback } from './setores'
 import { SETORES, type SetorConfigRecord } from '@/types/financeiro'
 
@@ -62,5 +62,28 @@ describe('setoresService helpers', () => {
     expect(resultado.cursos_treinamentos.subdivisoes).toEqual(
       SETORES.cursos_treinamentos.subdivisoes,
     )
+  })
+
+  it('impede a remoção da última subdivisão restante com mensagem clara em português', async () => {
+    const { setoresService } = await import('./setores')
+    // Mock do buscarPorSetor retornando setor com 1 subdivisão
+    const spy = vi.spyOn(setoresService, 'buscarPorSetor').mockResolvedValueOnce({
+      id: 'rec_eventos',
+      collectionId: 'col_setores',
+      collectionName: 'setores_subdivisoes',
+      created: '2026-09-24',
+      updated: '2026-09-24',
+      setor: 'eventos',
+      nome: 'EVENTOS',
+      subdivisoes: ['WORKSHOP'],
+      ordem: 6,
+      ativo: true,
+    } as any)
+
+    await expect(setoresService.removerSubdivisao('eventos', 'WORKSHOP')).rejects.toThrow(
+      'O setor precisa ter pelo menos uma subdivisão. Cadastre outra antes de remover esta.',
+    )
+
+    spy.mockRestore()
   })
 })

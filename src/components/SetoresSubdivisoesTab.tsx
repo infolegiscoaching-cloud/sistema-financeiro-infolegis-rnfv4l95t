@@ -32,6 +32,7 @@ import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import type { Setor } from '@/types/financeiro'
 import { SETORES } from '@/types/financeiro'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
+import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 
 export function SetoresSubdivisoesTab() {
   const { toast } = useToast()
@@ -135,10 +136,10 @@ export function SetoresSubdivisoesTab() {
       })
       handleCancelarEdicao()
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'atualizar subdivisão')
       toast({
-        title: 'Erro ao renomear',
-        description: error?.message || 'Falha ao atualizar subdivisão.',
+        title: 'Erro ao renomear subdivisão',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
@@ -166,10 +167,10 @@ export function SetoresSubdivisoesTab() {
         description: `"${texto}" foi adicionada com sucesso ao setor.`,
       })
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'cadastrar subdivisão')
       toast({
-        title: 'Erro ao cadastrar',
-        description: error?.message || 'Não foi possível cadastrar a subdivisão.',
+        title: 'Erro ao cadastrar subdivisão',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
@@ -177,9 +178,35 @@ export function SetoresSubdivisoesTab() {
     }
   }
 
+  const handleTentarRemoverSub = (setorKey: string, subNome: string, totalSubdivisoes: number) => {
+    if (totalSubdivisoes <= 1) {
+      toast({
+        title: 'Operação não permitida',
+        description:
+          'O setor precisa ter pelo menos uma subdivisão. Cadastre outra antes de remover esta.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setSubdivisaoParaExcluir({ setor: setorKey, nome: subNome })
+  }
+
   const handleConfirmarExclusaoSub = async () => {
     if (!subdivisaoParaExcluir) return
     const { setor, nome } = subdivisaoParaExcluir
+    const totalSubsAtuais = setores[setor]?.subdivisoes?.length ?? 1
+
+    if (totalSubsAtuais <= 1) {
+      toast({
+        title: 'Operação não permitida',
+        description:
+          'O setor precisa ter pelo menos uma subdivisão. Cadastre outra antes de remover esta.',
+        variant: 'destructive',
+      })
+      setSubdivisaoParaExcluir(null)
+      return
+    }
+
     setSalvandoPorSetor((prev) => ({ ...prev, [setor]: true }))
     try {
       await removerSubdivisao(setor, nome)
@@ -189,10 +216,10 @@ export function SetoresSubdivisoesTab() {
       })
       setSubdivisaoParaExcluir(null)
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'remover subdivisão')
       toast({
-        title: 'Erro ao remover',
-        description: error?.message || 'Falha ao remover subdivisão.',
+        title: 'Erro ao remover subdivisão',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
@@ -209,10 +236,10 @@ export function SetoresSubdivisoesTab() {
         description: `As subdivisões originais do setor ${setores[setor]?.nome || setor} foram restabelecidas.`,
       })
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'restaurar padrões')
       toast({
-        title: 'Erro ao restaurar',
-        description: error?.message || 'Não foi possível restaurar os padrões.',
+        title: 'Erro ao restaurar padrões',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
@@ -258,10 +285,10 @@ export function SetoresSubdivisoesTab() {
       setNovoSetorNome('')
       setNovoSetorSubsTexto('')
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'criar novo setor')
       toast({
         title: 'Erro ao criar setor',
-        description: error?.message || 'Não foi possível criar o setor.',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
@@ -297,10 +324,10 @@ export function SetoresSubdivisoesTab() {
       })
       setModalRenomearSetor(null)
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'renomear o setor')
       toast({
         title: 'Erro ao renomear setor',
-        description: error?.message || 'Não foi possível renomear o setor.',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
@@ -359,10 +386,10 @@ export function SetoresSubdivisoesTab() {
       })
       setModalRemoverSetor(null)
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'remover o setor')
       toast({
         title: 'Erro ao remover setor',
-        description: error?.message || 'Falha ao remover setor.',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
@@ -618,11 +645,15 @@ export function SetoresSubdivisoesTab() {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() =>
-                                      setSubdivisaoParaExcluir({ setor: setorKey, nome: sub })
+                                      handleTentarRemoverSub(setorKey, sub, subdivisoes.length)
                                     }
                                     disabled={salvandoEste}
                                     className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                                    title="Remover subdivisão"
+                                    title={
+                                      subdivisoes.length <= 1
+                                        ? 'O setor precisa ter pelo menos uma subdivisão'
+                                        : 'Remover subdivisão'
+                                    }
                                   >
                                     <Trash2 className="h-3 w-3" />
                                   </Button>
@@ -632,6 +663,15 @@ export function SetoresSubdivisoesTab() {
                           </div>
                         )
                       })}
+                    </div>
+                  )}
+
+                  {subdivisoes.length === 1 && (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-amber-50/80 border border-amber-200/70 text-[11px] text-amber-800">
+                      <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                      <span>
+                        Última subdivisão ativa. Para removê-la, cadastre uma nova subdivisão antes.
+                      </span>
                     </div>
                   )}
                 </div>
