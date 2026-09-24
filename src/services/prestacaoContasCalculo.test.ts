@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   calcularRepasseParceiro,
   calcularFechamentoMensal,
+  calcularResumoPorSetor,
   lancamentoPertenceAoParceiro,
+  lancamentoAtendeFiltro,
   extrairSubsetorReceita,
   extrairSubsetorDespesa,
 } from './prestacaoContasCalculo'
@@ -385,6 +387,144 @@ describe('Motor de Cálculo de Prestação de Contas', () => {
         expect(resultado.quantidadeDespesas).toBe(0)
         expect(resultado.lucroNegativo).toBe(false)
       }).not.toThrow()
+    })
+  })
+
+  describe('Filtros Dinâmicos de Setor e Subsetor na Apuração', () => {
+    const parceiroGeral: ParceiroPrestacaoContas = {
+      collectionId: 'pbc',
+      collectionName: 'prestacao_contas_parceiros',
+      id: 'p_geral',
+      nome: 'Parceiro Geral Cursos e Contábil',
+      percentual: 50,
+      base_calculo: 'lucro',
+      setores: ['contabil', 'cursos_treinamentos'],
+      subsetores: [],
+      ativo: true,
+    }
+
+    const receitas = [
+      criarReceita({ id: 'r1', setor: 'contabil', origem: 'Honorários', valor: 10000 }),
+      criarReceita({ id: 'r2', setor: 'contabil', origem: 'Consultoria', valor: 5000 }),
+      criarReceita({
+        id: 'r3',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        valor: 8000,
+      }),
+      criarReceita({
+        id: 'r4',
+        setor: 'cursos_treinamentos',
+        curso: 'Palestras',
+        origem: 'Palestras',
+        valor: 3000,
+      }),
+      criarReceita({
+        id: 'r5',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Informática',
+        origem: 'Curso de Informática',
+        valor: 4000,
+      }),
+      criarReceita({ id: 'r6', setor: 'marketing', origem: 'Serviços', valor: 2000 }),
+    ]
+
+    const despesas = [
+      criarDespesa({ id: 'd1', setor: 'contabil', origem: 'Honorários', valor: 2000 }),
+      criarDespesa({
+        id: 'd2',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        origem: 'Curso de Inglês',
+        valor: 3000,
+      }),
+      criarDespesa({
+        id: 'd3',
+        setor: 'cursos_treinamentos',
+        curso: 'Palestras',
+        origem: 'Palestras',
+        valor: 1000,
+      }),
+      criarDespesa({
+        id: 'd4',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Informática',
+        origem: 'Curso de Informática',
+        valor: 1500,
+      }),
+      criarDespesa({ id: 'd5', setor: 'marketing', origem: 'Serviços', valor: 500 }),
+    ]
+
+    it('recalcula a apuração filtrando apenas setor "cursos_treinamentos" com subsetores "Curso de Inglês" e "Palestras"', () => {
+      const opcoes = {
+        filtroSetores: ['cursos_treinamentos'],
+        filtroSubsetores: ['Curso de Inglês', 'Palestras'],
+      }
+
+      const fechamento = calcularFechamentoMensal([parceiroGeral], receitas, despesas, opcoes)
+
+      // Apenas r3 (8000) e r4 (3000) = 11000
+      expect(fechamento.totalReceitasApuradas).toBe(11000)
+      // Apenas d2 (3000) e d3 (1000) = 4000
+      expect(fechamento.totalDespesasApuradas).toBe(4000)
+      // Lucro = 11000 - 4000 = 7000
+      expect(fechamento.totalLucroApurado).toBe(7000)
+      // Repasse (50%) = 3500
+      expect(fechamento.totalRepasse).toBe(3500)
+
+      // Detalhamento do parceiro
+      expect(fechamento.itens[0].receitasTotal).toBe(11000)
+      expect(fechamento.itens[0].despesasTotal).toBe(4000)
+      expect(fechamento.itens[0].valorRepasse).toBe(3500)
+    })
+
+    it('gera resumo por setor considerando o filtro e cruzando receita e despesa do setor', () => {
+      const resumoSemFiltro = calcularResumoPorSetor(receitas, despesas)
+      expect(resumoSemFiltro.length).toBeGreaterThanOrEqual(3)
+
+      const cont = resumoSemFiltro.find((s) => s.setor === 'contabil')
+      expect(cont?.totalReceitas).toBe(15000)
+      expect(cont?.totalDespesas).toBe(2000)
+      expect(cont?.saldoLucro).toBe(13000)
+
+      // Com filtro restrito a cursos_treinamentos + Curso de Inglês
+      const resumoFiltrado = calcularResumoPorSetor(receitas, despesas, {
+        filtroSetores: ['cursos_treinamentos'],
+        filtroSubsetores: ['Curso de Inglês'],
+      })
+
+      expect(resumoFiltrado).toHaveLength(1)
+      expect(resumoFiltrado[0].setor).toBe('cursos_treinamentos')
+      expect(resumoFiltrado[0].totalReceitas).toBe(8000)
+      expect(resumoFiltrado[0].totalDespesas).toBe(3000)
+      expect(resumoFiltrado[0].saldoLucro).toBe(5000)
+    })
+
+    it('sem seleção nos filtros retorna todos os lançamentos', () => {
+      const fechamento = calcularFechamentoMensal([parceiroGeral], receitas, despesas, {
+        filtroSetores: [],
+        filtroSubsetores: [],
+      })
+
+      // Receitas de contabil (15000) + cursos_treinamentos (8000+3000+4000 = 15000) = 30000
+      expect(fechamento.totalReceitasApuradas).toBe(30000)
+      // Despesas de contabil (2000) + cursos_treinamentos (3000+1000+1500 = 5500) = 7500
+      expect(fechamento.totalDespesasApuradas).toBe(7500)
+      expect(fechamento.totalLucroApurado).toBe(22500)
+      expect(fechamento.totalRepasse).toBe(11250)
+    })
+
+    it('testa a função auxiliar lancamentoAtendeFiltro diretamente', () => {
+      expect(lancamentoAtendeFiltro('contabil', 'Honorários')).toBe(true)
+      expect(lancamentoAtendeFiltro('contabil', 'Honorários', ['marketing'])).toBe(false)
+      expect(lancamentoAtendeFiltro('contabil', 'Honorários', ['contabil'])).toBe(true)
+      expect(lancamentoAtendeFiltro('contabil', 'Honorários', ['contabil'], ['Consultoria'])).toBe(
+        false,
+      )
+      expect(lancamentoAtendeFiltro('contabil', 'Honorários', ['contabil'], ['Honorários'])).toBe(
+        true,
+      )
     })
   })
 })

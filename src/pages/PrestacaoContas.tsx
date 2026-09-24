@@ -59,7 +59,16 @@ import {
   prestacaoContasService,
   type ParceiroInput,
 } from '@/services/prestacaoContas'
-import { calcularFechamentoMensal } from '@/services/prestacaoContasCalculo'
+import {
+  calcularFechamentoMensal,
+  extrairSubsetorReceita,
+  extrairSubsetorDespesa,
+  type ResumoSetorCalculado,
+} from '@/services/prestacaoContasCalculo'
+import {
+  FiltroSetorSubsetorPopover,
+  type FiltroSetorSubsetorValue,
+} from '@/components/FiltroSetorSubsetorPopover'
 import { contasReceberService, contasPagarService } from '@/services/financeiro'
 import { ParceiroModal } from '@/components/ParceiroModal'
 import { FechamentoConfirmarModal } from '@/components/FechamentoConfirmarModal'
@@ -109,6 +118,12 @@ export default function PrestacaoContas() {
   const [fechamentoEmVisualizacao, setFechamentoEmVisualizacao] =
     useState<FechamentoPrestacaoContas | null>(null)
 
+  // Filtros de Setor e Subsetor na aba Fechamento Mensal
+  const [filtroSetoresSubsetores, setFiltroSetoresSubsetores] = useState<FiltroSetorSubsetorValue>({
+    setores: [],
+    subsetores: [],
+  })
+
   // Carregar dados principais
   const carregarDados = useCallback(async () => {
     setLoading(true)
@@ -145,6 +160,23 @@ export default function PrestacaoContas() {
   useRealtime<ContaReceber>('contas_receber', () => carregarDados())
   useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
 
+  const { setores, setoresLista, obterSubdivisoesDoSetor, obterNomeSetor, obterCorSetor } =
+    useConfiguracoes()
+
+  // Origens/subsetores extras encontrados nos lançamentos deste mês para compor o seletor
+  const origensLançamentosExtras = useMemo(() => {
+    const origens = new Set<string>()
+    contasReceber.forEach((r) => {
+      const sub = extrairSubsetorReceita(r)
+      if (sub) origens.add(sub)
+    })
+    contasPagar.forEach((d) => {
+      const sub = extrairSubsetorDespesa(d)
+      if (sub) origens.add(sub)
+    })
+    return Array.from(origens)
+  }, [contasReceber, contasPagar])
+
   // Fechamento já gravado para o mês selecionado
   const fechamentoMesAtual = useMemo(() => {
     return (
@@ -153,27 +185,70 @@ export default function PrestacaoContas() {
     )
   }, [fechamentos, selectedMonth])
 
-  // Cálculo ao vivo do fechamento para o mês selecionado (motor de cálculo puro)
-  const apuracaoAoVivo = useMemo(() => {
+  // Tem filtro ativo de setor/subsetor na aba fechamento?
+  const temFiltroAtivo =
+    filtroSetoresSubsetores.setores.length > 0 || filtroSetoresSubsetores.subsetores.length > 0
+
+  // Cálculo ao vivo global (sem filtros) — usado na hora de confirmar o fechamento oficial
+  const apuracaoAoVivoCompleta = useMemo(() => {
     return calcularFechamentoMensal(parceiros, contasReceber, contasPagar)
   }, [parceiros, contasReceber, contasPagar])
 
-  // Se já há fechamento confirmado, usa o snapshot histórico; senão, o cálculo ao vivo
+  // Cálculo ao vivo filtrado (respeita setores e subsetores selecionados pelo usuário)
+  const apuracaoAoVivoFiltrada = useMemo(() => {
+    return calcularFechamentoMensal(parceiros, contasReceber, contasPagar, {
+      filtroSetores:
+        filtroSetoresSubsetores.setores.length > 0 ? filtroSetoresSubsetores.setores : undefined,
+      filtroSubsetores:
+        filtroSetoresSubsetores.subsetores.length > 0
+          ? filtroSetoresSubsetores.subsetores
+          : undefined,
+    })
+  }, [parceiros, contasReceber, contasPagar, filtroSetoresSubsetores])
+
+  // Itens para a tabela de detalhamento:
+  // Se fechamento confirmado e SEM filtro: exibe snapshot histórico gravado
+  // Se fechamento confirmado mas COM filtro: recalcula ao vivo com o filtro para que o usuário possa inspecionar os setores/subsetores sem alterar o snapshot
+  // Se aberto: usa cálculo ao vivo (filtrado ou completo)
   const itensExibicaoFechamento: DetalhamentoParceiroCalculado[] = useMemo(() => {
-    if (fechamentoMesAtual && fechamentoMesAtual.itens_detalhamento) {
+    if (fechamentoMesAtual && !temFiltroAtivo && fechamentoMesAtual.itens_detalhamento) {
       return fechamentoMesAtual.itens_detalhamento
     }
-    return apuracaoAoVivo.itens
-  }, [fechamentoMesAtual, apuracaoAoVivo.itens])
+    return apuracaoAoVivoFiltrada.itens
+  }, [fechamentoMesAtual, temFiltroAtivo, apuracaoAoVivoFiltrada.itens])
 
   const totalRepasseExibicao = useMemo(() => {
-    if (fechamentoMesAtual) {
+    if (fechamentoMesAtual && !temFiltroAtivo) {
       return fechamentoMesAtual.total_repasse
     }
-    return apuracaoAoVivo.totalRepasse
-  }, [fechamentoMesAtual, apuracaoAoVivo.totalRepasse])
+    return apuracaoAoVivoFiltrada.totalRepasse
+  }, [fechamentoMesAtual, temFiltroAtivo, apuracaoAoVivoFiltrada.totalRepasse])
 
-  const { obterNomeSetor } = useConfiguracoes()
+  const totalReceitasExibicao = useMemo(() => {
+    if (fechamentoMesAtual && !temFiltroAtivo) {
+      return fechamentoMesAtual.total_receitas_apuradas
+    }
+    return apuracaoAoVivoFiltrada.totalReceitasApuradas
+  }, [fechamentoMesAtual, temFiltroAtivo, apuracaoAoVivoFiltrada.totalReceitasApuradas])
+
+  const totalDespesasExibicao = useMemo(() => {
+    if (fechamentoMesAtual && !temFiltroAtivo) {
+      return fechamentoMesAtual.total_despesas_apuradas
+    }
+    return apuracaoAoVivoFiltrada.totalDespesasApuradas
+  }, [fechamentoMesAtual, temFiltroAtivo, apuracaoAoVivoFiltrada.totalDespesasApuradas])
+
+  const totalLucroExibicao = useMemo(() => {
+    if (fechamentoMesAtual && !temFiltroAtivo) {
+      return fechamentoMesAtual.total_lucro_apurado
+    }
+    return apuracaoAoVivoFiltrada.totalLucroApurado
+  }, [fechamentoMesAtual, temFiltroAtivo, apuracaoAoVivoFiltrada.totalLucroApurado])
+
+  // Resumo por setor (Item 3 do pedido):
+  const resumoSetoresExibicao: ResumoSetorCalculado[] = useMemo(() => {
+    return apuracaoAoVivoFiltrada.resumoSetores
+  }, [apuracaoAoVivoFiltrada.resumoSetores])
 
   // Helpers de setor
   const getNomeSetor = (setor: string) => obterNomeSetor(setor)
@@ -245,7 +320,7 @@ export default function PrestacaoContas() {
       await prestacaoContasService.confirmarFechamento({
         mesReferencia: selectedMonth,
         dataVencimentoContas: dados.dataVencimento,
-        itensDetalhamento: apuracaoAoVivo.itens,
+        itensDetalhamento: apuracaoAoVivoCompleta.itens,
         observacao: dados.observacao,
         usuario: user ? { id: user.id, nome: user.name } : undefined,
       })
@@ -367,6 +442,96 @@ export default function PrestacaoContas() {
         {/* ABA 1: FECHAMENTO MENSAL */}
         {/* ========================================================= */}
         <TabsContent value="fechamento" className="space-y-6">
+          {/* BARRA DE FILTROS: SETOR & SUBSETOR */}
+          <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 uppercase tracking-wider">
+                <Filter className="h-3.5 w-3.5 text-[#0F4C81]" />
+                Filtrar Apuração:
+              </span>
+
+              {/* Popover de Filtros de Setor e Subsetor */}
+              <FiltroSetorSubsetorPopover
+                setoresDisponiveis={setoresLista}
+                obterSubdivisoesDoSetor={obterSubdivisoesDoSetor}
+                obterNomeSetor={obterNomeSetor}
+                obterCorSetor={obterCorSetor}
+                origensLançamentosExtras={origensLançamentosExtras}
+                valor={filtroSetoresSubsetores}
+                onChange={setFiltroSetoresSubsetores}
+              />
+
+              {temFiltroAtivo && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFiltroSetoresSubsetores({ setores: [], subsetores: [] })}
+                  className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 gap-1"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Limpar filtros
+                </Button>
+              )}
+            </div>
+
+            {/* Badges dos filtros aplicados */}
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {temFiltroAtivo ? (
+                <>
+                  <span className="text-[11px] text-slate-500 font-medium">Filtrando:</span>
+                  {filtroSetoresSubsetores.setores.map((sId) => (
+                    <Badge
+                      key={sId}
+                      variant="secondary"
+                      className="bg-blue-50 text-[#0F4C81] border border-blue-200 text-[11px] font-semibold gap-1 pr-1.5"
+                    >
+                      <span>Setor: {getNomeSetor(sId)}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFiltroSetoresSubsetores((prev) => ({
+                            ...prev,
+                            setores: prev.setores.filter((id) => id !== sId),
+                          }))
+                        }
+                        className="hover:text-rose-600 ml-0.5"
+                        title="Remover este setor do filtro"
+                      >
+                        <Trash2 className="h-2.5 w-2.5" />
+                      </button>
+                    </Badge>
+                  ))}
+                  {filtroSetoresSubsetores.subsetores.map((sub) => (
+                    <Badge
+                      key={sub}
+                      variant="secondary"
+                      className="bg-amber-50 text-amber-800 border border-amber-300 text-[11px] font-semibold gap-1 pr-1.5"
+                    >
+                      <span>Sub: {sub}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFiltroSetoresSubsetores((prev) => ({
+                            ...prev,
+                            subsetores: prev.subsetores.filter((s) => s !== sub),
+                          }))
+                        }
+                        className="hover:text-rose-600 ml-0.5"
+                        title="Remover este subsetor do filtro"
+                      >
+                        <Trash2 className="h-2.5 w-2.5" />
+                      </button>
+                    </Badge>
+                  ))}
+                </>
+              ) : (
+                <span className="text-[11px] text-slate-400 italic">
+                  Visualizando apuração global (todos os setores e subsetores)
+                </span>
+              )}
+            </div>
+          </div>
+
           {/* Status do Mês */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border bg-white shadow-sm gap-4">
             <div className="flex items-center gap-3">
@@ -465,14 +630,12 @@ export default function PrestacaoContas() {
                 </div>
                 <div className="mt-2">
                   <span className="text-2xl font-black text-slate-900">
-                    {formatarMoeda(
-                      fechamentoMesAtual
-                        ? fechamentoMesAtual.total_receitas_apuradas
-                        : apuracaoAoVivo.totalReceitasApuradas,
-                    )}
+                    {formatarMoeda(totalReceitasExibicao)}
                   </span>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Soma de receitas dos setores vinculados
+                    {temFiltroAtivo
+                      ? 'Receitas dos setores/subsetores filtrados'
+                      : 'Soma de receitas dos setores vinculados'}
                   </p>
                 </div>
               </CardContent>
@@ -490,14 +653,12 @@ export default function PrestacaoContas() {
                 </div>
                 <div className="mt-2">
                   <span className="text-2xl font-black text-slate-900">
-                    {formatarMoeda(
-                      fechamentoMesAtual
-                        ? fechamentoMesAtual.total_despesas_apuradas
-                        : apuracaoAoVivo.totalDespesasApuradas,
-                    )}
+                    {formatarMoeda(totalDespesasExibicao)}
                   </span>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Despesas dos setores (base lucro)
+                    {temFiltroAtivo
+                      ? 'Despesas dos setores/subsetores filtrados'
+                      : 'Despesas dos setores (base lucro)'}
                   </p>
                 </div>
               </CardContent>
@@ -521,6 +682,144 @@ export default function PrestacaoContas() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+
+          {/* ========================================================= */}
+          {/* RESUMO POR SETOR NO RESULTADO FILTRADO (ITEM 3) */}
+          {/* ========================================================= */}
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-slate-100 text-slate-700">
+                  <Layers className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Resumo por Setor {temFiltroAtivo ? '(Filtrado)' : '(Consolidado Geral)'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Cruzamento direto de receitas × despesas de cada setor no mês de{' '}
+                    {mesAtualFormatado}.
+                  </p>
+                </div>
+              </div>
+
+              {resumoSetoresExibicao.length > 0 && (
+                <Badge
+                  variant="outline"
+                  className="text-xs bg-slate-50 text-slate-700 border-slate-200"
+                >
+                  {resumoSetoresExibicao.length} setor(es) no resultado
+                </Badge>
+              )}
+            </div>
+
+            {resumoSetoresExibicao.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-400 italic">
+                Nenhum lançamento de receita ou despesa encontrado para os setores/subsetores
+                selecionados em {mesAtualFormatado}.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-50/75 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                    <tr>
+                      <th className="py-2.5 px-4 font-semibold">Setor</th>
+                      <th className="py-2.5 px-4 font-semibold text-right">Total Receita</th>
+                      <th className="py-2.5 px-4 font-semibold text-right">Total Despesa</th>
+                      <th className="py-2.5 px-4 font-semibold text-right">
+                        Saldo / Lucro do Setor
+                      </th>
+                      <th className="py-2.5 px-4 font-semibold text-center">Margem</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {resumoSetoresExibicao.map((item) => {
+                      const ehPositivo = item.saldoLucro > 0
+                      const ehZero = item.saldoLucro === 0
+                      const margem =
+                        item.totalReceitas > 0
+                          ? Math.round((item.saldoLucro / item.totalReceitas) * 100)
+                          : 0
+
+                      return (
+                        <tr key={item.setor} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-3 px-4 font-bold text-slate-900">
+                            <div className="flex items-center gap-2">
+                              <Badge
+                                variant="secondary"
+                                className="text-xs font-semibold bg-slate-100 text-slate-800"
+                              >
+                                {getNomeSetor(item.setor)}
+                              </Badge>
+                              <span className="text-[10px] text-slate-400 font-normal">
+                                ({item.quantidadeReceitas} rec / {item.quantidadeDespesas} desp)
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-right font-medium text-emerald-700">
+                            {formatarMoeda(item.totalReceitas)}
+                          </td>
+                          <td className="py-3 px-4 text-right font-medium text-rose-700">
+                            {formatarMoeda(item.totalDespesas)}
+                          </td>
+                          <td className="py-3 px-4 text-right font-bold">
+                            <span
+                              className={
+                                ehPositivo
+                                  ? 'text-emerald-700 font-black'
+                                  : ehZero
+                                    ? 'text-slate-600'
+                                    : 'text-rose-700 font-black'
+                              }
+                            >
+                              {formatarMoeda(item.saldoLucro)}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] font-bold ${
+                                ehPositivo
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : ehZero
+                                    ? 'bg-slate-50 text-slate-600 border-slate-200'
+                                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                              }`}
+                            >
+                              {ehPositivo ? `+${margem}%` : `${margem}%`}
+                            </Badge>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                  <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 text-[11px]">
+                    <tr>
+                      <td className="py-2.5 px-4 uppercase font-semibold">
+                        Total Consolidado dos Setores:
+                      </td>
+                      <td className="py-2.5 px-4 text-right text-emerald-700">
+                        {formatarMoeda(
+                          resumoSetoresExibicao.reduce((acc, it) => acc + it.totalReceitas, 0),
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-right text-rose-700">
+                        {formatarMoeda(
+                          resumoSetoresExibicao.reduce((acc, it) => acc + it.totalDespesas, 0),
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-right text-slate-900 font-black">
+                        {formatarMoeda(
+                          resumoSetoresExibicao.reduce((acc, it) => acc + it.saldoLucro, 0),
+                        )}
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* TABELA DETALHAMENTO POR PARCEIRO */}
@@ -1007,7 +1306,7 @@ export default function PrestacaoContas() {
         open={modalConfirmarAberto}
         onOpenChange={setModalConfirmarAberto}
         mesReferencia={selectedMonth}
-        itensDetalhamento={apuracaoAoVivo.itens}
+        itensDetalhamento={apuracaoAoVivoCompleta.itens}
         onConfirmar={handleConfirmarFechamento}
       />
 

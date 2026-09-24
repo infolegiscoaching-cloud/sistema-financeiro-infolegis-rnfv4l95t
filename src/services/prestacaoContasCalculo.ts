@@ -69,6 +69,56 @@ export function lancamentoPertenceAoParceiro(
 }
 
 /**
+ * Verifica se um lançamento atende ao filtro opcional de setores e subsetores da tela.
+ * - Se setoresFiltro estiver vazio: aceita qualquer setor.
+ * - Se setoresFiltro tiver itens: o setor do lançamento deve estar na lista.
+ * - Se subsetoresFiltro tiver itens: o subsetor/origem do lançamento deve bater com um dos subsetores filtrados.
+ *   (Se subsetoresFiltro estiver vazio, não restringe por subsetor).
+ */
+export function lancamentoAtendeFiltro(
+  setorLancamento: Setor | string,
+  subsetorLancamento: string,
+  setoresFiltro?: (Setor | string)[],
+  subsetoresFiltro?: string[],
+): boolean {
+  // 1. Filtro de setor
+  if (setoresFiltro && setoresFiltro.length > 0) {
+    const setorNorm = String(setorLancamento || '')
+      .toLowerCase()
+      .trim()
+    const setorValido = setoresFiltro.some((s) => String(s).toLowerCase().trim() === setorNorm)
+    if (!setorValido) {
+      return false
+    }
+  }
+
+  // 2. Filtro de subsetor
+  if (subsetoresFiltro && subsetoresFiltro.length > 0) {
+    const subNorm = String(subsetorLancamento || '')
+      .toLowerCase()
+      .trim()
+    if (!subNorm) {
+      return false
+    }
+    const subValido = subsetoresFiltro.some((sub) => sub.toLowerCase().trim() === subNorm)
+    if (!subValido) {
+      return false
+    }
+  }
+
+  return true
+}
+
+export interface ResumoSetorCalculado {
+  setor: string
+  totalReceitas: number
+  totalDespesas: number
+  saldoLucro: number
+  quantidadeReceitas: number
+  quantidadeDespesas: number
+}
+
+/**
  * Motor de cálculo puro para fechamento de repasse por parceiro.
  *
  * Regras:
@@ -81,6 +131,11 @@ export function lancamentoPertenceAoParceiro(
  *   Despesas NÃO são deduzidas e NÃO afetam o cálculo do repasse.
  * - Desconsidera lançamentos de adiantamentos/vales ou renegociações puras.
  */
+export interface OpcoesCalculoFechamento {
+  filtroSetores?: (Setor | string)[]
+  filtroSubsetores?: string[]
+}
+
 export function calcularRepasseParceiro(
   parceiro: Pick<
     ParceiroPrestacaoContas,
@@ -88,11 +143,15 @@ export function calcularRepasseParceiro(
   >,
   receitasMes: ContaReceber[],
   despesasMes: ContaPagar[],
+  opcoes?: OpcoesCalculoFechamento,
 ): DetalhamentoParceiroCalculado {
   const setores = (parceiro.setores || []) as Setor[]
   const subsetores = (parceiro.subsetores || []) as string[]
   const baseCalculo = parceiro.base_calculo || 'lucro'
   const percentual = Number(parceiro.percentual || 0)
+
+  const filtroSetores = opcoes?.filtroSetores
+  const filtroSubsetores = opcoes?.filtroSubsetores
 
   // 1. Filtrar receitas válidas do mês
   const receitasFiltradas = receitasMes.filter((r) => {
@@ -101,7 +160,15 @@ export function calcularRepasseParceiro(
       return false
     }
     const sub = extrairSubsetorReceita(r)
-    return lancamentoPertenceAoParceiro(r.setor, sub, setores, subsetores)
+    // Primeiro verifica se pertence às regras cadastradas do parceiro
+    if (!lancamentoPertenceAoParceiro(r.setor, sub, setores, subsetores)) {
+      return false
+    }
+    // Segundo verifica se atende ao filtro de visualização da tela
+    if (!lancamentoAtendeFiltro(r.setor, sub, filtroSetores, filtroSubsetores)) {
+      return false
+    }
+    return true
   })
 
   // 2. Filtrar despesas válidas do mês
@@ -116,7 +183,15 @@ export function calcularRepasseParceiro(
       return false
     }
     const sub = extrairSubsetorDespesa(d)
-    return lancamentoPertenceAoParceiro(d.setor, sub, setores, subsetores)
+    // Primeiro verifica se pertence às regras cadastradas do parceiro
+    if (!lancamentoPertenceAoParceiro(d.setor, sub, setores, subsetores)) {
+      return false
+    }
+    // Segundo verifica se atende ao filtro de visualização da tela
+    if (!lancamentoAtendeFiltro(d.setor, sub, filtroSetores, filtroSubsetores)) {
+      return false
+    }
+    return true
   })
 
   // 3. Somatórios
@@ -165,26 +240,139 @@ export function calcularRepasseParceiro(
 }
 
 /**
+ * Calcula o resumo por setor (receita total, despesa total e lucro) cruzando receita e despesa do mesmo setor/subsetor.
+ * Considera apenas lançamentos válidos e respeita os filtros aplicados.
+ */
+export function calcularResumoPorSetor(
+  receitasMes: ContaReceber[],
+  despesasMes: ContaPagar[],
+  opcoes?: OpcoesCalculoFechamento,
+): ResumoSetorCalculado[] {
+  const filtroSetores = opcoes?.filtroSetores
+  const filtroSubsetores = opcoes?.filtroSubsetores
+
+  // Receitas válidas
+  const receitasValidas = receitasMes.filter((r) => {
+    if (r.origem_vale || r.tipo_lancamento === 'vale_adiantamento' || r.status === 'renegociada') {
+      return false
+    }
+    const sub = extrairSubsetorReceita(r)
+    return lancamentoAtendeFiltro(r.setor, sub, filtroSetores, filtroSubsetores)
+  })
+
+  // Despesas válidas
+  const despesasValidas = despesasMes.filter((d) => {
+    if (
+      d.origem_vale ||
+      d.tipo_lancamento === 'vale_adiantamento' ||
+      d.tipo_saida === 'vale' ||
+      d.tipo_saida === 'adiantamento'
+    ) {
+      return false
+    }
+    const sub = extrairSubsetorDespesa(d)
+    return lancamentoAtendeFiltro(d.setor, sub, filtroSetores, filtroSubsetores)
+  })
+
+  // Mapear por setor
+  const mapa = new Map<
+    string,
+    {
+      totalReceitas: number
+      totalDespesas: number
+      quantidadeReceitas: number
+      quantidadeDespesas: number
+    }
+  >()
+
+  // Se houver filtroSetores explícito, já inicializa o mapa com esses setores para garantir que apareçam mesmo zerados
+  if (filtroSetores && filtroSetores.length > 0) {
+    for (const s of filtroSetores) {
+      const key = String(s)
+      if (!mapa.has(key)) {
+        mapa.set(key, {
+          totalReceitas: 0,
+          totalDespesas: 0,
+          quantidadeReceitas: 0,
+          quantidadeDespesas: 0,
+        })
+      }
+    }
+  }
+
+  for (const r of receitasValidas) {
+    const s = String(r.setor || 'outros')
+    const atual = mapa.get(s) || {
+      totalReceitas: 0,
+      totalDespesas: 0,
+      quantidadeReceitas: 0,
+      quantidadeDespesas: 0,
+    }
+    atual.totalReceitas += Number(r.valor || 0)
+    atual.quantidadeReceitas += 1
+    mapa.set(s, atual)
+  }
+
+  for (const d of despesasValidas) {
+    const s = String(d.setor || 'outros')
+    const atual = mapa.get(s) || {
+      totalReceitas: 0,
+      totalDespesas: 0,
+      quantidadeReceitas: 0,
+      quantidadeDespesas: 0,
+    }
+    atual.totalDespesas += Number(d.valor || 0)
+    atual.quantidadeDespesas += 1
+    mapa.set(s, atual)
+  }
+
+  const resultado: ResumoSetorCalculado[] = []
+  mapa.forEach((dados, setor) => {
+    const recRound = Math.round((dados.totalReceitas + Number.EPSILON) * 100) / 100
+    const despRound = Math.round((dados.totalDespesas + Number.EPSILON) * 100) / 100
+    const saldo = Math.round((recRound - despRound + Number.EPSILON) * 100) / 100
+    resultado.push({
+      setor,
+      totalReceitas: recRound,
+      totalDespesas: despRound,
+      saldoLucro: saldo,
+      quantidadeReceitas: dados.quantidadeReceitas,
+      quantidadeDespesas: dados.quantidadeDespesas,
+    })
+  })
+
+  // Ordenar por total de receitas desc
+  return resultado.sort((a, b) => b.totalReceitas - a.totalReceitas)
+}
+
+/**
  * Calcula o consolidado de todos os parceiros ativos para um determinado mês.
+ * Aceita opções de filtro para recalcular ao vivo por setor e subsetor.
  */
 export function calcularFechamentoMensal(
   parceiros: ParceiroPrestacaoContas[],
   receitasMes: ContaReceber[],
   despesasMes: ContaPagar[],
+  opcoes?: OpcoesCalculoFechamento,
 ): {
   itens: DetalhamentoParceiroCalculado[]
   totalRepasse: number
   totalReceitasApuradas: number
   totalDespesasApuradas: number
   totalLucroApurado: number
+  resumoSetores: ResumoSetorCalculado[]
 } {
   const parceirosAtivos = parceiros.filter((p) => p.ativo !== false)
-  const itens = parceirosAtivos.map((p) => calcularRepasseParceiro(p, receitasMes, despesasMes))
+  const itens = parceirosAtivos.map((p) =>
+    calcularRepasseParceiro(p, receitasMes, despesasMes, opcoes),
+  )
 
   const totalRepasse = itens.reduce((acc, it) => acc + it.valorRepasse, 0)
   const totalReceitasApuradas = itens.reduce((acc, it) => acc + it.receitasTotal, 0)
   const totalDespesasApuradas = itens.reduce((acc, it) => acc + it.despesasTotal, 0)
   const totalLucroApurado = itens.reduce((acc, it) => acc + it.lucroCalculado, 0)
+
+  const resumoSetores = calcularResumoPorSetor(receitasMes, despesasMes, opcoes)
 
   return {
     itens,
@@ -192,5 +380,6 @@ export function calcularFechamentoMensal(
     totalReceitasApuradas: Math.round((totalReceitasApuradas + Number.EPSILON) * 100) / 100,
     totalDespesasApuradas: Math.round((totalDespesasApuradas + Number.EPSILON) * 100) / 100,
     totalLucroApurado: Math.round((totalLucroApurado + Number.EPSILON) * 100) / 100,
+    resumoSetores,
   }
 }
