@@ -1,14 +1,4 @@
 import React, { useEffect } from 'react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { forcarDesbloqueioPointerEvents } from '@/lib/pointerEventsUnlock'
 
 export { forcarDesbloqueioPointerEvents }
@@ -49,59 +39,112 @@ export const ConfirmarDescarteDialog: React.FC<ConfirmarDescarteDialogProps> = (
   textoConfirmar = 'Sair sem salvar',
   textoCancelar = 'Continuar editando',
 }) => {
-  // Sempre que open virar false (fecha por qualquer caminho), força o desbloqueio
   useEffect(() => {
     if (!open) {
+      if (typeof document !== 'undefined') {
+        document.body.style.pointerEvents = ''
+      }
       forcarDesbloqueioPointerEvents()
     }
   }, [open])
 
+  // Fecha no ESC quando o overlay estiver aberto
+  useEffect(() => {
+    if (!open) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        handleCancel()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true)
+    }
+  }, [open, onCancel, onOpenChange])
+
+  if (!open) return null
+
   const handleCancel = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
     onCancel()
+    onOpenChange?.(false)
+    if (typeof document !== 'undefined') {
+      document.body.style.pointerEvents = ''
+    }
     forcarDesbloqueioPointerEvents()
     setTimeout(() => {
       focarModalPai()
     }, 60)
   }
 
-  const handleConfirm = () => {
+  const handleConfirm = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
     onConfirm()
+    onOpenChange?.(false)
+    if (typeof document !== 'undefined') {
+      document.body.style.pointerEvents = ''
+    }
     forcarDesbloqueioPointerEvents()
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent
-        className="pointer-events-auto z-[9999] max-w-md bg-white border border-[#E5E9F0]"
-        onCloseAutoFocus={(e) => {
-          e.preventDefault()
-          forcarDesbloqueioPointerEvents()
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmar-descarte-titulo"
+      aria-describedby="confirmar-descarte-descricao"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+      onClick={(e) => {
+        // Clicar fora no backdrop do descarte trata como cancelar (não fecha o modal pai)
+        e.preventDefault()
+        e.stopPropagation()
+        handleCancel()
+      }}
+    >
+      <div
+        className="w-full max-w-md rounded-xl border border-[#E5E9F0] bg-white p-6 shadow-xl space-y-4"
+        onClick={(e) => {
+          // Para propagação para não fechar o modal pai nem o overlay
+          e.stopPropagation()
         }}
       >
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-base font-bold text-slate-800">
+        <div className="space-y-1.5 text-center sm:text-left">
+          <h2 id="confirmar-descarte-titulo" className="text-base font-bold text-slate-800">
             {titulo}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-xs sm:text-sm text-slate-600">
+          </h2>
+          <p id="confirmar-descarte-descricao" className="text-xs sm:text-sm text-slate-600">
             {descricao}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter className="gap-2 sm:gap-2">
-          <AlertDialogCancel
+          </p>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+          <button
+            type="button"
             onClick={handleCancel}
-            className="text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0F4C81] focus:ring-offset-2"
           >
             {textoCancelar}
-          </AlertDialogCancel>
-          <AlertDialogAction
+          </button>
+          <button
+            type="button"
             onClick={handleConfirm}
-            className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+            className="inline-flex items-center justify-center rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2"
           >
             {textoConfirmar}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

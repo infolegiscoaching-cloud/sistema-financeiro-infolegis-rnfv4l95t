@@ -34,6 +34,7 @@ export interface DialogContentProps extends React.ComponentPropsWithoutRef<
   preventClose?: boolean
   onCloseAttempt?: () => void
   hideCloseButton?: boolean
+  onInteractOutside?: (e: any) => void
 }
 
 const DialogContent = React.forwardRef<
@@ -48,6 +49,7 @@ const DialogContent = React.forwardRef<
       onCloseAttempt,
       hideCloseButton = false,
       onPointerDownOutside,
+      onInteractOutside,
       onEscapeKeyDown,
       ...props
     },
@@ -69,6 +71,14 @@ const DialogContent = React.forwardRef<
       onPointerDownOutside?.(e)
     }
 
+    const handleInteractOutside = (e: any) => {
+      if (preventClose) {
+        e.preventDefault()
+        onCloseAttempt?.()
+      }
+      onInteractOutside?.(e)
+    }
+
     const handleEscapeKeyDown = (e: any) => {
       if (preventClose) {
         e.preventDefault()
@@ -83,6 +93,7 @@ const DialogContent = React.forwardRef<
         <DialogPrimitive.Content
           ref={ref}
           onPointerDownOutside={handlePointerDownOutside}
+          onInteractOutside={handleInteractOutside as any}
           onEscapeKeyDown={handleEscapeKeyDown}
           onCloseAutoFocus={(e) => {
             if (typeof document !== 'undefined' && document.body.style.pointerEvents === 'none') {

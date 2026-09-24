@@ -40,8 +40,21 @@ export function useUnsavedChanges(initialDirty = false, options?: UseUnsavedChan
 
   const cancelarDescarte = useCallback(() => {
     setAvisoAberto(false)
+    if (typeof document !== 'undefined') {
+      document.body.style.pointerEvents = ''
+    }
     forcarDesbloqueioPointerEvents()
   }, [])
+
+  /**
+   * Helper para plugar diretamente no DialogContent dos modais:
+   * preventClose={isDirty}
+   * onCloseAttempt={() => tentarFecharModal()}
+   */
+  const dialogContentProps = {
+    preventClose: isDirty,
+    onCloseAttempt: () => tentarFecharModal(),
+  }
 
   const resetDirty = useCallback(() => {
     setIsDirty(false)
@@ -62,5 +75,6 @@ export function useUnsavedChanges(initialDirty = false, options?: UseUnsavedChan
     tentarFecharModal,
     confirmarDescarte,
     cancelarDescarte,
+    dialogContentProps,
   }
 }
