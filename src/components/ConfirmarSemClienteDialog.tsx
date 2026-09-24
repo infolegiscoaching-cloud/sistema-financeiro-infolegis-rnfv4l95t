@@ -8,14 +8,27 @@ export interface ConfirmarSemClienteDialogProps {
   onConfirm: () => void
   onCancel: () => void
   descricaoConta?: string
+  campoClienteIdParaFoco?: string
 }
 
-const focarModalPai = () => {
+const focarCampoClienteOuModalPai = (campoId?: string) => {
   if (typeof document === 'undefined') return
+  if (campoId) {
+    const campoEspecifico = document.getElementById(campoId)
+    if (campoEspecifico) {
+      campoEspecifico.focus()
+      return
+    }
+  }
   const parentDialog = document.querySelector<HTMLElement>('[role="dialog"][data-state="open"]')
   if (parentDialog) {
+    const elementoCliente = parentDialog.querySelector<HTMLElement>('#cliente, [id*="cliente"]')
+    if (elementoCliente) {
+      elementoCliente.focus()
+      return
+    }
     const focusable = parentDialog.querySelector<HTMLElement>(
-      'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])',
+      'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])',
     )
     if (focusable) {
       focusable.focus()
@@ -31,6 +44,7 @@ export const ConfirmarSemClienteDialog: React.FC<ConfirmarSemClienteDialogProps>
   onConfirm,
   onCancel,
   descricaoConta,
+  campoClienteIdParaFoco = 'cliente',
 }) => {
   useEffect(() => {
     if (!open) {
@@ -73,7 +87,7 @@ export const ConfirmarSemClienteDialog: React.FC<ConfirmarSemClienteDialogProps>
     }
     forcarDesbloqueioPointerEvents()
     setTimeout(() => {
-      focarModalPai()
+      focarCampoClienteOuModalPai(campoClienteIdParaFoco)
     }, 60)
   }
 

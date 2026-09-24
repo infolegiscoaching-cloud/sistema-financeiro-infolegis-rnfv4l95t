@@ -2466,6 +2466,7 @@ export default function ContasReceber() {
       <ConfirmarSemClienteDialog
         open={confirmarSemClienteAberto}
         descricaoConta={descricao.trim()}
+        campoClienteIdParaFoco="cliente"
         onConfirm={() => {
           executarGravacaoReceita()
         }}

@@ -27,15 +27,13 @@ describe('ConfirmarSemClienteDialog', () => {
       />,
     )
 
-    expect(screen.getByText('Salvar conta sem cliente vinculado?')).toBeInTheDocument()
-    expect(screen.getByText(/Mensalidade de TI/)).toBeInTheDocument()
+    expect(screen.getByText('Salvar conta sem cliente vinculado?')).toBeTruthy()
+    expect(screen.getByText(/Mensalidade de TI/)).toBeTruthy()
     expect(
       screen.getByText(/Contas avulsas \(como contas de TI ou receitas internas\)/),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: /Voltar e selecionar um cliente/i }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Continuar e salvar/i })).toBeInTheDocument()
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Voltar e selecionar um cliente/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Continuar e salvar/i })).toBeTruthy()
   })
 
   it('chama onConfirm ao clicar em "Continuar e salvar"', () => {
@@ -66,6 +64,32 @@ describe('ConfirmarSemClienteDialog', () => {
 
     expect(onCancelMock).toHaveBeenCalledTimes(1)
     expect(onConfirmMock).not.toHaveBeenCalled()
+  })
+
+  it('foca o campo de cliente especificado ao clicar em voltar', () => {
+    vi.useFakeTimers()
+    const inputCliente = document.createElement('input')
+    inputCliente.id = 'cliente'
+    document.body.appendChild(inputCliente)
+    const spyFocus = vi.spyOn(inputCliente, 'focus')
+
+    render(
+      <ConfirmarSemClienteDialog
+        open={true}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        campoClienteIdParaFoco="cliente"
+      />,
+    )
+
+    const btnCancelar = screen.getByRole('button', { name: /Voltar e selecionar um cliente/i })
+    fireEvent.click(btnCancelar)
+
+    vi.advanceTimersByTime(100)
+    expect(spyFocus).toHaveBeenCalled()
+
+    document.body.removeChild(inputCliente)
+    vi.useRealTimers()
   })
 
   it('chama onCancel ao pressionar a tecla Escape', () => {
