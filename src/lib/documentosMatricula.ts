@@ -10,6 +10,7 @@ import {
   obterPrefixoCurso,
   formatarTituloBoletoCompleto,
   incrementarNumeroBoleto,
+  type NomenclaturasConfigMap,
 } from './nomenclaturaBoletos'
 
 export interface ParcelaDocumento {
@@ -24,7 +25,7 @@ export interface DocumentosMatriculaParams {
   aluno: Aluno
   emitente: DadosEmitenteFormatados
   parcelas?: ParcelaDocumento[]
-  nomenclaturasConfig?: Record<string, string>
+  nomenclaturasConfig?: NomenclaturasConfigMap
   // Campos complementares opcionais para preenchimento se fornecidos
   dadosComplementares?: {
     rg?: string
@@ -177,7 +178,7 @@ async function processarEExportarPdfHtml(htmlConteudo: string, nomeArquivo: stri
  */
 export function obterParcelasDoAluno(
   aluno: Aluno,
-  configNomenclaturas?: Record<string, string>,
+  configNomenclaturas?: NomenclaturasConfigMap,
 ): ParcelaDocumento[] {
   const total = Number(aluno.valor) || 0
   const isParcelado = aluno.forma_pagamento === 'parcelado'

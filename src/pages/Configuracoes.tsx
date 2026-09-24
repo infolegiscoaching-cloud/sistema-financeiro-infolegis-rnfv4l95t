@@ -39,7 +39,19 @@ import type { UserSystemRecord } from '@/types/usuarios'
 import { formatarDataHora } from '@/types/financeiro'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
-import { NOMENCLATURAS_PADRAO } from '@/lib/nomenclaturaBoletos'
+import {
+  NOMENCLATURAS_PADRAO,
+  parseNomenclaturasMultiConfig,
+  normalizarSiglas,
+} from '@/lib/nomenclaturaBoletos'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
 import { GestaoUsuariosTab } from '@/components/GestaoUsuariosTab'
 import { AuditoriaTab } from '@/components/AuditoriaTab'
 import { SetoresSubdivisoesTab } from '@/components/SetoresSubdivisoesTab'
@@ -111,17 +123,27 @@ export default function Configuracoes() {
   const [telefone2, setTelefone2] = useState('')
   const [email, setEmail] = useState('')
 
-  // Nomenclatura dos Boletos por Curso
-  const [nomenclaturas, setNomenclaturas] = useState<Record<string, string>>({
-    ...NOMENCLATURAS_PADRAO,
-  })
+  // Nomenclatura dos Boletos por Curso (armazenado como array de siglas por curso)
+  const [nomenclaturas, setNomenclaturas] = useState<Record<string, string[]>>(() =>
+    parseNomenclaturasMultiConfig(null),
+  )
 
   const [salvando, setSalvando] = useState(false)
   const [alterado, setAlterado] = useState(false)
 
-  // Estado para cadastro de nova nomenclatura
+  // Modal de Adicionar / Editar Curso / Área
+  const [modalCursoAberto, setModalCursoAberto] = useState(false)
+  const [cursoEmEdicaoOriginalKey, setCursoEmEdicaoOriginalKey] = useState<string | null>(null)
+  const [modalCursoNome, setModalCursoNome] = useState('')
+  const [modalSiglasLista, setModalSiglasLista] = useState<string[]>([])
+  const [modalInputNovaSigla, setModalInputNovaSigla] = useState('')
+  const [modalCursoDirty, setModalCursoDirty] = useState(false)
+  const [confirmarDescarteCursoAberto, setConfirmarDescarteCursoAberto] = useState(false)
+
+  // Estado legado mantido para inline rápido
   const [novoCursoNome, setNovoCursoNome] = useState('')
   const [novaSigla, setNovaSigla] = useState('')
+  const [inputNovaSiglaCards, setInputNovaSiglaCards] = useState<Record<string, string>>({})
   const [mostrarFormNovoCurso, setMostrarFormNovoCurso] = useState(false)
   const [editandoCursoKey, setEditandoCursoKey] = useState<string | null>(null)
   const [nomeEditadoTemp, setNomeEditadoTemp] = useState('')
@@ -203,20 +225,7 @@ export default function Configuracoes() {
       setTelefone2(rawConfig.telefone2 || '')
       setEmail(rawConfig.email || '')
       if (rawConfig.nomenclaturas_boletos_cursos) {
-        try {
-          const parsed =
-            typeof rawConfig.nomenclaturas_boletos_cursos === 'string'
-              ? JSON.parse(rawConfig.nomenclaturas_boletos_cursos)
-              : rawConfig.nomenclaturas_boletos_cursos
-          if (parsed && typeof parsed === 'object') {
-            setNomenclaturas({
-              ...NOMENCLATURAS_PADRAO,
-              ...parsed,
-            })
-          }
-        } catch {
-          // Mantém o padrão
-        }
+        setNomenclaturas(parseNomenclaturasMultiConfig(rawConfig.nomenclaturas_boletos_cursos))
       }
     } else {
       setNomeFantasia(emitente.nomeFantasia)
@@ -229,10 +238,7 @@ export default function Configuracoes() {
       setTelefone2(emitente.telefone2)
       setEmail(emitente.email)
       if (nomenclaturasBoletos && Object.keys(nomenclaturasBoletos).length > 0) {
-        setNomenclaturas({
-          ...NOMENCLATURAS_PADRAO,
-          ...nomenclaturasBoletos,
-        })
+        setNomenclaturas(parseNomenclaturasMultiConfig(nomenclaturasBoletos))
       }
     }
     setAlterado(false)
@@ -301,7 +307,7 @@ export default function Configuracoes() {
     setTelefone(DADOS_EMITENTE_PADRAO.telefone || '')
     setTelefone2(DADOS_EMITENTE_PADRAO.telefone2 || '')
     setEmail(DADOS_EMITENTE_PADRAO.email || '')
-    setNomenclaturas({ ...NOMENCLATURAS_PADRAO })
+    setNomenclaturas(parseNomenclaturasMultiConfig(null))
     setAlterado(true)
     toast({
       title: 'Valores padrão carregados',
@@ -309,10 +315,40 @@ export default function Configuracoes() {
     })
   }
 
-  const handleNomenclaturaChange = (chave: string, valor: string) => {
+  // Gerenciamento de siglas por curso (Adicionar/Remover sigla direta no card)
+  const handleAdicionarSiglaNoCard = (chave: string, siglaDigitada: string) => {
+    const limpa = siglaDigitada.trim().toUpperCase().replace(/\s+/g, '')
+    if (!limpa) return
+    const atuais = nomenclaturas[chave] || []
+    if (atuais.includes(limpa)) {
+      toast({
+        title: 'Sigla já existente',
+        description: `A sigla "${limpa}" já está vinculada ao curso "${chave}".`,
+        variant: 'destructive',
+      })
+      return
+    }
     setNomenclaturas((prev) => ({
       ...prev,
-      [chave]: valor.toUpperCase().replace(/\s+/g, ''),
+      [chave]: [...(prev[chave] || []), limpa],
+    }))
+    setInputNovaSiglaCards((prev) => ({ ...prev, [chave]: '' }))
+    setAlterado(true)
+  }
+
+  const handleRemoverSiglaDoCurso = (chave: string, siglaRemover: string) => {
+    const atuais = nomenclaturas[chave] || []
+    if (atuais.length <= 1) {
+      toast({
+        title: 'Sigla obrigatória',
+        description: 'Todo curso ou área precisa ter pelo menos uma sigla ou prefixo cadastrado.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setNomenclaturas((prev) => ({
+      ...prev,
+      [chave]: (prev[chave] || []).filter((s) => s !== siglaRemover),
     }))
     setAlterado(true)
   }
@@ -321,7 +357,7 @@ export default function Configuracoes() {
     const nomeLimpo = novoNome.trim()
     if (!nomeLimpo || nomeLimpo === nomeAntigo) return
     setNomenclaturas((prev) => {
-      const proximo: Record<string, string> = {}
+      const proximo: Record<string, string[]> = {}
       for (const [k, v] of Object.entries(prev)) {
         if (k === nomeAntigo) {
           proximo[nomeLimpo] = v
@@ -356,6 +392,130 @@ export default function Configuracoes() {
     })
   }
 
+  // MODAL de Criação / Edição de Curso / Área
+  const handleAbrirModalNovoCurso = () => {
+    setCursoEmEdicaoOriginalKey(null)
+    setModalCursoNome('')
+    setModalSiglasLista([])
+    setModalInputNovaSigla('')
+    setModalCursoDirty(false)
+    setModalCursoAberto(true)
+  }
+
+  const handleAbrirModalEditarCurso = (cursoKey: string) => {
+    setCursoEmEdicaoOriginalKey(cursoKey)
+    setModalCursoNome(cursoKey)
+    setModalSiglasLista([...(nomenclaturas[cursoKey] || [])])
+    setModalInputNovaSigla('')
+    setModalCursoDirty(false)
+    setModalCursoAberto(true)
+  }
+
+  const handleAdicionarSiglaModal = () => {
+    const limpa = modalInputNovaSigla.trim().toUpperCase().replace(/\s+/g, '')
+    if (!limpa) return
+    if (modalSiglasLista.includes(limpa)) {
+      toast({
+        title: 'Sigla já informada',
+        description: `A sigla "${limpa}" já está presente na lista deste curso.`,
+        variant: 'destructive',
+      })
+      return
+    }
+    setModalSiglasLista((prev) => [...prev, limpa])
+    setModalInputNovaSigla('')
+    setModalCursoDirty(true)
+  }
+
+  const handleRemoverSiglaModal = (siglaRemover: string) => {
+    setModalSiglasLista((prev) => prev.filter((s) => s !== siglaRemover))
+    setModalCursoDirty(true)
+  }
+
+  const handleTentarFecharModalCurso = () => {
+    if (modalCursoDirty) {
+      setConfirmarDescarteCursoAberto(true)
+    } else {
+      setModalCursoAberto(false)
+    }
+  }
+
+  const handleSalvarModalCurso = (e: React.FormEvent) => {
+    e.preventDefault()
+    const nomeLimpo = modalCursoNome.trim()
+
+    if (!nomeLimpo) {
+      toast({
+        title: 'Nome obrigatório',
+        description: 'Informe o nome do curso ou área.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // Se o usuário digitou uma sigla no input mas não clicou no botão "Adicionar", inclui automaticamente
+    let listaFinal = [...modalSiglasLista]
+    const pendente = modalInputNovaSigla.trim().toUpperCase().replace(/\s+/g, '')
+    if (pendente && !listaFinal.includes(pendente)) {
+      listaFinal.push(pendente)
+    }
+    listaFinal = normalizarSiglas(listaFinal)
+
+    if (listaFinal.length === 0) {
+      toast({
+        title: 'Sigla obrigatória',
+        description: 'Adicione pelo menos uma sigla ou prefixo para este curso.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // Se está criando ou renomeando para nome existente
+    if (
+      (!cursoEmEdicaoOriginalKey && nomenclaturas[nomeLimpo]) ||
+      (cursoEmEdicaoOriginalKey &&
+        cursoEmEdicaoOriginalKey !== nomeLimpo &&
+        nomenclaturas[nomeLimpo])
+    ) {
+      toast({
+        title: 'Curso já cadastrado',
+        description: `Já existe um curso cadastrado com o nome "${nomeLimpo}".`,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setNomenclaturas((prev) => {
+      const next: Record<string, string[]> = {}
+      if (cursoEmEdicaoOriginalKey && cursoEmEdicaoOriginalKey !== nomeLimpo) {
+        for (const [k, v] of Object.entries(prev)) {
+          if (k === cursoEmEdicaoOriginalKey) {
+            next[nomeLimpo] = listaFinal
+          } else {
+            next[k] = v
+          }
+        }
+      } else {
+        next[nomeLimpo] = listaFinal
+        for (const [k, v] of Object.entries(prev)) {
+          if (k !== nomeLimpo && k !== cursoEmEdicaoOriginalKey) {
+            next[k] = v
+          }
+        }
+      }
+      return next
+    })
+
+    setModalCursoDirty(false)
+    setModalCursoAberto(false)
+    setAlterado(true)
+    toast({
+      title: cursoEmEdicaoOriginalKey ? 'Curso atualizado!' : 'Curso cadastrado!',
+      description: `O curso "${nomeLimpo}" agora possui ${listaFinal.length} sigla(s) cadastrada(s). Clique em "Salvar Nomenclaturas" para persistir no banco.`,
+    })
+  }
+
+  // Formulário inline rápido legado
   const handleAdicionarNomenclatura = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     const curso = novoCursoNome.trim()
@@ -382,7 +542,7 @@ export default function Configuracoes() {
     if (nomenclaturas[curso]) {
       toast({
         title: 'Curso já cadastrado',
-        description: `O curso "${curso}" já existe na lista. Edite a sigla existente ou utilize outro nome.`,
+        description: `O curso "${curso}" já existe na lista. Edite as siglas existentes ou utilize outro nome.`,
         variant: 'destructive',
       })
       return
@@ -390,7 +550,7 @@ export default function Configuracoes() {
 
     setNomenclaturas((prev) => ({
       ...prev,
-      [curso]: sigla,
+      [curso]: [sigla],
     }))
     setNovoCursoNome('')
     setNovaSigla('')
@@ -434,8 +594,28 @@ export default function Configuracoes() {
       return
     }
 
+    // Validação amigável: nenhum curso pode ficar sem siglas
+    for (const [curso, siglas] of Object.entries(nomenclaturas)) {
+      if (!siglas || siglas.length === 0) {
+        toast({
+          title: 'Sigla obrigatória',
+          description: `O curso "${curso}" precisa ter pelo menos uma sigla ou prefixo cadastrado.`,
+          variant: 'destructive',
+        })
+        return
+      }
+    }
+
     setSalvando(true)
     try {
+      const payloadLimpo: Record<string, string[]> = {}
+      for (const [k, v] of Object.entries(nomenclaturas)) {
+        const siglas = normalizarSiglas(v)
+        if (siglas.length > 0) {
+          payloadLimpo[k.trim()] = siglas
+        }
+      }
+
       await salvarEmitente({
         nome_fantasia: nomeFantasia.trim(),
         razao_social: razaoSocial.trim(),
@@ -446,14 +626,14 @@ export default function Configuracoes() {
         telefone: telefone.trim(),
         telefone2: telefone2.trim(),
         email: email.trim(),
-        nomenclaturas_boletos_cursos: JSON.stringify(nomenclaturas),
+        nomenclaturas_boletos_cursos: JSON.stringify(payloadLimpo),
       })
 
       setAlterado(false)
       toast({
         title: 'Configurações salvas com sucesso!',
         description:
-          'Os dados do emitente foram atualizados e já estão valendo para todos os recibos e cabeçalhos.',
+          'Os dados do emitente e as nomenclaturas dos boletos foram atualizados e já estão valendo para todos os boletos e recibos.',
       })
     } catch (err: unknown) {
       const error = err as { message?: string }
@@ -988,118 +1168,40 @@ export default function Configuracoes() {
                         Nomenclatura dos Boletos por Curso
                       </CardTitle>
                       <CardDescription className="text-xs text-slate-500">
-                        Defina a sigla ou prefixo impresso no Termo de Boletos e nas Contas a
-                        Receber para cada curso (ex.: &quot;INGLES 26/102007&quot;).
+                        Cada curso ou área pode ter uma ou mais siglas/prefixos reconhecidos no
+                        Termo de Boletos e nas Contas a Receber (ex.: &quot;INGLES&quot;,
+                        &quot;ENG&quot; &rarr; &quot;INGLES 26/102007&quot;).
                       </CardDescription>
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={mostrarFormNovoCurso ? 'secondary' : 'outline'}
-                      onClick={() => setMostrarFormNovoCurso((v) => !v)}
-                      className="text-xs h-8 gap-1 border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/10 self-start sm:self-auto shrink-0"
-                    >
-                      {mostrarFormNovoCurso ? (
-                        <>
-                          <X className="h-3.5 w-3.5 mr-1" />
-                          Fechar
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-3.5 w-3.5 mr-1" />+ Nova Nomenclatura
-                        </>
-                      )}
-                    </Button>
+                    <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleAbrirModalNovoCurso}
+                        className="bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-8 gap-1.5 font-semibold"
+                      >
+                        <Plus className="h-3.5 w-3.5" />+ Cadastrar Curso / Área
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
 
                 <CardContent className="pt-4 space-y-4">
-                  {/* Formulário inline para cadastrar novo curso / nomenclatura */}
-                  {mostrarFormNovoCurso && (
-                    <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-lg space-y-3 animate-fade-in">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#1F3864] flex items-center gap-1.5">
-                          <Plus className="h-3.5 w-3.5 text-[#0F4C81]" />
-                          Adicionar Nomenclatura para Novo Curso
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          Ex.: &quot;Certificado Digital&quot; &rarr; &quot;CERT&quot;
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                        <div className="sm:col-span-7 space-y-1">
-                          <Label
-                            htmlFor="novo-curso-nome"
-                            className="text-[11px] font-semibold text-slate-700"
-                          >
-                            Nome do Curso / Área *
-                          </Label>
-                          <Input
-                            id="novo-curso-nome"
-                            value={novoCursoNome}
-                            onChange={(e) => setNovoCursoNome(e.target.value)}
-                            placeholder="Ex.: Certificado Digital"
-                            className="text-xs bg-white border-[#E5E9F0] h-8"
-                          />
-                        </div>
-
-                        <div className="sm:col-span-3 space-y-1">
-                          <Label
-                            htmlFor="novo-curso-sigla"
-                            className="text-[11px] font-semibold text-slate-700"
-                          >
-                            Sigla / Prefixo *
-                          </Label>
-                          <Input
-                            id="novo-curso-sigla"
-                            value={novaSigla}
-                            onChange={(e) =>
-                              setNovaSigla(e.target.value.toUpperCase().replace(/\s+/g, ''))
-                            }
-                            placeholder="CERT"
-                            maxLength={8}
-                            className="text-xs font-mono uppercase bg-white border-[#E5E9F0] h-8"
-                          />
-                        </div>
-
-                        <div className="sm:col-span-2 flex items-center gap-1.5">
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => handleAdicionarNomenclatura()}
-                            className="w-full bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-8 font-semibold"
-                          >
-                            <Plus className="h-3 w-3 mr-1" />
-                            Inserir
-                          </Button>
-                        </div>
-                      </div>
-
-                      {novaSigla && (
-                        <p className="text-[11px] text-blue-900/80 font-medium pt-0.5">
-                          Exemplo de boleto gerado:{' '}
-                          <strong className="font-mono text-[#0F4C81]">
-                            {novaSigla} 26/102007
-                          </strong>
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Grid de campos com os cursos e siglas */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {Object.entries(nomenclaturas).map(([chave, sigla]) => {
+                  {/* Grid de cursos e suas listas de siglas/prefixos */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {Object.entries(nomenclaturas).map(([chave, siglasArray]) => {
                       const isPadrao = Object.prototype.hasOwnProperty.call(
                         NOMENCLATURAS_PADRAO,
                         chave,
                       )
                       const isEditandoNome = editandoCursoKey === chave
+                      const lista = Array.isArray(siglasArray) ? siglasArray : [siglasArray]
+                      const inputValorCard = inputNovaSiglaCards[chave] || ''
 
                       return (
                         <div
                           key={chave}
-                          className="p-2.5 rounded-lg border border-slate-200/80 bg-slate-50/40 hover:bg-slate-50/90 transition-colors space-y-1.5 group relative"
+                          className="p-3 rounded-lg border border-slate-200/90 bg-slate-50/50 hover:bg-slate-50 transition-colors space-y-2.5 group relative shadow-2xs"
                         >
                           <div className="flex items-center justify-between gap-1.5 min-w-0">
                             {isEditandoNome ? (
@@ -1146,36 +1248,36 @@ export default function Configuracoes() {
                             ) : (
                               <div className="flex items-center gap-1.5 min-w-0 flex-1">
                                 <span
-                                  className="text-xs font-semibold text-slate-700 truncate"
+                                  className="text-xs font-bold text-slate-800 truncate"
                                   title={chave}
                                 >
                                   {chave}
                                 </span>
                                 {isPadrao ? (
-                                  <span className="text-[9px] uppercase px-1 py-0.5 rounded bg-slate-200/60 text-slate-500 font-medium shrink-0">
+                                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-semibold shrink-0">
                                     Padrão
                                   </span>
                                 ) : (
-                                  <span className="text-[9px] uppercase px-1 py-0.5 rounded bg-blue-100 text-[#0F4C81] font-bold shrink-0">
+                                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-blue-100 text-[#0F4C81] font-bold shrink-0">
                                     Novo
                                   </span>
                                 )}
+                                <span className="text-[10px] text-slate-400 shrink-0">
+                                  ({lista.length} {lista.length === 1 ? 'sigla' : 'siglas'})
+                                </span>
                               </div>
                             )}
 
-                            {/* Ações: Renomear nome do curso e Excluir */}
+                            {/* Ações: Abrir Modal Completo de Edição, Renomear Rápido e Excluir */}
                             {!isEditandoNome && (
                               <div className="flex items-center gap-0.5 shrink-0 opacity-80 group-hover:opacity-100">
                                 <Button
                                   type="button"
                                   size="icon"
                                   variant="ghost"
-                                  onClick={() => {
-                                    setNomeEditadoTemp(chave)
-                                    setEditandoCursoKey(chave)
-                                  }}
-                                  className="h-6 w-6 text-slate-400 hover:text-[#0F4C81] hover:bg-slate-200/60"
-                                  title="Renomear nome do curso"
+                                  onClick={() => handleAbrirModalEditarCurso(chave)}
+                                  className="h-6 w-6 text-slate-500 hover:text-[#0F4C81] hover:bg-blue-50"
+                                  title="Gerenciar lista de siglas/prefixos no modal"
                                 >
                                   <Edit2 className="h-3 w-3" />
                                 </Button>
@@ -1187,8 +1289,8 @@ export default function Configuracoes() {
                                   className="h-6 w-6 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                                   title={
                                     isPadrao
-                                      ? 'Remover nomenclatura (padrão)'
-                                      : 'Remover nomenclatura'
+                                      ? 'Remover curso/nomenclatura (padrão)'
+                                      : 'Remover curso/nomenclatura'
                                   }
                                 >
                                   <Trash2 className="h-3 w-3" />
@@ -1197,17 +1299,91 @@ export default function Configuracoes() {
                             )}
                           </div>
 
-                          <div className="flex items-center gap-2">
-                            <Input
-                              value={sigla}
-                              onChange={(e) => handleNomenclaturaChange(chave, e.target.value)}
-                              placeholder="SIGLA"
-                              maxLength={8}
-                              className="text-xs font-mono uppercase bg-white border-[#E5E9F0] h-8"
-                            />
-                            <span className="text-[10px] text-slate-400 font-mono shrink-0 hidden sm:inline">
-                              26/102007
+                          {/* Chips de Siglas/Prefixos do Curso */}
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap gap-1.5 items-center min-h-[28px] p-1.5 bg-white rounded-md border border-slate-200/80">
+                              {lista.length === 0 ? (
+                                <span className="text-[11px] text-amber-700 italic">
+                                  Nenhuma sigla informada
+                                </span>
+                              ) : (
+                                lista.map((siglaItem, idx) => (
+                                  <span
+                                    key={siglaItem}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0F4C81]/10 text-[#0F4C81] font-mono text-[11px] font-bold border border-[#0F4C81]/20 group/chip"
+                                    title={
+                                      idx === 0
+                                        ? 'Sigla principal (padrão de geração)'
+                                        : 'Sigla alternativa reconhecida'
+                                    }
+                                  >
+                                    {siglaItem}
+                                    {idx === 0 && (
+                                      <span className="text-[8.5px] uppercase font-sans text-slate-500 font-normal">
+                                        (padrão)
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoverSiglaDoCurso(chave, siglaItem)}
+                                      className="ml-0.5 text-slate-400 hover:text-rose-600 transition-colors"
+                                      title={`Remover sigla ${siglaItem}`}
+                                      disabled={lista.length <= 1}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </span>
+                                ))
+                              )}
+                            </div>
+
+                            {/* Adicionar rápida de sigla pelo próprio card */}
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                value={inputValorCard}
+                                onChange={(e) =>
+                                  setInputNovaSiglaCards((prev) => ({
+                                    ...prev,
+                                    [chave]: e.target.value.toUpperCase().replace(/\s+/g, ''),
+                                  }))
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault()
+                                    handleAdicionarSiglaNoCard(chave, inputValorCard)
+                                  }
+                                }}
+                                placeholder="+ Adicionar sigla (Enter)"
+                                maxLength={8}
+                                className="h-7 text-[11px] font-mono uppercase bg-white border-[#E5E9F0]"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleAdicionarSiglaNoCard(chave, inputValorCard)}
+                                disabled={!inputValorCard.trim()}
+                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/10 shrink-0 font-medium"
+                              >
+                                <Plus className="h-3 w-3 mr-0.5" /> Adicionar
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="text-[10px] text-slate-400 flex items-center justify-between pt-0.5">
+                            <span>
+                              Ex.:{' '}
+                              <strong className="font-mono text-slate-600">
+                                {lista[0] || 'SIGLA'} 26/102007
+                              </strong>
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => handleAbrirModalEditarCurso(chave)}
+                              className="text-[10px] text-[#0F4C81] hover:underline font-semibold"
+                            >
+                              Editar curso...
+                            </button>
                           </div>
                         </div>
                       )
@@ -1216,9 +1392,9 @@ export default function Configuracoes() {
 
                   <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <span className="text-[11px] text-slate-500">
-                      Exemplo de saída:{' '}
+                      Exemplo de saída impressa:{' '}
                       <strong className="font-mono text-[#0F4C81]">
-                        {Object.values(nomenclaturas)[0] || 'INGLES'} 26/102007
+                        {Object.values(nomenclaturas)[0]?.[0] || 'INGLES'} 26/102007
                       </strong>
                     </span>
                     <Button
@@ -1239,6 +1415,169 @@ export default function Configuracoes() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* MODAL DE CRIAÇÃO / EDIÇÃO DE CURSO / ÁREA COM MÚLTIPLAS SIGLAS */}
+              <Dialog
+                open={modalCursoAberto}
+                onOpenChange={(aberto) => {
+                  if (!aberto) handleTentarFecharModalCurso()
+                  else setModalCursoAberto(true)
+                }}
+              >
+                <DialogContent className="max-w-md bg-white">
+                  <DialogHeader>
+                    <DialogTitle className="text-base font-bold text-[#1F3864] flex items-center gap-2">
+                      <Bookmark className="h-4.5 w-4.5 text-[#0F4C81]" />
+                      {cursoEmEdicaoOriginalKey
+                        ? 'Editar Curso / Área & Siglas'
+                        : 'Cadastrar Novo Curso / Área'}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs text-slate-500">
+                      Informe o nome do curso e adicione todas as siglas ou prefixos reconhecidos
+                      para ele nos boletos e no sistema.
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <form onSubmit={handleSalvarModalCurso} className="space-y-4 pt-2">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="modal-curso-nome"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Nome do Curso / Área *
+                      </Label>
+                      <Input
+                        id="modal-curso-nome"
+                        value={modalCursoNome}
+                        onChange={(e) => {
+                          setModalCursoNome(e.target.value)
+                          setModalCursoDirty(true)
+                        }}
+                        placeholder="Ex.: Curso de Inglês, Certificado Digital..."
+                        className="text-xs bg-slate-50 border-[#E5E9F0]"
+                        autoFocus
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label
+                          htmlFor="modal-input-sigla"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Siglas e Prefixos do Curso *
+                        </Label>
+                        <span className="text-[11px] text-slate-500">
+                          {modalSiglasLista.length}{' '}
+                          {modalSiglasLista.length === 1 ? 'cadastrada' : 'cadastradas'}
+                        </span>
+                      </div>
+
+                      {/* Campo de adição de sigla */}
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id="modal-input-sigla"
+                          value={modalInputNovaSigla}
+                          onChange={(e) =>
+                            setModalInputNovaSigla(e.target.value.toUpperCase().replace(/\s+/g, ''))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              handleAdicionarSiglaModal()
+                            }
+                          }}
+                          placeholder="Digite a sigla (ex.: INGLES, ENG) e tecle Enter"
+                          maxLength={10}
+                          className="text-xs font-mono uppercase bg-slate-50 border-[#E5E9F0]"
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleAdicionarSiglaModal}
+                          disabled={!modalInputNovaSigla.trim()}
+                          className="h-9 px-3 text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 shrink-0 font-semibold"
+                        >
+                          <Plus className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" /> Adicionar
+                        </Button>
+                      </div>
+
+                      {/* Lista de chips com botão de exclusão individual */}
+                      <div className="min-h-[80px] max-h-[140px] overflow-y-auto p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 flex flex-wrap gap-1.5 items-start content-start">
+                        {modalSiglasLista.length === 0 ? (
+                          <div className="w-full text-center py-4 text-xs text-slate-400 italic">
+                            Nenhuma sigla adicionada ainda. Digite a sigla acima e clique em
+                            &quot;Adicionar&quot; ou tecle Enter.
+                          </div>
+                        ) : (
+                          modalSiglasLista.map((siglaItem, idx) => (
+                            <span
+                              key={siglaItem}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-[#0F4C81] font-mono text-xs font-bold border border-[#0F4C81]/30 shadow-2xs"
+                            >
+                              <span>{siglaItem}</span>
+                              {idx === 0 && (
+                                <span className="text-[9px] uppercase font-sans font-semibold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded">
+                                  Principal
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleRemoverSiglaModal(siglaItem)}
+                                className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded p-0.5 transition-colors"
+                                title={`Remover ${siglaItem}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))
+                        )}
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 leading-tight">
+                        A primeira sigla da lista é utilizada como padrão ao gerar novos boletos.
+                        Todas as siglas cadastradas serão reconhecidas na busca, relatórios e
+                        autocompletar.
+                      </p>
+                    </div>
+
+                    <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleTentarFecharModalCurso}
+                        className="text-xs h-9"
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="submit"
+                        size="sm"
+                        className="bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-9 px-4 font-semibold"
+                      >
+                        <Save className="h-3.5 w-3.5 mr-1.5" />
+                        Confirmar e Atualizar Lista
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
+
+              {/* Confirmação de descarte de alterações no modal de curso */}
+              <ConfirmarDescarteDialog
+                open={confirmarDescarteCursoAberto}
+                onConfirm={() => {
+                  setConfirmarDescarteCursoAberto(false)
+                  setModalCursoDirty(false)
+                  setModalCursoAberto(false)
+                }}
+                onCancel={() => setConfirmarDescarteCursoAberto(false)}
+                titulo="Descartar alterações do curso?"
+                descricao="Você fez modificações nas siglas ou nome deste curso que ainda não foram confirmadas. Deseja realmente descartá-las?"
+              />
             </div>
 
             {/* Prévia em Tempo Real (Col 5) */}

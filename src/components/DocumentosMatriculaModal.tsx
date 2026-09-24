@@ -48,7 +48,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
   abaInicial = 'ficha',
 }) => {
   const { toast } = useToast()
-  const { emitente, nomenclaturasBoletos } = useConfiguracoes()
+  const { emitente, nomenclaturasBoletos, nomenclaturasMultiBoletos } = useConfiguracoes()
 
   const [abaAtiva, setAbaAtiva] = useState<string>(abaInicial)
   const [htmlFicha, setHtmlFicha] = useState<string>('')
@@ -100,7 +100,11 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
     let ativo = true
     setCarregandoTermo(true)
 
-    gerarHtmlTermoBoletos({ aluno, emitente, nomenclaturasConfig: nomenclaturasBoletos })
+    gerarHtmlTermoBoletos({
+      aluno,
+      emitente,
+      nomenclaturasConfig: nomenclaturasMultiBoletos || nomenclaturasBoletos,
+    })
       .then((html) => {
         if (ativo) setHtmlTermo(html)
       })
@@ -164,7 +168,11 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
     if (!isBoleto) return
     setBaixando('termo')
     try {
-      await baixarPdfTermoBoletos({ aluno, emitente, nomenclaturasConfig: nomenclaturasBoletos })
+      await baixarPdfTermoBoletos({
+        aluno,
+        emitente,
+        nomenclaturasConfig: nomenclaturasMultiBoletos || nomenclaturasBoletos,
+      })
       toast({
         title: 'Termo de Boletos baixado',
         description: 'O PDF do Termo de Recebimento de Boletos foi gerado com sucesso.',
@@ -207,7 +215,11 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
       await baixarPdfFichaCadastral({ aluno, emitente })
       await baixarPdfContrato({ aluno, emitente })
       if (isBoleto) {
-        await baixarPdfTermoBoletos({ aluno, emitente, nomenclaturasConfig: nomenclaturasBoletos })
+        await baixarPdfTermoBoletos({
+          aluno,
+          emitente,
+          nomenclaturasConfig: nomenclaturasMultiBoletos || nomenclaturasBoletos,
+        })
       }
       toast({
         title: 'Documentos gerados com sucesso!',

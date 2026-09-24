@@ -110,6 +110,7 @@ export default function ContasReceber() {
   const { toast } = useToast()
   const {
     nomenclaturasBoletos,
+    nomenclaturasMultiBoletos,
     setores,
     setoresLista,
     obterSubdivisoesDoSetor,
@@ -119,8 +120,8 @@ export default function ContasReceber() {
 
   // Opções de nomenclatura por curso obtidas dinamicamente das configurações
   const opcoesNomenclaturas = useMemo(() => {
-    return listarOpcoesNomenclaturas(nomenclaturasBoletos)
-  }, [nomenclaturasBoletos])
+    return listarOpcoesNomenclaturas(nomenclaturasMultiBoletos || nomenclaturasBoletos)
+  }, [nomenclaturasMultiBoletos, nomenclaturasBoletos])
 
   const [receitas, setReceitas] = useState<ContaReceber[]>([])
   const [clientes, setClientes] = useState<Cliente[]>([])
@@ -229,18 +230,23 @@ export default function ContasReceber() {
   // Sugere o prefixo de nomenclatura com base no setor e curso/subdivisão atual
   const sugerirPrefixoBoleto = useCallback(
     (novoSetor: Setor, novoCursoOuSub?: string) => {
+      const mapConfig = nomenclaturasMultiBoletos || nomenclaturasBoletos
       if (novoSetor === 'cursos_treinamentos') {
-        return obterPrefixoCurso(novoCursoOuSub || curso, nomenclaturasBoletos)
+        return obterPrefixoCurso(novoCursoOuSub || curso, mapConfig)
       }
       if (novoSetor === 'contabil') {
+        const siglas = nomenclaturasMultiBoletos?.['Serviços Contábeis']
+        if (siglas && siglas.length > 0) return siglas[0]
         return nomenclaturasBoletos['Serviços Contábeis'] || 'CONT'
       }
       if (novoSetor === 'marketing') {
+        const siglas = nomenclaturasMultiBoletos?.['Marketing']
+        if (siglas && siglas.length > 0) return siglas[0]
         return nomenclaturasBoletos['Marketing'] || 'MKT'
       }
-      return obterPrefixoCurso(novoCursoOuSub || novoSetor, nomenclaturasBoletos)
+      return obterPrefixoCurso(novoCursoOuSub || novoSetor, mapConfig)
     },
-    [curso, nomenclaturasBoletos],
+    [curso, nomenclaturasMultiBoletos, nomenclaturasBoletos],
   )
 
   // Classificação Automática Inteligente
@@ -1189,6 +1195,13 @@ export default function ContasReceber() {
         const matchConta = contaNome.includes(termo) || contaInst.includes(termo)
         const matchTipoPag = (r.tipo_pagamento || '').toLowerCase().includes(termo)
         const matchTitulo = (r.identificador_titulo || '').toLowerCase().includes(termo)
+        const matchNumDoc = (r.numero_documento || '').toLowerCase().includes(termo)
+
+        // Verificação inteligente de siglas cadastradas do curso do lançamento
+        const siglaTermo = termo.toUpperCase()
+        const siglasDoLancamento = r.curso ? nomenclaturasMultiBoletos?.[r.curso] || [] : []
+        const matchSiglaCurso = siglasDoLancamento.some((s) => s.toUpperCase().includes(siglaTermo))
+
         if (
           !matchDesc &&
           !matchOrigem &&
@@ -1197,7 +1210,9 @@ export default function ContasReceber() {
           !matchCliente &&
           !matchConta &&
           !matchTipoPag &&
-          !matchTitulo
+          !matchTitulo &&
+          !matchNumDoc &&
+          !matchSiglaCurso
         ) {
           return false
         }
@@ -1216,6 +1231,7 @@ export default function ContasReceber() {
     filtroConta,
     filtroCliente,
     busca,
+    nomenclaturasMultiBoletos,
   ])
 
   // Totalizadores

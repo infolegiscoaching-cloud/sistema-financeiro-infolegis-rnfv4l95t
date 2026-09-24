@@ -6,9 +6,11 @@ import type {
   MeioPagamentoAluno,
   StatusAluno,
   TipoPagamentoReceber,
+  ConfiguracoesEmitente,
 } from '@/types/financeiro'
 import {
   parseNomenclaturasConfig,
+  parseNomenclaturasMultiConfig,
   obterPrefixoCurso,
   formatarTituloBoletoCompleto,
 } from '@/lib/nomenclaturaBoletos'
@@ -302,8 +304,8 @@ export const alunosService = {
     // Obter mapa de nomenclaturas configuradas
     let prefixoCurso = 'BOL'
     try {
-      const cfg = await pb.collection('configuracoes_emitente').getList(1, 1)
-      const map = parseNomenclaturasConfig(cfg.items[0]?.nomenclaturas_boletos_cursos)
+      const cfg = await pb.collection('configuracoes_emitente').getList<ConfiguracoesEmitente>(1, 1)
+      const map = parseNomenclaturasMultiConfig(cfg.items[0]?.nomenclaturas_boletos_cursos)
       prefixoCurso = obterPrefixoCurso(turmaCurso, map)
     } catch {
       prefixoCurso = obterPrefixoCurso(turmaCurso)

@@ -3,99 +3,204 @@
  * e sequenciamento de números de títulos bancários.
  */
 
-export const NOMENCLATURAS_PADRAO: Record<string, string> = {
-  'Curso de Inglês': 'INGLES',
-  'Curso de Informática': 'INFO',
-  'Assistente Administrativo': 'ADM',
-  'Serviços Contábeis': 'CONT',
-  Marketing: 'MKT',
-  Negociação: 'RENEG',
-  'Empreendedorismo e Negócios': 'RENEG',
-  Treinamentos: 'TREIN',
-  Palestras: 'PALEST',
+export const NOMENCLATURAS_PADRAO: Record<string, string | string[]> = {
+  'Curso de Inglês': ['INGLES'],
+  'Curso de Informática': ['INFO'],
+  'Assistente Administrativo': ['ADM'],
+  'Serviços Contábeis': ['CONT'],
+  Marketing: ['MKT'],
+  Negociação: ['RENEG'],
+  'Empreendedorismo e Negócios': ['RENEG'],
+  Treinamentos: ['TREIN'],
+  Palestras: ['PALEST'],
+}
+
+/**
+ * Tipo que representa a configuração flexível de nomenclaturas (aceita string única ou lista de strings).
+ */
+export type NomenclaturasConfigMap = Record<string, string | string[]>
+
+/**
+ * Normaliza um valor de sigla (string ou array) em uma lista de siglas não vazias, limpas e em caixa alta.
+ */
+export function normalizarSiglas(valor?: string | string[] | null): string[] {
+  if (!valor) return []
+  const itens = Array.isArray(valor) ? valor : [valor]
+  const unicas: string[] = []
+  const vistos = new Set<string>()
+
+  for (const item of itens) {
+    if (typeof item !== 'string') continue
+    const limpo = item.trim().toUpperCase().replace(/\s+/g, '')
+    if (limpo && !vistos.has(limpo)) {
+      unicas.push(limpo)
+      vistos.add(limpo)
+    }
+  }
+
+  return unicas
 }
 
 /**
  * Normaliza e obtém o mapa de nomenclaturas configuradas, mesclando com os padrões.
+ * Retorna sempre com arrays normalizados por curso.
  */
-export function parseNomenclaturasConfig(jsonStr?: string | null): Record<string, string> {
-  if (!jsonStr) return { ...NOMENCLATURAS_PADRAO }
+export function parseNomenclaturasMultiConfig(
+  jsonStr?: string | null | NomenclaturasConfigMap,
+): Record<string, string[]> {
+  const base: Record<string, string[]> = {}
+  for (const [k, v] of Object.entries(NOMENCLATURAS_PADRAO)) {
+    base[k] = normalizarSiglas(v)
+  }
+
+  if (!jsonStr) return base
+
   try {
     const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr
-    return { ...NOMENCLATURAS_PADRAO, ...parsed }
+    if (!parsed || typeof parsed !== 'object') return base
+
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (Array.isArray(v)) {
+        const siglas = normalizarSiglas(v as string[])
+        if (siglas.length > 0) base[k] = siglas
+      } else if (typeof v === 'string') {
+        const siglas = normalizarSiglas(v)
+        if (siglas.length > 0) base[k] = siglas
+      }
+    }
+    return base
   } catch {
-    return { ...NOMENCLATURAS_PADRAO }
+    return base
   }
 }
 
 /**
- * Obtém o prefixo de nomenclatura para um dado curso ou nome de turma.
+ * Normaliza e obtém o mapa de nomenclaturas configuradas, mesclando com os padrões.
+ * Mantém retrocompatibilidade retornando Record<string, string> (onde a primeira sigla é o valor),
+ * aceitando dados tanto legados (string única) quanto novos (lista de strings).
+ */
+export function parseNomenclaturasConfig(
+  jsonStr?: string | null | NomenclaturasConfigMap,
+): Record<string, string> {
+  const multi = parseNomenclaturasMultiConfig(jsonStr)
+  const legado: Record<string, string> = {}
+  for (const [k, siglas] of Object.entries(multi)) {
+    legado[k] = siglas[0] || ''
+  }
+  return legado
+}
+
+/**
+ * Obtém todas as siglas/prefixos configuradas para um determinado curso.
+ */
+export function obterTodasSiglasDoCurso(
+  cursoOuTurma?: string | null,
+  configMap?: NomenclaturasConfigMap,
+): string[] {
+  if (!cursoOuTurma) {
+    const map = parseNomenclaturasMultiConfig(configMap)
+    return map['Curso de Inglês'] || ['INGLES']
+  }
+
+  const map = parseNomenclaturasMultiConfig(configMap)
+  const chaveExata = cursoOuTurma.trim()
+
+  if (map[chaveExata] && map[chaveExata].length > 0) return map[chaveExata]
+  if (map[cursoOuTurma] && map[cursoOuTurma].length > 0) return map[cursoOuTurma]
+
+  const c = chaveExata.toLowerCase()
+  for (const [k, v] of Object.entries(map)) {
+    if (k.toLowerCase() === c && v.length > 0) {
+      return v
+    }
+  }
+
+  // Heurísticas padrão
+  if (c.includes('inglês') || c.includes('ingles')) return map['Curso de Inglês'] || ['INGLES']
+  if (c.includes('informát') || c.includes('informat'))
+    return map['Curso de Informática'] || ['INFO']
+  if (c.includes('administra') || c.includes('assistente'))
+    return map['Assistente Administrativo'] || map['Curso de Assistente Administrativo'] || ['ADM']
+  if (c.includes('contáb') || c.includes('contab')) return map['Serviços Contábeis'] || ['CONT']
+  if (c.includes('marketing') || c.includes('mkt')) return map['Marketing'] || ['MKT']
+  if (c.includes('negocia') || c.includes('reneg')) return map['Negociação'] || ['RENEG']
+  if (c.includes('empreend')) return map['Empreendedorismo e Negócios'] || ['RENEG']
+  if (c.includes('treina')) return map['Treinamentos'] || ['TREIN']
+  if (c.includes('palestr')) return map['Palestras'] || ['PALEST']
+
+  // Heurística em entradas dinâmicas cadastradas pelo usuário
+  for (const [k, v] of Object.entries(map)) {
+    const kNorm = k.toLowerCase().trim()
+    if (kNorm.length >= 3 && (c.includes(kNorm) || kNorm.includes(c)) && v.length > 0) {
+      return v
+    }
+  }
+
+  const limpo = cursoOuTurma.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  return [limpo.substring(0, 6) || 'INGLES']
+}
+
+/**
+ * Obtém o prefixo de nomenclatura principal (o primeiro) para um dado curso ou nome de turma.
  */
 export function obterPrefixoCurso(
   cursoOuTurma?: string | null,
-  configMap?: Record<string, string>,
+  configMap?: NomenclaturasConfigMap,
 ): string {
-  if (!cursoOuTurma) return 'INGLES'
-  const map = configMap || NOMENCLATURAS_PADRAO
+  const siglas = obterTodasSiglasDoCurso(cursoOuTurma, configMap)
+  return siglas[0] || 'INGLES'
+}
 
-  // 1. Busca exata (com e sem trim)
-  const chaveExata = cursoOuTurma.trim()
-  if (map[chaveExata]) return map[chaveExata].trim().toUpperCase()
-  if (map[cursoOuTurma]) return map[cursoOuTurma].trim().toUpperCase()
+/**
+ * Verifica se um determinado prefixo/sigla pertence a um curso/área específico.
+ */
+export function siglaPertenceAoCurso(
+  siglaTestar: string,
+  curso: string,
+  configMap?: NomenclaturasConfigMap,
+): boolean {
+  if (!siglaTestar || !curso) return false
+  const siglaNorm = siglaTestar.trim().toUpperCase()
+  const siglasDoCurso = obterTodasSiglasDoCurso(curso, configMap)
+  return siglasDoCurso.includes(siglaNorm)
+}
 
-  // 1.1 Busca case-insensitive em chaves customizadas ou padrão cadastradas no map
-  const c = chaveExata.toLowerCase()
-  for (const [k, v] of Object.entries(map)) {
-    if (k.toLowerCase() === c && v) {
-      return v.trim().toUpperCase()
+/**
+ * Localiza o curso correspondente a uma sigla/prefixo informada.
+ * Itera sobre TODAS as siglas cadastradas de todos os cursos.
+ */
+export function obterCursoPorPrefixo(
+  prefixo: string,
+  configMap?: NomenclaturasConfigMap,
+): string | null {
+  if (!prefixo) return null
+  const pNorm = prefixo.trim().toUpperCase()
+  const map = parseNomenclaturasMultiConfig(configMap)
+
+  for (const [curso, siglas] of Object.entries(map)) {
+    if (siglas.includes(pNorm)) {
+      return curso
     }
   }
-
-  // 2. Busca por substring / heurística
-  if (c.includes('inglês') || c.includes('ingles'))
-    return (map['Curso de Inglês'] || 'INGLES').trim().toUpperCase()
-  if (c.includes('informát') || c.includes('informat'))
-    return (map['Curso de Informática'] || 'INFO').trim().toUpperCase()
-  if (c.includes('administra') || c.includes('assistente'))
-    return (map['Assistente Administrativo'] || map['Curso de Assistente Administrativo'] || 'ADM')
-      .trim()
-      .toUpperCase()
-  if (c.includes('contáb') || c.includes('contab'))
-    return (map['Serviços Contábeis'] || 'CONT').trim().toUpperCase()
-  if (c.includes('marketing') || c.includes('mkt'))
-    return (map['Marketing'] || 'MKT').trim().toUpperCase()
-  if (c.includes('negocia') || c.includes('reneg'))
-    return (map['Negociação'] || 'RENEG').trim().toUpperCase()
-  if (c.includes('empreend'))
-    return (map['Empreendedorismo e Negócios'] || 'RENEG').trim().toUpperCase()
-  if (c.includes('treina')) return (map['Treinamentos'] || 'TREIN').trim().toUpperCase()
-  if (c.includes('palestr')) return (map['Palestras'] || 'PALEST').trim().toUpperCase()
-
-  // 2.1 Heurística sobre entradas dinâmicas adicionadas pelo usuário (se o nome do curso cadastrado está contido no nome da turma ou vice-versa)
-  for (const [k, v] of Object.entries(map)) {
-    const kNorm = k.toLowerCase().trim()
-    if (kNorm.length >= 3 && (c.includes(kNorm) || kNorm.includes(c)) && v) {
-      return v.trim().toUpperCase()
-    }
-  }
-
-  // Fallback: sigla limpa
-  const limpo = cursoOuTurma.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
-  return limpo.substring(0, 6) || 'INGLES'
+  return null
 }
 
 /**
  * Obtém a lista de opções de nomenclaturas (chave descritiva e prefixo),
  * combinando os padrões com as personalizações salvas nas configurações.
+ * SE um curso tiver múltiplas siglas cadastradas, gera opções individuais
+ * para cada sigla (ex.: { label: "Curso de Inglês", prefixo: "INGLES" },
+ * { label: "Curso de Inglês", prefixo: "ENG" }), garantindo que o autocompletar
+ * e o mapeamento reconheçam todas.
  */
 export function listarOpcoesNomenclaturas(
-  configMap?: Record<string, string>,
+  configMap?: NomenclaturasConfigMap,
 ): Array<{ label: string; prefixo: string }> {
-  const map = configMap ? { ...NOMENCLATURAS_PADRAO, ...configMap } : { ...NOMENCLATURAS_PADRAO }
+  const map = parseNomenclaturasMultiConfig(configMap)
   const itens: Array<{ label: string; prefixo: string }> = []
-  const prefixosVistos = new Set<string>()
+  const vistos = new Set<string>()
 
-  // Ordem de apresentação consistente com a interface de Configurações
+  // Ordem de apresentação preferencial
   const chavesOrdenadas = [
     'Curso de Inglês',
     'Curso de Informática',
@@ -103,27 +208,33 @@ export function listarOpcoesNomenclaturas(
     'Serviços Contábeis',
     'Marketing',
     'Negociação',
+    'Empreendedorismo e Negócios',
     'Treinamentos',
     'Palestras',
   ]
 
   for (const chave of chavesOrdenadas) {
-    const prefixo = (map[chave] || '').trim().toUpperCase()
-    if (prefixo) {
-      itens.push({ label: chave, prefixo })
-      prefixosVistos.add(`${chave}:::${prefixo}`)
+    const siglas = map[chave] || []
+    for (const prefixo of siglas) {
+      const pUpper = prefixo.trim().toUpperCase()
+      const chaveUnica = `${chave}:::${pUpper}`
+      if (pUpper && !vistos.has(chaveUnica)) {
+        itens.push({ label: chave, prefixo: pUpper })
+        vistos.add(chaveUnica)
+      }
     }
   }
 
-  // Adiciona outras chaves personalizadas caso existam na configuração
-  for (const [chave, prefixoBruto] of Object.entries(map)) {
+  // Outros cursos personalizados
+  for (const [chave, siglas] of Object.entries(map)) {
     if (chavesOrdenadas.includes(chave)) continue
-    const prefixo = (prefixoBruto || '').trim().toUpperCase()
-    const chaveTrim = chave.trim()
-    const chaveUnica = `${chaveTrim}:::${prefixo}`
-    if (prefixo && chaveTrim && !prefixosVistos.has(chaveUnica)) {
-      itens.push({ label: chaveTrim, prefixo })
-      prefixosVistos.add(chaveUnica)
+    for (const prefixo of siglas) {
+      const pUpper = prefixo.trim().toUpperCase()
+      const chaveUnica = `${chave.trim()}:::${pUpper}`
+      if (pUpper && chave.trim() && !vistos.has(chaveUnica)) {
+        itens.push({ label: chave.trim(), prefixo: pUpper })
+        vistos.add(chaveUnica)
+      }
     }
   }
 

@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   NOMENCLATURAS_PADRAO,
   obterPrefixoCurso,
+  obterTodasSiglasDoCurso,
+  obterCursoPorPrefixo,
+  siglaPertenceAoCurso,
   listarOpcoesNomenclaturas,
   decomporNumeroDocumento,
   formatarTituloBoletoCompleto,
@@ -41,6 +44,50 @@ describe('nomenclaturaBoletos utilitário', () => {
     }
     const opcoes = listarOpcoesNomenclaturas(configMap)
     expect(opcoes.some((o) => o.label === 'Certificado Digital' && o.prefixo === 'CERT')).toBe(true)
+  })
+
+  it('suporta múltiplas siglas por curso e as reconhece em todas as funções', () => {
+    const configMulti = {
+      ...NOMENCLATURAS_PADRAO,
+      'Curso de Inglês': ['INGLES', 'ENG', 'KIDS'],
+      'Certificado Digital': ['CERT', 'CD', 'TOKEN'],
+    }
+
+    // Todas as siglas retornadas
+    expect(obterTodasSiglasDoCurso('Curso de Inglês', configMulti)).toEqual([
+      'INGLES',
+      'ENG',
+      'KIDS',
+    ])
+    expect(obterPrefixoCurso('Curso de Inglês', configMulti)).toBe('INGLES')
+
+    // Pertencimento
+    expect(siglaPertenceAoCurso('ENG', 'Curso de Inglês', configMulti)).toBe(true)
+    expect(siglaPertenceAoCurso('KIDS', 'Curso de Inglês', configMulti)).toBe(true)
+    expect(siglaPertenceAoCurso('INFO', 'Curso de Inglês', configMulti)).toBe(false)
+    expect(siglaPertenceAoCurso('TOKEN', 'Certificado Digital', configMulti)).toBe(true)
+
+    // Localizar curso por prefixo/sigla
+    expect(obterCursoPorPrefixo('ENG', configMulti)).toBe('Curso de Inglês')
+    expect(obterCursoPorPrefixo('KIDS', configMulti)).toBe('Curso de Inglês')
+    expect(obterCursoPorPrefixo('TOKEN', configMulti)).toBe('Certificado Digital')
+    expect(obterCursoPorPrefixo('CD', configMulti)).toBe('Certificado Digital')
+    expect(obterCursoPorPrefixo('DESCONHECIDO', configMulti)).toBeNull()
+
+    // listarOpcoesNomenclaturas lista cada sigla separadamente para autocompletar
+    const opcoes = listarOpcoesNomenclaturas(configMulti)
+    expect(opcoes.some((o) => o.label === 'Curso de Inglês' && o.prefixo === 'INGLES')).toBe(true)
+    expect(opcoes.some((o) => o.label === 'Curso de Inglês' && o.prefixo === 'ENG')).toBe(true)
+    expect(opcoes.some((o) => o.label === 'Curso de Inglês' && o.prefixo === 'KIDS')).toBe(true)
+    expect(opcoes.some((o) => o.label === 'Certificado Digital' && o.prefixo === 'TOKEN')).toBe(
+      true,
+    )
+
+    // Decomposição de número de documento com sigla secundária
+    const dec = decomporNumeroDocumento('ENG 26/102007', opcoes)
+    expect(dec).toEqual({ prefixo: 'ENG', numero: '26/102007' })
+    const decToken = decomporNumeroDocumento('TOKEN 001/2026', opcoes)
+    expect(decToken).toEqual({ prefixo: 'TOKEN', numero: '001/2026' })
   })
 
   it('listarOpcoesNomenclaturas lista os prefixos esperados', () => {

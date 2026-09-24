@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { ConfiguracoesEmitente, Setor, SetorInfo, SetorConfigRecord } from '@/types/financeiro'
 import { SETORES } from '@/types/financeiro'
 import { configuracoesService, DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
+import { parseNomenclaturasConfig, parseNomenclaturasMultiConfig } from '@/lib/nomenclaturaBoletos'
 import { setoresService, mesclarSetoresComFallback, PALETA_CORES_PADRAO } from '@/services/setores'
 import { useRealtime } from '@/hooks/use-realtime'
 
@@ -25,6 +26,7 @@ interface ConfiguracoesContextType {
   loading: boolean
   recarregar: () => Promise<void>
   nomenclaturasBoletos: Record<string, string>
+  nomenclaturasMultiBoletos: Record<string, string[]>
   salvarEmitente: (dados: {
     nome_fantasia: string
     razao_social: string
@@ -170,14 +172,10 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
   }
 
   const emitente = formatarDados(rawConfig)
-  let nomenclaturasBoletos: Record<string, string> = {}
-  try {
-    if (rawConfig?.nomenclaturas_boletos_cursos) {
-      nomenclaturasBoletos = JSON.parse(rawConfig.nomenclaturas_boletos_cursos)
-    }
-  } catch {
-    nomenclaturasBoletos = {}
-  }
+  const nomenclaturasBoletos = parseNomenclaturasConfig(rawConfig?.nomenclaturas_boletos_cursos)
+  const nomenclaturasMultiBoletos = parseNomenclaturasMultiConfig(
+    rawConfig?.nomenclaturas_boletos_cursos,
+  )
 
   // Dicionário mesclado com fallback garantido
   const setores = mesclarSetoresComFallback(setoresRecords)
@@ -280,6 +278,7 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
         emitente,
         rawConfig,
         nomenclaturasBoletos,
+        nomenclaturasMultiBoletos,
         loading,
         recarregar: carregar,
         salvarEmitente,
@@ -313,7 +312,8 @@ export function useConfiguracoes(): ConfiguracoesContextType {
     return {
       emitente: EMITENTE_FALLBACK,
       rawConfig: null,
-      nomenclaturasBoletos: {},
+      nomenclaturasBoletos: parseNomenclaturasConfig(null),
+      nomenclaturasMultiBoletos: parseNomenclaturasMultiConfig(null),
       loading: false,
       recarregar: async () => {},
       salvarEmitente: async (dados) => {
