@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,6 +9,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { forcarDesbloqueioPointerEvents } from '@/lib/pointerEventsUnlock'
+
+export { forcarDesbloqueioPointerEvents }
 
 export interface ConfirmarDescarteDialogProps {
   open: boolean
@@ -19,14 +22,6 @@ export interface ConfirmarDescarteDialogProps {
   descricao?: string
   textoConfirmar?: string
   textoCancelar?: string
-}
-
-const liberarPointerEventsBody = () => {
-  setTimeout(() => {
-    if (typeof document !== 'undefined' && document.body.style.pointerEvents === 'none') {
-      document.body.style.pointerEvents = ''
-    }
-  }, 0)
 }
 
 const focarModalPai = () => {
@@ -54,22 +49,33 @@ export const ConfirmarDescarteDialog: React.FC<ConfirmarDescarteDialogProps> = (
   textoConfirmar = 'Sair sem salvar',
   textoCancelar = 'Continuar editando',
 }) => {
+  // Sempre que open virar false (fecha por qualquer caminho), força o desbloqueio
+  useEffect(() => {
+    if (!open) {
+      forcarDesbloqueioPointerEvents()
+    }
+  }, [open])
+
   const handleCancel = (e?: React.MouseEvent) => {
     onCancel()
-    liberarPointerEventsBody()
+    forcarDesbloqueioPointerEvents()
     setTimeout(() => {
       focarModalPai()
-    }, 10)
+    }, 60)
+  }
+
+  const handleConfirm = () => {
+    onConfirm()
+    forcarDesbloqueioPointerEvents()
   }
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
-        className="max-w-md bg-white border border-[#E5E9F0]"
+        className="pointer-events-auto z-[9999] max-w-md bg-white border border-[#E5E9F0]"
         onCloseAutoFocus={(e) => {
           e.preventDefault()
-          focarModalPai()
-          liberarPointerEventsBody()
+          forcarDesbloqueioPointerEvents()
         }}
       >
         <AlertDialogHeader>
@@ -88,7 +94,7 @@ export const ConfirmarDescarteDialog: React.FC<ConfirmarDescarteDialogProps> = (
             {textoCancelar}
           </AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
+            onClick={handleConfirm}
             className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
           >
             {textoConfirmar}

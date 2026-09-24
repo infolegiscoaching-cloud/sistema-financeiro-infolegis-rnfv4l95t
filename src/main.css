@@ -146,6 +146,11 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Previne bloqueio residual de pointer-events no body enquanto houver modal aberto */
+  body:has([role='dialog'][data-state='open']) {
+    pointer-events: auto !important;
+  }
+
   /* Suporte touch fluido em rolagens de tabelas */
   .overflow-x-auto,
   .table-responsive {

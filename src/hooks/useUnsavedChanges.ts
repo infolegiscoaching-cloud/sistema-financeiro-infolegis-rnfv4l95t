@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import { forcarDesbloqueioPointerEvents } from '@/lib/pointerEventsUnlock'
 
 export interface UseUnsavedChangesOptions {
   /** Callback executado quando o descarte for confirmado (ex.: fechar modal, resetar form) */
@@ -39,13 +40,7 @@ export function useUnsavedChanges(initialDirty = false, options?: UseUnsavedChan
 
   const cancelarDescarte = useCallback(() => {
     setAvisoAberto(false)
-    if (typeof window !== 'undefined') {
-      setTimeout(() => {
-        if (typeof document !== 'undefined' && document.body.style.pointerEvents === 'none') {
-          document.body.style.pointerEvents = ''
-        }
-      }, 0)
-    }
+    forcarDesbloqueioPointerEvents()
   }, [])
 
   const resetDirty = useCallback(() => {
