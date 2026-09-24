@@ -75,6 +75,8 @@ import { contasService } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
 import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
+import { ConfirmarSemClienteDialog } from '@/components/ConfirmarSemClienteDialog'
+import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 import { ReciboModal } from '@/components/ReciboModal'
 import { ImportarExtratoSicrediModal } from '@/components/ImportarExtratoSicrediModal'
 import { IndicadorSugestaoInteligente } from '@/components/IndicadorSugestaoInteligente'
@@ -170,6 +172,7 @@ export default function ContasReceber() {
   const [itemParaExcluir, setItemParaExcluir] = useState<ContaReceber | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [confirmarDescarteReceitaAberto, setConfirmarDescarteReceitaAberto] = useState(false)
+  const [confirmarSemClienteAberto, setConfirmarSemClienteAberto] = useState(false)
 
   // Modal rápido de Marcar como Recebido (espelho do Contas a Pagar)
   const [modalMarcarRecebidoAberto, setModalMarcarRecebidoAberto] = useState(false)
@@ -667,28 +670,9 @@ export default function ContasReceber() {
     setModalAberto(true)
   }
 
-  // Salvar registro (Criar ou Atualizar)
-  const handleSalvar = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!descricao.trim() || !valor || !dataVencimento) {
-      toast({
-        title: 'Campos incompletos',
-        description: 'Por favor, preencha descrição, valor e data de vencimento.',
-        variant: 'destructive',
-      })
-      return
-    }
-
+  // Execução efetiva da gravação da receita
+  const executarGravacaoReceita = async () => {
     const valorNum = parseFloat(valor.replace(',', '.'))
-    if (isNaN(valorNum) || valorNum <= 0) {
-      toast({
-        title: 'Valor inválido',
-        description: 'Informe um valor numérico positivo maior que zero.',
-        variant: 'destructive',
-      })
-      return
-    }
-
     const subsCalculadas = obterSubdivisoesDoSetor(setor)
     const origemCalculada =
       setor === 'cursos_treinamentos' ? curso : origem || subsCalculadas[0] || ''
@@ -777,19 +761,54 @@ export default function ContasReceber() {
         })
       }
 
+      setConfirmarSemClienteAberto(false)
       setModalAberto(false)
       // Atualização otimista já feita ou recarga rápida do mês corrente
       await carregarReceitas()
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      console.error('Erro ao salvar conta a receber:', err)
+      const acaoTexto = itemEmEdicao ? 'atualizar a receita' : 'cadastrar a receita'
+      const mensagemAmigavel = formatarMensagemErroPt(err, acaoTexto)
       toast({
-        title: 'Erro ao salvar',
-        description: error?.message || 'Falha ao salvar receita.',
+        title: itemEmEdicao ? 'Erro ao atualizar receita' : 'Erro ao cadastrar receita',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     } finally {
       setSalvando(false)
     }
+  }
+
+  // Validação pré-salvamento e controle de confirmação para salvar sem cliente
+  const handleSalvar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!descricao.trim() || !valor || !dataVencimento) {
+      toast({
+        title: 'Campos incompletos',
+        description: 'Por favor, preencha descrição, valor e data de vencimento.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const valorNum = parseFloat(valor.replace(',', '.'))
+    if (isNaN(valorNum) || valorNum <= 0) {
+      toast({
+        title: 'Valor inválido',
+        description: 'Informe um valor numérico positivo maior que zero.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // Se não houver cliente selecionado, pede confirmação explícita ao usuário em português
+    if (!clienteId || clienteId === 'nenhum') {
+      setConfirmarSemClienteAberto(true)
+      return
+    }
+
+    // Com cliente selecionado, salva diretamente
+    await executarGravacaoReceita()
   }
 
   // Abrir modal rápido "Marcar como Recebido"
@@ -2441,6 +2460,18 @@ export default function ContasReceber() {
           setModalAberto(false)
         }}
         onCancel={() => setConfirmarDescarteReceitaAberto(false)}
+      />
+
+      {/* Confirmação antes de salvar conta sem cliente vinculado */}
+      <ConfirmarSemClienteDialog
+        open={confirmarSemClienteAberto}
+        descricaoConta={descricao.trim()}
+        onConfirm={() => {
+          executarGravacaoReceita()
+        }}
+        onCancel={() => {
+          setConfirmarSemClienteAberto(false)
+        }}
       />
 
       <ConfirmarDescarteDialog
