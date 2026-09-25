@@ -26,9 +26,6 @@ export function getErrorMessage(error: unknown): string {
       if (error.message.includes('Failed to update record')) {
         return 'Não foi possível atualizar o registro.'
       }
-      if (error.message.includes('Failed to create record')) {
-        return 'Não foi possível criar o registro.'
-      }
       return error.message
     }
     return 'Ocorreu um erro inesperado.'
@@ -38,66 +35,65 @@ export function getErrorMessage(error: unknown): string {
   if (error.message?.includes('Failed to update record')) {
     return 'Não foi possível atualizar o registro.'
   }
-  if (error.message?.includes('Failed to create record')) {
-    return 'Não foi possível criar o registro.'
-  }
   return error.message || 'Ocorreu um erro inesperado.'
 }
 
-const NOMES_CAMPOS_PT: Record<string, string> = {
+const TRADUCOES_CAMPOS: Record<string, string> = {
   descricao: 'Descrição',
   valor: 'Valor',
-  data_vencimento: 'Data de Vencimento',
-  setor: 'Setor',
-  origem: 'Origem / Subsetor',
+  data_vencimento: 'Data de vencimento',
+  data_recebimento: 'Data de recebimento',
   cliente: 'Cliente',
-  fornecedor: 'Fornecedor',
-  conta: 'Conta Bancária',
+  setor: 'Setor',
+  tipo_pagamento: 'Tipo de pagamento',
+  conta: 'Conta bancária',
+  status: 'Status',
+  numero_documento: 'Número do documento',
+  identificador_titulo: 'Identificador do título',
   nome: 'Nome',
-  subdivisoes: 'Subdivisões',
+  email: 'E-mail',
+  cpf_cnpj: 'CPF/CNPJ',
 }
 
-export function formatarMensagemErroPt(error: unknown, acaoFallback?: string): string {
-  const acao = acaoFallback || 'concluir a operação'
+const TRADUCOES_MENSAGENS: Record<string, string> = {
+  'cannot be blank.': 'não pode ficar em branco.',
+  'cannot be blank': 'não pode ficar em branco.',
+  'failed to update record.': 'não foi possível atualizar o registro.',
+  'failed to create record.': 'não foi possível criar o registro.',
+  'value must be positive.': 'o valor deve ser positivo.',
+  'value must be positive': 'o valor deve ser positivo.',
+}
 
+export function formatarMensagemErroPt(error: unknown, acao = 'salvar o registro'): string {
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    const fieldEntries = Object.entries(fieldErrors)
+    const fieldKeys = Object.keys(fieldErrors)
 
-    if (fieldEntries.length > 0) {
-      const detalhes = fieldEntries
-        .map(([campo, mensagem]) => {
-          const nomePt = NOMES_CAMPOS_PT[campo] || campo
-          let msgPt = mensagem
-          if (mensagem.includes('Cannot be blank')) {
-            msgPt = 'é obrigatório'
-          } else if (mensagem.includes('must be positive')) {
-            msgPt = 'deve ser positivo'
-          }
-          return `${nomePt}: ${msgPt}`
-        })
-        .join('. ')
-      return `Não foi possível ${acao}: ${detalhes}.`
+    if (fieldKeys.length > 0) {
+      const detalhes = fieldKeys.map((campo) => {
+        const nomeCampo = TRADUCOES_CAMPOS[campo] || campo
+        const msgOriginal = fieldErrors[campo]
+        const msgTraduzida = TRADUCOES_MENSAGENS[msgOriginal.toLowerCase()] || msgOriginal
+        return `${nomeCampo}: ${msgTraduzida}`
+      })
+      return `Não foi possível ${acao}. ${detalhes.join(' ')}`
     }
 
-    if (error.message?.includes('Failed to update record')) {
-      return `Não foi possível ${acao}. Verifique os campos e tente novamente.`
+    if (error.message?.toLowerCase().includes('failed to update record')) {
+      return `Não foi possível ${acao}. O registro não pôde ser atualizado no servidor.`
     }
-    if (error.message?.includes('Failed to create record')) {
-      return `Não foi possível ${acao}. Verifique os campos e tente novamente.`
+    if (error.message?.toLowerCase().includes('failed to create record')) {
+      return `Não foi possível ${acao}. Não foi possível criar o registro no servidor.`
     }
-    return error.message || `Não foi possível ${acao}.`
+    return `Não foi possível ${acao}: ${error.message || 'erro interno do servidor.'}`
   }
 
   if (error instanceof Error) {
-    if (error.message.includes('Failed to update record')) {
+    if (error.message?.toLowerCase().includes('failed to update record')) {
       return 'Não foi possível atualizar o registro.'
-    }
-    if (error.message.includes('Failed to create record')) {
-      return 'Não foi possível criar o registro.'
     }
     return error.message
   }
 
-  return `Não foi possível ${acao}.`
+  return `Não foi possível ${acao}. Ocorreu uma falha inesperada.`
 }

@@ -50,6 +50,8 @@ import {
 import { contasReceberService } from '@/services/financeiro'
 import { recibosService } from '@/services/recibos'
 import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
+import { forcarDesbloqueioPointerEvents } from '@/lib/pointerEventsUnlock'
+import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 import type { ContaReceber, ContaBancaria } from '@/types/financeiro'
 
 export interface ImportarExtratoSicrediModalProps {
@@ -300,6 +302,7 @@ export function ImportarExtratoSicrediModal({
     setContaDestinoId(idContaPadrao)
     setAbaConferencia('todos')
     setFiltroNivel('todos')
+    forcarDesbloqueioPointerEvents()
   }
 
   // Ação de reabertura de uma conta já baixada erroneamente diretamente a partir do modal
@@ -347,18 +350,18 @@ export function ImportarExtratoSicrediModal({
         }),
       )
     } catch (err: unknown) {
-      const error = err as { message?: string }
+      const mensagemAmigavel = formatarMensagemErroPt(err, 'reabrir a conta')
       toast({
         title: 'Erro ao reabrir conta',
-        description: error?.message || 'Falha ao reabrir conta no backend.',
+        description: mensagemAmigavel,
         variant: 'destructive',
       })
     }
   }
 
   const handleOpenChange = (novoOpen: boolean) => {
-    if (!novoOpen && etapa === 'executando') {
-      return // Não fechar no meio da gravação
+    if (!novoOpen && (etapa === 'executando' || itemParaTrocar !== null)) {
+      return // Não fechar no meio da gravação nem quando houver seletor de troca aberto
     }
     if (!novoOpen) {
       handleReset()
@@ -540,31 +543,75 @@ export function ImportarExtratoSicrediModal({
     })
   }
 
-  // Atribuir outra conta a um lançamento
-  const handleSelecionarOutraConta = (contaEscolhida: ContaReceber) => {
-    if (!itemParaTrocar) return
-    const { index, item } = itemParaTrocar
+  // Conta temporariamente selecionada no seletor de "Trocar" antes da confirmação
+  const [contaSelecionadaNaTroca, setContaSelecionadaNaTroca] = useState<ContaReceber | null>(null)
 
-    const novoMatch = avaliarMatch(item.lancamento, contaEscolhida, {
-      toleranciaValor,
-      janelaDiasVencimento,
-    })
-
-    setItensConferencia((prev) =>
-      prev.map((it, idx) =>
-        idx === index
-          ? {
-              ...it,
-              contaSugerida: contaEscolhida,
-              matchInfo: novoMatch,
-              statusConferencia: 'aceito',
-            }
-          : it,
-      ),
-    )
-
-    setItemParaTrocar(null)
+  // Abrir o diálogo de troca mantendo a conta atual como pré-selecionada
+  const handleAbrirTrocarItem = (index: number, item: ItemConciliacaoSicredi) => {
+    setItemParaTrocar({ index, item })
+    setContaSelecionadaNaTroca(item.contaSugerida || null)
     setTermoBuscaTroca('')
+  }
+
+  // Confirmar a escolha da conta selecionada e salvar no lançamento em conferência
+  const handleConfirmarTrocaConta = () => {
+    try {
+      if (!itemParaTrocar || !contaSelecionadaNaTroca) {
+        toast({
+          title: 'Selecione uma conta',
+          description: 'Por favor, selecione uma conta a receber antes de salvar a conciliação.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      const { index, item } = itemParaTrocar
+      const contaEscolhida = contaSelecionadaNaTroca
+
+      const novoMatch = avaliarMatch(item.lancamento, contaEscolhida, {
+        toleranciaValor,
+        janelaDiasVencimento,
+      })
+
+      // Atualiza apenas a conferência em memória (sem persistir no banco; persistência é em "Confirmar Baixa")
+      setItensConferencia((prev) =>
+        prev.map((it, idx) =>
+          idx === index
+            ? {
+                ...it,
+                contaSugerida: contaEscolhida,
+                matchInfo: novoMatch,
+                statusConferencia: 'aceito',
+              }
+            : it,
+        ),
+      )
+
+      toast({
+        title: 'Correspondência atualizada!',
+        description: `Lançamento vinculado a "${contaEscolhida.descricao}" e marcado como aceito para conciliação.`,
+      })
+
+      setItemParaTrocar(null)
+      setContaSelecionadaNaTroca(null)
+      setTermoBuscaTroca('')
+      forcarDesbloqueioPointerEvents()
+    } catch (err: unknown) {
+      const msg = formatarMensagemErroPt(err, 'trocar a conta selecionada')
+      toast({
+        title: 'Erro ao trocar conta',
+        description: msg,
+        variant: 'destructive',
+      })
+      forcarDesbloqueioPointerEvents()
+    }
+  }
+
+  const handleCancelarTroca = () => {
+    setItemParaTrocar(null)
+    setContaSelecionadaNaTroca(null)
+    setTermoBuscaTroca('')
+    forcarDesbloqueioPointerEvents()
   }
 
   // Executar a baixa das contas confirmadas
@@ -675,8 +722,8 @@ export function ImportarExtratoSicrediModal({
 
         baixadosComSucesso++
       } catch (errRec: unknown) {
-        const error = errRec as { message?: string }
-        erros.push(`${conta.descricao}: ${error?.message || String(errRec)}`)
+        const msgFormatada = formatarMensagemErroPt(errRec, 'salvar a conciliação')
+        erros.push(`${conta.descricao}: ${msgFormatada}`)
       }
     }
 
@@ -762,7 +809,19 @@ export function ImportarExtratoSicrediModal({
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="w-[98vw] sm:w-[96vw] lg:w-[95vw] xl:w-[94vw] max-w-7xl h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden bg-white border-[#E5E9F0]">
+        <DialogContent
+          onPointerDownOutside={(e) => {
+            if (itemParaTrocar !== null) {
+              e.preventDefault()
+            }
+          }}
+          onInteractOutside={(e) => {
+            if (itemParaTrocar !== null) {
+              e.preventDefault()
+            }
+          }}
+          className="w-[98vw] sm:w-[96vw] lg:w-[95vw] xl:w-[94vw] max-w-7xl h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden bg-white border-[#E5E9F0]"
+        >
           {/* Header Fixo */}
           <div className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-slate-50/70 shrink-0">
             <div className="flex items-start sm:items-center justify-between gap-3">
@@ -1607,10 +1666,7 @@ export function ImportarExtratoSicrediModal({
                                   type="button"
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => {
-                                    setItemParaTrocar({ index: originalIndex, item })
-                                    setTermoBuscaTroca('')
-                                  }}
+                                  onClick={() => handleAbrirTrocarItem(originalIndex, item)}
                                   className="h-8 text-xs border-[#E5E9F0] text-slate-700 hover:bg-slate-100"
                                   title="Escolher outra conta em aberto para este lançamento"
                                 >
@@ -1772,132 +1828,259 @@ export function ImportarExtratoSicrediModal({
               </>
             ) : null}
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-      {/* MODAL AUXILIAR: TROCAR CONTA CANDIDATA */}
-      <Dialog open={!!itemParaTrocar} onOpenChange={(op) => !op && setItemParaTrocar(null)}>
-        <DialogContent className="max-w-xl bg-white border-[#E5E9F0]">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-800">
-              Escolher Conta a Receber para Vincular
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Lançamento Sicredi: <strong>{itemParaTrocar?.item.lancamento.descricao}</strong> (
-              <span className="text-emerald-700 font-bold">
-                {formatarMoeda(itemParaTrocar?.item.lancamento.valor || 0)}
-              </span>
-              )
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 py-2 text-xs">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-              <Input
-                placeholder="Buscar por descrição, número do boleto ou cliente..."
-                value={termoBuscaTroca}
-                onChange={(e) => setTermoBuscaTroca(e.target.value)}
-                className="pl-8 text-xs bg-slate-50 border-[#E5E9F0] h-8.5"
-                autoFocus
-              />
-            </div>
-
-            {/* Sugestões alternativas já encontradas */}
-            {itemParaTrocar?.item.candidatosAlternativos &&
-              itemParaTrocar.item.candidatosAlternativos.length > 0 &&
-              !termoBuscaTroca && (
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                    <Info className="h-3 w-3 text-[#0F4C81]" />
-                    Outros candidatos sugeridos por similaridade:
-                  </span>
-                  <div className="space-y-1 max-h-40 overflow-y-auto">
-                    {itemParaTrocar.item.candidatosAlternativos.map((alt) => (
-                      <div
-                        key={alt.conta.id}
-                        onClick={() => handleSelecionarOutraConta(alt.conta)}
-                        className="p-2 rounded-lg border border-[#E5E9F0] hover:bg-slate-50 cursor-pointer flex items-center justify-between text-xs"
-                      >
-                        <div className="truncate pr-2">
-                          <span className="font-semibold text-slate-800">
-                            {alt.conta.expand?.cliente?.nome || alt.conta.descricao}
-                          </span>
-                          <div className="text-[10px] text-slate-500 truncate">
-                            {alt.conta.numero_documento && `Doc: ${alt.conta.numero_documento} • `}
-                            Venc: {formatarData(alt.conta.data_vencimento)}
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <span className="font-bold text-slate-800">
-                            {formatarMoeda(alt.conta.valor)}
-                          </span>
-                          <div className="text-[9px] text-[#0F4C81] font-semibold">
-                            Score: {alt.matchInfo.score} pts
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            {/* Lista geral de contas a receber em aberto */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-slate-600">
-                Todas as Contas a Receber em Aberto:
-              </span>
-              <div className="space-y-1 max-h-60 overflow-y-auto divide-y divide-slate-100">
-                {contasDisponiveisParaTroca.length === 0 ? (
-                  <div className="p-4 text-center text-slate-400 text-xs">
-                    Nenhuma conta em aberto encontrada.
-                  </div>
-                ) : (
-                  contasDisponiveisParaTroca.map((c) => (
-                    <div
-                      key={c.id}
-                      onClick={() => handleSelecionarOutraConta(c)}
-                      className="p-2 hover:bg-slate-50 cursor-pointer flex items-center justify-between text-xs transition-colors rounded"
+          {/* MODAL AUXILIAR: TROCAR CONTA CANDIDATA */}
+          {/* RESTRIÇÃO CRÍTICA: Overlay em div fixa (sem primitivas Radix empilhadas) dentro do DialogContent para não disparar DismissableLayer */}
+          {itemParaTrocar && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="dialog-trocar-conta-titulo"
+              className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 animate-in fade-in duration-150"
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                handleCancelarTroca()
+              }}
+            >
+              <div
+                className="w-full max-w-xl rounded-xl border border-[#E5E9F0] bg-white p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                }}
+              >
+                {/* Cabeçalho */}
+                <div className="space-y-1 text-left border-b border-slate-100 pb-3">
+                  <div className="flex items-center justify-between">
+                    <h3
+                      id="dialog-trocar-conta-titulo"
+                      className="text-base font-bold text-slate-800 leading-snug"
                     >
-                      <div className="truncate pr-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-slate-800">
-                            {c.expand?.cliente?.nome || c.descricao}
-                          </span>
-                          {c.numero_documento && (
-                            <Badge
-                              variant="outline"
-                              className="font-mono text-[9px] text-[#0F4C81] border-[#0F4C81]/30 py-0 px-1"
-                            >
-                              {c.numero_documento}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="text-[10px] text-slate-500 truncate">
-                          {c.descricao} • Venc: {formatarData(c.data_vencimento)}
-                        </div>
+                      Trocar Conta a Receber / Boleto Vinculado
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleCancelarTroca()
+                      }}
+                      className="text-slate-400 hover:text-slate-600 p-1 rounded-md transition-colors"
+                      aria-label="Fechar"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Lançamento no extrato:{' '}
+                    <strong>{itemParaTrocar.item.lancamento.descricao}</strong> (
+                    <span className="text-emerald-700 font-bold">
+                      {formatarMoeda(itemParaTrocar.item.lancamento.valor || 0)}
+                    </span>
+                    )
+                    {itemParaTrocar.item.lancamento.numeroDocumento && (
+                      <span className="ml-2 font-mono text-[11px] text-[#0F4C81] bg-sky-50 px-1.5 py-0.5 rounded border border-sky-100">
+                        Doc: {itemParaTrocar.item.lancamento.numeroDocumento}
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                {/* Conta atualmente selecionada para salvar */}
+                {contaSelecionadaNaTroca && (
+                  <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between text-xs">
+                    <div className="truncate pr-2">
+                      <div className="flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                        <span className="font-semibold text-emerald-950">
+                          Conta selecionada para salvar:
+                        </span>
+                        <span className="font-bold text-slate-800">
+                          {contaSelecionadaNaTroca.expand?.cliente?.nome ||
+                            contaSelecionadaNaTroca.descricao}
+                        </span>
                       </div>
-                      <div className="text-right shrink-0 font-bold text-slate-800">
-                        {formatarMoeda(c.valor)}
+                      <div className="text-[11px] text-emerald-800 mt-0.5 pl-5 truncate">
+                        {contaSelecionadaNaTroca.numero_documento && (
+                          <span className="font-mono mr-2">
+                            Boleto: {contaSelecionadaNaTroca.numero_documento}
+                          </span>
+                        )}
+                        <span>
+                          Vencimento: {formatarData(contaSelecionadaNaTroca.data_vencimento)}
+                        </span>
+                        <span className="mx-1">•</span>
+                        <span>Valor: {formatarMoeda(contaSelecionadaNaTroca.valor)}</span>
                       </div>
                     </div>
-                  ))
+                    <Badge className="bg-emerald-600 text-white text-[10px] shrink-0">
+                      Pronto para Salvar
+                    </Badge>
+                  </div>
                 )}
+
+                {/* Campo de Busca */}
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <Input
+                    placeholder="Buscar por descrição, número do boleto ou cliente..."
+                    value={termoBuscaTroca}
+                    onChange={(e) => setTermoBuscaTroca(e.target.value)}
+                    className="pl-8 text-xs bg-slate-50 border-[#E5E9F0] h-9"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="space-y-3 py-1 text-xs overflow-y-auto flex-1 pr-1">
+                  {/* Sugestões alternativas já encontradas pelo algoritmo */}
+                  {itemParaTrocar.item.candidatosAlternativos &&
+                    itemParaTrocar.item.candidatosAlternativos.length > 0 &&
+                    !termoBuscaTroca && (
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                          <Info className="h-3 w-3 text-[#0F4C81]" />
+                          Outros candidatos sugeridos por similaridade:
+                        </span>
+                        <div className="space-y-1 max-h-36 overflow-y-auto">
+                          {itemParaTrocar.item.candidatosAlternativos.map((alt) => {
+                            const selecionada = contaSelecionadaNaTroca?.id === alt.conta.id
+                            return (
+                              <div
+                                key={alt.conta.id}
+                                onClick={() => setContaSelecionadaNaTroca(alt.conta)}
+                                className={`p-2 rounded-lg border cursor-pointer flex items-center justify-between text-xs transition-all ${
+                                  selecionada
+                                    ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400 shadow-xs'
+                                    : 'border-[#E5E9F0] hover:bg-slate-50'
+                                }`}
+                              >
+                                <div className="truncate pr-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-semibold text-slate-800">
+                                      {alt.conta.expand?.cliente?.nome || alt.conta.descricao}
+                                    </span>
+                                    {selecionada && (
+                                      <Badge className="bg-emerald-600 text-white text-[9px] px-1 py-0">
+                                        Selecionada
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 truncate">
+                                    {alt.conta.numero_documento &&
+                                      `Doc: ${alt.conta.numero_documento} • `}
+                                    Venc: {formatarData(alt.conta.data_vencimento)}
+                                  </div>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <span className="font-bold text-slate-800">
+                                    {formatarMoeda(alt.conta.valor)}
+                                  </span>
+                                  <div className="text-[9px] text-[#0F4C81] font-semibold">
+                                    Score: {alt.matchInfo.score} pts
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                  {/* Lista geral de contas a receber em aberto */}
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-semibold text-slate-600">
+                      Todas as Contas a Receber em Aberto ({contasDisponiveisParaTroca.length}):
+                    </span>
+                    <div className="space-y-1 max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg p-1">
+                      {contasDisponiveisParaTroca.length === 0 ? (
+                        <div className="p-4 text-center text-slate-400 text-xs">
+                          Nenhuma conta em aberto encontrada para o filtro.
+                        </div>
+                      ) : (
+                        contasDisponiveisParaTroca.map((c) => {
+                          const selecionada = contaSelecionadaNaTroca?.id === c.id
+                          return (
+                            <div
+                              key={c.id}
+                              onClick={() => setContaSelecionadaNaTroca(c)}
+                              className={`p-2 cursor-pointer flex items-center justify-between text-xs transition-colors rounded ${
+                                selecionada
+                                  ? 'bg-emerald-50 text-emerald-950 font-medium'
+                                  : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className="truncate pr-2">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span
+                                    className={`font-semibold ${
+                                      selecionada ? 'text-emerald-950' : 'text-slate-800'
+                                    }`}
+                                  >
+                                    {c.expand?.cliente?.nome || c.descricao}
+                                  </span>
+                                  {c.numero_documento && (
+                                    <Badge
+                                      variant="outline"
+                                      className="font-mono text-[9px] text-[#0F4C81] border-[#0F4C81]/30 py-0 px-1"
+                                    >
+                                      {c.numero_documento}
+                                    </Badge>
+                                  )}
+                                  {selecionada && (
+                                    <Badge className="bg-emerald-600 text-white text-[9px] px-1 py-0">
+                                      Selecionada
+                                    </Badge>
+                                  )}
+                                </div>
+                                <div className="text-[10px] text-slate-500 truncate">
+                                  {c.descricao} • Venc: {formatarData(c.data_vencimento)}
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0 font-bold text-slate-800">
+                                {formatarMoeda(c.valor)}
+                              </div>
+                            </div>
+                          )
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rodapé com botões Cancelar e Salvar explícito */}
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleCancelarTroca()
+                    }}
+                    className="text-xs border-[#E5E9F0]"
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!contaSelecionadaNaTroca}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleConfirmarTrocaConta()
+                    }}
+                    className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                  >
+                    <Check className="h-3.5 w-3.5 mr-1" />
+                    Salvar Troca de Conta
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setItemParaTrocar(null)}
-              className="text-xs border-[#E5E9F0]"
-            >
-              Cancelar
-            </Button>
-          </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </>
