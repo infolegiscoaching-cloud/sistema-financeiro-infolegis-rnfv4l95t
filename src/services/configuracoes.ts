@@ -31,7 +31,7 @@ export const DADOS_EMITENTE_PADRAO: ConfiguracoesEmitenteInput = {
     'Serviços Contábeis': 'CONT',
     Marketing: 'MKT',
     Negociação: 'RENEG',
-    'Empreendedorismo e Negócios': 'RENEG',
+    'Empreendedorismo e Negócios': 'CEN',
     Treinamentos: 'TREIN',
     Palestras: 'PALEST',
   }),

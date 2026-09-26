@@ -10,7 +10,7 @@ export const NOMENCLATURAS_PADRAO: Record<string, string | string[]> = {
   'Serviços Contábeis': ['CONT'],
   Marketing: ['MKT'],
   Negociação: ['RENEG'],
-  'Empreendedorismo e Negócios': ['RENEG'],
+  'Empreendedorismo e Negócios': ['CEN'],
   Treinamentos: ['TREIN'],
   Palestras: ['PALEST'],
 }
@@ -115,7 +115,8 @@ export function obterTodasSiglasDoCurso(
     }
   }
 
-  // Heurísticas padrão
+  // Heurísticas padrão (ordem específica para evitar match ambíguo, ex.: "empreendedorismo e negócios" vs "negociação")
+  if (c.includes('empreend')) return map['Empreendedorismo e Negócios'] || ['CEN']
   if (c.includes('inglês') || c.includes('ingles')) return map['Curso de Inglês'] || ['INGLES']
   if (c.includes('informát') || c.includes('informat'))
     return map['Curso de Informática'] || ['INFO']
@@ -124,14 +125,16 @@ export function obterTodasSiglasDoCurso(
   if (c.includes('contáb') || c.includes('contab')) return map['Serviços Contábeis'] || ['CONT']
   if (c.includes('marketing') || c.includes('mkt')) return map['Marketing'] || ['MKT']
   if (c.includes('negocia') || c.includes('reneg')) return map['Negociação'] || ['RENEG']
-  if (c.includes('empreend')) return map['Empreendedorismo e Negócios'] || ['RENEG']
   if (c.includes('treina')) return map['Treinamentos'] || ['TREIN']
   if (c.includes('palestr')) return map['Palestras'] || ['PALEST']
 
-  // Heurística em entradas dinâmicas cadastradas pelo usuário
-  for (const [k, v] of Object.entries(map)) {
+  // Heurística em entradas dinâmicas cadastradas pelo usuário (ordenando por tamanho decrescente da chave para evitar falso match parcial)
+  const entradasOrdenadas = Object.entries(map).sort((a, b) => b[0].length - a[0].length)
+  for (const [k, v] of entradasOrdenadas) {
     const kNorm = k.toLowerCase().trim()
     if (kNorm.length >= 3 && (c.includes(kNorm) || kNorm.includes(c)) && v.length > 0) {
+      // Se c for Empreendedorismo e k for Negociação, não deixe misturar
+      if (kNorm === 'negociação' && c.includes('empreend')) continue
       return v
     }
   }
