@@ -310,23 +310,23 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
       </div>
       <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="width: 58%; padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome do Responsável:</strong> ${nomeResponsavel || aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 2.5px 4px; text-align: center;">
+          <td style="width: 42%; padding: 4px 8px; text-align: center;">
             <strong>CPF do Responsável:</strong> ${cpfResponsavel || aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 2.5px 4px; text-align: center;">
+          <td colspan="2" style="padding: 4px 8px; text-align: center;">
             <strong>Endereço:</strong> ${aluno.endereco || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Contato:</strong> ${aluno.telefone || ''}
           </td>
-          <td style="padding: 2.5px 4px; text-align: center;">
+          <td style="padding: 4px 8px; text-align: center;">
             <strong>E-mail:</strong> ${aluno.email || ''}
           </td>
         </tr>
@@ -338,26 +338,26 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
       </div>
       <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="width: 58%; padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome completo:</strong> ${aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 2.5px 4px; text-align: center;">
+          <td style="width: 42%; padding: 4px 8px; text-align: center;">
             <strong>CPF:</strong> ${aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
           </td>
-          <td style="padding: 2.5px 4px; text-align: center;">
+          <td style="padding: 4px 8px; text-align: center;">
             <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Profissão:</strong> ${profissaoAluno || ''}
           </td>
-          <td style="padding: 2.5px 4px; text-align: center;">
+          <td style="padding: 4px 8px; text-align: center;">
             <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
           </td>
         </tr>
@@ -372,39 +372,39 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
       </div>
       <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="width: 58%; padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome completo:</strong> ${aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 2.5px 4px; text-align: center;">
+          <td style="width: 42%; padding: 4px 8px; text-align: center;">
             <strong>CPF:</strong> ${aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 2.5px 4px; text-align: center;">
+          <td colspan="2" style="padding: 4px 8px; text-align: center;">
             <strong>Endereço:</strong> ${aluno.endereco || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Contato:</strong> ${aluno.telefone || ''}
           </td>
-          <td style="padding: 2.5px 4px; text-align: center;">
+          <td style="padding: 4px 8px; text-align: center;">
             <strong>E-mail:</strong> ${aluno.email || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
           </td>
-          <td style="padding: 2.5px 4px; text-align: center;">
+          <td style="padding: 4px 8px; text-align: center;">
             <strong>Profissão:</strong> ${profissaoAluno || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
           </td>
-          <td style="padding: 2.5px 4px; text-align: center;">
+          <td style="padding: 4px 8px; text-align: center;">
             <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
           </td>
         </tr>
@@ -421,24 +421,24 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
     <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
       <thead>
         <tr style="background-color: #f1f5f9; border-bottom: 1px solid #000000;">
-          <th style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; width: 28%; text-align: center;">Plano</th>
-          <th style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Nº Parcelas</th>
-          <th style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Valor Parcela</th>
-          <th style="padding: 2.5px 4px; font-weight: bold; width: 24%; text-align: center;">Valor Total</th>
+          <th style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; width: 28%; text-align: center;">Plano</th>
+          <th style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Nº Parcelas</th>
+          <th style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Valor Parcela</th>
+          <th style="padding: 4px 8px; font-weight: bold; width: 24%; text-align: center;">Valor Total</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
             ${isParceladoCurso ? `Parcelado (${labelMeioCurso})` : `À Vista (${labelMeioCurso})`}
           </td>
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
             ${numParcelasCurso}x
           </td>
-          <td style="padding: 2.5px 4px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
+          <td style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
             ${formatarMoeda(valorParcelaCurso)}
           </td>
-          <td style="padding: 2.5px 4px; font-weight: bold; text-align: center;">
+          <td style="padding: 4px 8px; font-weight: bold; text-align: center;">
             ${formatarMoeda(valorTotalCurso)}
           </td>
         </tr>
@@ -449,8 +449,8 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   return `
     <div class="doc-page doc-page-ficha" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.25; text-align: center; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
       
-      <!-- Conteúdo central com recuos do Word: recuo esquerdo 3,26cm e recuo direito 3,3cm -->
-      <div style="box-sizing: border-box; margin-left: 3.26cm; margin-right: 3.3cm; text-align: center;">
+      <!-- Conteúdo central com margens equilibradas e visual profissional -->
+      <div style="box-sizing: border-box; margin-left: 0.9cm; margin-right: 0.9cm; text-align: center;">
 
         <!-- Cabeçalho institucional Infolegis -->
         <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-top: 0.45pt; margin-bottom: 6px;">
@@ -530,13 +530,13 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
           Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
         </div>
 
-        <!-- Assinatura Centralizada -->
-        <div style="margin-top: 0.45pt; text-align: center;">
-          <div style="border-top: 1.2px solid #000000; width: 260px; margin: 6px auto 3px auto;"></div>
+        <!-- Assinatura Centralizada com traço ampliado e respiro superior -->
+        <div style="margin-top: 38px; text-align: center;">
+          <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
           <div style="font-size: 8.5pt; font-weight: bold; color: #000000; text-align: center;">
             Assinatura do aluno OU responsável
           </div>
-          <div style="font-size: 7.2pt; font-weight: bold; margin-top: 0.45pt; letter-spacing: 0.02em; text-align: center;">
+          <div style="font-size: 7.2pt; font-weight: bold; margin-top: 2px; letter-spacing: 0.02em; text-align: center;">
             DECLARO QUE LI E ESTOU DE ACORDO COM AS INFORMAÇÕES ACIMAS DESCRITAS.
           </div>
         </div>
@@ -558,7 +558,7 @@ export async function baixarPdfFichaCadastral(params: DocumentosMatriculaParams)
 // 2. TERMO DE RECEBIMENTO DE BOLETOS BANCÁRIOS
 // ============================================================================
 export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): Promise<string> {
-  const { aluno, emitente, nomenclaturasConfig } = params
+  const { aluno, emitente, nomenclaturasConfig, dadosComplementares } = params
   const parcelas =
     params.parcelas && params.parcelas.length > 0
       ? params.parcelas
@@ -580,6 +580,23 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
   const anoVenc = parcelas[0]?.vencimento
     ? new Date(parcelas[0].vencimento).getFullYear()
     : new Date().getFullYear()
+
+  // Heurística de matrícula paga junto com o parcelamento via boleto:
+  // Se meio_pagamento_matricula ou formaTaxaMatricula for 'boleto',
+  // ou se valor_matricula > 0 e não houver meio separado diferente de boleto e o aluno pagar via boleto
+  const meioMatriculaInformado =
+    aluno.meio_pagamento_matricula || dadosComplementares?.formaTaxaMatricula?.toLowerCase()
+  const matriculaPagaJunto =
+    meioMatriculaInformado === 'boleto' ||
+    (!meioMatriculaInformado &&
+      aluno.meio_pagamento === 'boleto' &&
+      aluno.valor_matricula !== undefined &&
+      Number(aluno.valor_matricula) > 0 &&
+      !aluno.matricula_paga)
+
+  const textoDeclaracaoBoletos = matriculaPagaJunto
+    ? `os boletos bancários emitidos sob os n.º <strong>${primeiraParc} a ${ultimaParc}</strong> correspondentes à matrícula e às parcelas do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:`
+    : `os boletos bancários emitidos sob os n.º <strong>${primeiraParc} a ${ultimaParc}</strong> correspondentes às parcelas do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:`
 
   return `
     <div class="doc-page doc-page-termo" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1.27cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.35; text-align: justify; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
@@ -614,7 +631,7 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
 
         <!-- Texto Declaratório: alinhamento justificado, fonte Calibri 12pt, recuo especial de 1ª linha de 3cm, espaçamento antes e depois de 2pt -->
         <p style="text-align: justify; font-family: Calibri, sans-serif; font-size: 12pt; line-height: 1.45; text-indent: 3cm; margin-top: 2pt; margin-bottom: 2pt;">
-          Eu, <strong>${aluno.nome.toUpperCase()}</strong>, inscrita(o) no CPF sob nº <strong>${aluno.cpf || '_________________'}</strong>, residente e domiciliada(o) na ${endAluno}, DECLARO que recebi de <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${emitente.cnpj || '22.587.394/0001-69'}</strong>, nesta data, os boletos bancários emitidos sob os nº <strong>${primeiraParc} a ${ultimaParc}</strong> correspondente a parcela do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:
+          Eu, <strong>${aluno.nome.toUpperCase()}</strong>, inscrita(o) no CPF sob nº <strong>${aluno.cpf || '_________________'}</strong>, residente e domiciliada(o) na ${endAluno}, DECLARO que recebi de <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${emitente.cnpj || '22.587.394/0001-69'}</strong>, nesta data, ${textoDeclaracaoBoletos}
         </p>
 
         <!-- Tabela de Parcelas fiel ao anexo -->
@@ -656,12 +673,12 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
         </div>
 
         <!-- Datação Sidrolândia com recuo especial de primeira linha de 3cm -->
-        <div style="margin-top: 24px; margin-bottom: 36px; font-family: Calibri, sans-serif; font-size: 12pt; text-indent: 3cm;">
+        <div style="margin-top: 24px; margin-bottom: 28px; font-family: Calibri, sans-serif; font-size: 12pt; text-indent: 3cm;">
           Sidrolândia – MS, _____ de _______________ de ${anoVenc}.
         </div>
 
-        <!-- Linha de Assinatura do Aluno com CPF -->
-        <div style="text-align: center; margin-top: 36px;">
+        <!-- Linha de Assinatura do Aluno com CPF com respiro adequado -->
+        <div style="text-align: center; margin-top: 55px;">
           <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 6px auto;"></div>
           <div style="font-family: Calibri, sans-serif; font-size: 12pt; font-weight: bold; text-transform: uppercase;">
             ${aluno.nome}
@@ -819,8 +836,8 @@ export async function gerarHtmlContratoAssistente(
     min-height: 297mm;
     height: 297mm;
     max-height: 297mm;
-    padding-top: 2cm;
-    padding-bottom: 2cm;
+    padding-top: 2.1cm;
+    padding-bottom: 2.5cm;
     padding-left: 3cm;
     padding-right: 2cm;
     background-color: #ffffff;
@@ -1158,31 +1175,39 @@ export async function gerarHtmlContratoAssistente(
       </div>
 
       <!-- Assinaturas -->
-      <div style="margin-top: 14px; text-align: center;">
+      <div style="margin-top: 42px; text-align: center;">
         <!-- Assinatura Contratante -->
-        <div style="margin-bottom: 14px;">
-          <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
-          <div style="font-weight: bold; font-size: 12pt; text-transform: uppercase;">
+        <div style="margin-bottom: 20px;">
+          <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
+          <div style="font-weight: bold; font-size: 11.5pt; text-transform: uppercase;">
             ${nomeAluno}
           </div>
-          <div style="font-size: 10.5pt;">
+          <div style="font-size: 10pt;">
             CPF nº. ${cpfAluno}
           </div>
-          <div style="font-size: 9.5pt; font-weight: bold; letter-spacing: 0.04em;">
+          <div style="font-size: 9pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
             CONTRATANTE
           </div>
         </div>
       </div>
 
-      <!-- Testemunhas fiéis ao anexo -->
-      <div style="margin-top: 14px; font-size: 10pt; text-align: left;">
-        <div style="margin-bottom: 8px;">
-          <strong>TESTEMUNHA¹:</strong> __________________________________________________<br />
-          <strong>CPF:</strong>
+      <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
+      <div style="margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; font-size: 9.5pt;">
+        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
+          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
+            TESTEMUNHA 1
+          </div>
+          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+          <div><strong>Nome:</strong> ________________________________</div>
+          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
         </div>
-        <div>
-          <strong>TESTEMUNHA²:</strong> __________________________________________________<br />
-          <strong>CPF:</strong>
+        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
+          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
+            TESTEMUNHA 2
+          </div>
+          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+          <div><strong>Nome:</strong> ________________________________</div>
+          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
         </div>
       </div>
     </div>
@@ -1272,8 +1297,8 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     min-height: 297mm;
     height: 297mm;
     max-height: 297mm;
-    padding-top: 2cm;
-    padding-bottom: 2cm;
+    padding-top: 2.1cm;
+    padding-bottom: 2.5cm;
     padding-left: 3cm;
     padding-right: 2cm;
     background-color: #ffffff;
@@ -1600,33 +1625,41 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
       </div>
 
       <!-- Bloco de Assinaturas das Partes -->
-      <div style="margin-top: 14px; text-align: center;">
+      <div style="margin-top: 42px; text-align: center;">
         
         <!-- CONTRATANTE -->
-        <div style="margin-bottom: 14px;">
-          <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
-          <div style="font-weight: bold; font-size: 12pt; text-transform: uppercase;">
+        <div style="margin-bottom: 20px;">
+          <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
+          <div style="font-weight: bold; font-size: 11.5pt; text-transform: uppercase;">
             ${nomeAluno}
           </div>
-          <div style="font-size: 10.5pt;">
-            ${cpfAluno}
+          <div style="font-size: 10pt;">
+            CPF nº. ${cpfAluno}
           </div>
-          <div style="font-size: 9.5pt; font-weight: bold; letter-spacing: 0.04em;">
+          <div style="font-size: 9pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
             CONTRATANTE
           </div>
         </div>
 
       </div>
 
-      <!-- Testemunhas -->
-      <div style="margin-top: 14px; font-size: 10pt; text-align: left;">
-        <div style="margin-bottom: 8px;">
-          <strong>TESTEMUNHA 1:</strong> __________________________________________________<br />
-          <strong>CPF:</strong>
+      <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
+      <div style="margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; font-size: 9.5pt;">
+        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
+          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
+            TESTEMUNHA 1
+          </div>
+          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+          <div><strong>Nome:</strong> ________________________________</div>
+          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
         </div>
-        <div>
-          <strong>TESTEMUNHA 2:</strong> __________________________________________________<br />
-          <strong>CPF:</strong>
+        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
+          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
+            TESTEMUNHA 2
+          </div>
+          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+          <div><strong>Nome:</strong> ________________________________</div>
+          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
         </div>
       </div>
 
