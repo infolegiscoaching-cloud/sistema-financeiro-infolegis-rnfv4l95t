@@ -20,7 +20,43 @@ describe('nomenclaturaBoletos utilitário', () => {
     expect(obterPrefixoCurso('Treinamentos')).toBe('TREIN')
     expect(obterPrefixoCurso('Palestras')).toBe('PALEST')
     expect(obterPrefixoCurso('Negociação')).toBe('RENEG')
+    expect(obterPrefixoCurso('Empreendedorismo e Negócios')).toBe('CEN')
     expect(obterPrefixoCurso(null)).toBe('INGLES')
+  })
+
+  it('matching inambíguo: Empreendedorismo e Negócios puxa APENAS CEN e Negociação puxa APENAS RENEG', () => {
+    // Casos para Empreendedorismo e Negócios
+    expect(obterPrefixoCurso('Empreendedorismo e Negócios')).toBe('CEN')
+    expect(obterPrefixoCurso('Empreendedorismo')).toBe('CEN')
+    expect(obterPrefixoCurso('Turma de Empreendedorismo')).toBe('CEN')
+    expect(obterPrefixoCurso('Curso de Empreendedorismo e Negócios 2026')).toBe('CEN')
+    expect(obterPrefixoCurso('CEN')).toBe('CEN')
+
+    // Casos para Negociação / Acordo
+    expect(obterPrefixoCurso('Negociação')).toBe('RENEG')
+    expect(obterPrefixoCurso('Renegociação')).toBe('RENEG')
+    expect(obterPrefixoCurso('Acordo de Renegociação')).toBe('RENEG')
+    expect(obterPrefixoCurso('RENEG')).toBe('RENEG')
+
+    // Garantir que as siglas não se misturam
+    expect(siglaPertenceAoCurso('CEN', 'Empreendedorismo e Negócios')).toBe(true)
+    expect(siglaPertenceAoCurso('RENEG', 'Empreendedorismo e Negócios')).toBe(false)
+
+    expect(siglaPertenceAoCurso('RENEG', 'Negociação')).toBe(true)
+    expect(siglaPertenceAoCurso('CEN', 'Negociação')).toBe(false)
+
+    // Resolução de curso por prefixo
+    expect(obterCursoPorPrefixo('CEN')).toBe('Empreendedorismo e Negócios')
+    expect(obterCursoPorPrefixo('RENEG')).toBe('Negociação')
+
+    // Todas as siglas retornadas para cada área
+    const siglasEmpreend = obterTodasSiglasDoCurso('Empreendedorismo e Negócios')
+    expect(siglasEmpreend).toContain('CEN')
+    expect(siglasEmpreend).not.toContain('RENEG')
+
+    const siglasReneg = obterTodasSiglasDoCurso('Negociação')
+    expect(siglasReneg).toContain('RENEG')
+    expect(siglasReneg).not.toContain('CEN')
   })
 
   it('obterPrefixoCurso reconhece cursos customizados cadastrados dinamicamente', () => {

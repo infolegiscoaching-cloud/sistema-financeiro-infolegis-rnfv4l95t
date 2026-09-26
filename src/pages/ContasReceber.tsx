@@ -243,26 +243,25 @@ export default function ContasReceber() {
       const mapConfig = nomenclaturasMultiBoletos || nomenclaturasBoletos
       const alvo = (novoCursoOuSub || '').trim()
 
+      // Tratamento prioritário e inambíguo por subdivisão informada
+      if (alvo) {
+        return obterPrefixoCurso(alvo, mapConfig)
+      }
+
       if (novoSetor === 'cursos_treinamentos') {
-        return obterPrefixoCurso(alvo || curso, mapConfig)
+        return obterPrefixoCurso(curso, mapConfig)
       }
       if (novoSetor === 'contabil') {
-        if (alvo) {
-          return obterPrefixoCurso(alvo, mapConfig)
-        }
         const siglas = nomenclaturasMultiBoletos?.['Serviços Contábeis']
         if (siglas && siglas.length > 0) return siglas[0]
         return nomenclaturasBoletos['Serviços Contábeis'] || 'CONT'
       }
       if (novoSetor === 'marketing') {
-        if (alvo) {
-          return obterPrefixoCurso(alvo, mapConfig)
-        }
         const siglas = nomenclaturasMultiBoletos?.['Marketing']
         if (siglas && siglas.length > 0) return siglas[0]
         return nomenclaturasBoletos['Marketing'] || 'MKT'
       }
-      return obterPrefixoCurso(alvo || novoSetor, mapConfig)
+      return obterPrefixoCurso(novoSetor, mapConfig)
     },
     [curso, nomenclaturasMultiBoletos, nomenclaturasBoletos],
   )

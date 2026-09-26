@@ -115,8 +115,29 @@ export function obterTodasSiglasDoCurso(
     }
   }
 
-  // Heurísticas padrão (ordem específica para evitar match ambíguo, ex.: "empreendedorismo e negócios" vs "negociação")
-  if (c.includes('empreend')) return map['Empreendedorismo e Negócios'] || ['CEN']
+  // Regras de correspondência estritas para subdivisões com nomes correlatos (ex.: "Empreendedorismo e Negócios" vs "Negociação"):
+  // Qualquer menção a "empreend" ou "cen" (sigla ou termo) deve puxar APENAS CEN e NUNCA RENEG
+  if (
+    c.includes('empreend') ||
+    c === 'cen' ||
+    c.startsWith('cen ') ||
+    c.includes('negócios') ||
+    c.includes('negocios')
+  ) {
+    // Se contém "empreend" ou se refere explicitamente a negócios no contexto de empreendedorismo:
+    if (c.includes('empreend') || (!c.includes('reneg') && !c.includes('acordo'))) {
+      return map['Empreendedorismo e Negócios'] || ['CEN']
+    }
+  }
+
+  // Contexto de Negociação / Renegociação / Acordo deve puxar APENAS RENEG e NUNCA CEN
+  if (c.includes('reneg') || c.includes('negocia') || c.includes('acordo')) {
+    // Garante que nunca caia aqui se for Empreendedorismo
+    if (!c.includes('empreend')) {
+      return map['Negociação'] || ['RENEG']
+    }
+  }
+
   if (c.includes('inglês') || c.includes('ingles')) return map['Curso de Inglês'] || ['INGLES']
   if (c.includes('informát') || c.includes('informat'))
     return map['Curso de Informática'] || ['INFO']
@@ -124,7 +145,6 @@ export function obterTodasSiglasDoCurso(
     return map['Assistente Administrativo'] || map['Curso de Assistente Administrativo'] || ['ADM']
   if (c.includes('contáb') || c.includes('contab')) return map['Serviços Contábeis'] || ['CONT']
   if (c.includes('marketing') || c.includes('mkt')) return map['Marketing'] || ['MKT']
-  if (c.includes('negocia') || c.includes('reneg')) return map['Negociação'] || ['RENEG']
   if (c.includes('treina')) return map['Treinamentos'] || ['TREIN']
   if (c.includes('palestr')) return map['Palestras'] || ['PALEST']
 
@@ -133,8 +153,20 @@ export function obterTodasSiglasDoCurso(
   for (const [k, v] of entradasOrdenadas) {
     const kNorm = k.toLowerCase().trim()
     if (kNorm.length >= 3 && (c.includes(kNorm) || kNorm.includes(c)) && v.length > 0) {
-      // Se c for Empreendedorismo e k for Negociação, não deixe misturar
-      if (kNorm === 'negociação' && c.includes('empreend')) continue
+      // Isolamento inambíguo: se o termo for Empreendedorismo, NUNCA associar à chave Negociação
+      if (
+        (kNorm === 'negociação' || kNorm === 'negociacao' || kNorm.includes('reneg')) &&
+        (c.includes('empreend') || c.includes('cen'))
+      ) {
+        continue
+      }
+      // E vice-versa: se for Negociação, NUNCA associar à chave Empreendedorismo
+      if (
+        (kNorm.includes('empreend') || kNorm === 'cen') &&
+        (c.includes('reneg') || c.includes('acordo'))
+      ) {
+        continue
+      }
       return v
     }
   }
@@ -210,8 +242,8 @@ export function listarOpcoesNomenclaturas(
     'Assistente Administrativo',
     'Serviços Contábeis',
     'Marketing',
-    'Negociação',
     'Empreendedorismo e Negócios',
+    'Negociação',
     'Treinamentos',
     'Palestras',
   ]
