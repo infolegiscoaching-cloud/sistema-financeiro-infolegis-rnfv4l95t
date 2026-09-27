@@ -255,7 +255,12 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   const isMatriculaCartao =
     meioMatricula === 'cartao' || (!isMatriculaVista && !isMatriculaPix && !isMatriculaBoleto)
 
-  const endEmitenteLinha = emitente.endereco || 'Rua Mato Grosso, 199 – Porto Seguro'
+  // Sanitizar endereço do emitente: remover CEP e cidade embutidos caso venham concatenados
+  const rawEnderecoEmitente = emitente.endereco || 'Rua Mato Grosso, 199 – Porto Seguro'
+  const endEmitenteLinha = rawEnderecoEmitente
+    .replace(/,\s*(?:CEP\s*)?\d{2}\.?\d{3}-?\d{3}/gi, '')
+    .replace(/,\s*[A-Za-zÀ-ú\s]+\s*[-–]\s*[A-Z]{2}/gi, '')
+    .trim()
   const cidadeEmitenteLinha = emitente.cidadeUf || 'Sidrolândia – MS'
   const cepEmitenteLinha = emitente.cep ? `CEP ${emitente.cep}` : 'CEP 79.170-000'
   const telEmitenteLinha = emitente.telefones || '67 99951-8883'
@@ -919,7 +924,7 @@ export async function gerarHtmlContratoAssistente(
       </div>
       <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 34px; max-width: 120px; object-fit: contain; display: block;" />
+          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 48px; max-width: 160px; object-fit: contain; display: block;" />
         </div>
         <div style="font-size: 8pt; font-weight: bold; color: #000000; text-transform: uppercase; margin-top: 1px;">
           CONTRATADA — INFOLEGIS
@@ -1177,18 +1182,35 @@ export async function gerarHtmlContratoAssistente(
           Sidrolândia – MS, _____ de ______________ ${anoVenc}.
         </div>
 
-        <!-- Assinaturas -->
-        <div style="margin-top: 24px; text-align: center;">
+        <!-- Assinaturas das Partes (CONTRATADA e CONTRATANTE) -->
+        <div style="margin-top: 14px; text-align: center;">
+          <!-- Assinatura Contratada -->
+          <div style="margin-bottom: 12px; display: flex; flex-direction: column; align-items: center;">
+            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 52px; max-width: 180px; object-fit: contain; display: block;" />
+            </div>
+            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
+            <div style="font-weight: bold; font-size: 10pt; text-transform: uppercase; line-height: 1.25;">
+              INFOLEGIS — CLEITON DA SILVA FRUTUOSO
+            </div>
+            <div style="font-size: 8.5pt; line-height: 1.25;">
+              CNPJ nº. ${cnpjInfolegis} &bull; CPF nº. ${repCpf}
+            </div>
+            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+              CONTRATADA
+            </div>
+          </div>
+
           <!-- Assinatura Contratante -->
-          <div style="margin-bottom: 14px;">
-            <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
-            <div style="font-weight: bold; font-size: 11pt; text-transform: uppercase;">
+          <div style="margin-bottom: 10px;">
+            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
+            <div style="font-weight: bold; font-size: 10pt; text-transform: uppercase; line-height: 1.25;">
               ${nomeAluno}
             </div>
-            <div style="font-size: 9.5pt;">
+            <div style="font-size: 8.5pt; line-height: 1.25;">
               CPF nº. ${cpfAluno}
             </div>
-            <div style="font-size: 8.5pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
               CONTRATANTE
             </div>
           </div>
@@ -1343,7 +1365,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
       </div>
       <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 34px; max-width: 120px; object-fit: contain; display: block;" />
+          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 48px; max-width: 160px; object-fit: contain; display: block;" />
         </div>
         <div style="font-size: 8pt; font-weight: bold; color: #000000; text-transform: uppercase; margin-top: 1px;">
           CONTRATADA — INFOLEGIS
@@ -1635,18 +1657,35 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
           Sidrolândia – MS, <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de 2026.
         </div>
 
-        <!-- Bloco de Assinaturas das Partes -->
-        <div style="margin-top: 24px; text-align: center;">
+        <!-- Bloco de Assinaturas das Partes (CONTRATADA e CONTRATANTE) -->
+        <div style="margin-top: 14px; text-align: center;">
+          <!-- CONTRATADA -->
+          <div style="margin-bottom: 12px; display: flex; flex-direction: column; align-items: center;">
+            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 52px; max-width: 180px; object-fit: contain; display: block;" />
+            </div>
+            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
+            <div style="font-weight: bold; font-size: 10pt; text-transform: uppercase; line-height: 1.25;">
+              INFOLEGIS — CLEITON DA SILVA FRUTUOSO
+            </div>
+            <div style="font-size: 8.5pt; line-height: 1.25;">
+              CNPJ nº. ${cnpjInfolegis} &bull; CPF nº. ${repCpf}
+            </div>
+            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+              CONTRATADA
+            </div>
+          </div>
+
           <!-- CONTRATANTE -->
-          <div style="margin-bottom: 14px;">
-            <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
-            <div style="font-weight: bold; font-size: 11pt; text-transform: uppercase;">
+          <div style="margin-bottom: 10px;">
+            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
+            <div style="font-weight: bold; font-size: 10pt; text-transform: uppercase; line-height: 1.25;">
               ${nomeAluno}
             </div>
-            <div style="font-size: 9.5pt;">
+            <div style="font-size: 8.5pt; line-height: 1.25;">
               CPF nº. ${cpfAluno}
             </div>
-            <div style="font-size: 8.5pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
               CONTRATANTE
             </div>
           </div>

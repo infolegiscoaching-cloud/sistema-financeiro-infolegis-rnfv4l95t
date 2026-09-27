@@ -84,6 +84,26 @@ describe('documentosMatricula', () => {
     expect(html).toMatch(/margin-top:\s*(6[0-9]|7[0-5])px;\s*text-align:\s*center;/)
   })
 
+  it('Ficha Cadastral: deve sanitizar endereço do emitente quando vier com CEP e cidade embutidos', async () => {
+    const emitenteComCepEmbutido = {
+      ...baseEmitente,
+      endereco: 'Rua Mato Grosso, 199, Loteamento Porto Seguro, Sidrolândia - MS, CEP 79.170-000',
+    }
+    const params: DocumentosMatriculaParams = {
+      aluno: baseAluno,
+      emitente: emitenteComCepEmbutido,
+    }
+    const html = await gerarHtmlFichaCadastral(params)
+
+    // O cabeçalho deve conter o CEP uma única vez (no bloco próprio de cepEmitenteLinha)
+    const matchesCep = html.match(/79\.?170-?000/g)
+    expect(matchesCep).not.toBeNull()
+    expect(matchesCep?.length).toBe(1)
+
+    // Linha de endereço deve ter sido limpa do CEP e cidade embutidos
+    expect(html).toContain('Rua Mato Grosso, 199, Loteamento Porto Seguro')
+  })
+
   it('Termo de Boletos: deve ampliar o espaço de assinatura para 75px–85px', async () => {
     const params: DocumentosMatriculaParams = {
       aluno: baseAluno,
@@ -178,6 +198,12 @@ describe('documentosMatricula', () => {
     expect(html).toMatch(
       /<div style="margin-top:\s*3px;\s*line-height:\s*1\.5;"><strong>CPF:<\/strong>/,
     )
+
+    // Assinatura da CONTRATADA presente na folha final de assinaturas
+    expect(html).toContain('INFOLEGIS — CLEITON DA SILVA FRUTUOSO')
+    expect(html).toContain('CONTRATADA')
+    // Rodapé com assinatura ampliada height: 48px; max-width: 160px
+    expect(html).toContain('height: 48px; max-width: 160px;')
   })
 
   it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé com margin-top: auto em todas as páginas', async () => {
@@ -220,5 +246,11 @@ describe('documentosMatricula', () => {
     expect(html).toMatch(
       /<div style="margin-top:\s*3px;\s*line-height:\s*1\.5;"><strong>CPF:<\/strong>/,
     )
+
+    // Assinatura da CONTRATADA presente na folha final de assinaturas
+    expect(html).toContain('INFOLEGIS — CLEITON DA SILVA FRUTUOSO')
+    expect(html).toContain('CONTRATADA')
+    // Rodapé com assinatura ampliada height: 48px; max-width: 160px
+    expect(html).toContain('height: 48px; max-width: 160px;')
   })
 })
