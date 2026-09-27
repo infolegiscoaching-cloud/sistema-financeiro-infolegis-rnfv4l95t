@@ -916,7 +916,7 @@ export async function gerarHtmlContratoAssistente(
   // Rodapé do contrato: numeração e assinatura da CONTRATADA no canto direito inferior com margin-top: auto
   // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 2px;">
+    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 2px; min-height: ${isUltimaPagina ? '40px' : 'auto'};">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 5
       </div>
@@ -1204,8 +1204,8 @@ export async function gerarHtmlContratoAssistente(
 
           <!-- Bloco Único: CONTRATADA (INFOLEGIS — CLEITON DA SILVA FRUTUOSO com assinatura digital ampliada) -->
           <div style="display: flex; flex-direction: column; align-items: center;">
-            <div style="height: 64px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 64px; max-width: 190px; object-fit: contain; display: block;" />
+            <div style="height: 80px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 80px; max-width: 240px; object-fit: contain; display: block;" />
             </div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
@@ -1364,7 +1364,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
   // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito com margin-top: auto
   // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeGeralHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 2px;">
+    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 2px; min-height: ${isUltimaPagina ? '40px' : 'auto'};">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 6
       </div>
@@ -1686,8 +1686,8 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
 
           <!-- Bloco Único: CONTRATADA (INFOLEGIS — CLEITON DA SILVA FRUTUOSO com assinatura digital ampliada) -->
           <div style="display: flex; flex-direction: column; align-items: center;">
-            <div style="height: 64px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 64px; max-width: 190px; object-fit: contain; display: block;" />
+            <div style="height: 80px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 80px; max-width: 240px; object-fit: contain; display: block;" />
             </div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
