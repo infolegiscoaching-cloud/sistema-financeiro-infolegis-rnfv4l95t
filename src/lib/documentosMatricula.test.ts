@@ -212,6 +212,14 @@ describe('documentosMatricula', () => {
     const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
     expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
     expect(rodapePaginaFinal).not.toContain('CONTRATADA — INFOLEGIS')
+
+    // A última página deve ter exatamente UM bloco de assinatura da Contratada (sem o bloco duplicado INFOLEGIS CURSOS LTDA)
+    expect(paginaFinal).not.toContain('INFOLEGIS CURSOS LTDA')
+    expect(paginaFinal).toContain('alt="Assinatura Cleiton Frutuoso"')
+    expect(paginaFinal).toContain('height: 64px; max-width: 190px;')
+    expect(paginaFinal).toContain(
+      'CNPJ: 22.587.394/0001-69 &bull; CPF: 020.763.931-02 &bull; Sócio-Representante / Contador',
+    )
   })
 
   it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé com margin-top: auto em todas as páginas', async () => {
@@ -268,5 +276,13 @@ describe('documentosMatricula', () => {
     const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
     expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
     expect(rodapePaginaFinal).not.toContain('CONTRATADA — INFOLEGIS')
+
+    // A última página deve ter exatamente UM bloco de assinatura da Contratada (sem o bloco duplicado INFOLEGIS CURSOS LTDA)
+    expect(paginaFinal).not.toContain('INFOLEGIS CURSOS LTDA')
+    expect(paginaFinal).toContain('alt="Assinatura Cleiton Frutuoso"')
+    expect(paginaFinal).toContain('height: 64px; max-width: 190px;')
+    expect(paginaFinal).toContain(
+      'CNPJ: 22.587.394/0001-69 &bull; CPF: 020.763.931-02 &bull; Sócio-Representante / Contador',
+    )
   })
 })

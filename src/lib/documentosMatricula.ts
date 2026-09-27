@@ -1204,34 +1204,17 @@ export async function gerarHtmlContratoAssistente(
             </div>
           </div>
 
-          <!-- Bloco 2: CONTRATADA (Pessoa Jurídica) -->
-          <div>
-            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;">
-              <span style="color: #94a3b8; font-size: 8pt; font-style: italic;">(Assinatura da Contratada)</span>
-            </div>
-            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
-            <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
-              INFOLEGIS CURSOS LTDA
-            </div>
-            <div style="font-size: 8.5pt; line-height: 1.25;">
-              CNPJ nº. ${cnpjInfolegis}
-            </div>
-            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 2px;">
-              CONTRATADA
-            </div>
-          </div>
-
-          <!-- Bloco 3: Responsável pela Infolegis (Cleiton da Silva Frutuoso) com assinatura digital -->
+          <!-- Bloco Único: CONTRATADA (INFOLEGIS — CLEITON DA SILVA FRUTUOSO com assinatura digital ampliada) -->
           <div style="display: flex; flex-direction: column; align-items: center;">
-            <div style="height: 56px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 56px; max-width: 190px; object-fit: contain; display: block;" />
+            <div style="height: 64px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 64px; max-width: 190px; object-fit: contain; display: block;" />
             </div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
               INFOLEGIS — CLEITON DA SILVA FRUTUOSO
             </div>
             <div style="font-size: 8.5pt; line-height: 1.25;">
-              CPF nº. ${repCpf} &bull; ${repCargo}
+              CNPJ: ${cnpjInfolegis} &bull; CPF: ${repCpf} &bull; ${repCargo}
             </div>
             <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 2px;">
               CONTRATADA
@@ -1705,34 +1688,17 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
             </div>
           </div>
 
-          <!-- Bloco 2: CONTRATADA (Pessoa Jurídica) -->
-          <div>
-            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;">
-              <span style="color: #94a3b8; font-size: 8pt; font-style: italic;">(Assinatura da Contratada)</span>
-            </div>
-            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
-            <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
-              INFOLEGIS CURSOS LTDA
-            </div>
-            <div style="font-size: 8.5pt; line-height: 1.25;">
-              CNPJ nº. ${cnpjInfolegis}
-            </div>
-            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 2px;">
-              CONTRATADA
-            </div>
-          </div>
-
-          <!-- Bloco 3: Responsável pela Infolegis (Cleiton da Silva Frutuoso) com assinatura digital -->
+          <!-- Bloco Único: CONTRATADA (INFOLEGIS — CLEITON DA SILVA FRUTUOSO com assinatura digital ampliada) -->
           <div style="display: flex; flex-direction: column; align-items: center;">
-            <div style="height: 56px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 56px; max-width: 190px; object-fit: contain; display: block;" />
+            <div style="height: 64px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 64px; max-width: 190px; object-fit: contain; display: block;" />
             </div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
               INFOLEGIS — CLEITON DA SILVA FRUTUOSO
             </div>
             <div style="font-size: 8.5pt; line-height: 1.25;">
-              CPF nº. ${repCpf} &bull; ${repCargo}
+              CNPJ: ${cnpjInfolegis} &bull; CPF: ${repCpf} &bull; ${repCargo}
             </div>
             <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 2px;">
               CONTRATADA
