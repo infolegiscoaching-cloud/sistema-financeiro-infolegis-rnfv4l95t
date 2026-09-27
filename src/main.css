@@ -331,6 +331,17 @@
   .animate-spotlight {
     animation: spotlight 2s ease forwards;
   }
+
+  /* Garantia de dimensionamento e empuxo de rodapé para folhas A4 do contrato */
+  .doc-page-contrato {
+    box-sizing: border-box !important;
+    min-height: 297mm !important;
+    height: 297mm !important;
+    max-height: 297mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
 }
 
 @media print {

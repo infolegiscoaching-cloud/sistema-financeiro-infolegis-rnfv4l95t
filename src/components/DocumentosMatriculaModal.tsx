@@ -300,6 +300,15 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
               margin-bottom: 20px;
             }
+            .doc-page-contrato {
+              box-sizing: border-box !important;
+              min-height: 297mm !important;
+              height: 297mm !important;
+              max-height: 297mm !important;
+              display: flex !important;
+              flex-direction: column !important;
+              justify-content: space-between !important;
+            }
           </style>        </head>
         <body>
           ${html}

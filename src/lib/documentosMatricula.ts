@@ -862,6 +862,7 @@ export async function gerarHtmlContratoAssistente(
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
   `
 
   // Construção dinâmica da Cláusula 3.1
@@ -916,7 +917,7 @@ export async function gerarHtmlContratoAssistente(
   // Rodapé do contrato: numeração e assinatura da CONTRATADA no canto direito inferior com margin-top: auto
   // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 2px; min-height: ${isUltimaPagina ? '40px' : 'auto'};">
+    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 0; min-height: 40px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 5
       </div>
@@ -938,7 +939,7 @@ export async function gerarHtmlContratoAssistente(
 
   return `
     <!-- PÁGINA 1 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1005,7 +1006,7 @@ export async function gerarHtmlContratoAssistente(
     </div>
 
     <!-- PÁGINA 2 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1050,7 +1051,7 @@ export async function gerarHtmlContratoAssistente(
     </div>
 
     <!-- PÁGINA 3 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1111,7 +1112,7 @@ export async function gerarHtmlContratoAssistente(
     </div>
 
     <!-- PÁGINA 4 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1152,7 +1153,7 @@ export async function gerarHtmlContratoAssistente(
     </div>
 
     <!-- PÁGINA 5 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1346,6 +1347,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
   `
 
   // Cabeçalho institucional no fluxo
@@ -1364,7 +1366,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
   // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito com margin-top: auto
   // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeGeralHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 2px; min-height: ${isUltimaPagina ? '40px' : 'auto'};">
+    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 0; min-height: 40px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 6
       </div>
@@ -1386,7 +1388,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
 
   return `
     <!-- PÁGINA 1 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1453,7 +1455,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
 
     <!-- PÁGINA 2 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1495,7 +1497,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
 
     <!-- PÁGINA 3 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1540,7 +1542,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
 
     <!-- PÁGINA 4 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1593,7 +1595,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
 
     <!-- PÁGINA 5 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1646,7 +1648,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
 
     <!-- PÁGINA 6 -->
-    <div class="doc-page" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
 
       <div style="flex: 1; min-height: 0;">

@@ -24,71 +24,73 @@ const NOMES_CAMPOS_PT: Record<string, string> = {
   descricao: 'Descrição',
   valor: 'Valor',
   vencimento: 'Vencimento',
+  data_vencimento: 'Data de Vencimento',
   cliente: 'Cliente',
   fornecedor: 'Fornecedor',
   categoria: 'Categoria',
-  setor: 'Setor',
-  subdivisao: 'Subdivisão',
   status: 'Status',
-  data: 'Data',
+  nome: 'Nome',
+  email: 'E-mail',
+  tipo: 'Tipo',
 }
 
-const TRADUCOES_ERROS_CAMPOS: Record<string, string> = {
-  'cannot be blank.': 'não pode ficar em branco.',
-  'cannot be blank': 'não pode ficar em branco.',
-  'value must be positive.': 'o valor deve ser positivo.',
-  'value must be positive': 'o valor deve ser positivo.',
-  'failed to create record.': 'não foi possível criar o registro.',
-  'failed to update record.': 'não foi possível atualizar o registro.',
+function traduzirDetalheErro(mensagem: string): string {
+  const msgTrim = mensagem.trim()
+  if (/cannot be blank/i.test(msgTrim)) return 'não pode ficar em branco.'
+  if (/value must be positive/i.test(msgTrim)) return 'deve ser um valor positivo.'
+  if (/must be unique/i.test(msgTrim)) return 'já está em uso e deve ser único.'
+  if (/invalid email/i.test(msgTrim)) return 'e-mail inválido.'
+  return msgTrim
 }
 
-export function formatarMensagemErroPt(error: unknown, acaoTexto?: string): string {
-  const acao = acaoTexto ? acaoTexto.trim() : 'realizar a operação'
-
+export function formatarMensagemErroPt(
+  error: unknown,
+  acaoContexto: string = 'executar a operação',
+): string {
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    const fieldEntries = Object.entries(fieldErrors)
+    const entries = Object.entries(fieldErrors)
 
-    if (fieldEntries.length > 0) {
-      const detalhes = fieldEntries
+    if (entries.length > 0) {
+      const detalhes = entries
         .map(([campo, msg]) => {
-          const nomePt = NOMES_CAMPOS_PT[campo.toLowerCase()] || campo
-          const msgPt = TRADUCOES_ERROS_CAMPOS[msg.trim().toLowerCase()] || msg
+          const nomePt = NOMES_CAMPOS_PT[campo] || campo
+          const msgPt = traduzirDetalheErro(msg)
           return `${nomePt}: ${msgPt}`
         })
-        .join(' ')
-      return `Não foi possível ${acao}. ${detalhes}`
+        .join('; ')
+      return `Não foi possível ${acaoContexto}. ${detalhes}`
     }
 
-    const rawMsg = error.message?.trim().toLowerCase()
-    if (rawMsg === 'failed to update record.' || rawMsg === 'failed to update record') {
-      return `Não foi possível ${acao}. Não foi possível atualizar o registro.`
+    if (error.status === 404) {
+      return `Não foi possível ${acaoContexto}: registro não encontrado.`
     }
-    if (rawMsg === 'failed to create record.' || rawMsg === 'failed to create record') {
-      return `Não foi possível ${acao}. Não foi possível cadastrar o registro.`
+    if (error.status === 403) {
+      return `Não foi possível ${acaoContexto}: permissão negada.`
     }
-    return `Não foi possível ${acao}.`
+    return `Não foi possível ${acaoContexto}. Verifique os dados e tente novamente.`
   }
 
   if (error instanceof Error) {
-    const rawMsg = error.message.trim().toLowerCase()
-    if (rawMsg === 'failed to update record.' || rawMsg === 'failed to update record') {
+    if (/failed to update record/i.test(error.message)) {
       return 'Não foi possível atualizar o registro.'
     }
-    if (rawMsg === 'failed to create record.' || rawMsg === 'failed to create record') {
+    if (/failed to create record/i.test(error.message)) {
       return 'Não foi possível cadastrar o registro.'
+    }
+    if (/failed to delete record/i.test(error.message)) {
+      return 'Não foi possível remover o registro.'
     }
     return error.message
   }
 
-  return `Não foi possível ${acao}.`
+  return `Não foi possível ${acaoContexto}. Ocorreu um erro inesperado.`
 }
 
 export function getErrorMessage(error: unknown): string {
   if (!(error instanceof ClientResponseError)) {
     if (error instanceof Error) {
-      const rawMsg = error.message.trim().toLowerCase()
-      if (rawMsg === 'failed to update record.' || rawMsg === 'failed to update record') {
+      if (/failed to update record/i.test(error.message)) {
         return 'Não foi possível atualizar o registro.'
       }
       return error.message
@@ -96,14 +98,11 @@ export function getErrorMessage(error: unknown): string {
     return 'Ocorreu um erro inesperado.'
   }
   const fieldErrors = extractFieldErrors(error)
-  const msgs = Object.entries(fieldErrors).map(([campo, msg]) => {
-    const nomePt = NOMES_CAMPOS_PT[campo.toLowerCase()] || campo
-    const msgPt = TRADUCOES_ERROS_CAMPOS[msg.trim().toLowerCase()] || msg
-    return `${nomePt}: ${msgPt}`
-  })
-  if (msgs.length > 0) return msgs.join(' ')
-  const rawMsg = error.message?.trim().toLowerCase()
-  if (rawMsg === 'failed to update record.' || rawMsg === 'failed to update record') {
+  const msgs = Object.values(fieldErrors)
+  if (msgs.length > 0) {
+    return msgs.map(traduzirDetalheErro).join(' ')
+  }
+  if (error.message && /failed to update record/i.test(error.message)) {
     return 'Não foi possível atualizar o registro.'
   }
   return error.message || 'Ocorreu um erro inesperado.'

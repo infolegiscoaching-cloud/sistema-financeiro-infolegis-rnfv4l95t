@@ -209,8 +209,19 @@ describe('documentosMatricula', () => {
     expect(html).not.toContain('(Assinatura do Contratante)')
 
     // A última página (Página 5) NÃO deve ter assinatura digital nem CONTRATADA — INFOLEGIS no rodapé
-    const secoes = html.split('class="doc-page"')
-    const paginaFinal = secoes[secoes.length - 1]
+    const secoes = html.split(/class="doc-page(?: [^"]*)?"/)
+    // secoes[0] é o que precede a primeira página, da página 1 a 5 temos secoes[1] até secoes[5]
+    expect(secoes.length).toBe(6) // 1 prefixo + 5 páginas
+    for (let p = 1; p <= 5; p++) {
+      const folha = secoes[p]
+      expect(folha).toContain(`Página ${p} de 5`)
+      // Cada página tem container estruturado com flexbox e justify-content: space-between
+      expect(folha).toContain('justify-content: space-between')
+      expect(folha).toContain('margin-top: auto')
+      expect(folha).toContain('border-top: 0.8px solid #e2e8f0')
+    }
+
+    const paginaFinal = secoes[5]
     expect(paginaFinal).toContain('Página 5 de 5')
     const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
     expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
@@ -223,12 +234,12 @@ describe('documentosMatricula', () => {
     expect(paginaFinal).toContain(
       'CNPJ: 22.587.394/0001-69 &bull; CPF: 020.763.931-02 &bull; Sócio-Representante / Contador',
     )
-    // Numeração da última folha ancorada ao rodapé via margin-top: auto
+    // Numeração da última folha ancorada ao rodapé via margin-top: auto e min-height: 40px
     expect(rodapePaginaFinal).toContain('Página 5 de 5')
     expect(rodapePaginaFinal).toContain('min-height: 40px;')
   })
 
-  it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé com margin-top: auto em todas as páginas', async () => {
+  it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé ancorado ao final em todas as páginas', async () => {
     const alunoIngles = {
       ...baseAluno,
       expand: {
@@ -251,15 +262,19 @@ describe('documentosMatricula', () => {
     // Container flexbox
     expect(html).toContain('display: flex;')
     expect(html).toContain('flex-direction: column;')
+    expect(html).toContain('justify-content: space-between;')
     expect(html).toContain('margin-top: auto;')
 
-    // Todas as 6 páginas devem conter a numeração de página no rodapé
-    expect(html).toContain('Página 1 de 6')
-    expect(html).toContain('Página 2 de 6')
-    expect(html).toContain('Página 3 de 6')
-    expect(html).toContain('Página 4 de 6')
-    expect(html).toContain('Página 5 de 6')
-    expect(html).toContain('Página 6 de 6')
+    // Todas as 6 páginas devem conter a numeração de página no rodapé ancorado
+    const secoes = html.split(/class="doc-page(?: [^"]*)?"/)
+    expect(secoes.length).toBe(7) // 1 prefixo + 6 páginas
+    for (let p = 1; p <= 6; p++) {
+      const folha = secoes[p]
+      expect(folha).toContain(`Página ${p} de 6`)
+      expect(folha).toContain('justify-content: space-between')
+      expect(folha).toContain('margin-top: auto')
+      expect(folha).toContain('border-top: 0.8px solid #e2e8f0')
+    }
 
     // Testemunhas 1 e 2 com line-height: 1.5
     expect(html).toContain('TESTEMUNHA 1')
@@ -279,8 +294,7 @@ describe('documentosMatricula', () => {
     expect(html).not.toContain('(Assinatura do Contratante)')
 
     // A última página (Página 6) NÃO deve ter assinatura digital nem CONTRATADA — INFOLEGIS no rodapé
-    const secoes = html.split('class="doc-page"')
-    const paginaFinal = secoes[secoes.length - 1]
+    const paginaFinal = secoes[6]
     expect(paginaFinal).toContain('Página 6 de 6')
     const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
     expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
