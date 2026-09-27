@@ -357,9 +357,17 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               min-height: 296.5mm !important;
               height: 296.5mm !important;
               max-height: 296.5mm !important;
+              position: relative !important;
+              overflow: hidden !important;
               display: flex !important;
               flex-direction: column !important;
-              justify-content: space-between !important;
+            }
+            .doc-rodape-contrato {
+              position: absolute !important;
+              bottom: 1.2cm !important;
+              left: 3cm !important;
+              right: 2cm !important;
+              box-sizing: border-box !important;
             }
           </style>
         </head>

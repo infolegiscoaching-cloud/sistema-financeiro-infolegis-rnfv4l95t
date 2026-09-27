@@ -118,6 +118,7 @@ export async function renderizarPaginasEmPdf(
       }),
     )
 
+    // A4 em 96 DPI equivale a ~794px x 1123px (210mm x 297mm)
     const canvas = await html2canvas(el, {
       scale: 2,
       useCORS: true,
@@ -125,7 +126,8 @@ export async function renderizarPaginasEmPdf(
       backgroundColor: '#ffffff',
       logging: false,
       imageTimeout: 10000,
-      windowWidth: 1024,
+      windowWidth: 794,
+      windowHeight: 1123,
     })
 
     const imgData = canvas.toDataURL('image/jpeg', 0.98)
@@ -452,7 +454,7 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   `
 
   return `
-    <div class="doc-page doc-page-ficha doc-page-ultima" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 0.8cm 1cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.5; text-align: center; position: relative; page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column;">
+    <div class="doc-page doc-page-ficha doc-page-ultima" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 0.8cm 1cm; padding-bottom: 1.2cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.5; text-align: center; position: relative; page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column;">
       
       <!-- Conteúdo central com margens equilibradas e visual profissional -->
       <div style="box-sizing: border-box; margin-left: 0.8cm; margin-right: 0.8cm; text-align: center; flex: 1; display: flex; flex-direction: column;">
@@ -610,10 +612,10 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
     : `os boletos bancários emitidos sob os n.º <strong>${primeiraParc} a ${ultimaParc}</strong> correspondentes às parcelas do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:`
 
   return `
-    <div class="doc-page doc-page-termo doc-page-ultima" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1.27cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.35; text-align: justify; position: relative; page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
+    <div class="doc-page doc-page-termo doc-page-ultima" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1.27cm; padding-bottom: 2.8cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.35; text-align: justify; position: relative; page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column;">
       
       <!-- Container interno com recuo esquerdo de 2cm e recuo direito de 1,5cm -->
-      <div style="box-sizing: border-box; margin-left: 2cm; margin-right: 1.5cm;">
+      <div style="box-sizing: border-box; margin-left: 2cm; margin-right: 1.5cm; flex: 1; display: flex; flex-direction: column;">
 
         <!-- Cabeçalho institucional com moldura preta e duas colunas fiéis ao modelo -->
         <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-top: 2pt; margin-bottom: 2pt;">
@@ -689,7 +691,7 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
         </div>
 
         <!-- Linha de Assinatura do Aluno com CPF com espaço ampliado (margin-top: 80px) para assinatura física ou digital -->
-        <div style="text-align: center; margin-top: 80px; min-height: 80px;">
+        <div style="text-align: center; margin-top: 80px; min-height: 80px; box-sizing: border-box;">
           <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 6px auto;"></div>
           <div style="font-family: Calibri, sans-serif; font-size: 12pt; font-weight: bold; text-transform: uppercase;">
             ${aluno.nome}
@@ -846,7 +848,7 @@ export async function gerarHtmlContratoAssistente(
     height: 297mm;
     max-height: 297mm;
     padding-top: 1.5cm;
-    padding-bottom: 1.5cm;
+    padding-bottom: 2.8cm;
     padding-left: 3cm;
     padding-right: 2cm;
     background-color: #ffffff;
@@ -861,7 +863,6 @@ export async function gerarHtmlContratoAssistente(
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
   `
   const estiloPagina = `${estiloPaginaBase} page-break-after: always; break-after: page;`
   const estiloPaginaFinal = `${estiloPaginaBase} page-break-after: auto; break-after: auto;`
@@ -915,10 +916,11 @@ export async function gerarHtmlContratoAssistente(
     </div>
   `
 
-  // Rodapé do contrato: numeração e assinatura da CONTRATADA no canto direito inferior com margin-top: auto
+  // Rodapé do contrato: ancoragem absoluta na base da folha (left: 3cm; right: 2cm; bottom: 1.2cm)
+  // Válido tanto para html2canvas quanto para impressão nativa (@media print)
   // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 0; min-height: 40px;">
+    <div class="doc-rodape-contrato" style="position: absolute; bottom: 1.2cm; left: 3cm; right: 2cm; border-top: 0.8px solid #e2e8f0; padding-top: 8px; display: flex; align-items: flex-end; justify-content: space-between; box-sizing: border-box; min-height: 40px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 5
       </div>
@@ -1332,7 +1334,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     height: 297mm;
     max-height: 297mm;
     padding-top: 1.5cm;
-    padding-bottom: 1.5cm;
+    padding-bottom: 2.8cm;
     padding-left: 3cm;
     padding-right: 2cm;
     background-color: #ffffff;
@@ -1347,7 +1349,6 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
   `
   const estiloPagina = `${estiloPaginaBase} page-break-after: always; break-after: page;`
   const estiloPaginaFinal = `${estiloPaginaBase} page-break-after: auto; break-after: auto;`
@@ -1365,10 +1366,10 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
   `
 
-  // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito com margin-top: auto
+  // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito ancorado de forma absoluta
   // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeGeralHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 14px; padding-bottom: 0; min-height: 40px;">
+    <div class="doc-rodape-contrato" style="position: absolute; bottom: 1.2cm; left: 3cm; right: 2cm; border-top: 0.8px solid #e2e8f0; padding-top: 8px; display: flex; align-items: flex-end; justify-content: space-between; box-sizing: border-box; min-height: 40px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 6
       </div>

@@ -172,17 +172,21 @@ describe('documentosMatricula', () => {
     expect(html).toContain('correspondentes à matrícula e às parcelas do curso')
   })
 
-  it('Contrato Assistente (5 páginas): .doc-page flexbox e rodapé com margin-top: auto em todas as páginas', async () => {
+  it('Contrato Assistente (5 páginas): .doc-page flexbox e rodapé ancorado de forma absoluta em todas as páginas', async () => {
     const params: DocumentosMatriculaParams = {
       aluno: baseAluno,
       emitente: baseEmitente,
     }
     const html = await gerarHtmlContratoAssistente(params)
 
-    // Container flexbox
+    // Container flexbox com posicionamento relativo e overflow hidden
     expect(html).toContain('display: flex;')
     expect(html).toContain('flex-direction: column;')
-    expect(html).toContain('margin-top: auto;')
+    expect(html).toContain('position: relative;')
+    expect(html).toContain('overflow: hidden;')
+    // Rodapé ancorado de forma absoluta
+    expect(html).toContain('position: absolute;')
+    expect(html).toContain('bottom: 1.2cm;')
 
     // Todas as 5 páginas devem conter a numeração de página no rodapé
     expect(html).toContain('Página 1 de 5')
@@ -215,15 +219,16 @@ describe('documentosMatricula', () => {
     for (let p = 1; p <= 5; p++) {
       const folha = secoes[p]
       expect(folha).toContain(`Página ${p} de 5`)
-      // Cada página tem container estruturado com flexbox e justify-content: space-between
-      expect(folha).toContain('justify-content: space-between')
-      expect(folha).toContain('margin-top: auto')
+      // Cada página tem rodapé ancorado com classe doc-rodape-contrato e ancoragem absoluta
+      expect(folha).toContain('doc-rodape-contrato')
+      expect(folha).toContain('position: absolute;')
+      expect(folha).toContain('bottom: 1.2cm;')
       expect(folha).toContain('border-top: 0.8px solid #e2e8f0')
     }
 
     const paginaFinal = secoes[5]
     expect(paginaFinal).toContain('Página 5 de 5')
-    const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
+    const rodapePaginaFinal = paginaFinal.split('class="doc-rodape-contrato"')[1] || ''
     expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
     expect(rodapePaginaFinal).not.toContain('CONTRATADA — INFOLEGIS')
 
@@ -234,12 +239,12 @@ describe('documentosMatricula', () => {
     expect(paginaFinal).toContain(
       'CNPJ: 22.587.394/0001-69 &bull; CPF: 020.763.931-02 &bull; Sócio-Representante / Contador',
     )
-    // Numeração da última folha ancorada ao rodapé via margin-top: auto e min-height: 40px
+    // Numeração da última folha ancorada ao rodapé via position: absolute e min-height: 40px
     expect(rodapePaginaFinal).toContain('Página 5 de 5')
     expect(rodapePaginaFinal).toContain('min-height: 40px;')
   })
 
-  it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé ancorado ao final em todas as páginas', async () => {
+  it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé ancorado de forma absoluta em todas as páginas', async () => {
     const alunoIngles = {
       ...baseAluno,
       expand: {
@@ -259,11 +264,14 @@ describe('documentosMatricula', () => {
     }
     const html = await gerarHtmlContrato(params)
 
-    // Container flexbox
+    // Container flexbox com posicionamento relativo e overflow hidden
     expect(html).toContain('display: flex;')
     expect(html).toContain('flex-direction: column;')
-    expect(html).toContain('justify-content: space-between;')
-    expect(html).toContain('margin-top: auto;')
+    expect(html).toContain('position: relative;')
+    expect(html).toContain('overflow: hidden;')
+    // Rodapé ancorado de forma absoluta
+    expect(html).toContain('position: absolute;')
+    expect(html).toContain('bottom: 1.2cm;')
 
     // Todas as 6 páginas devem conter a numeração de página no rodapé ancorado
     const secoes = html.split(/class="doc-page(?: [^"]*)?"/)
@@ -271,8 +279,9 @@ describe('documentosMatricula', () => {
     for (let p = 1; p <= 6; p++) {
       const folha = secoes[p]
       expect(folha).toContain(`Página ${p} de 6`)
-      expect(folha).toContain('justify-content: space-between')
-      expect(folha).toContain('margin-top: auto')
+      expect(folha).toContain('doc-rodape-contrato')
+      expect(folha).toContain('position: absolute;')
+      expect(folha).toContain('bottom: 1.2cm;')
       expect(folha).toContain('border-top: 0.8px solid #e2e8f0')
     }
 
@@ -296,7 +305,7 @@ describe('documentosMatricula', () => {
     // A última página (Página 6) NÃO deve ter assinatura digital nem CONTRATADA — INFOLEGIS no rodapé
     const paginaFinal = secoes[6]
     expect(paginaFinal).toContain('Página 6 de 6')
-    const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
+    const rodapePaginaFinal = paginaFinal.split('class="doc-rodape-contrato"')[1] || ''
     expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
     expect(rodapePaginaFinal).not.toContain('CONTRATADA — INFOLEGIS')
 
@@ -307,7 +316,7 @@ describe('documentosMatricula', () => {
     expect(paginaFinal).toContain(
       'CNPJ: 22.587.394/0001-69 &bull; CPF: 020.763.931-02 &bull; Sócio-Representante / Contador',
     )
-    // Numeração da última folha ancorada ao rodapé via margin-top: auto
+    // Numeração da última folha ancorada ao rodapé via position: absolute
     expect(rodapePaginaFinal).toContain('Página 6 de 6')
     expect(rodapePaginaFinal).toContain('min-height: 40px;')
   })

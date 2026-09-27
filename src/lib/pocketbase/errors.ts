@@ -20,111 +20,120 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-const MAPEAMENTO_CAMPOS_PT: Record<string, string> = {
+const NOMES_CAMPOS_PT: Record<string, string> = {
   descricao: 'Descrição',
   valor: 'Valor',
-  setor: 'Setor',
+  data: 'Data',
   data_vencimento: 'Data de Vencimento',
-  data_recebimento: 'Data de Recebimento',
-  cliente: 'Cliente',
-  origem: 'Origem',
+  data_pagamento: 'Data de Pagamento',
   status: 'Status',
-  token: 'Token',
-  token_unico: 'Token único',
-  contratante_nome: 'Nome do Contratante',
-  contratante_telefone: 'Telefone do Contratante',
-  contratante_email: 'E-mail do Contratante',
-  assinatura_nome: 'Nome da Assinatura',
-  assinatura_imagem: 'Imagem da Assinatura',
+  cliente: 'Cliente',
+  fornecedor: 'Fornecedor',
+  categoria: 'Categoria',
+  setor: 'Setor',
+  subdivisao: 'Subdivisão',
+  conta_bancaria: 'Conta Bancária',
+  forma_pagamento: 'Forma de Pagamento',
+  email: 'E-mail',
+  cpf: 'CPF',
+  cnpj: 'CNPJ',
+  nome: 'Nome',
+  telefone: 'Telefone',
 }
 
-const TRADUCOES_ERROS_BRUTOS: Record<string, string> = {
-  'failed to update record.': 'Não foi possível atualizar o registro.',
-  'failed to create record.': 'Não foi possível criar o registro.',
-  'failed to delete record.': 'Não foi possível excluir o registro.',
-  'failed to authenticate.': 'Falha na autenticação. Verifique seus dados.',
-  'cannot be blank.': 'não pode ficar em branco.',
-  'cannot be blank': 'não pode ficar em branco.',
-  'the request requires valid record authorization token.':
-    'Sessão expirada ou não autorizada. Faça login novamente.',
-  'an unexpected error occurred.': 'Ocorreu um erro inesperado.',
+const TRADUCOES_MENSAGENS_COMUNS: Record<string, string> = {
+  'Cannot be blank.': 'não pode ficar em branco.',
+  'Failed to update record.': 'Não foi possível atualizar o registro.',
+  'Failed to create record.': 'Não foi possível criar o registro.',
+  'Failed to delete record.': 'Não foi possível excluir o registro.',
+  'Failed to authenticate.': 'Falha na autenticação.',
+  'The request was cancelled.': 'A requisição foi cancelada.',
+  'Something went wrong while processing your request.':
+    'Ocorreu um erro ao processar sua solicitação.',
+  'Value must be positive.': 'deve ser um valor positivo.',
+  'Value must be unique.': 'já está em uso e deve ser único.',
 }
 
-export function formatarMensagemErroPt(error: unknown, acaoContexto?: string): string {
+function traduzirMensagemIngles(msg: string): string {
+  if (!msg) return ''
+  const trimmed = msg.trim()
+  if (TRADUCOES_MENSAGENS_COMUNS[trimmed]) {
+    return TRADUCOES_MENSAGENS_COMUNS[trimmed]
+  }
+  if (trimmed === 'Failed to update record.') {
+    return 'Não foi possível atualizar o registro.'
+  }
+  return trimmed
+}
+
+export function formatarMensagemErroPt(error: unknown, acao?: string): string {
   if (!error) {
-    return acaoContexto ? `Não foi possível ${acaoContexto}.` : 'Ocorreu um erro na operação.'
+    return acao ? `Não foi possível ${acao}.` : 'Ocorreu um erro inesperado.'
   }
 
+  // Erro do PocketBase
   if (error instanceof ClientResponseError) {
-    const fieldErrors = extractFieldErrors(error)
-    const fieldEntries = Object.entries(fieldErrors)
+    const fields = extractFieldErrors(error)
+    const detalhesCampos = Object.entries(fields)
+      .map(([campo, detalhe]) => {
+        const nomeFormatado = NOMES_CAMPOS_PT[campo] || campo.replace(/_/g, ' ')
+        const detalhePt = TRADUCOES_MENSAGENS_COMUNS[detalhe.trim()] || detalhe
+        return `${nomeFormatado}: ${detalhePt}`
+      })
+      .filter(Boolean)
 
-    if (fieldEntries.length > 0) {
-      const detalhes = fieldEntries
-        .map(([campo, msg]) => {
-          const nomeCampo = MAPEAMENTO_CAMPOS_PT[campo] || campo
-          let msgTraduzida = msg
-          const msgLower = (msg || '').trim().toLowerCase()
-          if (TRADUCOES_ERROS_BRUTOS[msgLower]) {
-            msgTraduzida = TRADUCOES_ERROS_BRUTOS[msgLower]
-          }
-          return `${nomeCampo}: ${msgTraduzida}`
-        })
-        .join('; ')
+    const prefixo = acao ? `Não foi possível ${acao}` : 'Não foi possível concluir a operação'
 
-      if (acaoContexto) {
-        return `Não foi possível ${acaoContexto}. Verifique os campos: ${detalhes}.`
-      }
-      return `Verifique os dados informados: ${detalhes}.`
+    if (detalhesCampos.length > 0) {
+      return `${prefixo}: ${detalhesCampos.join(', ')}`
     }
 
-    const rawMsg = (error.message || '').trim()
-    const lower = rawMsg.toLowerCase()
-    if (TRADUCOES_ERROS_BRUTOS[lower]) {
-      return acaoContexto
-        ? `Não foi possível ${acaoContexto}. ${TRADUCOES_ERROS_BRUTOS[lower]}`
-        : TRADUCOES_ERROS_BRUTOS[lower]
+    if (
+      error.message &&
+      error.message !== 'Failed to update record.' &&
+      error.message !== 'Failed to create record.'
+    ) {
+      return `${prefixo}: ${traduzirMensagemIngles(error.message)}`
     }
 
-    if (acaoContexto) {
-      return `Não foi possível ${acaoContexto}. Por favor, tente novamente.`
-    }
+    return `${prefixo}. Verifique os dados informados e tente novamente.`
   }
 
+  // Erro padrão JavaScript Error
   if (error instanceof Error) {
-    const rawMsg = error.message.trim()
-    const lower = rawMsg.toLowerCase()
-    if (TRADUCOES_ERROS_BRUTOS[lower]) {
-      return TRADUCOES_ERROS_BRUTOS[lower]
+    const msg = error.message.trim()
+    if (msg === 'Failed to update record.') {
+      return 'Não foi possível atualizar o registro.'
     }
-    return rawMsg
+    if (msg === 'Failed to create record.') {
+      return 'Não foi possível criar o registro.'
+    }
+    return traduzirMensagemIngles(msg)
   }
 
   if (typeof error === 'string') {
-    const lower = error.toLowerCase().trim()
-    if (TRADUCOES_ERROS_BRUTOS[lower]) {
-      return TRADUCOES_ERROS_BRUTOS[lower]
-    }
-    return error
+    return traduzirMensagemIngles(error)
   }
 
-  return acaoContexto ? `Não foi possível ${acaoContexto}.` : 'Ocorreu uma falha inesperada.'
+  return acao ? `Não foi possível ${acao}.` : 'Ocorreu um erro inesperado.'
 }
 
 export function getErrorMessage(error: unknown): string {
-  if (error instanceof ClientResponseError) {
-    const msgs = Object.values(extractFieldErrors(error))
-    if (msgs.length > 0) return msgs.join(' ')
-    const raw = (error.message || '').trim().toLowerCase()
-    if (TRADUCOES_ERROS_BRUTOS[raw]) return TRADUCOES_ERROS_BRUTOS[raw]
-    return error.message || 'Ocorreu um erro inesperado.'
+  if (!(error instanceof ClientResponseError)) {
+    if (error instanceof Error) {
+      if (error.message === 'Failed to update record.') {
+        return 'Não foi possível atualizar o registro.'
+      }
+      return traduzirMensagemIngles(error.message)
+    }
+    return 'Ocorreu um erro inesperado.'
   }
-
-  if (error instanceof Error) {
-    const raw = error.message.trim().toLowerCase()
-    if (TRADUCOES_ERROS_BRUTOS[raw]) return TRADUCOES_ERROS_BRUTOS[raw]
-    return error.message
+  const msgs = Object.values(extractFieldErrors(error))
+  if (msgs.length > 0) {
+    return msgs.map(traduzirMensagemIngles).join(' ')
   }
-
-  return 'Ocorreu um erro inesperado.'
+  if (error.message === 'Failed to update record.') {
+    return 'Não foi possível atualizar o registro.'
+  }
+  return traduzirMensagemIngles(error.message) || 'Ocorreu um erro inesperado.'
 }
