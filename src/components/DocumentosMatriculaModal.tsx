@@ -249,6 +249,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
       })
       return
     }
+    const htmlLimpo = html.trim()
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
@@ -259,31 +260,42 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               size: A4 portrait;
               margin: 0;
             }
+            html, body {
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #ffffff !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
             @media print {
               html, body {
                 margin: 0 !important;
                 padding: 0 !important;
-                background: #fff !important;
+                background: #ffffff !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
               }
               .doc-page {
                 width: 210mm !important;
                 max-width: 210mm !important;
-                min-height: 297mm !important;
-                height: 297mm !important;
-                max-height: 297mm !important;
-                page-break-after: always;
-                page-break-inside: avoid;
-                break-inside: avoid;
+                min-height: 296.5mm !important;
+                height: 296.5mm !important;
+                max-height: 296.5mm !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
                 margin: 0 !important;
                 box-sizing: border-box !important;
                 box-shadow: none !important;
                 border: none !important;
                 overflow: hidden !important;
               }
-              .doc-page:last-child {
-                page-break-after: auto;
+              .doc-page:last-child,
+              .doc-page:last-of-type,
+              .doc-page-ultima {
+                page-break-after: auto !important;
+                break-after: auto !important;
               }
             }
             body {
@@ -292,32 +304,30 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               display: flex;
               flex-direction: column;
               align-items: center;
-              padding: 20px 0;
+              padding: 0;
               margin: 0;
             }
             .doc-page {
-              background: #fff;
+              background: #ffffff;
               box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-              margin-bottom: 20px;
+              margin: 0;
             }
             .doc-page-contrato {
               box-sizing: border-box !important;
-              min-height: 297mm !important;
-              height: 297mm !important;
-              max-height: 297mm !important;
+              min-height: 296.5mm !important;
+              height: 296.5mm !important;
+              max-height: 296.5mm !important;
               display: flex !important;
               flex-direction: column !important;
               justify-content: space-between !important;
             }
-          </style>        </head>
-        <body>
-          ${html}
-          <script>
+          </style>
+        </head>
+        <body>${htmlLimpo}<script>
             window.onload = function() {
               window.print();
             }
-          </script>
-        </body>
+          </script></body>
       </html>
     `)
     printWindow.document.close()

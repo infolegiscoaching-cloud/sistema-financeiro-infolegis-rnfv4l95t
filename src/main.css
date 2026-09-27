@@ -346,8 +346,8 @@
 
 @media print {
   @page {
-    margin: 10mm;
-    size: auto;
+    margin: 0;
+    size: A4 portrait;
   }
   body {
     background: #ffffff !important;
@@ -370,5 +370,30 @@
     margin: 0;
     padding: 0;
     background: white !important;
+  }
+
+  /* Regras de impressão para documentos de matrícula quando impressos na janela principal */
+  .doc-page {
+    visibility: visible !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: 296.5mm !important;
+    height: 296.5mm !important;
+    max-height: 296.5mm !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: hidden !important;
+  }
+  .doc-page:last-child,
+  .doc-page:last-of-type,
+  .doc-page-ultima {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
 }

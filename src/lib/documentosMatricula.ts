@@ -452,7 +452,7 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   `
 
   return `
-    <div class="doc-page doc-page-ficha" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 0.8cm 1cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.5; text-align: center; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column;">
+    <div class="doc-page doc-page-ficha doc-page-ultima" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 0.8cm 1cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.5; text-align: center; position: relative; page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column;">
       
       <!-- Conteúdo central com margens equilibradas e visual profissional -->
       <div style="box-sizing: border-box; margin-left: 0.8cm; margin-right: 0.8cm; text-align: center; flex: 1; display: flex; flex-direction: column;">
@@ -610,7 +610,7 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
     : `os boletos bancários emitidos sob os n.º <strong>${primeiraParc} a ${ultimaParc}</strong> correspondentes às parcelas do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:`
 
   return `
-    <div class="doc-page doc-page-termo" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1.27cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.35; text-align: justify; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
+    <div class="doc-page doc-page-termo doc-page-ultima" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1.27cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.35; text-align: justify; position: relative; page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
       
       <!-- Container interno com recuo esquerdo de 2cm e recuo direito de 1,5cm -->
       <div style="box-sizing: border-box; margin-left: 2cm; margin-right: 1.5cm;">
@@ -838,7 +838,7 @@ export async function gerarHtmlContratoAssistente(
   const endAluno = aluno.endereco || 'Rua Sergipe, 919 – Centro, Sidrolândia – MS, CEP 79170-000'
   const contatoAluno = aluno.telefone || '(67) 99951-8883'
 
-  const estiloPagina = `
+  const estiloPaginaBase = `
     box-sizing: border-box;
     width: 210mm;
     max-width: 210mm;
@@ -856,7 +856,6 @@ export async function gerarHtmlContratoAssistente(
     line-height: 1.32;
     text-align: justify;
     position: relative;
-    page-break-after: always;
     page-break-inside: avoid;
     break-inside: avoid;
     overflow: hidden;
@@ -864,6 +863,8 @@ export async function gerarHtmlContratoAssistente(
     flex-direction: column;
     justify-content: space-between;
   `
+  const estiloPagina = `${estiloPaginaBase} page-break-after: always; break-after: page;`
+  const estiloPaginaFinal = `${estiloPaginaBase} page-break-after: auto; break-after: auto;`
 
   // Construção dinâmica da Cláusula 3.1
   let textoClausula3 = ''
@@ -1153,7 +1154,7 @@ export async function gerarHtmlContratoAssistente(
     </div>
 
     <!-- PÁGINA 5 -->
-    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato doc-page-ultima" style="${estiloPaginaFinal}">
       ${cabecalhoHtml}
 
       <div style="flex: 1; min-height: 0;">
@@ -1323,7 +1324,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
   const nacAluno =
     aluno.naturalidade || dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
 
-  const estiloPagina = `
+  const estiloPaginaBase = `
     box-sizing: border-box;
     width: 210mm;
     max-width: 210mm;
@@ -1341,7 +1342,6 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     line-height: 1.32;
     text-align: justify;
     position: relative;
-    page-break-after: always;
     page-break-inside: avoid;
     break-inside: avoid;
     overflow: hidden;
@@ -1349,6 +1349,8 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     flex-direction: column;
     justify-content: space-between;
   `
+  const estiloPagina = `${estiloPaginaBase} page-break-after: always; break-after: page;`
+  const estiloPaginaFinal = `${estiloPaginaBase} page-break-after: auto; break-after: auto;`
 
   // Cabeçalho institucional no fluxo
   const cabecalhoGeralHtml = `
@@ -1648,7 +1650,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
 
     <!-- PÁGINA 6 -->
-    <div class="doc-page doc-page-contrato" style="${estiloPagina}">
+    <div class="doc-page doc-page-contrato doc-page-ultima" style="${estiloPaginaFinal}">
       ${cabecalhoGeralHtml}
 
       <div style="flex: 1; min-height: 0;">

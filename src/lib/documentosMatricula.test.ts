@@ -311,4 +311,75 @@ describe('documentosMatricula', () => {
     expect(rodapePaginaFinal).toContain('Página 6 de 6')
     expect(rodapePaginaFinal).toContain('min-height: 40px;')
   })
+
+  it('Contrato: a última folha não deve ter page-break-after: always para evitar folha em branco na impressão', async () => {
+    // 1. Contrato Assistente (5 páginas)
+    const htmlAssistente = await gerarHtmlContratoAssistente({
+      aluno: baseAluno,
+      emitente: baseEmitente,
+    })
+    const paginasAssistente = htmlAssistente.split(/class="doc-page(?: [^"]*)?"/).slice(1)
+    expect(paginasAssistente.length).toBe(5)
+
+    // As páginas 1 a 4 têm page-break-after: always
+    for (let i = 0; i < 4; i++) {
+      expect(paginasAssistente[i]).toContain('page-break-after: always;')
+    }
+    // A última folha (página 5) tem page-break-after: auto e classe doc-page-ultima
+    const ultimaAssistente = paginasAssistente[4]
+    expect(ultimaAssistente).toContain('page-break-after: auto;')
+    expect(htmlAssistente).toContain('doc-page-ultima')
+    // Não pode haver divs ou elementos após a última .doc-page
+    const depoisDaUltimaAssistente =
+      htmlAssistente.split(/<!-- PÁGINA 5 -->[\s\S]*?<\/div>/)[1] || ''
+    expect(depoisDaUltimaAssistente.trim()).toBe('')
+
+    // 2. Contrato Geral (6 páginas)
+    const alunoIngles = {
+      ...baseAluno,
+      expand: {
+        turma: {
+          id: 'turma-2',
+          nome: 'Turma Inglês',
+          tipo: 'turma',
+          curso: 'Curso de Inglês Básico',
+        },
+      },
+    } as unknown as Aluno
+
+    const htmlGeral = await gerarHtmlContrato({
+      aluno: alunoIngles,
+      emitente: baseEmitente,
+    })
+    const paginasGeral = htmlGeral.split(/class="doc-page(?: [^"]*)?"/).slice(1)
+    expect(paginasGeral.length).toBe(6)
+
+    // As páginas 1 a 5 têm page-break-after: always
+    for (let i = 0; i < 5; i++) {
+      expect(paginasGeral[i]).toContain('page-break-after: always;')
+    }
+    // A última folha (página 6) tem page-break-after: auto e classe doc-page-ultima
+    const ultimaGeral = paginasGeral[5]
+    expect(ultimaGeral).toContain('page-break-after: auto;')
+    expect(htmlGeral).toContain('doc-page-ultima')
+    // Não pode haver divs ou elementos após a última .doc-page
+    const depoisDaUltimaGeral = htmlGeral.split(/<!-- PÁGINA 6 -->[\s\S]*?<\/div>/)[1] || ''
+    expect(depoisDaUltimaGeral.trim()).toBe('')
+  })
+
+  it('Ficha Cadastral e Termo de Boletos: a folha única deve ter page-break-after: auto e não gerar página em branco', async () => {
+    const htmlFicha = await gerarHtmlFichaCadastral({
+      aluno: baseAluno,
+      emitente: baseEmitente,
+    })
+    expect(htmlFicha).toContain('page-break-after: auto;')
+    expect(htmlFicha).toContain('doc-page-ultima')
+
+    const htmlTermo = await gerarHtmlTermoBoletos({
+      aluno: baseAluno,
+      emitente: baseEmitente,
+    })
+    expect(htmlTermo).toContain('page-break-after: auto;')
+    expect(htmlTermo).toContain('doc-page-ultima')
+  })
 })
