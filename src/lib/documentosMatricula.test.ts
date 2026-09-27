@@ -1,0 +1,224 @@
+import { describe, it, expect, vi } from 'vitest'
+import {
+  gerarHtmlFichaCadastral,
+  gerarHtmlTermoBoletos,
+  gerarHtmlContratoAssistente,
+  gerarHtmlContrato,
+  DocumentosMatriculaParams,
+} from './documentosMatricula'
+
+// Mock para evitar chamadas reais de assets de imagem em teste de unidade
+vi.mock('./assinaturaCleiton', () => ({
+  ASSINATURA_CLEITON_URL: 'mock-assinatura-url',
+  getAssinaturaProcessadaDataUrl: vi.fn().mockResolvedValue('data:image/png;base64,mockAssinatura'),
+}))
+
+vi.mock('./logoInfolegis', () => ({
+  LOGO_INFOLEGIS_URL: 'mock-logo-url',
+  getLogoInfolegisProcessadaDataUrl: vi.fn().mockResolvedValue('data:image/png;base64,mockLogo'),
+}))
+
+import type { Aluno } from '@/types/financeiro'
+
+const baseAluno = {
+  id: 'aluno-1',
+  turma: 'turma-1',
+  status: 'matriculado',
+  collectionId: 'alunos',
+  collectionName: 'alunos',
+  nome: 'Larissa Carra da Silva',
+  cpf: '123.456.789-00',
+  telefone: '(67) 99999-8888',
+  email: 'larissa@exemplo.com',
+  endereco: 'Rua das Flores, 123',
+  estado_civil: 'Solteira',
+  profissao: 'Estudante',
+  data_nascimento: '2004-05-10',
+  naturalidade: 'Sidrolândia - MS',
+  forma_pagamento: 'parcelado' as const,
+  meio_pagamento: 'boleto' as const,
+  numero_parcelas: 12,
+  valor: 2400,
+  valor_matricula: 150,
+  matricula_paga: false,
+  data_vencimento: '2026-03-10',
+  expand: {
+    turma: {
+      id: 'turma-1',
+      nome: 'Turma A',
+      tipo: 'turma',
+      collectionId: 'turmas',
+      collectionName: 'turmas',
+      curso: 'Assistente Administrativo',
+    },
+  },
+} as unknown as Aluno
+
+const baseEmitente = {
+  id: 'emitente-1',
+  razaoSocial: 'INFOLEGIS CURSOS LTDA',
+  nomeFantasia: 'INFOLEGIS',
+  cnpj: '22.587.394/0001-69',
+  endereco: 'Rua Mato Grosso, 199',
+  bairro: 'Porto Seguro',
+  cidadeUf: 'Sidrolândia – MS',
+  cep: '79170-000',
+  telefones: '(67) 99951-8883',
+  telefone1: '(67) 99951-8883',
+  telefone2: '',
+  email: 'infolegis.cursos@gmail.com',
+}
+
+describe('documentosMatricula', () => {
+  it('Ficha Cadastral: deve utilizar line-height: 1.5 e respiro vertical de assinatura entre 60px e 75px', async () => {
+    const params: DocumentosMatriculaParams = {
+      aluno: { ...baseAluno, menor_ou_dependente: false },
+      emitente: baseEmitente,
+    }
+    const html = await gerarHtmlFichaCadastral(params)
+
+    // Folha com line-height: 1.5 e sem quebra excessiva
+    expect(html).toContain('line-height: 1.5;')
+    expect(html).toContain('doc-page-ficha')
+    // Respiro aumentado da assinatura
+    expect(html).toMatch(/margin-top:\s*(6[0-9]|7[0-5])px;\s*text-align:\s*center;/)
+  })
+
+  it('Termo de Boletos: deve ampliar o espaço de assinatura para 75px–85px', async () => {
+    const params: DocumentosMatriculaParams = {
+      aluno: baseAluno,
+      emitente: baseEmitente,
+    }
+    const html = await gerarHtmlTermoBoletos(params)
+
+    // Espaço de assinatura entre 75px e 85px
+    expect(html).toMatch(/margin-top:\s*(7[5-9]|8[0-5])px;/)
+  })
+
+  it('Termo de Boletos: regra de matrícula paga junto (meio matricula boleto)', async () => {
+    const params: DocumentosMatriculaParams = {
+      aluno: {
+        ...baseAluno,
+        meio_pagamento_matricula: 'boleto',
+      },
+      emitente: baseEmitente,
+    }
+    const html = await gerarHtmlTermoBoletos(params)
+    expect(html).toContain('correspondentes à matrícula e às parcelas do curso')
+  })
+
+  it('Termo de Boletos: regra de matrícula paga junto quando matricula_paga !== true e meio do parcelamento = boleto', async () => {
+    const params: DocumentosMatriculaParams = {
+      aluno: {
+        ...baseAluno,
+        meio_pagamento_matricula: undefined,
+        meio_pagamento: 'boleto',
+        valor_matricula: 150,
+        matricula_paga: false,
+      },
+      emitente: baseEmitente,
+    }
+    const html = await gerarHtmlTermoBoletos(params)
+    expect(html).toContain('correspondentes à matrícula e às parcelas do curso')
+  })
+
+  it('Termo de Boletos: matrícula quitada à parte via PIX não entra como paga junto', async () => {
+    const params: DocumentosMatriculaParams = {
+      aluno: {
+        ...baseAluno,
+        meio_pagamento_matricula: 'pix',
+        matricula_paga: true,
+      },
+      emitente: baseEmitente,
+    }
+    const html = await gerarHtmlTermoBoletos(params)
+    expect(html).toContain('correspondentes às parcelas do curso')
+    expect(html).not.toContain('correspondentes à matrícula e às parcelas')
+  })
+
+  it('Termo de Boletos: dadosComplementares.matriculaPagaJunto forçado como true', async () => {
+    const params: DocumentosMatriculaParams = {
+      aluno: {
+        ...baseAluno,
+        meio_pagamento_matricula: 'pix',
+        matricula_paga: true,
+      },
+      emitente: baseEmitente,
+      dadosComplementares: {
+        matriculaPagaJunto: true,
+      },
+    }
+    const html = await gerarHtmlTermoBoletos(params)
+    expect(html).toContain('correspondentes à matrícula e às parcelas do curso')
+  })
+
+  it('Contrato Assistente (5 páginas): .doc-page flexbox e rodapé com margin-top: auto em todas as páginas', async () => {
+    const params: DocumentosMatriculaParams = {
+      aluno: baseAluno,
+      emitente: baseEmitente,
+    }
+    const html = await gerarHtmlContratoAssistente(params)
+
+    // Container flexbox
+    expect(html).toContain('display: flex;')
+    expect(html).toContain('flex-direction: column;')
+    expect(html).toContain('margin-top: auto;')
+
+    // Todas as 5 páginas devem conter a numeração de página no rodapé
+    expect(html).toContain('Página 1 de 5')
+    expect(html).toContain('Página 2 de 5')
+    expect(html).toContain('Página 3 de 5')
+    expect(html).toContain('Página 4 de 5')
+    expect(html).toContain('Página 5 de 5')
+
+    // Testemunhas 1 e 2 com line-height: 1.5
+    expect(html).toContain('TESTEMUNHA 1')
+    expect(html).toContain('TESTEMUNHA 2')
+    expect(html).toMatch(/<div style="line-height:\s*1\.5;"><strong>Nome:<\/strong>/)
+    expect(html).toMatch(
+      /<div style="margin-top:\s*3px;\s*line-height:\s*1\.5;"><strong>CPF:<\/strong>/,
+    )
+  })
+
+  it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé com margin-top: auto em todas as páginas', async () => {
+    const alunoIngles = {
+      ...baseAluno,
+      expand: {
+        turma: {
+          id: 'turma-2',
+          nome: 'Turma Inglês',
+          tipo: 'turma',
+          collectionId: 'turmas',
+          collectionName: 'turmas',
+          curso: 'Curso de Inglês Básico',
+        },
+      },
+    } as unknown as Aluno
+    const params: DocumentosMatriculaParams = {
+      aluno: alunoIngles,
+      emitente: baseEmitente,
+    }
+    const html = await gerarHtmlContrato(params)
+
+    // Container flexbox
+    expect(html).toContain('display: flex;')
+    expect(html).toContain('flex-direction: column;')
+    expect(html).toContain('margin-top: auto;')
+
+    // Todas as 6 páginas devem conter a numeração de página no rodapé
+    expect(html).toContain('Página 1 de 6')
+    expect(html).toContain('Página 2 de 6')
+    expect(html).toContain('Página 3 de 6')
+    expect(html).toContain('Página 4 de 6')
+    expect(html).toContain('Página 5 de 6')
+    expect(html).toContain('Página 6 de 6')
+
+    // Testemunhas 1 e 2 com line-height: 1.5
+    expect(html).toContain('TESTEMUNHA 1')
+    expect(html).toContain('TESTEMUNHA 2')
+    expect(html).toMatch(/<div style="line-height:\s*1\.5;"><strong>Nome:<\/strong>/)
+    expect(html).toMatch(
+      /<div style="margin-top:\s*3px;\s*line-height:\s*1\.5;"><strong>CPF:<\/strong>/,
+    )
+  })
+})

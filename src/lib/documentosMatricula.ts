@@ -43,6 +43,7 @@ export interface DocumentosMatriculaParams {
     valorMatriculaTaxa?: number
     dataMatriculaTaxa?: string
     formaTaxaMatricula?: string
+    matriculaPagaJunto?: boolean
   }
 }
 
@@ -305,59 +306,59 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
     // Exibe bloco do responsável e bloco do aluno
     blocoDadosPessoaisHtml = `
       <!-- Seção: DADOS PESSOAIS DO RESPONSÁVEL -->
-      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 1px; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.5;">
         DADOS PESSOAIS DO(A) RESPONSÁVEL FINANCEIRO(A)
       </div>
-      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 1px; margin-bottom: 3px; font-size: 8.5pt; line-height: 1.5; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="width: 58%; padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome do Responsável:</strong> ${nomeResponsavel || aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 4px 8px; text-align: center;">
+          <td style="width: 42%; padding: 2px 6px; text-align: center;">
             <strong>CPF do Responsável:</strong> ${cpfResponsavel || aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 4px 8px; text-align: center;">
+          <td colspan="2" style="padding: 2px 6px; text-align: center;">
             <strong>Endereço:</strong> ${aluno.endereco || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Contato:</strong> ${aluno.telefone || ''}
           </td>
-          <td style="padding: 4px 8px; text-align: center;">
+          <td style="padding: 2px 6px; text-align: center;">
             <strong>E-mail:</strong> ${aluno.email || ''}
           </td>
         </tr>
       </table>
 
       <!-- Seção: DADOS PESSOAIS DO ALUNO -->
-      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 1px; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.5;">
         DADOS PESSOAIS DO(A) ALUNO(A) (MENOR OU DEPENDENTE)
       </div>
-      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 1px; margin-bottom: 3px; font-size: 8.5pt; line-height: 1.5; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="width: 58%; padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome completo:</strong> ${aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 4px 8px; text-align: center;">
+          <td style="width: 42%; padding: 2px 6px; text-align: center;">
             <strong>CPF:</strong> ${aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
           </td>
-          <td style="padding: 4px 8px; text-align: center;">
+          <td style="padding: 2px 6px; text-align: center;">
             <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Profissão:</strong> ${profissaoAluno || ''}
           </td>
-          <td style="padding: 4px 8px; text-align: center;">
+          <td style="padding: 2px 6px; text-align: center;">
             <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
           </td>
         </tr>
@@ -367,44 +368,44 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
     // Aluno maior e independente: dados pessoais do aluno valem como do responsável (sem repetir bloco)
     blocoDadosPessoaisHtml = `
       <!-- Seção Única: DADOS PESSOAIS DO(A) ALUNO(A) / RESPONSÁVEL -->
-      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em;">
+      <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 1px; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.5;">
         DADOS PESSOAIS DO(A) ALUNO(A) / RESPONSÁVEL LEGAL
       </div>
-      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
+      <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 1px; margin-bottom: 3px; font-size: 8.5pt; line-height: 1.5; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="width: 58%; padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="width: 58%; padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nome completo:</strong> ${aluno.nome || ''}
           </td>
-          <td style="width: 42%; padding: 4px 8px; text-align: center;">
+          <td style="width: 42%; padding: 2px 6px; text-align: center;">
             <strong>CPF:</strong> ${aluno.cpf || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td colspan="2" style="padding: 4px 8px; text-align: center;">
+          <td colspan="2" style="padding: 2px 6px; text-align: center;">
             <strong>Endereço:</strong> ${aluno.endereco || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Contato:</strong> ${aluno.telefone || ''}
           </td>
-          <td style="padding: 4px 8px; text-align: center;">
+          <td style="padding: 2px 6px; text-align: center;">
             <strong>E-mail:</strong> ${aluno.email || ''}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Naturalidade:</strong> ${naturalidadeAluno || ''}
           </td>
-          <td style="padding: 4px 8px; text-align: center;">
+          <td style="padding: 2px 6px; text-align: center;">
             <strong>Profissão:</strong> ${profissaoAluno || ''}
           </td>
         </tr>
         <tr>
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             <strong>Nascimento:</strong> ${dataNascAluno ? formatarData(dataNascAluno) : ''}
           </td>
-          <td style="padding: 4px 8px; text-align: center;">
+          <td style="padding: 2px 6px; text-align: center;">
             <strong>Estado Civil:</strong> ${estadoCivilAluno || ''}
           </td>
         </tr>
@@ -415,30 +416,30 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   // Tabela separada de parcelamento do curso
   const tabelaParcelamentoCursoHtml = `
     <!-- Seção Separada: PARCELAMENTO DO CURSO / MENSALIDADES -->
-    <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase;">
+    <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 1px; margin-bottom: 2px; text-transform: uppercase; line-height: 1.5;">
       PARCELAMENTO DO CURSO / MENSALIDADES
     </div>
-    <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 0.45pt; margin-bottom: 4px; font-size: 8.5pt; text-align: center;">
+    <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 1px; margin-bottom: 3px; font-size: 8.5pt; line-height: 1.5; text-align: center;">
       <thead>
         <tr style="background-color: #f1f5f9; border-bottom: 1px solid #000000;">
-          <th style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; width: 28%; text-align: center;">Plano</th>
-          <th style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Nº Parcelas</th>
-          <th style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Valor Parcela</th>
-          <th style="padding: 4px 8px; font-weight: bold; width: 24%; text-align: center;">Valor Total</th>
+          <th style="padding: 2px 6px; border-right: 1px solid #000000; font-weight: bold; width: 28%; text-align: center;">Plano</th>
+          <th style="padding: 2px 6px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Nº Parcelas</th>
+          <th style="padding: 2px 6px; border-right: 1px solid #000000; font-weight: bold; width: 24%; text-align: center;">Valor Parcela</th>
+          <th style="padding: 2px 6px; font-weight: bold; width: 24%; text-align: center;">Valor Total</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
             ${isParceladoCurso ? `Parcelado (${labelMeioCurso})` : `À Vista (${labelMeioCurso})`}
           </td>
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
             ${numParcelasCurso}x
           </td>
-          <td style="padding: 4px 8px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
+          <td style="padding: 2px 6px; border-right: 1px solid #000000; font-weight: bold; text-align: center;">
             ${formatarMoeda(valorParcelaCurso)}
           </td>
-          <td style="padding: 4px 8px; font-weight: bold; text-align: center;">
+          <td style="padding: 2px 6px; font-weight: bold; text-align: center;">
             ${formatarMoeda(valorTotalCurso)}
           </td>
         </tr>
@@ -447,20 +448,20 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
   `
 
   return `
-    <div class="doc-page doc-page-ficha" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 1cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 12pt; line-height: 1.25; text-align: center; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden;">
+    <div class="doc-page doc-page-ficha" style="box-sizing: border-box; width: 210mm; max-width: 210mm; min-height: 297mm; height: 297mm; max-height: 297mm; padding: 0.8cm 1cm; background-color: #ffffff; color: #000000; font-family: Calibri, 'Gill Sans', 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.5; text-align: center; position: relative; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column;">
       
       <!-- Conteúdo central com margens equilibradas e visual profissional -->
-      <div style="box-sizing: border-box; margin-left: 0.9cm; margin-right: 0.9cm; text-align: center;">
+      <div style="box-sizing: border-box; margin-left: 0.8cm; margin-right: 0.8cm; text-align: center; flex: 1; display: flex; flex-direction: column;">
 
         <!-- Cabeçalho institucional Infolegis -->
-        <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-top: 0.45pt; margin-bottom: 6px;">
+        <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; margin-top: 0; margin-bottom: 4px;">
           <tr>
-            <td style="width: 50%; vertical-align: middle; padding: 6px 10px; border-right: 1.5px solid #000000; text-align: center;">
-              <div style="display: flex; align-items: center; justify-content: center; min-height: 48px;">
-                <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 46px; width: auto; max-width: 170px; object-fit: contain; display: block;" />
+            <td style="width: 50%; vertical-align: middle; padding: 4px 8px; border-right: 1.5px solid #000000; text-align: center;">
+              <div style="display: flex; align-items: center; justify-content: center; min-height: 44px;">
+                <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 42px; width: auto; max-width: 160px; object-fit: contain; display: block;" />
               </div>
             </td>
-            <td style="width: 50%; vertical-align: middle; text-align: right; padding: 4px 8px; font-size: 8pt; line-height: 1.25; color: #000000; font-family: Calibri, sans-serif;">
+            <td style="width: 50%; vertical-align: middle; text-align: right; padding: 3px 6px; font-size: 7.5pt; line-height: 1.35; color: #000000; font-family: Calibri, sans-serif;">
               <div style="font-weight: 500;">${endEmitenteLinha}</div>
               <div style="font-weight: 500;">${cidadeEmitenteLinha}</div>
               <div style="font-weight: 500;">${cepEmitenteLinha}</div>
@@ -471,13 +472,13 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
         </table>
 
         <!-- Título Centralizado - Calibri 12pt -->
-        <div style="text-align: center; margin-top: 0.45pt; margin-bottom: 5px;">
-          <div style="font-size: 12pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
+        <div style="text-align: center; margin-top: 1px; margin-bottom: 3px; line-height: 1.5;">
+          <div style="font-size: 11.5pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.5;">
             FICHA CADASTRAL
           </div>
-          <div style="font-size: 10pt; font-weight: bold; margin-top: 0.45pt;">
+          <div style="font-size: 9.5pt; font-weight: bold; margin-top: 1px; line-height: 1.5;">
             Curso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px; padding-right: 8px;">${cursoNome}</span>
-            <span style="display: inline-block; margin-left: 8px; font-size: 10pt; font-weight: bold;">
+            <span style="display: inline-block; margin-left: 8px; font-size: 9.5pt; font-weight: bold;">
               Ingresso: <span style="font-weight: normal; text-decoration: underline; padding-left: 4px;">${aluno.data_ingresso ? formatarData(aluno.data_ingresso) : '........................................'}</span>
             </span>
           </div>
@@ -487,11 +488,11 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
         ${blocoDadosPessoaisHtml}
 
         <!-- Seção: FORMAS DE PAGAMENTO DA MATRÍCULA -->
-        <div style="font-size: 10pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px; text-transform: uppercase;">
+        <div style="font-size: 9.5pt; font-weight: bold; text-align: center; margin-top: 1px; margin-bottom: 1px; text-transform: uppercase; line-height: 1.5;">
           PAGAMENTO DA MATRÍCULA${valorTaxaMatricula > 0 ? ` — ${formatarMoeda(valorTaxaMatricula)}` : ''}
         </div>
 
-        <div style="border: 1.2px solid #000000; padding: 3px 6px; text-align: center; margin-top: 0.45pt; margin-bottom: 3px; font-size: 9pt;">
+        <div style="border: 1.2px solid #000000; padding: 2px 6px; text-align: center; margin-top: 1px; margin-bottom: 2px; font-size: 8.5pt; line-height: 1.5;">
           <span style="display: inline-block; margin: 0 5px;">
             À vista <strong>(${isMatriculaVista ? ' X ' : '   '})</strong>
           </span>
@@ -506,7 +507,7 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
           </span>
         </div>
 
-        <div style="font-size: 8pt; font-style: italic; text-align: center; margin-top: 0.45pt; margin-bottom: 4px; color: #111827;">
+        <div style="font-size: 7.5pt; font-style: italic; text-align: center; margin-top: 1px; margin-bottom: 3px; color: #111827; line-height: 1.5;">
           A matrícula somente será efetivada com o comprovante de pagamento.
         </div>
 
@@ -514,29 +515,29 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
         ${tabelaParcelamentoCursoHtml}
 
         <!-- Textos Legais, LGPD e Advertências (fiel ao modelo oficial) -->
-        <div style="font-size: 6.8pt; line-height: 1.15; text-align: center; color: #000000; margin-top: 0.45pt; margin-bottom: 3px;">
+        <div style="font-size: 6.5pt; line-height: 1.5; text-align: center; color: #000000; margin-top: 1px; margin-bottom: 2px;">
           <strong>A PRESENTE INFORMAÇÃO É ESTRITAMENTE CONFIDENCIAL E PARA USO EXCLUSIVO, DESTINA-SE AO CADASTRO DE MATRICULA. OBS: O DECLARANTE QUE PRESTAR DECLARAÇÕES FALSAS INCORRETAS PENAS NO ART. 171 DO CÓDIGO PENAL E DEMAIS DISPOSIÇÕES LEGAIS</strong>
         </div>
 
-        <div style="font-size: 7.5pt; font-weight: bold; text-align: center; margin-top: 0.45pt; margin-bottom: 2px;">
+        <div style="font-size: 7pt; font-weight: bold; text-align: center; margin-top: 1px; margin-bottom: 1px; line-height: 1.5;">
           DA PROTEÇÃO DE DADOS PESSOAIS:
         </div>
 
-        <div style="font-size: 6.8pt; line-height: 1.15; text-align: center; color: #000000; margin-top: 0.45pt; margin-bottom: 2px;">
+        <div style="font-size: 6.5pt; line-height: 1.5; text-align: center; color: #000000; margin-top: 1px; margin-bottom: 1px;">
           <em>“Ao assinar este documento, manifesto de forma livre, informada e inequívoca meu consentimento no tratamento dos meus dados pessoais para a finalidade específica de realização de eventual negócio jurídico de prestação de serviços educacionais, em conformidade com a Lei nº 13.709 – Lei Geral de Proteção de Dados Pessoais (LGPD), bem como o seu compartilhamento com terceiros para que seja possível o cumprimento de eventual contrato de prestação de serviços a ser firmado.”</em>
         </div>
 
-        <div style="font-size: 6.8pt; line-height: 1.15; text-align: center; color: #000000; margin-top: 0.45pt; margin-bottom: 6px;">
+        <div style="font-size: 6.5pt; line-height: 1.5; text-align: center; color: #000000; margin-top: 1px; margin-bottom: 3px;">
           Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
         </div>
 
-        <!-- Assinatura Centralizada com traço ampliado e respiro superior -->
-        <div style="margin-top: 38px; text-align: center;">
+        <!-- Assinatura Centralizada com traço ampliado e respiro superior aumentado para 65px -->
+        <div style="margin-top: 68px; text-align: center;">
           <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
-          <div style="font-size: 8.5pt; font-weight: bold; color: #000000; text-align: center;">
+          <div style="font-size: 8.5pt; font-weight: bold; color: #000000; text-align: center; line-height: 1.5;">
             Assinatura do aluno OU responsável
           </div>
-          <div style="font-size: 7.2pt; font-weight: bold; margin-top: 2px; letter-spacing: 0.02em; text-align: center;">
+          <div style="font-size: 7.2pt; font-weight: bold; margin-top: 2px; letter-spacing: 0.02em; text-align: center; line-height: 1.5;">
             DECLARO QUE LI E ESTOU DE ACORDO COM AS INFORMAÇÕES ACIMAS DESCRITAS.
           </div>
         </div>
@@ -581,18 +582,24 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
     ? new Date(parcelas[0].vencimento).getFullYear()
     : new Date().getFullYear()
 
-  // Heurística de matrícula paga junto com o parcelamento via boleto:
-  // Se meio_pagamento_matricula ou formaTaxaMatricula for 'boleto',
-  // ou se valor_matricula > 0 e não houver meio separado diferente de boleto e o aluno pagar via boleto
-  const meioMatriculaInformado =
-    aluno.meio_pagamento_matricula || dadosComplementares?.formaTaxaMatricula?.toLowerCase()
-  const matriculaPagaJunto =
-    meioMatriculaInformado === 'boleto' ||
-    (!meioMatriculaInformado &&
-      aluno.meio_pagamento === 'boleto' &&
-      aluno.valor_matricula !== undefined &&
-      Number(aluno.valor_matricula) > 0 &&
-      !aluno.matricula_paga)
+  // Nova regra de matrícula paga junto — paga junto quando:
+  // 1. meio da matrícula = 'boleto' (aluno.meio_pagamento_matricula ou dadosComplementares.formaTaxaMatricula)
+  // 2. OU (matrícula não quitada à parte (matricula_paga !== true) E meio do parcelamento = 'boleto' E valor de matrícula compondo o fluxo parcelado)
+  // 3. OU dadosComplementares?.matriculaPagaJunto === true
+  const meioMatriculaNorm = (
+    aluno.meio_pagamento_matricula ||
+    dadosComplementares?.formaTaxaMatricula ||
+    ''
+  ).toLowerCase()
+  const valorMatriculaNum = Number(
+    aluno.valor_matricula ?? dadosComplementares?.valorMatriculaTaxa ?? 0,
+  )
+
+  const matriculaPagaJunto = Boolean(
+    dadosComplementares?.matriculaPagaJunto === true ||
+    meioMatriculaNorm === 'boleto' ||
+    (aluno.matricula_paga !== true && aluno.meio_pagamento === 'boleto' && valorMatriculaNum > 0),
+  )
 
   const textoDeclaracaoBoletos = matriculaPagaJunto
     ? `os boletos bancários emitidos sob os n.º <strong>${primeiraParc} a ${ultimaParc}</strong> correspondentes à matrícula e às parcelas do curso de <strong>${cursoNome}</strong>, conforme planilha abaixo:`
@@ -623,7 +630,7 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
         </table>
 
         <!-- Título Centralizado com tamanho 14pt em Calibri -->
-        <div style="text-align: center; margin-top: 2pt; margin-bottom: 2pt; padding-top: 18px; padding-bottom: 14px;">
+        <div style="text-align: center; margin-top: 2pt; margin-bottom: 2pt; padding-top: 14px; padding-bottom: 10px;">
           <div style="font-family: Calibri, sans-serif; font-size: 14pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.25;">
             TERMO DE RECEBIMENTO DE BOLETOS BANCÁRIOS
           </div>
@@ -635,17 +642,17 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
         </p>
 
         <!-- Tabela de Parcelas fiel ao anexo -->
-        <div style="margin-top: 14px; margin-bottom: 14px; width: 100%;">
+        <div style="margin-top: 12px; margin-bottom: 12px; width: 100%;">
           <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #000000; font-family: Calibri, sans-serif; font-size: 11pt; text-align: center;">
             <thead>
               <tr style="border-bottom: 1.5px solid #000000; background-color: #f8fafc;">
-                <th style="padding: 6px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 44%;">
+                <th style="padding: 5px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 44%;">
                   Número do Título
                 </th>
-                <th style="padding: 6px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 28%;">
+                <th style="padding: 5px 10px; border-right: 1.5px solid #000000; font-weight: bold; text-align: center; width: 28%;">
                   Valor
                 </th>
-                <th style="padding: 6px 10px; font-weight: bold; text-align: center; width: 28%;">
+                <th style="padding: 5px 10px; font-weight: bold; text-align: center; width: 28%;">
                   Vencimento
                 </th>
               </tr>
@@ -655,13 +662,13 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
                 .map(
                   (p) => `
                 <tr style="border-bottom: 1px solid #000000;">
-                  <td style="padding: 5px 8px; border-right: 1.5px solid #000000; font-size: 11pt; text-align: center;">
+                  <td style="padding: 4px 8px; border-right: 1.5px solid #000000; font-size: 11pt; text-align: center;">
                     ${p.numeroTitulo}
                   </td>
-                  <td style="padding: 5px 8px; border-right: 1.5px solid #000000; text-align: center;">
+                  <td style="padding: 4px 8px; border-right: 1.5px solid #000000; text-align: center;">
                     ${formatarMoeda(p.valor)}
                   </td>
-                  <td style="padding: 5px 8px; text-align: center;">
+                  <td style="padding: 4px 8px; text-align: center;">
                     ${formatarData(p.vencimento)}
                   </td>
                 </tr>
@@ -673,12 +680,12 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
         </div>
 
         <!-- Datação Sidrolândia com recuo especial de primeira linha de 3cm -->
-        <div style="margin-top: 24px; margin-bottom: 28px; font-family: Calibri, sans-serif; font-size: 12pt; text-indent: 3cm;">
+        <div style="margin-top: 18px; margin-bottom: 20px; font-family: Calibri, sans-serif; font-size: 12pt; text-indent: 3cm;">
           Sidrolândia – MS, _____ de _______________ de ${anoVenc}.
         </div>
 
-        <!-- Linha de Assinatura do Aluno com CPF com respiro adequado -->
-        <div style="text-align: center; margin-top: 55px;">
+        <!-- Linha de Assinatura do Aluno com CPF com espaço ampliado (margin-top: 80px) para assinatura física ou digital -->
+        <div style="text-align: center; margin-top: 80px; min-height: 80px;">
           <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 6px auto;"></div>
           <div style="font-family: Calibri, sans-serif; font-size: 12pt; font-weight: bold; text-transform: uppercase;">
             ${aluno.nome}
@@ -836,21 +843,23 @@ export async function gerarHtmlContratoAssistente(
     min-height: 297mm;
     height: 297mm;
     max-height: 297mm;
-    padding-top: 2.1cm;
-    padding-bottom: 2.5cm;
+    padding-top: 1.5cm;
+    padding-bottom: 1.5cm;
     padding-left: 3cm;
     padding-right: 2cm;
     background-color: #ffffff;
     color: #000000;
     font-family: Arial, Helvetica, "Nimbus Sans L", sans-serif;
-    font-size: 12pt;
-    line-height: 1.35;
+    font-size: 11.5pt;
+    line-height: 1.32;
     text-align: justify;
     position: relative;
     page-break-after: always;
     page-break-inside: avoid;
     break-inside: avoid;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
   `
 
   // Construção dinâmica da Cláusula 3.1
@@ -889,9 +898,9 @@ export async function gerarHtmlContratoAssistente(
     }
   }
 
-  // Cabeçalho institucional padronizado (1,27cm do topo da folha)
+  // Cabeçalho institucional no topo do fluxo
   const cabecalhoHtml = `
-    <div style="position: absolute; top: 1.27cm; left: 3cm; right: 2cm; height: 1.2cm; display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; z-index: 10;">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; margin-bottom: 14px; flex-shrink: 0;">
       <div style="display: flex; align-items: center;">
         <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; width: auto; max-width: 190px; object-fit: contain; display: block;" />
       </div>
@@ -902,9 +911,9 @@ export async function gerarHtmlContratoAssistente(
     </div>
   `
 
-  // Rodapé do contrato: numeração na esquerda / centro e assinatura/rubrica da CONTRATADA no canto direito inferior (1,27cm da borda inferior)
+  // Rodapé do contrato: numeração e assinatura da CONTRATADA no canto direito inferior com margin-top: auto
   const rodapeHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="position: absolute; bottom: 1.27cm; left: 3cm; right: 2cm; height: 1.3cm; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 4px; z-index: 10;">
+    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 6px; padding-bottom: 2px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 5
       </div>
@@ -923,293 +932,290 @@ export async function gerarHtmlContratoAssistente(
     <!-- PÁGINA 1 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoHtml}
-      ${rodapeHtml(1)}
 
-      <div style="margin-top: 0.9cm;"></div>
-
-      <div style="text-align: center; margin-top: 4px; margin-bottom: 14px;">
-        <div style="font-size: 13pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
-          CONTRATO DE PRESTAÇÃO DE SERVIÇOS
+      <div style="flex: 1; min-height: 0;">
+        <div style="text-align: center; margin-top: 2px; margin-bottom: 10px;">
+          <div style="font-size: 12.5pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
+            CONTRATO DE PRESTAÇÃO DE SERVIÇOS
+          </div>
         </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>CONTRATANTE – ${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>CONTRATADA - INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${cnpjInfolegis}</strong>, com sede na ${endInfolegis}, representado neste ato por seu representante legal, <strong>Sr. ${repNome}</strong>, brasileiro, casado, contador, portador da Cédula de Identidade RG nº. ${repRg}, inscrito no CPF nº. ${repCpf}, residente e domiciliado na ${repEndereco}.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 10px; font-size: 11pt;">
+          As partes acima identificadas têm, entre si, justo e acertado o presente Contrato de Prestação de Serviços na área de ensino (Curso Livre), que se regerá pelas cláusulas seguintes e pelas condições de preço, forma e termo de pagamento descritas no presente, na qual a <strong>CONTRATADA</strong> compromete-se a ministrar.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLAÚSULA PRIMEIRA - DO OBJETO DO CONTRATO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>1.1-</strong> O presente contrato tem como OBJETO, a prestação, pela <strong>CONTRATADA</strong>, de serviços na área de ensino (Curso Livre), específico o <strong>${cursoTurma}</strong>, a ser realizado na Rua Mato Grosso, nº 199, bairro Porto Seguro, CEP 79170-000, em Sidrolândia - MS.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno ${
+            aluno.data_ingresso
+              ? `a partir do seu ingresso no curso em ${formatarData(aluno.data_ingresso)}, data de ingresso definida na matrícula`
+              : 'a partir da data de ingresso definida na matrícula'
+          }, totalizando 32 horas/aula, sendo que os encontros serão quinzenais, aos sábados, no periodo vespertino com inicio às 14 horas e encerramento às 18 horas na sede da <strong>CONTRATADA</strong>.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>1.3 -</strong> Os dias e horários estipulados poderão ser alterados pela <strong>CONTRATADA</strong>, caso julgue ser necessário, considerando-se, por exemplo, a existência de feriados municipais, estaduais ou federais.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>1.4 -</strong> Fica estabelecido que o calendário de aulas será divulgado pela <strong>CONTRATADA</strong> por meio do e-mail informado pela <strong>CONTRATANTE</strong> ou outro meio de comunicação apresentado.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA SEGUNDA - DAS OBRIGAÇÕES
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.1 -</strong> A validade deste instrumento está condicionada à efetivação da matrícula do aluno juntamente com a assinatura deste contrato.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.2 -</strong> A distribuição de material didático não faz parte do objeto deste Contrato, representando, portanto, mera liberalidade da <strong>CONTRATADA</strong> disponibilização de material, esta se dará por meio fisico e entregue ao aluno.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.3 -</strong> O controle de frequência da <strong>CONTRATANTE</strong> será efetuado através de lista de presença ou outro meio, a critério da <strong>CONTRATADA</strong>.
+        </p>
       </div>
 
-      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
-        <strong>CONTRATANTE – ${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
-        <strong>CONTRATADA - INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${cnpjInfolegis}</strong>, com sede na ${endInfolegis}, representado neste ato por seu representante legal, <strong>Sr. ${repNome}</strong>, brasileiro, casado, contador, portador da Cédula de Identidade RG nº. ${repRg}, inscrito no CPF nº. ${repCpf}, residente e domiciliado na ${repEndereco}.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
-        As partes acima identificadas têm, entre si, justo e acertado o presente Contrato de Prestação de Serviços na área de ensino (Curso Livre), que se regerá pelas cláusulas seguintes e pelas condições de preço, forma e termo de pagamento descritas no presente, na qual a <strong>CONTRATADA</strong> compromete-se a ministrar.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 12px; margin-bottom: 6px;">
-        CLAÚSULA PRIMEIRA - DO OBJETO DO CONTRATO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>1.1-</strong> O presente contrato tem como OBJETO, a prestação, pela <strong>CONTRATADA</strong>, de serviços na área de ensino (Curso Livre), específico o <strong>${cursoTurma}</strong>, a ser realizado na Rua Mato Grosso, nº 199, bairro Porto Seguro, CEP 79170-000, em Sidrolândia - MS.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno ${
-          aluno.data_ingresso
-            ? `a partir do seu ingresso no curso em ${formatarData(aluno.data_ingresso)}, data de ingresso definida na matrícula`
-            : 'a partir da data de ingresso definida na matrícula'
-        }, totalizando 32 horas/aula, sendo que os encontros serão quinzenais, aos sábados, no periodo vespertino com inicio às 14 horas e encerramento às 18 horas na sede da <strong>CONTRATADA</strong>.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>1.3 -</strong> Os dias e horários estipulados poderão ser alterados pela <strong>CONTRATADA</strong>, caso julgue ser necessário, considerando-se, por exemplo, a existência de feriados municipais, estaduais ou federais.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
-        <strong>1.4 -</strong> Fica estabelecido que o calendário de aulas será divulgado pela <strong>CONTRATADA</strong> por meio do e-mail informado pela <strong>CONTRATANTE</strong> ou outro meio de comunicação apresentado.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 12px; margin-bottom: 6px;">
-        CLÁUSULA SEGUNDA - DAS OBRIGAÇÕES
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>2.1 -</strong> A validade deste instrumento está condicionada à efetivação da matrícula do aluno juntamente com a assinatura deste contrato.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>2.2 -</strong> A distribuição de material didático não faz parte do objeto deste Contrato, representando, portanto, mera liberalidade da <strong>CONTRATADA</strong> disponibilização de material, esta se dará por meio fisico e entregue ao aluno.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>2.3 -</strong> O controle de frequência da <strong>CONTRATANTE</strong> será efetuado através de lista de presença ou outro meio, a critério da <strong>CONTRATADA</strong>.
-      </p>
+      ${rodapeHtml(1)}
     </div>
 
     <!-- PÁGINA 2 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoHtml}
+
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.4 -</strong> Fica estabelecido que a <strong>CONTRATANTE</strong> só poderá ter acesso à sala de aula no turno de realização do curso objeto deste contrato e/ou programação definida pela coordenação pedagógica da <strong>CONTRATADA</strong>, sendo vedado a <strong>CONTRATANTE</strong> o acesso em um turno oposto ao curso contratado, exceto se houver autorização escrita neste sentido.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>2.5 -</strong> É obrigatório à <strong>CONTRATADA</strong> fornecer, gratuitamente, ao aluno, certificados de assiduidade e conclusão, lembrando que para a conclusão do curso e a emissão do certificado, é necessário que haja a frequência minina de 75%(setenta e cinco por cento) das horas aulas.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 10px; margin-bottom: 4px;">
+          CLÁUSULA TERCEIRA – DO PREÇO E FORMA DE PAGAMENTO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          ${textoClausula3}
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 10px; margin-bottom: 4px;">
+          CLÁUSULA QUARTA – DO INADIMPLEMENTO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>4.1 -</strong> Em caso de inadimplemento de uma das parcelas, possibilitará o vencimento antecipado das demais e poderá a <strong>CONTRATADA</strong> cobrar multa de 3% (Três por cento) sobre a parcela devida, juros de mora de 1% (hum por cento) ao mês ou fração de mês e atualização monetária com base no IGP-M/FGV, bem como poderá adotar todas as providências legais de cobrança cabíveis, inclusive inscrever o nome da <strong>CONTRATANTE</strong> em cadastro ou serviços legalmente constituídos e destinados à proteção da cobrança do crédito advindo deste contrato, valendo o presente contrato como título executivo extrajudicial, nos termos do art. 585, II, do CPC, reconhecendo, a <strong>CONTRATANTE</strong>, desde já, este título, como líquido, certo e exigível, ou, ainda, qualquer tipo de cobrança prevista na legislação brasileira, independentemente de prévia notificação, podendo tais providências serem tomadas isolada, gradativa ou cumulativamente.Todas as despesas da <strong>CONTRATADA</strong> decorrentes das cobranças previstas neste item poderão ser cobradas da <strong>CONTRATANTE</strong> a título de reembolso.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 10px; margin-bottom: 4px;">
+          CLÁUSULA QUINTA - DO CANCELAMENTO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.1 -</strong> Em caso de cancelamento do contrato por solicitação da <strong>CONTRATANTE</strong>, fica estipulado que, em razão dos compromissos assumidos pela <strong>CONTRATADA</strong> com o corpo docente e despesas operacionais realizadas, imprescindíveis à prestação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong>, a <strong>CONTRATANTE</strong> se obriga a pagar o valor integral descrito na <strong>CLÁUSULA TERCEIRA</strong>. Tendo em vista que a vaga não poderá ser preenchida por outro aluno, devido ao andamento do curso.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.2 –</strong> O cancelamento do contrato deverá ser formulado pela <strong>CONTRATANTE</strong> através do e-mail <strong>infolegis.cursos@gmail.com</strong> ou presencialmente na sede da <strong>CONTRATADA</strong>. Para a efetivação do cancelamento da matrícula/ contrato é necessária a quitação de débitos porventura existentes até a data da solicitação. A prestação dos serviços será interrompida no ato da solicitação do cancelamento.
+        </p>
+      </div>
+
       ${rodapeHtml(2)}
-
-      <div style="margin-top: 0.9cm;"></div>
-
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
-        <strong>2.4 -</strong> Fica estabelecido que a <strong>CONTRATANTE</strong> só poderá ter acesso à sala de aula no turno de realização do curso objeto deste contrato e/ou programação definida pela coordenação pedagógica da <strong>CONTRATADA</strong>, sendo vedado a <strong>CONTRATANTE</strong> o acesso em um turno oposto ao curso contratado, exceto se houver autorização escrita neste sentido.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
-        <strong>2.5 -</strong> É obrigatório à <strong>CONTRATADA</strong> fornecer, gratuitamente, ao aluno, certificados de assiduidade e conclusão, lembrando que para a conclusão do curso e a emissão do certificado, é necessário que haja a frequência minina de 75%(setenta e cinco por cento) das horas aulas.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
-        CLÁUSULA TERCEIRA – DO PREÇO E FORMA DE PAGAMENTO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
-        ${textoClausula3}
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
-        CLÁUSULA QUARTA – DO INADIMPLEMENTO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
-        <strong>4.1 -</strong> Em caso de inadimplemento de uma das parcelas, possibilitará o vencimento antecipado das demais e poderá a <strong>CONTRATADA</strong> cobrar multa de 3% (Três por cento) sobre a parcela devida, juros de mora de 1% (hum por cento) ao mês ou fração de mês e atualização monetária com base no IGP-M/FGV, bem como poderá adotar todas as providências legais de cobrança cabíveis, inclusive inscrever o nome da <strong>CONTRATANTE</strong> em cadastro ou serviços legalmente constituídos e destinados à proteção da cobrança do crédito advindo deste contrato, valendo o presente contrato como título executivo extrajudicial, nos termos do art. 585, II, do CPC, reconhecendo, a <strong>CONTRATANTE</strong>, desde já, este título, como líquido, certo e exigível, ou, ainda, qualquer tipo de cobrança prevista na legislação brasileira, independentemente de prévia notificação, podendo tais providências serem tomadas isolada, gradativa ou cumulativamente.Todas as despesas da <strong>CONTRATADA</strong> decorrentes das cobranças previstas neste item poderão ser cobradas da <strong>CONTRATANTE</strong> a título de reembolso.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
-        CLÁUSULA QUINTA - DO CANCELAMENTO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.1 -</strong> Em caso de cancelamento do contrato por solicitação da <strong>CONTRATANTE</strong>, fica estipulado que, em razão dos compromissos assumidos pela <strong>CONTRATADA</strong> com o corpo docente e despesas operacionais realizadas, imprescindíveis à prestação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong>, a <strong>CONTRATANTE</strong> se obriga a pagar o valor integral descrito na <strong>CLÁUSULA TERCEIRA</strong>. Tendo em vista que a vaga não poderá ser preenchida por outro aluno, devido ao andamento do curso.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.2 –</strong> O cancelamento do contrato deverá ser formulado pela <strong>CONTRATANTE</strong> através do e-mail <strong>infolegis.cursos@gmail.com</strong> ou presencialmente na sede da <strong>CONTRATADA</strong>. Para a efetivação do cancelamento da matrícula/ contrato é
-      </p>
     </div>
 
     <!-- PÁGINA 3 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoHtml}
+
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.3 -</strong> Fica estabelecido que na hipótese da <strong>CONTRATADA</strong> cancelar o curso por não atingir o número mínimo de alunos necessários, os valores eventualmente recebidos serão devolvidos aa <strong>CONTRATANTE</strong> na mesma forma do recebimento;
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 10px; margin-bottom: 4px;">
+          CLÁUSULA SEXTA - DA RESCISÃO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>6.1 -</strong> O presente instrumento poderá ser rescindido por qualquer das partes, com aviso prévio de no minimo 07 (sete) dias úteis, devendo todas as parcelas estarem pagas até o dia da rescisão.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>6.2 -</strong> A <strong>CONTRATADA</strong> poderá rescindir o contrato, após deliberação interna, por indisciplina do aluno representado neste contrato, e por inadimplência da <strong>CONTRATANTE</strong>, o qual será previamente avisado do débito e da possível rescisão.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 10px; margin-bottom: 4px;">
+          CLÁUSULA SÉTIMA - DO PRAZO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>7.1 -</strong> O presente contrato terá o prazo a partir da efetivação da matrícula do aluno.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 10px; margin-bottom: 4px;">
+          CLÁUSULA OITAVA - DA PROTEÇÃO DE DADOS PESSOAIS
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.1 -</strong> A <strong>CONTRATADA</strong>, livre de quaisquer ônus para a <strong>CONTRATANTE</strong>, poderá utilizar a imagem desta para fins exclusivos de divulgação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong> e de suas atividades profissionais, podendo, para tanto, reproduzi-la ou divulgá-la na internet, em jornais e/ou em quaisquer outros meios de comunicação públicos ou privados.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.2 –</strong> Caso a <strong>CONTRATANTE</strong> não concorde com a referida utilização de imagem, deverá manifestar sua discordância, por escrito, na ocasião da matrícula.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.3 -</strong> A <strong>CONTRATANTE</strong>, ora titular de dados pessoais, autoriza a <strong>CONTRATADA</strong> ora controlador, a realizar o tratamento de dados pessoais e dados pessoais sensíveis constantes neste contrato, de acordo com os <strong>artigos 7° e 11 da Lei n° 13.709/2018 (LEI GERAL DE PROTEÇÃO DE DADOS)</strong>.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.4 –</strong> A <strong>CONTRATANTE</strong> autoriza também a <strong>CONTRATADA</strong> a realizar o tratamento de dados pessoais relacionados à divulgação de sua imagem e/ou voz, em áudio e vídeo, para finalidade de campanha de marketing deinteresse da <strong>CONTRATADA</strong>, ocorrendo a divulgação no seu site e demais mídias, online e off-line, já existentes ou que venham a existir, adotando todas as medidas de proteção de dados, visando a preservação do direito à intimidade da <strong>CONTRATANTE</strong>, coibindo o uso com finalidade distinta da prevista neste contrato.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.5 -</strong> A autorização para uso de imagem e/ou voz ora pactuada é feita de forma inteiramente gratuita, nada havendo a ser pleiteado ou recebido da <strong>CONTRATADA</strong> a qualquer título, ficando desde já ajustado que a <strong>CONTRATANTE</strong> concorda que nada tem a reclamar com relação à autorização ora concedida, em Juízo ou fora dele.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.6 -</strong> Nenhuma das utilizações previstas no caput desta cláusula, ou ainda qualquer outra que pretenda a <strong>CONTRATADA</strong> dar às imagens e/ou vozes, cuja utilização foi autorizada através deste contrato, têm limitação temporal ou quantitativa, sem que seja devida aa <strong>CONTRATANTE</strong> qualquer remuneração.
+        </p>
+      </div>
+
       ${rodapeHtml(3)}
-
-      <div style="margin-top: 0.9cm;"></div>
-
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
-        necessária a quitação de débitos porventura existentes até a data solicitação. A prestação dos serviços será interrompida no ato da solicitação do cancelamento.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.3 -</strong> Fica estabelecido que na hipótese da <strong>CONTRATADA</strong> cancelar o curso por não atingir o número mínimo de alunos necessários, os valores eventualmente recebidos serão devolvidos aa <strong>CONTRATANTE</strong> na mesma forma do recebimento;
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
-        CLÁUSULA SEXTA - DA RESCISÃO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>6.1 -</strong> O presente instrumento poderá ser rescindido por qualquer das partes, com aviso prévio de no minimo 07 (sete) dias úteis, devendo todas as parcelas estarem pagas até o dia da rescisão.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
-        <strong>6.2 -</strong> A <strong>CONTRATADA</strong> poderá rescindir o contrato, após deliberação interna, por indisciplina do aluno representado neste contrato, e por inadimplência da <strong>CONTRATANTE</strong>, o qual será previamente avisado do débito e da possível rescisão.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
-        CLÁUSULA SÉTIMA - DO PRAZO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 12px; font-size: 12pt;">
-        <strong>7.1 -</strong> O presente contrato terá o prazo a partir da efetivação da matrícula do aluno.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
-        CLÁUSULA OITAVA - DA PROTEÇÃO DE DADOS PESSOAIS
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.1 -</strong> A <strong>CONTRATADA</strong>, livre de quaisquer ônus para a <strong>CONTRATANTE</strong>, poderá utilizar a imagem desta para fins exclusivos de divulgação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong> e de suas atividades profissionais, podendo, para tanto, reproduzi-la ou divulgá-la na internet, em jornais e/ou em quaisquer outros meios de comunicação públicos ou privados.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.2 –</strong> Caso a <strong>CONTRATANTE</strong> não concorde com a referida utilização de imagem, deverá manifestar sua discordância, por escrito, na ocasião da matrícula.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.3 -</strong> A <strong>CONTRATANTE</strong>, ora titular de dados pessoais, autoriza a <strong>CONTRATADA</strong> ora controlador, a realizar o tratamento de dados pessoais e dados pessoais sensíveis constantes neste contrato, de acordo com os <strong>artigos 7° e 11 da Lei n° 13.709/2018 (LEI GERAL DE PROTEÇÃO DE DADOS)</strong>.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.4 –</strong> A <strong>CONTRATANTE</strong> autoriza também a <strong>CONTRATADA</strong> a realizar o tratamento de dados pessoais relacionados à divulgação de sua imagem e/ou voz, em áudio e vídeo, para finalidade de campanha de marketing deinteresse da <strong>CONTRATADA</strong>, ocorrendo a divulgação no seu site e demais mídias, online e off-line, já existentes ou que venham a existir, adotando todas as medidas de proteção de dados, visando a preservação do direito à intimidade da <strong>CONTRATANTE</strong>, coibindo o uso com finalidade distinta da prevista neste contrato.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.5 -</strong> A autorização para uso de imagem e/ou voz ora pactuada é feita de forma inteiramente gratuita, nada havendo a ser pleiteado ou recebido da <strong>CONTRATADA</strong> a qualquer título, ficando desde já ajustado que a <strong>CONTRATANTE</strong> concorda que nada tem a reclamar com relação à autorização ora concedida, em Juízo ou fora dele.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.6 -</strong> Nenhuma das utilizações previstas no caput desta cláusula, ou ainda qualquer
-      </p>
     </div>
 
     <!-- PÁGINA 4 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoHtml}
+
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.7 -</strong> A <strong>CONTRATANTE</strong> autoriza que a <strong>CONTRATADA</strong> utilize os dados pessoais mencionados neste contrato, tendo como base legal, precipuamente, o contido no <strong>artigo 7º, inciso V, da LGPD</strong>, correspondente à necessidade de se realizar o tratamento do dado pessoal para garantir a boa execução do contrato e para as finalidades a seguir discriminadas: para o cumprimento de obrigação legal ou regulatória pelo controlador; quando necessário para a execução de contrato ou de procedimentos preliminares relacionados ao contrato do qual seja parte o titular, a pedido do titular dos dados; para o exercício regular de direitos em processo judicial, administrativo ou arbitral; para a proteção da vida ou da incolumidade física do titular ou de terceiros; quando necessário para atender aos interesses legítimos do controlador ou de terceiros, exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.8 -</strong> Caso seja necessário o compartilhamento de dados com terceiros que não tenham sido relacionados nesse contrato ou qualquer alteração contratual posterior, será ajustado novo termo de consentimento para este fim (<strong>§6° do artigo 8° e § 2° do artigo 9° da Lei n° 13.709/2018</strong>).
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.9 -</strong> Em caso de alteração na finalidade que esteja em desacordo com o consentimento original, a <strong>CONTRATADA</strong> deverá comunicar a <strong>CONTRATANTE</strong>, que poderá revogar o consentimento, conforme previsto na <strong>Cláusula 8.1</strong>.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.10 -</strong> A <strong>CONTRATANTE</strong> se compromete a não inspecionar ou aprovar a arte final ou qualquer materialrelacionado ao uso de sua imagem e/ou voz ora concedido, ficando acordado que a <strong>CONTRATADA</strong> se obriga a não utilizar os direitos de sua personalidade de forma pejorativa ou distorcida.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.11 -</strong> A <strong>CONTRATADA</strong> fica autorizado a compartilhar os dados pessoais da <strong>CONTRATANTE</strong> com outros agentes de tratamento de dados, caso seja necessário para as finalidades previstas neste instrumento, desde que sejam respeitados os princípios da boa fé, finalidade, adequação, necessidade, livre acesso, qualidade dos dados,transparência, segurança, prevenção, não discriminação, responsabilização e prestação de contas.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.12 -</strong> Fica a <strong>CONTRATADA</strong> responsabilizado por manter medidas de segurança, técnicas e administrativas suficientes a proteger os dados pessoais do Titular e à Autoridade Nacional de Proteção de Dados (ANPD), comunicando aa <strong>CONTRATANTE</strong>, caso ocorra algum incidente de segurança que possa acarretar risco ou dano relevante,conforme <strong>artigo 48 da Lei n° 13.709/2018</strong>.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.13 –</strong> A <strong>CONTRATADA</strong> é permitido manter e utilizar os dados pessoais da <strong>CONTRATANTE</strong> durante todo o período contratualmente firmado para as finalidades relacionadas nesse termo e ainda após o término da contratação para cumprimento de obrigação legal ou impostas por órgãos de fiscalização, nos termos do <strong>artigo 16 da Lei n° 13.709/2018</strong>.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.14 -</strong> A <strong>CONTRATANTE</strong> poderá revogar seu consentimento, a qualquer tempo, por e-mail ou por carta escrita, conforme o <strong>artigo 8°, § 5°, da Lei n° 13.709/2018</strong>.
+        </p>
+      </div>
+
       ${rodapeHtml(4)}
-
-      <div style="margin-top: 0.9cm;"></div>
-
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
-        outra que pretenda a <strong>CONTRATADA</strong> dar às imagens e/ou vozes, cuja utilização foi autorizada através deste contrato, têm limitação temporal ou quantitativa, sem que seja devida aa <strong>CONTRATANTE</strong> qualquer remuneração.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.7 -</strong> A <strong>CONTRATANTE</strong> autoriza que a <strong>CONTRATADA</strong> utilize os dados pessoais mencionados neste contrato, tendo como base legal, precipuamente, o contido no <strong>artigo 7º, inciso V, da LGPD</strong>, correspondente à necessidade de se realizar o tratamento do dado pessoal para garantir a boa execução do contrato e para as finalidades a seguir discriminadas: para o cumprimento de obrigação legal ou regulatória pelo controlador; quando necessário para a execução de contrato ou de procedimentos preliminares relacionados ao contrato do qual seja parte o titular, a pedido do titular dos dados; para o exercício regular de direitos em processo judicial, administrativo ou arbitral; para a proteção da vida ou da incolumidade física do titular ou de terceiros; quando necessário para atender aos interesses legítimos do controlador ou de terceiros, exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.8 -</strong> Caso seja necessário o compartilhamento de dados com terceiros que não tenham sido relacionados nesse contrato ou qualquer alteração contratual posterior, será ajustado novo termo de consentimento para este fim (<strong>§6° do artigo 8° e § 2° do artigo 9° da Lei n° 13.709/2018</strong>).
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.9 -</strong> Em caso de alteração na finalidade que esteja em desacordo com o consentimento original, a <strong>CONTRATADA</strong> deverá comunicar a <strong>CONTRATANTE</strong>, que poderá revogar o consentimento, conforme previsto na <strong>Cláusula 8.1</strong>.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.10 -</strong> A <strong>CONTRATANTE</strong> se compromete a não inspecionar ou aprovar a arte final ou qualquer materialrelacionado ao uso de sua imagem e/ou voz ora concedido, ficando acordado que a <strong>CONTRATADA</strong> se obriga a não utilizar os direitos de sua personalidade de forma pejorativa ou distorcida.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.11 -</strong> A <strong>CONTRATADA</strong> fica autorizado a compartilhar os dados pessoais da <strong>CONTRATANTE</strong> com outros agentes de tratamento de dados, caso seja necessário para as finalidades previstas neste instrumento, desde que sejam respeitados os princípios da boa fé, finalidade, adequação, necessidade, livre acesso, qualidade dos dados,transparência, segurança, prevenção, não discriminação, responsabilização e prestação de contas.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.12 -</strong> Fica a <strong>CONTRATADA</strong> responsabilizado por manter medidas de segurança, técnicas e administrativas suficientes a proteger os dados pessoais do Titular e à Autoridade Nacional de Proteção de Dados (ANPD), comunicando aa <strong>CONTRATANTE</strong>, caso ocorra algum incidente de segurança que possa acarretar risco ou dano relevante,conforme <strong>artigo 48 da Lei n° 13.709/2018</strong>.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.13 –</strong> A <strong>CONTRATADA</strong> é permitido manter e utilizar os dados pessoais da <strong>CONTRATANTE</strong> durante todo o período contratualmente firmado para as finalidades relacionadas nesse termo e ainda após o término da contratação para cumprimento de obrigação legal ou impostas por órgãos de fiscalização, nos termos do <strong>artigo 16 da Lei n° 13.709/2018</strong>.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.14 -</strong> A <strong>CONTRATANTE</strong> poderá revogar seu consentimento, a qualquer tempo, por e-mail ou por carta escrita, conforme o <strong>artigo 8°, § 5°, da Lei n° 13.709/2018</strong>.
-      </p>
     </div>
 
     <!-- PÁGINA 5 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoHtml}
+
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.15 -</strong> A <strong>CONTRATANTE</strong> fica ciente de que a <strong>CONTRATADA</strong> deverá permanecer com os seus dados pelo periodo minimo necessário para o resguardo quanto a eventuais ações judiciais, mesmo após o encerramento do vinculo contratual.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA NONA - CONDIÇÕES GERAIS
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>9.1 -</strong> As partes declaram para todos os fins de direito admitidos, que tiveram prévio conhecimento das cláusulas deste Termo, por período e modo suficientes para o pleno conhecimento das estipulações previstas, as quais reputam claras e desprovidas de ambiguidade, dubiedade ou contradição, estando cientes dos direitos e obrigações previstas neste Termo.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA DÉCIMA - FORO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>10.1 -</strong> Fica eleito o Foro da Comarca de Sidrolândia – MS como único competente para dirimir eventuais conflitos concernentes ao presente Contrato, não obstante a idoneidade e a boa intenção de ambas as partes, independentemente do domicilio da <strong>CONTRATANTE</strong>;
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          E, por assim haverem concebido o presente instrumento em 02 (duas) vias de igual teor e conteúdo, as partes o firmam sob os olhares de duas testemunhas presentes, para que produzam os jurídicos e legais efeitos.
+        </p>
+
+        <!-- Fecho Datação -->
+        <div style="margin-bottom: 12px; font-size: 11pt;">
+          Sidrolândia – MS, _____ de ______________ ${anoVenc}.
+        </div>
+
+        <!-- Assinaturas -->
+        <div style="margin-top: 24px; text-align: center;">
+          <!-- Assinatura Contratante -->
+          <div style="margin-bottom: 14px;">
+            <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
+            <div style="font-weight: bold; font-size: 11pt; text-transform: uppercase;">
+              ${nomeAluno}
+            </div>
+            <div style="font-size: 9.5pt;">
+              CPF nº. ${cpfAluno}
+            </div>
+            <div style="font-size: 8.5pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+              CONTRATANTE
+            </div>
+          </div>
+        </div>
+
+        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
+        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
+          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
+            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
+              TESTEMUNHA 1
+            </div>
+            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
+            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
+          </div>
+          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
+            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
+              TESTEMUNHA 2
+            </div>
+            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
+            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
+          </div>
+        </div>
+      </div>
+
       ${rodapeHtml(5, true)}
-
-      <div style="margin-top: 0.9cm;"></div>
-
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.15 -</strong> A <strong>CONTRATANTE</strong> fica ciente de que a <strong>CONTRATADA</strong> deverá permanecer com os seus dados pelo periodo minimo necessário para o resguardo quanto a eventuais ações judiciais, mesmo após o encerramento do vinculo contratual.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA NONA - CONDIÇÕES GERAIS
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>9.1 -</strong> As partes declaram para todos os fins de direito admitidos, que tiveram prévio conhecimento das cláusulas deste Termo, por período e modo suficientes para o pleno conhecimento das estipulações previstas, as quais reputam claras e desprovidas de ambiguidade, dubiedade ou contradição, estando cientes dos direitos e obrigações previstas neste Termo.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA DÉCIMA - FORO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>10.1 -</strong> Fica eleito o Foro da Comarca de Sidrolândia – MS como único competente para dirimir eventuais conflitos concernentes ao presente Contrato, não obstante a idoneidade e a boa intenção de ambas as partes, independentemente do domicilio da <strong>CONTRATANTE</strong>;
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 14px; font-size: 12pt;">
-        E, por assim haverem concebido o presente instrumento em 02 (duas) vias de igual teor e conteúdo, as partes o firmam sob os olhares de duas testemunhas presentes, para que produzam os jurídicos e legais efeitos.
-      </p>
-
-      <!-- Fecho Datação -->
-      <div style="margin-bottom: 18px; font-size: 12pt;">
-        Sidrolândia – MS, _____ de ______________ ${anoVenc}.
-      </div>
-
-      <!-- Assinaturas -->
-      <div style="margin-top: 42px; text-align: center;">
-        <!-- Assinatura Contratante -->
-        <div style="margin-bottom: 20px;">
-          <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
-          <div style="font-weight: bold; font-size: 11.5pt; text-transform: uppercase;">
-            ${nomeAluno}
-          </div>
-          <div style="font-size: 10pt;">
-            CPF nº. ${cpfAluno}
-          </div>
-          <div style="font-size: 9pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
-            CONTRATANTE
-          </div>
-        </div>
-      </div>
-
-      <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-      <div style="margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; font-size: 9.5pt;">
-        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
-          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
-            TESTEMUNHA 1
-          </div>
-          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-          <div><strong>Nome:</strong> ________________________________</div>
-          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
-        </div>
-        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
-          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
-            TESTEMUNHA 2
-          </div>
-          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-          <div><strong>Nome:</strong> ________________________________</div>
-          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
-        </div>
-      </div>
     </div>
   `
 }
@@ -1297,26 +1303,28 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     min-height: 297mm;
     height: 297mm;
     max-height: 297mm;
-    padding-top: 2.1cm;
-    padding-bottom: 2.5cm;
+    padding-top: 1.5cm;
+    padding-bottom: 1.5cm;
     padding-left: 3cm;
     padding-right: 2cm;
     background-color: #ffffff;
     color: #000000;
     font-family: Arial, Helvetica, "Nimbus Sans L", sans-serif;
-    font-size: 12pt;
-    line-height: 1.35;
+    font-size: 11.5pt;
+    line-height: 1.32;
     text-align: justify;
     position: relative;
     page-break-after: always;
     page-break-inside: avoid;
     break-inside: avoid;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
   `
 
-  // Cabeçalho institucional padronizado (1,27cm do topo da folha)
+  // Cabeçalho institucional no fluxo
   const cabecalhoGeralHtml = `
-    <div style="position: absolute; top: 1.27cm; left: 3cm; right: 2cm; height: 1.2cm; display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; z-index: 10;">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; margin-bottom: 14px; flex-shrink: 0;">
       <div style="display: flex; align-items: center;">
         <img src="${logoProcessada}" alt="INFOLEGIS" style="height: 38px; width: auto; max-width: 190px; object-fit: contain; display: block;" />
       </div>
@@ -1327,9 +1335,9 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     </div>
   `
 
-  // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito (1,27cm do rodapé)
+  // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito com margin-top: auto
   const rodapeGeralHtml = (numPag: number, isUltimaPagina: boolean = false) => `
-    <div style="position: absolute; bottom: 1.27cm; left: 3cm; right: 2cm; height: 1.3cm; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 4px; z-index: 10;">
+    <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 6px; padding-bottom: 2px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 6
       </div>
@@ -1348,321 +1356,324 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     <!-- PÁGINA 1 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
-      ${rodapeGeralHtml(1)}
 
-      <div style="margin-top: 0.9cm;"></div>
-
-      <div style="text-align: center; margin-top: 6px; margin-bottom: 18px;">
-        <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.04em;">
-          CONTRATO DE PRESTAÇÃO DE SERVIÇOS
+      <div style="flex: 1; min-height: 0;">
+        <div style="text-align: center; margin-top: 2px; margin-bottom: 12px;">
+          <div style="font-size: 12.5pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;">
+            CONTRATO DE PRESTAÇÃO DE SERVIÇOS
+          </div>
         </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>CONTRATANTE</strong> - <strong>${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>CONTRATADA</strong> - <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${cnpjInfolegis}</strong>, com sede na ${endEmpresa}, representado neste ato por seu representante legal, Sr. <strong>${repNome}</strong>, brasileiro, casado, contador, portador da Cédula de Identidade RG nº. ${repRg}, inscrito no CPF nº. ${repCpf}, residente e domiciliado ${repEndereco}.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 10px; font-size: 11pt;">
+          As partes acima identificadas têm, entre si, justo e acertado o presente Contrato de Prestação de Serviços na área de ensino (Curso Livre), que se regerá pelas cláusulas seguintes e pelas condições de preço, forma e termo de pagamento descritas no presente, na qual a <strong>CONTRATADA</strong> compromete-se a ministrar.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA PRIMEIRA - DO OBJETO DO CONTRATO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>1.1-</strong> O presente contrato tem como OBJETO, a prestação, pela <strong>CONTRATADA</strong>, de ${configVariante.descricaoObjeto}, a ser realizado na Rua Mato Grosso, 199, Porto Seguro, Sidrolândia – MS, CEP 79170-000.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno ${
+            aluno.data_ingresso
+              ? `a partir do seu ingresso no curso em ${formatarData(aluno.data_ingresso)}, data de ingresso definida na matrícula`
+              : 'a partir da data de ingresso definida na matrícula'
+          }, tendo sua renovação automática após o encerramento por mais seis meses, desde que não haja desistência de algumas das partes, ${configVariante.detalhesExecucao}
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>1.3 -</strong> Os dias e horários estipulados poderão ser alterados pela <strong>CONTRATADA</strong>, caso julgue ser necessário.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>1.4 -</strong> Fica estabelecido que o calendário de aulas será divulgado pela <strong>CONTRATADA</strong> por meio do e-mail informado pela <strong>CONTRATANTE</strong> ou outro meio de comunicação apresentado.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA SEGUNDA - DAS OBRIGAÇÕES
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.1 -</strong> A validade deste instrumento está condicionada à efetivação da matrícula do aluno juntamente com a assinatura deste contrato.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.2 -</strong> A distribuição de material didático, por apresentar um custo extra, será liberado ao aluno a partir do pagamento ou negociação do mesmo, junto ao departamento financeiro, este se dará por meio físico e entregue ao aluno, em até 10 dias úteis.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.3 -</strong> O controle de frequência da <strong>CONTRATANTE</strong> será efetuado através de lista de presença ou outro meio, a critério da <strong>CONTRATADA</strong>.
+        </p>
       </div>
 
-      <p style="text-align: justify; margin-bottom: 14px;">
-        <strong>CONTRATANTE</strong> - <strong>${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 16px;">
-        <strong>CONTRATADA</strong> - <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${cnpjInfolegis}</strong>, com sede na ${endEmpresa}, representado neste ato por seu representante legal, Sr. <strong>${repNome}</strong>, brasileiro, casado, contador, portador da Cédula de Identidade RG nº. ${repRg}, inscrito no CPF nº. ${repCpf}, residente e domiciliado ${repEndereco}.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 18px;">
-        As partes acima identificadas têm, entre si, justo e acertado o presente Contrato de Prestação de Serviços na área de ensino (Curso Livre), que se regerá pelas cláusulas seguintes e pelas condições de preço, forma e termo de pagamento descritas no presente, na qual a <strong>CONTRATADA</strong> compromete-se a ministrar.
-      </p>
-
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
-        CLÁUSULA PRIMEIRA - DO OBJETO DO CONTRATO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>1.1-</strong> O presente contrato tem como OBJETO, a prestação, pela <strong>CONTRATADA</strong>, de ${configVariante.descricaoObjeto}, a ser realizado na Rua Mato Grosso, 199, Porto Seguro, Sidrolândia – MS, CEP 79170-000.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>1.2 -</strong> Os serviços mencionados nesta cláusula serão prestados ao aluno ${
-          aluno.data_ingresso
-            ? `a partir do seu ingresso no curso em ${formatarData(aluno.data_ingresso)}, data de ingresso definida na matrícula`
-            : 'a partir da data de ingresso definida na matrícula'
-        }, tendo sua renovação automática após o encerramento por mais seis meses, desde que não haja desistência de algumas das partes, ${configVariante.detalhesExecucao}
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>1.3 -</strong> Os dias e horários estipulados poderão ser alterados pela <strong>CONTRATADA</strong>, caso julgue ser necessário.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 16px;">
-        <strong>1.4 -</strong> Fica estabelecido que o calendário de aulas será divulgado pela <strong>CONTRATADA</strong> por meio do e-mail informado pela <strong>CONTRATANTE</strong> ou outro meio de comunicação apresentado.
-      </p>
-
-      <div style="font-size: 11.5px; font-weight: bold; margin-top: 18px; margin-bottom: 10px;">
-        CLÁUSULA SEGUNDA - DAS OBRIGAÇÕES
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>2.1 -</strong> A validade deste instrumento está condicionada à efetivação da matrícula do aluno juntamente com a assinatura deste contrato.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>2.2 -</strong> A distribuição de material didático, por apresentar um custo extra, será liberado ao aluno a partir do pagamento ou negociação do mesmo, junto ao departamento financeiro, este se dará por meio físico e entregue ao aluno, em até 10 dias úteis.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 10px;">
-        <strong>2.3 -</strong> O controle de frequência da <strong>CONTRATANTE</strong> será efetuado através de lista de presença ou outro meio, a critério da <strong>CONTRATADA</strong>.
-      </p>
+      ${rodapeGeralHtml(1)}
     </div>
 
     <!-- PÁGINA 2 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
+
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          <strong>2.4 -</strong> Fica estabelecido que a <strong>CONTRATANTE</strong> só poderá ter acesso à sala de aula no turno de realização do curso objeto deste contrato e/ou programação definida pela coordenação pedagógica da <strong>CONTRATADA</strong>, sendo vedado a <strong>CONTRATANTE</strong> o acesso em um turno oposto ao curso contratado, exceto se houver autorização escrita neste sentido.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>2.5 -</strong> É obrigatório à <strong>CONTRATADA</strong> fornecer, gratuitamente, ao aluno, certificados de assiduidade e conclusão, lembrando que para a conclusão do curso e a emissão do certificado, é necessário que haja a aprovação mínima de 70% (setenta por cento) das avaliações.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA TERCEIRA – DO PREÇO E FORMA DE PAGAMENTO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>3.1 -</strong> Em contraprestação aos serviços objeto deste contrato, a <strong>CONTRATANTE</strong> aceitou e optou por pagar o valor de <strong>${formatarMoeda(valorTotal)} (${valorPorExtenso(valorTotal)})</strong>, recebendo ${descPct}% de desconto por pagamento em dia, ficando em <strong>${formatarMoeda(valorComDesconto)} (${valorPorExtenso(valorComDesconto)})</strong>, em proposto para o <strong>${configVariante.tituloObjeto}</strong>, correspondente ao período letivo contratado. Dentre as opções ofertadas para a quitação, preferiu efetuar o pagamento da seguinte forma: <strong>${String(numParcelas).padStart(2, '0')} (${numParcelas === 1 ? 'Uma' : numParcelas === 2 ? 'Duas' : numParcelas === 3 ? 'Três' : numParcelas === 4 ? 'Quatro' : numParcelas === 6 ? 'Seis' : `${numParcelas}`}) parcelas</strong>, iguais e sucessivas no valor de <strong>${formatarMoeda(valorParcelaBase)} (${valorPorExtenso(valorParcelaBase)})</strong>, ficando <strong>${formatarMoeda(parcelaComDesconto)} (${valorPorExtenso(parcelaComDesconto)})</strong> com o pagamento em dia, iniciando em <strong>${dataPrimeiraFormatada}</strong>, por meio de <strong>${meioLabel}</strong>.
+          Referente ao material didático no valor de <strong>${formatarMoeda(valorMaterial)} (${valorPorExtenso(valorMaterial)})</strong>, a mesma optou em realizar o pagamento em <strong>06 (Seis) parcelas</strong>, iguais e sucessivas no valor de <strong>${formatarMoeda(valParcMaterial)} (${valorPorExtenso(valParcMaterial)})</strong>, iniciando em <strong>${dataPrimeiraFormatada}</strong>, por meio de ${meioLabel}. A matrícula no valor de <strong>${formatarMoeda(valorMatricula)} (${valorPorExtenso(valorMatricula)})</strong> foi quitada via <strong>${formaMatriculaTaxa}</strong>, na data de <strong>${dataMatriculaTaxaFormatada}</strong>.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA QUARTA – DO INADIMPLEMENTO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>4.1 -</strong> Em caso de inadimplemento de uma das parcelas, possibilitará o vencimento antecipado das demais e poderá a <strong>CONTRATADA</strong> cobrar multa de 3% (três por cento) sobre a parcela devida, juros de mora de 1% (hum por cento) ao mês ou fração de mês e atualização monetária com base no IGP-M/FGV, bem como poderá adotar todas as providências legais de cobrança cabíveis, inclusive inscrever o nome da <strong>CONTRATANTE</strong> em cadastro ou serviços legalmente constituídos e destinados à proteção da cobrança do crédito advindo deste contrato, valendo o presente contrato como título executivo extrajudicial, nos termos do art. 585, II, do CPC, reconhecendo, <strong>A CONTRATANTE</strong>, desde já, este título, como líquido, certo e exigível, ou, ainda, qualquer tipo de cobrança prevista na legislação brasileira, independentemente de prévia notificação, podendo tais providências serem tomadas isolada, gradativa ou cumulativamente. Todas as despesas da <strong>CONTRATADA</strong> decorrentes das cobranças previstas neste item poderão ser cobradas da <strong>CONTRATANTE</strong> a título de reembolso.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA QUINTA - DO CANCELAMENTO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.1 -</strong> Em caso de cancelamento do contrato por solicitação da <strong>CONTRATANTE</strong>, fica estipulado que, em razão dos compromissos assumidos pela <strong>CONTRATADA</strong> com o corpo docente e despesas operacionais realizadas, imprescindíveis à prestação dos serviços mencionados na cláusula primeira, <strong>A CONTRATANTE</strong> se obriga a pagar
+        </p>
+      </div>
+
       ${rodapeGeralHtml(2)}
-
-      <div style="margin-top: 0.9cm;"></div>
-
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
-        <strong>2.4 -</strong> Fica estabelecido que a <strong>CONTRATANTE</strong> só poderá ter acesso à sala de aula no turno de realização do curso objeto deste contrato e/ou programação definida pela coordenação pedagógica da <strong>CONTRATADA</strong>, sendo vedado a <strong>CONTRATANTE</strong> o acesso em um turno oposto ao curso contratado, exceto se houver autorização escrita neste sentido.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
-        <strong>2.5 -</strong> É obrigatório à <strong>CONTRATADA</strong> fornecer, gratuitamente, ao aluno, certificados de assiduidade e conclusão, lembrando que para a conclusão do curso e a emissão do certificado, é necessário que haja a aprovação mínima de 70% (setenta por cento) das avaliações.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA TERCEIRA – DO PREÇO E FORMA DE PAGAMENTO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
-        <strong>3.1 -</strong> Em contraprestação aos serviços objeto deste contrato, a <strong>CONTRATANTE</strong> aceitou e optou por pagar o valor de <strong>${formatarMoeda(valorTotal)} (${valorPorExtenso(valorTotal)})</strong>, recebendo ${descPct}% de desconto por pagamento em dia, ficando em <strong>${formatarMoeda(valorComDesconto)} (${valorPorExtenso(valorComDesconto)})</strong>, em proposto para o <strong>${configVariante.tituloObjeto}</strong>, correspondente ao período letivo contratado. Dentre as opções ofertadas para a quitação, preferiu efetuar o pagamento da seguinte forma: <strong>${String(numParcelas).padStart(2, '0')} (${numParcelas === 1 ? 'Uma' : numParcelas === 2 ? 'Duas' : numParcelas === 3 ? 'Três' : numParcelas === 4 ? 'Quatro' : numParcelas === 6 ? 'Seis' : `${numParcelas}`}) parcelas</strong>, iguais e sucessivas no valor de <strong>${formatarMoeda(valorParcelaBase)} (${valorPorExtenso(valorParcelaBase)})</strong>, ficando <strong>${formatarMoeda(parcelaComDesconto)} (${valorPorExtenso(parcelaComDesconto)})</strong> com o pagamento em dia, iniciando em <strong>${dataPrimeiraFormatada}</strong>, por meio de <strong>${meioLabel}</strong>.
-        Referente ao material didático no valor de <strong>${formatarMoeda(valorMaterial)} (${valorPorExtenso(valorMaterial)})</strong>, a mesma optou em realizar o pagamento em <strong>06 (Seis) parcelas</strong>, iguais e sucessivas no valor de <strong>${formatarMoeda(valParcMaterial)} (${valorPorExtenso(valParcMaterial)})</strong>, iniciando em <strong>${dataPrimeiraFormatada}</strong>, por meio de ${meioLabel}. A matrícula no valor de <strong>${formatarMoeda(valorMatricula)} (${valorPorExtenso(valorMatricula)})</strong> foi quitada via <strong>${formaMatriculaTaxa}</strong>, na data de <strong>${dataMatriculaTaxaFormatada}</strong>.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA QUARTA – DO INADIMPLEMENTO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
-        <strong>4.1 -</strong> Em caso de inadimplemento de uma das parcelas, possibilitará o vencimento antecipado das demais e poderá a <strong>CONTRATADA</strong> cobrar multa de 3% (três por cento) sobre a parcela devida, juros de mora de 1% (hum por cento) ao mês ou fração de mês e atualização monetária com base no IGP-M/FGV, bem como poderá adotar todas as providências legais de cobrança cabíveis, inclusive inscrever o nome da <strong>CONTRATANTE</strong> em cadastro ou serviços legalmente constituídos e destinados à proteção da cobrança do crédito advindo deste contrato, valendo o presente contrato como título executivo extrajudicial, nos termos do art. 585, II, do CPC, reconhecendo, <strong>A CONTRATANTE</strong>, desde já, este título, como líquido, certo e exigível, ou, ainda, qualquer tipo de cobrança prevista na legislação brasileira, independentemente de prévia notificação, podendo tais providências serem tomadas isolada, gradativa ou cumulativamente. Todas as despesas da <strong>CONTRATADA</strong> decorrentes das cobranças previstas neste item poderão ser cobradas da <strong>CONTRATANTE</strong> a título de reembolso.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA QUINTA - DO CANCELAMENTO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.1 -</strong> Em caso de cancelamento do contrato por solicitação da <strong>CONTRATANTE</strong>, fica estipulado que, em razão dos compromissos assumidos pela <strong>CONTRATADA</strong> com o corpo docente e despesas operacionais realizadas, imprescindíveis à prestação dos serviços mencionados na cláusula primeira, <strong>A CONTRATANTE</strong> se obriga a pagar
-      </p>
     </div>
 
     <!-- PÁGINA 3 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
-      ${rodapeGeralHtml(3)}
 
-      <div style="margin-top: 0.9cm;"></div>
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          ou a <strong>CONTRATADA</strong> a reter <strong>30% (trinta por cento)</strong> do valor objeto do contrato, bem como as aulas ocorridas até o momento da solicitação, a fim de preservar o equilíbrio econômico-financeiro do contrato.
+        </p>
 
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
-        ou a <strong>CONTRATADA</strong> a reter <strong>30% (trinta por cento)</strong> do valor objeto do contrato, bem como as aulas ocorridas até o momento da solicitação, a fim de preservar o equilíbrio econômico-financeiro do contrato.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.2 –</strong> O cancelamento do contrato deverá ser formulado pela <strong>CONTRATANTE</strong> através do e-mail <strong>infolegis.cursos@gmail.com</strong> ou presencialmente na sede da <strong>CONTRATADA</strong> mediante ao preenchimento do Formulário de Requerimento, durante o período de prestação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong>. Para a efetivação do cancelamento da matrícula/contrato é necessária a quitação de débitos porventura existentes até a data da solicitação. A prestação dos serviços será interrompida no ato da solicitação do cancelamento. O prazo para resposta dos cálculos de cancelamento por parte da <strong>CONTRATADA</strong> ocorrerá dentro do prazo de 07 (sete) dias úteis. O prazo de resposta por parte da <strong>CONTRATANTE</strong>, para a conclusão, é de até 07 (sete) dias úteis, a contar da data de resposta através de e-mail por parte da <strong>CONTRATADA</strong>;
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.2 –</strong> O cancelamento do contrato deverá ser formulado pela <strong>CONTRATANTE</strong> através do e-mail <strong>infolegis.cursos@gmail.com</strong> ou presencialmente na sede da <strong>CONTRATADA</strong> mediante ao preenchimento do Formulário de Requerimento, durante o período de prestação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong>. Para a efetivação do cancelamento da matrícula/contrato é necessária a quitação de débitos porventura existentes até a data da solicitação. A prestação dos serviços será interrompida no ato da solicitação do cancelamento. O prazo para resposta dos cálculos de cancelamento por parte da <strong>CONTRATADA</strong> ocorrerá dentro do prazo de 07 (sete) dias úteis. O prazo de resposta por parte da <strong>CONTRATANTE</strong>, para a conclusão, é de até 07 (sete) dias úteis, a contar da data de resposta através de e-mail por parte da <strong>CONTRATADA</strong>;
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.3 -</strong> Para o cálculo do valor a ser ressarcido em forma de cartão de crédito o <strong>CONTRATANTE</strong> perante a <strong>CONTRATADA</strong>, serão descontados o valor correspondente às aulas ministradas até o momento da comunicação, considerando ainda o percentual de 5% (cinco por cento) a título de despesas administrativas caso o pagamento seja feito via cartão de crédito ou débito bem como 2% (dois por cento) caso o pagamento seja feito em boleto bancário estabelecido pela <strong>CONTRATADA</strong>.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.3 -</strong> Para o cálculo do valor a ser ressarcido em forma de cartão de crédito o <strong>CONTRATANTE</strong> perante a <strong>CONTRATADA</strong>, serão descontados o valor correspondente às aulas ministradas até o momento da comunicação, considerando ainda o percentual de 5% (cinco por cento) a título de despesas administrativas caso o pagamento seja feito via cartão de crédito ou débito bem como 2% (dois por cento) caso o pagamento seja feito em boleto bancário estabelecido pela <strong>CONTRATADA</strong>.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.4 -</strong> Fica estabelecido que na hipótese da <strong>CONTRATADA</strong> cancelar o curso por não atingir o número mínimo de alunos necessários, os valores eventualmente recebidos serão devolvidos <strong>A CONTRATANTE</strong> na mesma forma do recebimento;
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.4 -</strong> Fica estabelecido que na hipótese da <strong>CONTRATADA</strong> cancelar o curso por não atingir o número mínimo de alunos necessários, os valores eventualmente recebidos serão devolvidos <strong>A CONTRATANTE</strong> na mesma forma do recebimento;
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.5 -</strong> Considerando que a <strong>CONTRATADA</strong> se obriga a garantir vaga no curso para a <strong>CONTRATANTE</strong>, fica estabelecido que o não comparecimento às aulas, em nenhuma hipótese, o exonera da obrigação de honrar o pagamento das mensalidades assumidas no ato da matrícula e/ou parcelas em aberto, não assistindo as aulas <strong>A CONTRATANTE</strong> terá o direito de reposição de aulas assim que efetuar o pagamento da mesma junto ao setor financeiro, uma vez que <strong>A CONTRATANTE</strong>, terá custos para promover essa aula uma vez já ministrada.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.5 -</strong> Considerando que a <strong>CONTRATADA</strong> se obriga a garantir vaga no curso para a <strong>CONTRATANTE</strong>, fica estabelecido que o não comparecimento às aulas, em nenhuma hipótese, o exonera da obrigação de honrar o pagamento das mensalidades assumidas no ato da matrícula e/ou parcelas em aberto, não assistindo as aulas <strong>A CONTRATANTE</strong> terá o direito de reposição de aulas assim que efetuar o pagamento da mesma junto ao setor financeiro, uma vez que <strong>A CONTRATANTE</strong>, terá custos para promover essa aula uma vez já ministrada.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>5.6 -</strong> A devolução à <strong>CONTRATANTE</strong>, dos valores residuais previstos nas <strong>CLÁUSULAS 5.1 a 5.3</strong>, ocorrerá no prazo de 07 (sete) dias úteis, a contar da data em que <strong>A CONTRATANTE</strong> responder ao e-mail de cancelamento solicitado, e se dará através de cheque nominal, estorno no cartão, dinheiro ou Carta de Crédito. O referido prazo se aplica também no caso de devolução de cheques pós datados em poder da <strong>CONTRATADA</strong>.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>5.6 -</strong> A devolução à <strong>CONTRATANTE</strong>, dos valores residuais previstos nas <strong>CLÁUSULAS 5.1 a 5.3</strong>, ocorrerá no prazo de 07 (sete) dias úteis, a contar da data em que <strong>A CONTRATANTE</strong> responder ao e-mail de cancelamento solicitado, e se dará através de cheque nominal, estorno no cartão, dinheiro ou Carta de Crédito. O referido prazo se aplica também no caso de devolução de cheques pós datados em poder da <strong>CONTRATADA</strong>.
-      </p>
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA SEXTA - DA RESCISÃO
+        </div>
 
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA SEXTA - DA RESCISÃO
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>6.1 -</strong> O presente instrumento poderá ser rescindido por qualquer das partes, com aviso prévio de no mínimo 07 (sete) dias úteis, devendo todas as parcelas estarem pagas até o dia da rescisão.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>6.2 -</strong> A <strong>CONTRATADA</strong> poderá rescindir o contrato, após deliberação interna, por indisciplina do aluno representado neste contrato, e por inadimplência da
+        </p>
       </div>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>6.1 -</strong> O presente instrumento poderá ser rescindido por qualquer das partes, com aviso prévio de no mínimo 07 (sete) dias úteis, devendo todas as parcelas estarem pagas até o dia da rescisão.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>6.2 -</strong> A <strong>CONTRATADA</strong> poderá rescindir o contrato, após deliberação interna, por indisciplina do aluno representado neste contrato, e por inadimplência da
-      </p>
+      ${rodapeGeralHtml(3)}
     </div>
 
     <!-- PÁGINA 4 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
+
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          <strong>CONTRATANTE</strong>, o qual será previamente avisado do débito e da possível rescisão.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA SÉTIMA - DO PRAZO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>7.1 -</strong> O presente contrato terá o prazo a partir da efetivação da matrícula do aluno.
+        </p>
+
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA OITAVA - DA PROTEÇÃO DE DADOS PESSOAIS
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.1 -</strong> A <strong>CONTRATADA</strong>, livre de quaisquer ônus para <strong>A CONTRATANTE</strong>, poderá utilizar a imagem desta para fins exclusivos de divulgação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong> e de suas atividades profissionais, podendo, para tanto, reproduzi-la ou divulgá-la na internet, em jornais e/ou em quaisquer outros meios de comunicação públicos ou privados.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.2 –</strong> Caso <strong>A CONTRATANTE</strong> não concorde com a referida utilização de imagem, deverá manifestar sua discordância, por escrito, na ocasião da matrícula.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.3 -</strong> A <strong>CONTRATANTE</strong>, ora titular de dados pessoais, autoriza a <strong>CONTRATADA</strong> ora controlador, a realizar o tratamento de dados pessoais e dados pessoais sensíveis constantes neste contrato, de acordo com os <strong>artigos 7° e 11 da Lei n° 13.709/2018 (LEI GERAL DE PROTEÇÃO DE DADOS)</strong>.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.4 –</strong> A <strong>CONTRATANTE</strong> autoriza também a <strong>CONTRATADA</strong> a realizar o tratamento de dados pessoais relacionados à divulgação de sua imagem e/ou voz, em áudio e vídeo, para finalidade de campanha de marketing de interesse da <strong>CONTRATADA</strong>, ocorrendo a divulgação no seu site e demais mídias, online e off-line, já existentes ou que venham a existir, adotando todas as medidas de proteção de dados, visando a preservação do direito à intimidade da <strong>CONTRATANTE</strong>, coibindo o uso com finalidade distinta da prevista neste contrato.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.5 -</strong> A autorização para uso de imagem e/ou voz ora pactuada é feita de forma inteiramente gratuita, nada havendo a ser pleiteado ou recebido da <strong>CONTRATADA</strong> a qualquer título, ficando desde já ajustado que <strong>A CONTRATANTE</strong> concorda que nada tem a reclamar com relação à autorização ora concedida, em Juízo ou fora dele.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.6 -</strong> Nenhuma das utilizações previstas no caput desta cláusula, ou ainda qualquer outra que pretenda a <strong>CONTRATADA</strong> dar às imagens e/ou vozes, cuja utilização foi autorizada através deste contrato, têm limitação temporal ou quantitativa, sem que seja devida <strong>A CONTRATANTE</strong> qualquer remuneração.
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.7 -</strong> A <strong>CONTRATANTE</strong> autoriza que a <strong>CONTRATADA</strong> utilize os dados pessoais mencionados neste contrato, tendo como base legal, precipuamente, o contido no <strong>artigo 7º, inciso V, da LGPD</strong>, correspondente à necessidade de se realizar o tratamento do dado pessoal para garantir a boa execução do contrato e para as finalidades a seguir discriminadas: para o cumprimento de obrigação legal ou regulatória pelo controlador; quando necessário para a execução de contrato ou de procedimentos preliminares relacionados ao contrato do qual seja parte o titular, a pedido do titular dos dados; para o exercício regular de direitos em processo judicial, administrativo ou arbitral; para a proteção da vida ou da incolumidade física do titular ou de terceiros; quando necessário para atender aos interesses legítimos do
+        </p>
+      </div>
+
       ${rodapeGeralHtml(4)}
-
-      <div style="margin-top: 0.9cm;"></div>
-
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 8px; font-size: 12pt;">
-        <strong>CONTRATANTE</strong>, o qual será previamente avisado do débito e da possível rescisão.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA SÉTIMA - DO PRAZO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>7.1 -</strong> O presente contrato terá o prazo a partir da efetivação da matrícula do aluno.
-      </p>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA OITAVA - DA PROTEÇÃO DE DADOS PESSOAIS
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.1 -</strong> A <strong>CONTRATADA</strong>, livre de quaisquer ônus para <strong>A CONTRATANTE</strong>, poderá utilizar a imagem desta para fins exclusivos de divulgação dos serviços mencionados na <strong>CLÁUSULA PRIMEIRA</strong> e de suas atividades profissionais, podendo, para tanto, reproduzi-la ou divulgá-la na internet, em jornais e/ou em quaisquer outros meios de comunicação públicos ou privados.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.2 –</strong> Caso <strong>A CONTRATANTE</strong> não concorde com a referida utilização de imagem, deverá manifestar sua discordância, por escrito, na ocasião da matrícula.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.3 -</strong> A <strong>CONTRATANTE</strong>, ora titular de dados pessoais, autoriza a <strong>CONTRATADA</strong> ora controlador, a realizar o tratamento de dados pessoais e dados pessoais sensíveis constantes neste contrato, de acordo com os <strong>artigos 7° e 11 da Lei n° 13.709/2018 (LEI GERAL DE PROTEÇÃO DE DADOS)</strong>.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.4 –</strong> A <strong>CONTRATANTE</strong> autoriza também a <strong>CONTRATADA</strong> a realizar o tratamento de dados pessoais relacionados à divulgação de sua imagem e/ou voz, em áudio e vídeo, para finalidade de campanha de marketing de interesse da <strong>CONTRATADA</strong>, ocorrendo a divulgação no seu site e demais mídias, online e off-line, já existentes ou que venham a existir, adotando todas as medidas de proteção de dados, visando a preservação do direito à intimidade da <strong>CONTRATANTE</strong>, coibindo o uso com finalidade distinta da prevista neste contrato.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.5 -</strong> A autorização para uso de imagem e/ou voz ora pactuada é feita de forma inteiramente gratuita, nada havendo a ser pleiteado ou recebido da <strong>CONTRATADA</strong> a qualquer título, ficando desde já ajustado que <strong>A CONTRATANTE</strong> concorda que nada tem a reclamar com relação à autorização ora concedida, em Juízo ou fora dele.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.6 -</strong> Nenhuma das utilizações previstas no caput desta cláusula, ou ainda qualquer outra que pretenda a <strong>CONTRATADA</strong> dar às imagens e/ou vozes, cuja utilização foi autorizada através deste contrato, têm limitação temporal ou quantitativa, sem que seja devida <strong>A CONTRATANTE</strong> qualquer remuneração.
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.7 -</strong> A <strong>CONTRATANTE</strong> autoriza que a <strong>CONTRATADA</strong> utilize os dados pessoais mencionados neste contrato, tendo como base legal, precipuamente, o contido no <strong>artigo 7º, inciso V, da LGPD</strong>, correspondente à necessidade de se realizar o tratamento do dado pessoal para garantir a boa execução do contrato e para as finalidades a seguir discriminadas: para o cumprimento de obrigação legal ou regulatória pelo controlador; quando necessário para a execução de contrato ou de procedimentos preliminares relacionados ao contrato do qual seja parte o titular, a pedido do titular dos dados; para o exercício regular de direitos em processo judicial, administrativo ou arbitral; para a proteção da vida ou da incolumidade física do titular ou de terceiros; quando necessário para atender aos interesses legítimos do
-      </p>
     </div>
 
     <!-- PÁGINA 5 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
-      ${rodapeGeralHtml(5)}
 
-      <div style="margin-top: 0.9cm;"></div>
+      <div style="flex: 1; min-height: 0;">
+        <p style="text-align: justify; margin-top: 2px; margin-bottom: 6px; font-size: 11pt;">
+          controlador ou de terceiros, exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais.
+        </p>
 
-      <p style="text-align: justify; margin-top: 4px; margin-bottom: 6px; font-size: 12pt;">
-        controlador ou de terceiros, exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.8 -</strong> Caso seja necessário o compartilhamento de dados com terceiros que não tenham sido relacionados nesse contrato ou qualquer alteração contratual posterior, será ajustado novo termo de consentimento para este fim (<strong>§6° do artigo 8° e § 2° do artigo 9° da Lei n° 13.709/2018</strong>).
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.8 -</strong> Caso seja necessário o compartilhamento de dados com terceiros que não tenham sido relacionados nesse contrato ou qualquer alteração contratual posterior, será ajustado novo termo de consentimento para este fim (<strong>§6° do artigo 8° e § 2° do artigo 9° da Lei n° 13.709/2018</strong>).
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.9 -</strong> Em caso de alteração na finalidade que esteja em desacordo com o consentimento original, a <strong>CONTRATADA</strong> deverá comunicar <strong>A CONTRATANTE</strong>, que poderá revogar o consentimento, conforme previsto na <strong>Cláusula 8.1</strong>.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.9 -</strong> Em caso de alteração na finalidade que esteja em desacordo com o consentimento original, a <strong>CONTRATADA</strong> deverá comunicar <strong>A CONTRATANTE</strong>, que poderá revogar o consentimento, conforme previsto na <strong>Cláusula 8.1</strong>.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.10 -</strong> A <strong>CONTRATANTE</strong> se compromete a não inspecionar ou aprovar a arte final ou qualquer material relacionado ao uso de sua imagem e/ou voz ora concedido, ficando acordado que a <strong>CONTRATADA</strong> se obriga a não utilizar os direitos de sua personalidade de forma pejorativa ou distorcida.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.10 -</strong> A <strong>CONTRATANTE</strong> se compromete a não inspecionar ou aprovar a arte final ou qualquer material relacionado ao uso de sua imagem e/ou voz ora concedido, ficando acordado que a <strong>CONTRATADA</strong> se obriga a não utilizar os direitos de sua personalidade de forma pejorativa ou distorcida.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.11 -</strong> A <strong>CONTRATADA</strong> fica autorizado a compartilhar os dados pessoais da <strong>CONTRATANTE</strong> com outros agentes de tratamento de dados, caso seja necessário para as finalidades previstas neste instrumento, desde que sejam respeitados os princípios da boa fé, finalidade, adequação, necessidade, livre acesso, qualidade dos dados, transparência, segurança, prevenção, não discriminação, responsabilização e prestação de contas.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.11 -</strong> A <strong>CONTRATADA</strong> fica autorizado a compartilhar os dados pessoais da <strong>CONTRATANTE</strong> com outros agentes de tratamento de dados, caso seja necessário para as finalidades previstas neste instrumento, desde que sejam respeitados os princípios da boa fé, finalidade, adequação, necessidade, livre acesso, qualidade dos dados, transparência, segurança, prevenção, não discriminação, responsabilização e prestação de contas.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.12 -</strong> Fica a <strong>CONTRATADA</strong> responsabilizado por manter medidas de segurança, técnicas e administrativas suficientes a proteger os dados pessoais do Titular e à Autoridade Nacional de Proteção de Dados (ANPD), comunicando <strong>A CONTRATANTE</strong>, caso ocorra algum incidente de segurança que possa acarretar risco ou dano relevante, conforme <strong>artigo 48 da Lei n° 13.709/2018</strong>.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.12 -</strong> Fica a <strong>CONTRATADA</strong> responsabilizado por manter medidas de segurança, técnicas e administrativas suficientes a proteger os dados pessoais do Titular e à Autoridade Nacional de Proteção de Dados (ANPD), comunicando <strong>A CONTRATANTE</strong>, caso ocorra algum incidente de segurança que possa acarretar risco ou dano relevante, conforme <strong>artigo 48 da Lei n° 13.709/2018</strong>.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.13 –</strong> A <strong>CONTRATADA</strong> é permitido manter e utilizar os dados pessoais da <strong>CONTRATANTE</strong> durante todo o período contratualmente firmado para as finalidades relacionadas nesse termo e ainda após o término da contratação para cumprimento de obrigação legal ou impostas por órgãos de fiscalização, nos termos do <strong>artigo 16 da Lei n° 13.709/2018</strong>.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.13 –</strong> A <strong>CONTRATADA</strong> é permitido manter e utilizar os dados pessoais da <strong>CONTRATANTE</strong> durante todo o período contratualmente firmado para as finalidades relacionadas nesse termo e ainda após o término da contratação para cumprimento de obrigação legal ou impostas por órgãos de fiscalização, nos termos do <strong>artigo 16 da Lei n° 13.709/2018</strong>.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.14 -</strong> A <strong>CONTRATANTE</strong> poderá revogar seu consentimento, a qualquer tempo, por e-mail ou por carta escrita, conforme o <strong>artigo 8°, § 5°, da Lei n° 13.709/2018</strong>.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 6px; font-size: 12pt;">
-        <strong>8.14 -</strong> A <strong>CONTRATANTE</strong> poderá revogar seu consentimento, a qualquer tempo, por e-mail ou por carta escrita, conforme o <strong>artigo 8°, § 5°, da Lei n° 13.709/2018</strong>.
-      </p>
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>8.15 -</strong> A <strong>CONTRATANTE</strong> fica ciente de que a <strong>CONTRATADA</strong> deverá permanecer com os seus dados pelo período mínimo necessário para o resguardo quanto a eventuais ações judiciais, mesmo após o encerramento do vínculo contratual.
+        </p>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>8.15 -</strong> A <strong>CONTRATANTE</strong> fica ciente de que a <strong>CONTRATADA</strong> deverá permanecer com os seus dados pelo período mínimo necessário para o resguardo quanto a eventuais ações judiciais, mesmo após o encerramento do vínculo contratual.
-      </p>
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 8px; margin-bottom: 4px;">
+          CLÁUSULA NONA - CONDIÇÕES GERAIS
+        </div>
 
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 10px; margin-bottom: 6px;">
-        CLÁUSULA NONA - CONDIÇÕES GERAIS
+        <p style="text-align: justify; margin-bottom: 6px; font-size: 11pt;">
+          <strong>9.1 -</strong> As partes declaram para todos os fins de direito admitidos, que tiveram prévio conhecimento das cláusulas deste Termo, por período e modo suficientes para o pleno conhecimento das estipulações previstas, as quais reputam claras e desprovidas de ambiguidade, dubiedade ou contradição, estando cientes dos direitos e obrigações previstas neste Termo.
+        </p>
       </div>
 
-      <p style="text-align: justify; margin-bottom: 8px; font-size: 12pt;">
-        <strong>9.1 -</strong> As partes declaram para todos os fins de direito admitidos, que tiveram prévio conhecimento das cláusulas deste Termo, por período e modo suficientes para o pleno conhecimento das estipulações previstas, as quais reputam claras e desprovidas de ambiguidade, dubiedade ou contradição, estando cientes dos direitos e obrigações previstas neste Termo.
-      </p>
+      ${rodapeGeralHtml(5)}
     </div>
 
     <!-- PÁGINA 6 -->
     <div class="doc-page" style="${estiloPagina}">
       ${cabecalhoGeralHtml}
+
+      <div style="flex: 1; min-height: 0;">
+        <div style="font-size: 11pt; font-weight: bold; margin-top: 2px; margin-bottom: 4px;">
+          CLÁUSULA DÉCIMA - FORO
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>10.1 -</strong> Fica eleito o Foro da Comarca de Sidrolândia – MS como único competente para dirimir eventuais conflitos concernentes ao presente Contrato, não obstante a idoneidade e a boa intenção de ambas as partes, independentemente do domicílio da <strong>CONTRATANTE</strong>;
+        </p>
+
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          E, por assim haverem concebido o presente instrumento em 02 (duas) vias de igual teor e conteúdo, as partes o firmam sob os olhares de duas testemunhas presentes, para que produzam os jurídicos e legais efeitos.
+        </p>
+
+        <!-- Data Sidrolândia -->
+        <div style="margin-bottom: 12px; font-size: 11pt;">
+          Sidrolândia – MS, <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de 2026.
+        </div>
+
+        <!-- Bloco de Assinaturas das Partes -->
+        <div style="margin-top: 24px; text-align: center;">
+          <!-- CONTRATANTE -->
+          <div style="margin-bottom: 14px;">
+            <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 4px auto;"></div>
+            <div style="font-weight: bold; font-size: 11pt; text-transform: uppercase;">
+              ${nomeAluno}
+            </div>
+            <div style="font-size: 9.5pt;">
+              CPF nº. ${cpfAluno}
+            </div>
+            <div style="font-size: 8.5pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+              CONTRATANTE
+            </div>
+          </div>
+        </div>
+
+        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
+        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
+          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
+            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
+              TESTEMUNHA 1
+            </div>
+            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
+            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
+          </div>
+          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
+            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
+              TESTEMUNHA 2
+            </div>
+            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
+            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
+            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
+          </div>
+        </div>
+      </div>
+
       ${rodapeGeralHtml(6, true)}
-
-      <div style="margin-top: 0.9cm;"></div>
-
-      <div style="font-size: 12pt; font-weight: bold; margin-top: 6px; margin-bottom: 6px;">
-        CLÁUSULA DÉCIMA - FORO
-      </div>
-
-      <p style="text-align: justify; margin-bottom: 10px; font-size: 12pt;">
-        <strong>10.1 -</strong> Fica eleito o Foro da Comarca de Sidrolândia – MS como único competente para dirimir eventuais conflitos concernentes ao presente Contrato, não obstante a idoneidade e a boa intenção de ambas as partes, independentemente do domicílio da <strong>CONTRATANTE</strong>;
-      </p>
-
-      <p style="text-align: justify; margin-bottom: 14px; font-size: 12pt;">
-        E, por assim haverem concebido o presente instrumento em 02 (duas) vias de igual teor e conteúdo, as partes o firmam sob os olhares de duas testemunhas presentes, para que produzam os jurídicos e legais efeitos.
-      </p>
-
-      <!-- Data Sidrolândia -->
-      <div style="margin-bottom: 18px; font-size: 12pt;">
-        Sidrolândia – MS, <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de 2026.
-      </div>
-
-      <!-- Bloco de Assinaturas das Partes -->
-      <div style="margin-top: 42px; text-align: center;">
-        
-        <!-- CONTRATANTE -->
-        <div style="margin-bottom: 20px;">
-          <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
-          <div style="font-weight: bold; font-size: 11.5pt; text-transform: uppercase;">
-            ${nomeAluno}
-          </div>
-          <div style="font-size: 10pt;">
-            CPF nº. ${cpfAluno}
-          </div>
-          <div style="font-size: 9pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
-            CONTRATANTE
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-      <div style="margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; font-size: 9.5pt;">
-        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
-          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
-            TESTEMUNHA 1
-          </div>
-          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-          <div><strong>Nome:</strong> ________________________________</div>
-          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
-        </div>
-        <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 10px 12px; background-color: #fafafa;">
-          <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 38px;">
-            TESTEMUNHA 2
-          </div>
-          <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-          <div><strong>Nome:</strong> ________________________________</div>
-          <div style="margin-top: 3px;"><strong>CPF:</strong> _________________________________</div>
-        </div>
-      </div>
-
     </div>
   `
 }
