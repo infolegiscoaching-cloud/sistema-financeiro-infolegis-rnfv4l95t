@@ -205,6 +205,9 @@ describe('documentosMatricula', () => {
     // Rodapé com assinatura ampliada height: 64px; max-width: 190px nas páginas intermediárias
     expect(html).toContain('height: 64px; max-width: 190px;')
 
+    // Bloco do Contratante sem texto indicativo "(Assinatura do Contratante)", apenas linha limpa
+    expect(html).not.toContain('(Assinatura do Contratante)')
+
     // A última página (Página 5) NÃO deve ter assinatura digital nem CONTRATADA — INFOLEGIS no rodapé
     const secoes = html.split('class="doc-page"')
     const paginaFinal = secoes[secoes.length - 1]
@@ -268,6 +271,9 @@ describe('documentosMatricula', () => {
     expect(html).toContain('CONTRATADA')
     // Rodapé com assinatura ampliada height: 64px; max-width: 190px nas páginas intermediárias
     expect(html).toContain('height: 64px; max-width: 190px;')
+
+    // Bloco do Contratante sem texto indicativo "(Assinatura do Contratante)", apenas linha limpa
+    expect(html).not.toContain('(Assinatura do Contratante)')
 
     // A última página (Página 6) NÃO deve ter assinatura digital nem CONTRATADA — INFOLEGIS no rodapé
     const secoes = html.split('class="doc-page"')
