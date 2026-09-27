@@ -202,8 +202,16 @@ describe('documentosMatricula', () => {
     // Assinatura da CONTRATADA presente na folha final de assinaturas
     expect(html).toContain('INFOLEGIS — CLEITON DA SILVA FRUTUOSO')
     expect(html).toContain('CONTRATADA')
-    // Rodapé com assinatura ampliada height: 48px; max-width: 160px
-    expect(html).toContain('height: 48px; max-width: 160px;')
+    // Rodapé com assinatura ampliada height: 64px; max-width: 190px nas páginas intermediárias
+    expect(html).toContain('height: 64px; max-width: 190px;')
+
+    // A última página (Página 5) NÃO deve ter assinatura digital nem CONTRATADA — INFOLEGIS no rodapé
+    const secoes = html.split('class="doc-page"')
+    const paginaFinal = secoes[secoes.length - 1]
+    expect(paginaFinal).toContain('Página 5 de 5')
+    const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
+    expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
+    expect(rodapePaginaFinal).not.toContain('CONTRATADA — INFOLEGIS')
   })
 
   it('Contrato Geral (6 páginas): .doc-page flexbox e rodapé com margin-top: auto em todas as páginas', async () => {
@@ -250,7 +258,15 @@ describe('documentosMatricula', () => {
     // Assinatura da CONTRATADA presente na folha final de assinaturas
     expect(html).toContain('INFOLEGIS — CLEITON DA SILVA FRUTUOSO')
     expect(html).toContain('CONTRATADA')
-    // Rodapé com assinatura ampliada height: 48px; max-width: 160px
-    expect(html).toContain('height: 48px; max-width: 160px;')
+    // Rodapé com assinatura ampliada height: 64px; max-width: 190px nas páginas intermediárias
+    expect(html).toContain('height: 64px; max-width: 190px;')
+
+    // A última página (Página 6) NÃO deve ter assinatura digital nem CONTRATADA — INFOLEGIS no rodapé
+    const secoes = html.split('class="doc-page"')
+    const paginaFinal = secoes[secoes.length - 1]
+    expect(paginaFinal).toContain('Página 6 de 6')
+    const rodapePaginaFinal = paginaFinal.split('margin-top: auto;')[1] || ''
+    expect(rodapePaginaFinal).not.toContain('Assinatura Contratada')
+    expect(rodapePaginaFinal).not.toContain('CONTRATADA — INFOLEGIS')
   })
 })

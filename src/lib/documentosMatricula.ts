@@ -1,1046 +1,14 @@
-
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
-=======
 import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-import type { Aluno } from '@/types/financeiro'
-=======
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======import html2canvas from 'html2canvas'
-=======
-import html2canvas from 'html2canvas'
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
 import type { Aluno } from '@/types/financeiro'
 import type { DadosEmitenteFormatados } from '@/contexts/ConfiguracoesContext'
-import { formatarMoeda, formatarData } from '@/types/financeiro'
 import { getAssinaturaProcessadaDataUrl } from './assinaturaCleiton'
 import { getLogoInfolegisProcessadaDataUrl } from './logoInfolegis'
 import { valorPorExtenso } from './pdfRecibo'
+import { formatarMoeda, formatarData } from '@/types/financeiro'
 import {
   obterPrefixoCurso,
   formatarTituloBoletoCompleto,
-  incrementarNumeroBoleto,
   type NomenclaturasConfigMap,
 } from './nomenclaturaBoletos'
 
@@ -1567,7 +535,7 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
           Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
         </div>
 
-        <!-- Assinatura Centralizada com traço ampliado e respiro superior aumentado para 65px -->
+        <!-- Assinatura Centralizada com traço ampliado e respiro superior aumentado para 68px -->
         <div style="margin-top: 68px; text-align: center;">
           <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
           <div style="font-size: 8.5pt; font-weight: bold; color: #000000; text-align: center; line-height: 1.5;">
@@ -1779,7 +747,7 @@ export function identificarVarianteContrato(cursoNome?: string): ContratoVariant
     }
   }
 
-  // Assistente Administrativo, Empreendedorismo, Treinamentos ou Palestras (novo modelo anexo MAIKELI)
+  // Assistente Administrativo, Empreendedorismo, Treinamentos ou Palestras (modelo anexo MAIKELI)
   return {
     tipoCurso: 'assistente',
     tituloObjeto: cursoNome || 'Curso de Assistente Administrativo',
@@ -1863,8 +831,6 @@ export async function gerarHtmlContratoAssistente(
   // Dados do Contratante (Aluno)
   const nomeAluno = (aluno.nome || '').toUpperCase()
   const cpfAluno = aluno.cpf || '____________________'
-  const rgAluno = dadosComplementares?.rg || '________________'
-  const orgaoExpAluno = dadosComplementares?.orgaoExpedidor || 'SEJUSP MS'
   const estCivilAluno = aluno.estado_civil || dadosComplementares?.estadoCivil || '…………………………………'
   const profAluno = aluno.profissao || dadosComplementares?.profissao || '…………………………………'
   const nacAluno =
@@ -1948,7 +914,7 @@ export async function gerarHtmlContratoAssistente(
   `
 
   // Rodapé do contrato: numeração e assinatura da CONTRATADA no canto direito inferior com margin-top: auto
-  // Na última página, o rodapé não repete a assinatura digital para evitar duplicidade com os blocos dedicados do corpo
+  // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeHtml = (numPag: number, isUltimaPagina: boolean = false) => `
     <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 6px; padding-bottom: 2px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
@@ -2219,162 +1185,6 @@ export async function gerarHtmlContratoAssistente(
           Sidrolândia – MS, _____ de ______________ ${anoVenc}.
         </div>
 
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
         <!-- Assinaturas das Partes com espaçamento próprio e confortável para cada bloco -->
         <div style="margin-top: 24px; text-align: center; display: flex; flex-direction: column; gap: 28px;">
           <!-- Bloco 1: CONTRATANTE (Aluno) com espaço confortável para assinatura -->
@@ -2429,165 +1239,9 @@ export async function gerarHtmlContratoAssistente(
           </div>
         </div>
 
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
+        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual com espaçamento 1.5 -->
         <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
           <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 2
-            </div>
-            <div style="border-top: 1px solid #000000; margin-bottom: 4px;"></div>
-            <div style="line-height: 1.5;"><strong>Nome:</strong> ________________________________</div>
-            <div style="margin-top: 3px; line-height: 1.5;"><strong>CPF:</strong> _________________________________</div>
-          </div>
-        </div>
-      </div>
-
-      ${rodapeHtml(5, true)}
-    </div>
-  `
-}
-=======
-
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-            <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
-              TESTEMUNHA 1
-            </div>
-=======
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
-=======
-
             <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
               TESTEMUNHA 1
             </div>
@@ -2662,7 +1316,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     : formatarDataExtenso(dataPrimeiraOuVenc)
 
   // Se o modelo for Assistente Administrativo ou outros cursos/treinamentos gerais,
-  // utiliza o novo contrato fiel ao anexo Maikeli
+  // utiliza o contrato de 5 páginas fiel ao anexo Maikeli
   if (configVariante.tipoCurso === 'assistente') {
     return gerarHtmlContratoAssistente(params)
   }
@@ -2727,19 +1381,25 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
   `
 
   // Rodapé com numeração e assinatura da CONTRATADA no canto inferior direito com margin-top: auto
+  // Na última página (isUltimaPagina: true), renderizar APENAS a numeração "Página X de Y" — sem assinatura digital e sem selo da CONTRATADA no rodapé
   const rodapeGeralHtml = (numPag: number, isUltimaPagina: boolean = false) => `
     <div style="margin-top: auto; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: space-between; border-top: 0.8px solid #e2e8f0; padding-top: 6px; padding-bottom: 2px;">
       <div style="font-size: 10pt; font-weight: bold; color: #000000; align-self: center;">
         Página ${numPag} de 6
       </div>
+      ${
+        isUltimaPagina
+          ? ''
+          : `
       <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 48px; max-width: 160px; object-fit: contain; display: block;" />
+          <img src="${assinaturaProcessada}" alt="Assinatura Contratada" style="height: 64px; max-width: 190px; object-fit: contain; display: block;" />
         </div>
         <div style="font-size: 8pt; font-weight: bold; color: #000000; text-transform: uppercase; margin-top: 1px;">
           CONTRATADA — INFOLEGIS
         </div>
-      </div>
+      </div>`
+      }
     </div>
   `
 
@@ -3027,61 +1687,61 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
         </div>
 
         <!-- Bloco de Assinaturas das Partes com espaçamento próprio e confortável para cada bloco -->
-        <div style="margin-top: 16px; text-align: center; display: flex; flex-direction: column; gap: 22px;">
+        <div style="margin-top: 24px; text-align: center; display: flex; flex-direction: column; gap: 28px;">
           <!-- Bloco 1: CONTRATANTE (Aluno) com espaço confortável para assinatura -->
           <div>
-            <div style="height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;">
               <span style="color: #94a3b8; font-size: 8pt; font-style: italic;">(Assinatura do Contratante)</span>
             </div>
-            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
+            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
               ${nomeAluno}
             </div>
             <div style="font-size: 8.5pt; line-height: 1.25;">
               CPF nº. ${cpfAluno}
             </div>
-            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 2px;">
               CONTRATANTE
             </div>
           </div>
 
           <!-- Bloco 2: CONTRATADA (Pessoa Jurídica) -->
           <div>
-            <div style="height: 40px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;">
               <span style="color: #94a3b8; font-size: 8pt; font-style: italic;">(Assinatura da Contratada)</span>
             </div>
-            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
+            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
               INFOLEGIS CURSOS LTDA
             </div>
             <div style="font-size: 8.5pt; line-height: 1.25;">
               CNPJ nº. ${cnpjInfolegis}
             </div>
-            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
+            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 2px;">
               CONTRATADA
             </div>
           </div>
 
           <!-- Bloco 3: Responsável pela Infolegis (Cleiton da Silva Frutuoso) com assinatura digital -->
           <div style="display: flex; flex-direction: column; align-items: center;">
-            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 52px; max-width: 180px; object-fit: contain; display: block;" />
+            <div style="height: 56px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 56px; max-width: 190px; object-fit: contain; display: block;" />
             </div>
-            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
+            <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
-              CLEITON DA SILVA FRUTUOSO
+              INFOLEGIS — CLEITON DA SILVA FRUTUOSO
             </div>
             <div style="font-size: 8.5pt; line-height: 1.25;">
               CPF nº. ${repCpf} &bull; ${repCargo}
             </div>
-            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
-              RESPONSÁVEL PELA INFOLEGIS
+            <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 2px;">
+              CONTRATADA
             </div>
           </div>
         </div>
 
-        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual -->
-        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
+        <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual com espaçamento 1.5 -->
+        <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
           <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
             <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
               TESTEMUNHA 1
