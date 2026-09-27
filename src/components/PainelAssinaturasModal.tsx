@@ -1,0 +1,416 @@
+import { useState, useEffect, useMemo } from 'react'
+import type { FC } from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from '@/components/ui/table'
+import { useToast } from '@/hooks/use-toast'
+import type { AssinaturaDocumento, Aluno } from '@/types/financeiro'
+import {
+  assinaturasService,
+  limparTelefoneWhatsApp,
+  gerarTextoMensagemWhatsApp,
+  gerarTextoConfirmacaoAssinado,
+} from '@/services/assinaturas'
+import { formatarDataHora } from '@/types/financeiro'
+import {
+  FileCheck,
+  Search,
+  ExternalLink,
+  Send,
+  Copy,
+  Trash2,
+  RefreshCw,
+  Loader2,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Eye,
+  Check,
+} from 'lucide-react'
+
+export interface PainelAssinaturasModalProps {
+  aberto: boolean
+  onOpenChange: (aberto: boolean) => void
+  alunoFiltro?: Aluno | null
+  onAtualizar?: () => void
+}
+
+export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
+  aberto,
+  onOpenChange,
+  alunoFiltro,
+  onAtualizar,
+}) => {
+  const { toast } = useToast()
+
+  const [lista, setLista] = useState<AssinaturaDocumento[]>([])
+  const [carregando, setCarregando] = useState(false)
+  const [termoBusca, setTermoBusca] = useState('')
+  const [copiadoId, setCopiadoId] = useState<string | null>(null)
+  const [excluindoId, setExcluindoId] = useState<string | null>(null)
+
+  const carregarDados = async () => {
+    setCarregando(true)
+    try {
+      if (alunoFiltro?.id) {
+        const registros = await assinaturasService.listarPorMatricula(alunoFiltro.id)
+        setLista(registros)
+      } else {
+        const registros = await assinaturasService.listarTodas(150)
+        setLista(registros)
+      }
+    } catch (err) {
+      console.error(err)
+      toast({
+        title: 'Erro ao carregar assinaturas',
+        description: 'Não foi possível carregar o histórico de assinaturas.',
+        variant: 'destructive',
+      })
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  useEffect(() => {
+    if (aberto) {
+      carregarDados()
+    }
+  }, [aberto, alunoFiltro])
+
+  const registrosFiltrados = useMemo(() => {
+    if (!termoBusca.trim()) return lista
+    const t = termoBusca.toLowerCase().trim()
+    return lista.filter(
+      (item) =>
+        item.contratante_nome?.toLowerCase().includes(t) ||
+        item.titulo_documento?.toLowerCase().includes(t) ||
+        item.token_unico?.toLowerCase().includes(t) ||
+        item.contratante_telefone?.includes(t) ||
+        item.status?.toLowerCase().includes(t),
+    )
+  }, [lista, termoBusca])
+
+  // Copiar link do documento
+  const handleCopiarLink = (token: string, id: string) => {
+    const url = `${window.location.origin}/assinar/${token}`
+    navigator.clipboard.writeText(url)
+    setCopiadoId(id)
+    toast({
+      title: 'Link copiado!',
+      description: 'Link público do documento copiado com sucesso.',
+    })
+    setTimeout(() => setCopiadoId(null), 2000)
+  }
+
+  // Reenviar / Abrir WhatsApp com a mensagem pronta
+  const handleAbrirWhatsApp = (item: AssinaturaDocumento) => {
+    const baseUrl = window.location.origin
+    const urlCompleta = `${baseUrl}/assinar/${item.token_unico}`
+    const urlAprovacao = `${baseUrl}/assinar/${item.token_unico}?acao=aprovar`
+
+    let texto = ''
+    if (item.status === 'assinado_aprovado') {
+      texto = gerarTextoConfirmacaoAssinado({
+        contratanteNome: item.contratante_nome,
+        tituloDocumento: item.titulo_documento || 'Documento',
+        linkDocumento: urlCompleta,
+      })
+    } else {
+      texto = gerarTextoMensagemWhatsApp({
+        contratanteNome: item.contratante_nome,
+        tituloDocumento: item.titulo_documento || 'Documento de Matrícula',
+        linkLeitura: urlCompleta,
+        linkAprovacaoRapida: urlAprovacao,
+      })
+    }
+
+    const foneLimpo = limparTelefoneWhatsApp(item.contratante_telefone)
+    const linkWaMe = foneLimpo
+      ? `https://wa.me/${foneLimpo}?text=${encodeURIComponent(texto)}`
+      : `https://wa.me/?text=${encodeURIComponent(texto)}`
+
+    window.open(linkWaMe, '_blank')
+  }
+
+  // Excluir registro
+  const handleExcluir = async (id: string) => {
+    if (!confirm('Deseja realmente remover este registro de envio de documento?')) return
+    setExcluindoId(id)
+    try {
+      await assinaturasService.excluir(id)
+      setLista((prev) => prev.filter((item) => item.id !== id))
+      toast({
+        title: 'Registro removido',
+        description: 'O envio de documento foi cancelado e excluído.',
+      })
+      if (onAtualizar) onAtualizar()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao excluir',
+        description: error?.message || 'Falha ao remover registro.',
+        variant: 'destructive',
+      })
+    } finally {
+      setExcluindoId(null)
+    }
+  }
+
+  const renderBadgeStatus = (status: string) => {
+    switch (status) {
+      case 'assinado_aprovado':
+        return (
+          <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 font-semibold text-[11px] flex items-center gap-1 w-fit">
+            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+            Assinado e Aprovado
+          </Badge>
+        )
+      case 'recusado':
+        return (
+          <Badge className="bg-rose-100 text-rose-800 border-rose-300 font-semibold text-[11px] flex items-center gap-1 w-fit">
+            <XCircle className="h-3 w-3 text-rose-600" />
+            Recusado
+          </Badge>
+        )
+      case 'pendente':
+        return (
+          <Badge className="bg-amber-100 text-amber-800 border-amber-300 font-semibold text-[11px] flex items-center gap-1 w-fit">
+            <Clock className="h-3 w-3 text-amber-600" />
+            Pendente de Assinatura
+          </Badge>
+        )
+      case 'enviado':
+      default:
+        return (
+          <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-semibold text-[11px] flex items-center gap-1 w-fit">
+            <Send className="h-3 w-3 text-blue-600" />
+            Enviado ao Contratante
+          </Badge>
+        )
+    }
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-5xl w-[95vw] h-[85vh] max-h-[85vh] p-0 flex flex-col bg-white border-[#E5E9F0] overflow-hidden">
+        {/* Cabeçalho */}
+        <DialogHeader className="p-4 sm:p-5 bg-slate-50 border-b border-[#E5E9F0] shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
+                <FileCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                  Acompanhamento de Assinaturas Digitais
+                  {alunoFiltro && (
+                    <Badge variant="outline" className="text-xs border-[#0F4C81] text-[#0F4C81]">
+                      {alunoFiltro.nome}
+                    </Badge>
+                  )}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Controle de documentos gerados, enviados por WhatsApp/E-mail, pendentes e
+                  aprovados.
+                </DialogDescription>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={carregarDados}
+                disabled={carregando}
+                className="h-8 text-xs border-slate-300 text-slate-700 hover:bg-slate-100 gap-1"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${carregando ? 'animate-spin' : ''}`} />
+                Atualizar
+              </Button>
+            </div>
+          </div>
+        </DialogHeader>
+
+        {/* Barra de Filtro e Busca */}
+        <div className="p-3 sm:p-4 border-b border-[#E5E9F0] bg-white flex items-center justify-between gap-3 shrink-0">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Input
+              type="text"
+              placeholder="Buscar por contratante, documento, telefone ou status..."
+              value={termoBusca}
+              onChange={(e) => setTermoBusca(e.target.value)}
+              className="pl-8 h-8 text-xs border-slate-300"
+            />
+          </div>
+          <span className="text-xs text-slate-500 font-medium">
+            Total: <strong>{registrosFiltrados.length}</strong> documento(s)
+          </span>
+        </div>
+
+        {/* Tabela de Registros */}
+        <div className="flex-1 overflow-y-auto p-2 sm:p-4">
+          {carregando ? (
+            <div className="p-12 text-center">
+              <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-2" />
+              <p className="text-xs text-slate-500">Carregando lista de assinaturas...</p>
+            </div>
+          ) : registrosFiltrados.length === 0 ? (
+            <div className="p-12 text-center text-slate-400 bg-slate-50 rounded-lg border border-dashed border-slate-200">
+              <FileCheck className="h-10 w-10 mx-auto mb-2 text-slate-300" />
+              <p className="text-xs font-medium text-slate-600">
+                Nenhum documento de assinatura encontrado.
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Gere documentos na matrícula do aluno e envie para assinatura digital.
+              </p>
+            </div>
+          ) : (
+            <div className="border border-[#E5E9F0] rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader className="bg-slate-50 text-[11px] text-slate-600">
+                  <TableRow>
+                    <TableHead className="font-semibold">Documento</TableHead>
+                    <TableHead className="font-semibold">Contratante</TableHead>
+                    <TableHead className="font-semibold">Status</TableHead>
+                    <TableHead className="font-semibold">Data Envio</TableHead>
+                    <TableHead className="font-semibold">Data Assinatura</TableHead>
+                    <TableHead className="text-right font-semibold">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {registrosFiltrados.map((item) => (
+                    <TableRow key={item.id} className="text-xs hover:bg-slate-50/80">
+                      <TableCell className="font-medium text-slate-900 max-w-[200px] truncate">
+                        {item.titulo_documento || 'Documento'}
+                        <span className="block text-[10px] text-slate-400 font-mono mt-0.5">
+                          ID: {item.token_unico?.substring(0, 10)}...
+                        </span>
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="font-semibold text-slate-800">{item.contratante_nome}</div>
+                        {item.contratante_telefone && (
+                          <div className="text-[11px] text-slate-500">
+                            {item.contratante_telefone}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      <TableCell>{renderBadgeStatus(item.status)}</TableCell>
+
+                      <TableCell className="text-slate-600 text-[11px]">
+                        {item.enviado_em ? formatarDataHora(item.enviado_em) : '-'}
+                      </TableCell>
+
+                      <TableCell className="text-slate-600 text-[11px]">
+                        {item.status === 'assinado_aprovado' && item.assinado_em ? (
+                          <span className="text-emerald-700 font-medium">
+                            {formatarDataHora(item.assinado_em)}
+                          </span>
+                        ) : item.status === 'recusado' ? (
+                          <span className="text-rose-600 font-medium">
+                            {item.recusado_em ? formatarDataHora(item.recusado_em) : 'Recusado'}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">Pendente</span>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {/* Abrir WhatsApp com mensagem pronta */}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Abrir no WhatsApp com mensagem pronta"
+                            onClick={() => handleAbrirWhatsApp(item)}
+                            className="h-7 text-[11px] text-emerald-700 border-emerald-300 hover:bg-emerald-50 px-2 gap-1"
+                          >
+                            <Send className="h-3 w-3" />
+                            WhatsApp
+                          </Button>
+
+                          {/* Copiar Link Público */}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Copiar link do documento"
+                            onClick={() => handleCopiarLink(item.token_unico, item.id)}
+                            className="h-7 text-[11px] border-slate-300 hover:bg-slate-50 px-2"
+                          >
+                            {copiadoId === item.id ? (
+                              <Check className="h-3 w-3 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3 w-3 text-slate-600" />
+                            )}
+                          </Button>
+
+                          {/* Abrir link em nova aba */}
+                          <a
+                            href={`/assinar/${item.token_unico}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Visualizar documento público"
+                          >
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 w-7 p-0 text-[#0F4C81] hover:bg-blue-50"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </Button>
+                          </a>
+
+                          {/* Excluir/Cancelar Envio */}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title="Remover envio"
+                            onClick={() => handleExcluir(item.id)}
+                            disabled={excluindoId === item.id}
+                            className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </div>
+
+        {/* Rodapé */}
+        <div className="p-3 bg-slate-50 border-t border-[#E5E9F0] shrink-0 flex items-center justify-between text-xs text-slate-500">
+          <span>Infolegis &bull; Módulo de Assinatura Digital</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            className="text-xs text-slate-700 h-8"
+          >
+            Fechar
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -23,7 +23,11 @@ import {
   Loader2,
   ExternalLink,
   ShieldCheck,
+  Send,
+  Share2,
 } from 'lucide-react'
+import { EnviarAssinaturaModal } from '@/components/EnviarAssinaturaModal'
+import type { TipoDocumentoAssinatura } from '@/types/financeiro'
 import {
   gerarHtmlFichaCadastral,
   gerarHtmlTermoBoletos,
@@ -58,6 +62,18 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
   const [carregandoTermo, setCarregandoTermo] = useState(false)
   const [carregandoContrato, setCarregandoContrato] = useState(false)
   const [baixando, setBaixando] = useState<string | null>(null)
+
+  // Estado do modal de envio para assinatura digital
+  const [modalEnvioAberto, setModalEnvioAberto] = useState(false)
+  const [docParaEnvio, setDocParaEnvio] = useState<{
+    tipo: TipoDocumentoAssinatura
+    titulo: string
+    html: string
+  }>({
+    tipo: 'ficha',
+    titulo: 'Ficha Cadastral',
+    html: '',
+  })
 
   const isBoleto = aluno?.meio_pagamento === 'boleto'
   const cursoTurma = aluno?.expand?.turma?.curso || 'Curso de Ensino'
@@ -143,6 +159,30 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
   }, [aluno, emitente, aberto])
 
   if (!aluno) return null
+
+  const handleAbrirEnvioAssinatura = (tipo: 'ficha' | 'contrato' | 'termo' | 'todos') => {
+    let titulo = 'Ficha Cadastral'
+    let html = htmlFicha
+
+    if (tipo === 'contrato') {
+      titulo = `Contrato de Prestação de Serviços (${variante.tituloObjeto})`
+      html = htmlContrato
+    } else if (tipo === 'termo') {
+      titulo = 'Termo de Entrega de Boletos Bancários'
+      html = htmlTermo
+    } else if (tipo === 'todos') {
+      titulo = `Pacote Completo de Matrícula (${aluno.nome})`
+      // Concatena todos os documentos
+      html = `<div class="pacote-matricula-completo">${htmlFicha}<div style="page-break-after: always;"></div>${htmlContrato}${isBoleto ? `<div style="page-break-after: always;"></div>${htmlTermo}` : ''}</div>`
+    }
+
+    setDocParaEnvio({
+      tipo,
+      titulo,
+      html,
+    })
+    setModalEnvioAberto(true)
+  }
 
   const handleBaixarFicha = async () => {
     setBaixando('ficha')
@@ -361,6 +401,15 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
             {/* Ações Globais */}
             <div className="flex items-center gap-2 self-end sm:self-auto">
               <Button
+                size="sm"
+                onClick={() => handleAbrirEnvioAssinatura('todos')}
+                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-9 shadow-xs gap-1.5"
+              >
+                <Send className="h-3.5 w-3.5" />
+                Enviar para Assinatura Digital
+              </Button>
+
+              <Button
                 variant="outline"
                 size="sm"
                 onClick={handleBaixarTodos}
@@ -375,7 +424,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                 ) : (
                   <>
                     <Download className="h-3.5 w-3.5 mr-1.5" />
-                    Baixar Todos ({isBoleto ? '3 Documentos' : '2 Documentos'})
+                    Baixar Todos ({isBoleto ? '3 Docs' : '2 Docs'})
                   </>
                 )}
               </Button>
@@ -446,6 +495,15 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                   <Button
                     size="sm"
                     variant="outline"
+                    onClick={() => handleAbrirEnvioAssinatura('ficha')}
+                    className="h-8 text-xs border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    Enviar p/ Assinatura
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => handleImprimir(htmlFicha)}
                     className="h-8 text-xs border-slate-300 hover:bg-slate-50"
                   >
@@ -463,7 +521,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     ) : (
                       <Download className="h-3.5 w-3.5 mr-1" />
                     )}
-                    Baixar PDF (Ficha)
+                    Baixar PDF
                   </Button>
                 </div>
               </div>
@@ -500,6 +558,15 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                   <Button
                     size="sm"
                     variant="outline"
+                    onClick={() => handleAbrirEnvioAssinatura('contrato')}
+                    className="h-8 text-xs border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    Enviar p/ Assinatura
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => handleImprimir(htmlContrato)}
                     className="h-8 text-xs border-slate-300 hover:bg-slate-50"
                   >
@@ -517,7 +584,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     ) : (
                       <Download className="h-3.5 w-3.5 mr-1" />
                     )}
-                    Baixar PDF (Contrato)
+                    Baixar PDF
                   </Button>
                 </div>
               </div>
@@ -559,6 +626,15 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     <Button
                       size="sm"
                       variant="outline"
+                      onClick={() => handleAbrirEnvioAssinatura('termo')}
+                      className="h-8 text-xs border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      Enviar p/ Assinatura
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
                       onClick={() => handleImprimir(htmlTermo)}
                       className="h-8 text-xs border-slate-300 hover:bg-slate-50"
                     >
@@ -576,7 +652,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                       ) : (
                         <Download className="h-3.5 w-3.5 mr-1" />
                       )}
-                      Baixar PDF (Termo)
+                      Baixar PDF
                     </Button>
                   </div>
                 </div>
@@ -616,6 +692,16 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
           </Button>
         </div>
       </DialogContent>
+
+      {/* MODAL DE DISPARO PARA ASSINATURA DIGITAL (WHATSAPP E E-MAIL) */}
+      <EnviarAssinaturaModal
+        aberto={modalEnvioAberto}
+        onOpenChange={setModalEnvioAberto}
+        aluno={aluno}
+        tipoDocumento={docParaEnvio.tipo}
+        tituloDocumento={docParaEnvio.titulo}
+        htmlDocumento={docParaEnvio.html}
+      />
     </Dialog>
   )
 }

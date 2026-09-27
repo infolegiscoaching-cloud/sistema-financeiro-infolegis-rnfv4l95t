@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-27T07:39:28.468Z",
+  "generatedAt": "2026-09-27T08:18:19.124Z",
   "collections": [
     {
       "name": "users",
@@ -2641,6 +2641,156 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_setores_subdivisoes_setor ON setores_subdivisoes (setor)",
         "CREATE INDEX idx_setores_subdivisoes_ordem ON setores_subdivisoes (ordem)"
+      ]
+    },
+    {
+      "name": "assinaturas_documentos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "matricula_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "alunos"
+        },
+        {
+          "name": "tipo_documento",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["ficha", "contrato", "termo", "todos"]
+        },
+        {
+          "name": "titulo_documento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "token_unico",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["enviado", "pendente", "assinado_aprovado", "recusado"]
+        },
+        {
+          "name": "contratante_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "contratante_cpf",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contratante_telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contratante_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "html_documento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assinatura_imagem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assinatura_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assinatura_modo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assinatura_ip",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assinatura_user_agent",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "assinado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recusado_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recusado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "enviado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_assinaturas_token ON assinaturas_documentos (token_unico)",
+        "CREATE INDEX idx_assinaturas_matricula ON assinaturas_documentos (matricula_id)",
+        "CREATE INDEX idx_assinaturas_status ON assinaturas_documentos (status)",
+        "CREATE INDEX idx_assinaturas_created ON assinaturas_documentos (created DESC)"
       ]
     }
   ]

@@ -65,8 +65,9 @@ import {
 import { turmasService } from '@/services/turmas'
 import { MatriculaLoteModal } from '@/components/MatriculaLoteModal'
 import { DocumentosMatriculaModal } from '@/components/DocumentosMatriculaModal'
+import { PainelAssinaturasModal } from '@/components/PainelAssinaturasModal'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
-import { FileText, Download } from 'lucide-react'
+import { FileText, Download, PenTool } from 'lucide-react'
 import type { Aluno, Turma, FormaPagamentoAluno, MeioPagamentoAluno } from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
 
@@ -122,6 +123,10 @@ export default function Alunos() {
   // Modal de Documentos (Ficha Cadastral, Contrato, Termo de Boletos)
   const [modalDocumentosAberto, setModalDocumentosAberto] = useState(false)
   const [alunoDocumentos, setAlunoDocumentos] = useState<Aluno | null>(null)
+
+  // Modal de Acompanhamento de Assinaturas Digitais (Geral ou por Aluno)
+  const [modalPainelAssinaturasAberto, setModalPainelAssinaturasAberto] = useState(false)
+  const [alunoFiltroAssinaturas, setAlunoFiltroAssinaturas] = useState<Aluno | null>(null)
 
   // Confirmação de descarte de alterações
   const [confirmarDescarteAberto, setConfirmarDescarteAberto] = useState(false)
@@ -725,6 +730,17 @@ export default function Alunos() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setAlunoFiltroAssinaturas(null)
+              setModalPainelAssinaturasAberto(true)
+            }}
+            className="text-xs sm:text-sm h-10 border-emerald-300 text-emerald-800 bg-emerald-50/50 hover:bg-emerald-100 hover:text-emerald-900 font-semibold shadow-xs"
+          >
+            <ShieldCheck className="h-4 w-4 mr-1.5 text-emerald-600" />
+            Assinaturas de Documentos
+          </Button>
           <Link to="/turmas">
             <Button
               variant="outline"
@@ -1066,6 +1082,18 @@ export default function Alunos() {
                                   <Receipt className="h-3.5 w-3.5" />
                                 </Button>
                               </Link>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setAlunoFiltroAssinaturas(a)
+                                  setModalPainelAssinaturasAberto(true)
+                                }}
+                                className="h-7 px-1.5 text-[11px] text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 shrink-0"
+                                title="Ver histórico de assinaturas deste aluno"
+                              >
+                                <PenTool className="h-3.5 w-3.5" />
+                              </Button>
                             </div>
                           )}
 
@@ -2035,6 +2063,13 @@ export default function Alunos() {
         aberto={modalDocumentosAberto}
         onOpenChange={setModalDocumentosAberto}
         aluno={alunoDocumentos}
+      />
+
+      {/* PAINEL DE ACOMPANHAMENTO DE ASSINATURAS DIGITAIS */}
+      <PainelAssinaturasModal
+        aberto={modalPainelAssinaturasAberto}
+        onOpenChange={setModalPainelAssinaturasAberto}
+        alunoFiltro={alunoFiltroAssinaturas}
       />
 
       {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}

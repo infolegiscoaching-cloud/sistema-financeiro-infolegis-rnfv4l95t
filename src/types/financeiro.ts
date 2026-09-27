@@ -471,6 +471,34 @@ export interface Turma extends RecordModel {
   ativa?: boolean
 }
 
+export type TipoDocumentoAssinatura = 'ficha' | 'contrato' | 'termo' | 'todos'
+export type StatusAssinaturaDocumento = 'enviado' | 'pendente' | 'assinado_aprovado' | 'recusado'
+
+export interface AssinaturaDocumento extends RecordModel {
+  matricula_id?: string
+  tipo_documento: TipoDocumentoAssinatura
+  titulo_documento?: string
+  token_unico: string
+  status: StatusAssinaturaDocumento
+  contratante_nome: string
+  contratante_cpf?: string
+  contratante_telefone?: string
+  contratante_email?: string
+  html_documento?: string
+  assinatura_imagem?: string
+  assinatura_nome?: string
+  assinatura_modo?: 'digitar' | 'desenhar' | 'upload' | string
+  assinatura_ip?: string
+  assinatura_user_agent?: string
+  assinado_em?: string
+  recusado_motivo?: string
+  recusado_em?: string
+  enviado_em?: string
+  expand?: {
+    matricula_id?: Aluno
+  }
+}
+
 export interface Aluno extends RecordModel {
   nome: string
   cpf?: string
