@@ -73,6 +73,7 @@ import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
 import { AvisoCobrancaModal } from '@/components/AvisoCobrancaModal'
 import { CobrancaInteligenteModal } from '@/components/CobrancaInteligenteModal'
 import { FichaDevedorHistoricoModal } from '@/components/FichaDevedorHistoricoModal'
+import { ModalHistoricoCliente } from '@/components/ModalHistoricoCliente'
 import { NovoAcordoModal } from '@/components/NovoAcordoModal'
 import { ReciboModal } from '@/components/ReciboModal'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
@@ -207,6 +208,10 @@ export default function DevedoresECobrancas() {
 
   const [modalFichaAberto, setModalFichaAberto] = useState(false)
   const [devedorParaFicha, setDevedorParaFicha] = useState<Devedor | null>(null)
+
+  // Modal de Histórico Geral do Cliente (com resumo de parcelas e contratos)
+  const [clienteHistorico, setClienteHistorico] = useState<Cliente | null>(null)
+  const [modalHistoricoClienteAberto, setModalHistoricoClienteAberto] = useState(false)
 
   const [modalAcordoAberto, setModalAcordoAberto] = useState(false)
   const [devedorParaAcordo, setDevedorParaAcordo] = useState<Devedor | null>(null)
@@ -1701,9 +1706,50 @@ export default function DevedoresECobrancas() {
                         >
                           {/* Nome do Devedor */}
                           <td className="py-2.5 px-3 min-w-[200px] max-w-[260px] break-words">
-                            <span className="font-semibold text-slate-900 block text-xs leading-snug break-words">
-                              {d.nome}
-                            </span>
+                            {(() => {
+                              // Localizar cliente correspondente no cadastro geral de clientes
+                              const docLimpo = (d.cpf_cnpj || '').replace(/\D/g, '')
+                              const cliEncontrado =
+                                d.clienteOriginal ||
+                                (docLimpo.length >= 11
+                                  ? clientes.find(
+                                      (c) => (c.cpf_cnpj || '').replace(/\D/g, '') === docLimpo,
+                                    )
+                                  : undefined) ||
+                                clientes.find(
+                                  (c) =>
+                                    c.nome.trim().toLowerCase() === d.nome.trim().toLowerCase(),
+                                )
+
+                              // Fallback como cliente virtual se não localizado
+                              const cliParaModal: Cliente = cliEncontrado || {
+                                id: d.id.replace('cr_', ''),
+                                nome: d.nome,
+                                tipo: d.tipo === 'Cliente PF' || d.tipo === 'Aluno' ? 'pf' : 'pj',
+                                cpf_cnpj: d.cpf_cnpj || '',
+                                telefone: d.telefone || '',
+                                whatsapp: d.whatsapp || '',
+                                email: d.email || '',
+                                collectionId: 'clientes',
+                                collectionName: 'clientes',
+                                created: '',
+                                updated: '',
+                              }
+
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setClienteHistorico(cliParaModal)
+                                    setModalHistoricoClienteAberto(true)
+                                  }}
+                                  className="font-semibold text-slate-900 hover:text-[#0F4C81] hover:underline block text-xs leading-snug break-words text-left transition-colors cursor-pointer"
+                                  title={`Ver histórico geral de ${d.nome}`}
+                                >
+                                  {d.nome}
+                                </button>
+                              )
+                            })()}
                             {d.descricao_divida && (
                               <span className="text-[10px] font-normal text-slate-400 block truncate max-w-[240px] uppercase mt-0.5">
                                 {d.descricao_divida}
@@ -2183,9 +2229,19 @@ export default function DevedoresECobrancas() {
                             <td className="py-2.5 px-3 break-words">
                               {cli ? (
                                 <div className="space-y-0.5">
-                                  <span className="font-bold text-slate-800 text-xs block leading-snug">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const cliCompleto =
+                                        clientes.find((cl) => cl.id === cli.id) || cli
+                                      setClienteHistorico(cliCompleto)
+                                      setModalHistoricoClienteAberto(true)
+                                    }}
+                                    className="font-bold text-slate-800 hover:text-[#0F4C81] hover:underline text-xs block leading-snug text-left transition-colors cursor-pointer"
+                                    title={`Ver histórico geral de ${cli.nome}`}
+                                  >
                                     {cli.nome}
-                                  </span>
+                                  </button>
                                   {cli.cpf_cnpj && (
                                     <span className="text-[11px] text-slate-400 font-mono block">
                                       {cli.cpf_cnpj}
@@ -2813,6 +2869,13 @@ export default function DevedoresECobrancas() {
         contaPrincipal={avisoContaPrincipal}
         todasPendenciasCliente={avisoPendenciasCliente}
         cliente={avisoCliente}
+      />
+
+      {/* Modal de Histórico Geral do Cliente */}
+      <ModalHistoricoCliente
+        open={modalHistoricoClienteAberto}
+        onOpenChange={setModalHistoricoClienteAberto}
+        cliente={clienteHistorico}
       />
 
       {/* Diálogo de confirmação de descarte: Recebimento rápido */}

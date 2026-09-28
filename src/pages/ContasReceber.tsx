@@ -79,6 +79,7 @@ import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { ConfirmarSemClienteDialog } from '@/components/ConfirmarSemClienteDialog'
 import { ConfirmarExclusaoLoteDialog } from '@/components/ConfirmarExclusaoLoteDialog'
 import { ModalEdicaoLote } from '@/components/ModalEdicaoLote'
+import { ModalHistoricoCliente } from '@/components/ModalHistoricoCliente'
 import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 import { ReciboModal } from '@/components/ReciboModal'
 import { ImportarExtratoSicrediModal } from '@/components/ImportarExtratoSicrediModal'
@@ -132,6 +133,20 @@ export default function ContasReceber() {
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [contas, setContas] = useState<ContaBancaria[]>([])
   const [loading, setLoading] = useState(true)
+
+  // Histórico Geral do Cliente (Modal com suporte à edição via lápis)
+  const [clienteHistorico, setClienteHistorico] = useState<Cliente | null>(null)
+  const [modalHistoricoAberto, setModalHistoricoAberto] = useState(false)
+
+  // Mapa de lookup de clientes por ID para acesso instantâneo e resolução de vínculos
+  const clientesMap = useMemo(() => {
+    const map = new Map<string, Cliente>()
+    for (const c of clientes) {
+      map.set(c.id, c)
+    }
+    return map
+  }, [clientes])
+
   const [busca, setBusca] = useState('')
   const [filtroSetor, setFiltroSetor] = useState<string>('todos')
   const [filtroCliente, setFiltroCliente] = useState<string>('todos')
@@ -2341,12 +2356,22 @@ export default function ContasReceber() {
                             >
                               {clienteVinculado.tipo === 'pj' ? 'PJ' : 'PF'}
                             </span>
-                            <span
-                              className="font-semibold text-slate-800 text-[11px] break-words"
-                              title={clienteVinculado.nome}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                // Lookup seguro no estado de clientes para garantir objeto completo
+                                const cliCompleto =
+                                  clientesMap.get(clienteVinculado.id) ||
+                                  clientes.find((c) => c.id === clienteVinculado.id) ||
+                                  clienteVinculado
+                                setClienteHistorico(cliCompleto)
+                                setModalHistoricoAberto(true)
+                              }}
+                              className="font-semibold text-slate-800 hover:text-[#0F4C81] hover:underline text-[11px] break-words text-left transition-colors cursor-pointer"
+                              title={`Ver histórico geral de ${clienteVinculado.nome}`}
                             >
                               {clienteVinculado.nome}
-                            </span>
+                            </button>
                           </div>
                         ) : (
                           <span className="text-slate-400 italic text-[11px]">Não atribuído</span>
@@ -3710,6 +3735,17 @@ export default function ContasReceber() {
         contasBancarias={contas}
         carregando={editandoLote}
         onConfirmar={handleConfirmarEdicaoLote}
+      />
+
+      {/* MODAL DE HISTÓRICO GERAL DO CLIENTE / ALUNO (com botão de editar parcela/lançamento) */}
+      <ModalHistoricoCliente
+        open={modalHistoricoAberto}
+        onOpenChange={setModalHistoricoAberto}
+        cliente={clienteHistorico}
+        onEditarContaReceber={(conta) => {
+          setModalHistoricoAberto(false)
+          handleEditar(conta)
+        }}
       />
 
       {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
