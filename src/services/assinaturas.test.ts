@@ -72,4 +72,79 @@ describe('Serviço e utilitários de Assinatura Digital', () => {
     // Confirma que a tipagem e os métodos suportam strings com dezenas de milhares de caracteres
     expect(typeof htmlLongo).toBe('string')
   })
+
+  it('gera mensagem de WhatsApp formatada com pacote dos 3 documentos de matrícula', () => {
+    const texto = gerarTextoMensagemWhatsApp({
+      contratanteNome: 'Carlos Alberto Silva',
+      tituloDocumento: 'Pacote Completo de Matrícula',
+      linkLeitura: 'https://sistema.infolegis.com.br/assinar/token1',
+      linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/token1?acao=aprovar',
+      itensPacote: [
+        {
+          tipo: 'ficha',
+          titulo: 'Ficha Cadastral de Matrícula',
+          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenFicha',
+          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenFicha?acao=aprovar',
+        },
+        {
+          tipo: 'contrato',
+          titulo: 'Contrato de Prestação de Serviços (Inglês)',
+          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenContrato',
+          linkAprovacaoRapida:
+            'https://sistema.infolegis.com.br/assinar/tokenContrato?acao=aprovar',
+        },
+        {
+          tipo: 'termo',
+          titulo: 'Termo de Entrega de Boletos Bancários',
+          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenTermo',
+          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenTermo?acao=aprovar',
+        },
+      ],
+    })
+
+    expect(texto).toContain('Carlos')
+    expect(texto).toContain('3 documentos oficiais de matrícula')
+    expect(texto).toContain('1. Ficha Cadastral de Matrícula')
+    expect(texto).toContain('tokenFicha')
+    expect(texto).toContain('2. Contrato de Prestação de Serviços (Inglês)')
+    expect(texto).toContain('tokenContrato')
+    expect(texto).toContain('3. Termo de Entrega de Boletos Bancários')
+    expect(texto).toContain('tokenTermo')
+  })
+
+  it('gera mensagem de E-mail formatada com pacote dos 3 documentos de matrícula', () => {
+    const texto = gerarTextoEmail({
+      contratanteNome: 'Carlos Alberto Silva',
+      tituloDocumento: 'Pacote Completo de Matrícula',
+      linkLeitura: 'https://sistema.infolegis.com.br/assinar/token1',
+      linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/token1?acao=aprovar',
+      itensPacote: [
+        {
+          tipo: 'ficha',
+          titulo: 'Ficha Cadastral de Matrícula',
+          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenFicha',
+          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenFicha?acao=aprovar',
+        },
+        {
+          tipo: 'contrato',
+          titulo: 'Contrato de Prestação de Serviços (Inglês)',
+          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenContrato',
+          linkAprovacaoRapida:
+            'https://sistema.infolegis.com.br/assinar/tokenContrato?acao=aprovar',
+        },
+        {
+          tipo: 'termo',
+          titulo: 'Termo de Entrega de Boletos Bancários',
+          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenTermo',
+          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenTermo?acao=aprovar',
+        },
+      ],
+    })
+
+    expect(texto).toContain('Prezado(a) Carlos Alberto Silva')
+    expect(texto).toContain('emissão dos 3 documentos oficiais')
+    expect(texto).toContain('1. Ficha Cadastral de Matrícula')
+    expect(texto).toContain('2. Contrato de Prestação de Serviços (Inglês)')
+    expect(texto).toContain('3. Termo de Entrega de Boletos Bancários')
+  })
 })

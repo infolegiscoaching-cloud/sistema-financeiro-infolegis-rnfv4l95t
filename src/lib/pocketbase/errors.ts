@@ -20,92 +20,61 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-const NOMES_CAMPOS_PT: Record<string, string> = {
-  descricao: 'Descrição',
-  valor: 'Valor',
-  vencimento: 'Vencimento',
-  cliente_id: 'Cliente',
-  setor: 'Setor',
-  subsetor: 'Subdivisão',
-  categoria: 'Categoria',
-  status: 'Status',
-  matricula_id: 'Matrícula',
-  tipo_documento: 'Tipo de documento',
-  titulo_documento: 'Título do documento',
-  token_unico: 'Token único',
-  contratante_nome: 'Nome do contratante',
-  contratante_cpf: 'CPF do contratante',
-  contratante_telefone: 'Telefone do contratante',
-  assinatura_nome: 'Nome do assinante',
-  assinatura_imagem: 'Assinatura',
-}
-
-const TRADUCOES_MENSAGENS_PT: Record<string, string> = {
-  'cannot be blank.': 'não pode ficar em branco.',
-  'value must be positive.': 'o valor deve ser positivo.',
-  'failed to update record.': 'Não foi possível atualizar o registro.',
-  'failed to create record.': 'Não foi possível criar o registro.',
-  'failed to delete record.': 'Não foi possível excluir o registro.',
-  'an unexpected error occurred.': 'Ocorreu um erro inesperado.',
-}
-
-export function formatarMensagemErroPt(error: unknown, acao?: string): string {
+export function formatarMensagemErroPt(error: unknown, acao = 'realizar a operação'): string {
   if (error instanceof ClientResponseError) {
-    const rawData = error.response?.data
+    const fieldErrors = extractFieldErrors(error)
     const detalhes: string[] = []
 
-    if (rawData && typeof rawData === 'object') {
-      for (const [campo, item] of Object.entries(rawData)) {
-        if (item && typeof item === 'object' && 'message' in item) {
-          const rawMsg = String((item as { message: unknown }).message || '').trim()
-          const tradMsg = TRADUCOES_MENSAGENS_PT[rawMsg.toLowerCase()] || rawMsg
-          const nomeAmigavel = NOMES_CAMPOS_PT[campo] || campo
-          detalhes.push(`${nomeAmigavel}: ${tradMsg}`)
-        }
+    const mapCampos: Record<string, string> = {
+      descricao: 'Descrição',
+      valor: 'Valor',
+      data_vencimento: 'Data de Vencimento',
+      setor: 'Setor',
+      cliente: 'Cliente',
+      fornecedor: 'Fornecedor',
+      conta: 'Conta',
+      status: 'Status',
+      tipo_documento: 'Tipo de Documento',
+      titulo_documento: 'Título do Documento',
+      contratante_nome: 'Nome do Contratante',
+      token_unico: 'Token do Documento',
+    }
+
+    for (const [campo, msg] of Object.entries(fieldErrors)) {
+      const nomeCampo = mapCampos[campo] || campo
+      let msgTraduzida = msg
+      if (msg.toLowerCase().includes('cannot be blank')) {
+        msgTraduzida = 'não pode ficar em branco.'
+      } else if (msg.toLowerCase().includes('must be positive')) {
+        msgTraduzida = 'deve ser um valor positivo.'
       }
+      detalhes.push(`${nomeCampo}: ${msgTraduzida}`)
     }
 
-    const prefixo = acao ? `Não foi possível ${acao}.` : 'Não foi possível concluir a operação.'
     if (detalhes.length > 0) {
-      return `${prefixo} ${detalhes.join(' ')}`
+      return `Não foi possível ${acao}. ${detalhes.join(' ')}`
     }
 
-    const msg = error.message?.trim() || ''
-    const msgTraduzida = TRADUCOES_MENSAGENS_PT[msg.toLowerCase()] || msg
-    if (msgTraduzida && msgTraduzida !== msg) {
-      return msgTraduzida
-    }
-    return prefixo
+    return `Não foi possível ${acao}. Por favor, verifique os dados informados.`
   }
 
   if (error instanceof Error) {
-    const msg = error.message.trim()
-    const msgLower = msg.toLowerCase()
-    if (TRADUCOES_MENSAGENS_PT[msgLower]) {
-      return TRADUCOES_MENSAGENS_PT[msgLower]
+    if (error.message.includes('Failed to update record')) {
+      return 'Não foi possível atualizar o registro.'
     }
-    return msg || 'Ocorreu um erro inesperado.'
+    return error.message
   }
 
   return 'Ocorreu um erro inesperado.'
 }
 
 export function getErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.includes('Failed to update record')) {
+    return 'Não foi possível atualizar o registro.'
+  }
   if (!(error instanceof ClientResponseError)) {
-    if (error instanceof Error) {
-      const msg = error.message.trim()
-      const msgLower = msg.toLowerCase()
-      if (TRADUCOES_MENSAGENS_PT[msgLower]) {
-        return TRADUCOES_MENSAGENS_PT[msgLower]
-      }
-      return msg
-    }
-    return 'An unexpected error occurred.'
+    return error instanceof Error ? error.message : 'An unexpected error occurred.'
   }
   const msgs = Object.values(extractFieldErrors(error))
-  if (msgs.length > 0) {
-    return msgs.join(' ')
-  }
-  const raw = error.message || 'An unexpected error occurred.'
-  return TRADUCOES_MENSAGENS_PT[raw.toLowerCase()] || raw
+  return msgs.length > 0 ? msgs.join(' ') : error.message || 'An unexpected error occurred.'
 }

@@ -80,14 +80,42 @@ export function limparTelefoneWhatsApp(telefone?: string): string {
   return apenasNumeros
 }
 
+export interface ItemDocAssinaturaPacote {
+  tipo: TipoDocumentoAssinatura
+  titulo: string
+  linkLeitura: string
+  linkAprovacaoRapida: string
+}
+
 export function gerarTextoMensagemWhatsApp(params: {
   contratanteNome: string
   tituloDocumento: string
   linkLeitura: string
   linkAprovacaoRapida: string
+  itensPacote?: ItemDocAssinaturaPacote[]
 }): string {
-  const { contratanteNome, tituloDocumento, linkLeitura, linkAprovacaoRapida } = params
+  const { contratanteNome, tituloDocumento, linkLeitura, linkAprovacaoRapida, itensPacote } = params
   const primeiroNome = (contratanteNome || 'Prezado(a)').trim().split(' ')[0]
+
+  // Se for um pacote com múltiplos documentos detalhados
+  if (itensPacote && itensPacote.length > 1) {
+    const listaFormatada = itensPacote
+      .map(
+        (doc, idx) =>
+          `*${idx + 1}. ${doc.titulo}*
+📄 Ler: ${doc.linkLeitura}
+⚡ Assinar direto: ${doc.linkAprovacaoRapida}`,
+      )
+      .join('\n\n')
+
+    return `Olá, ${primeiroNome}! Aqui é da *Infolegis Cursos* 🎓
+
+Seus *${itensPacote.length} documentos oficiais de matrícula* estão prontos para leitura e assinatura digital:
+
+${listaFormatada}
+
+O procedimento é simples, rápido e 100% digital pelo celular ou computador. Qualquer dúvida estamos à disposição!`
+  }
 
   return `Olá, ${primeiroNome}! Aqui é da *Infolegis Cursos* 🎓
 
@@ -107,8 +135,35 @@ export function gerarTextoEmail(params: {
   tituloDocumento: string
   linkLeitura: string
   linkAprovacaoRapida: string
+  itensPacote?: ItemDocAssinaturaPacote[]
 }): string {
-  const { contratanteNome, tituloDocumento, linkLeitura, linkAprovacaoRapida } = params
+  const { contratanteNome, tituloDocumento, linkLeitura, linkAprovacaoRapida, itensPacote } = params
+
+  if (itensPacote && itensPacote.length > 1) {
+    const listaFormatada = itensPacote
+      .map(
+        (doc, idx) =>
+          `${idx + 1}. ${doc.titulo}
+   Visualizar na íntegra: ${doc.linkLeitura}
+   Aprovar e assinar: ${doc.linkAprovacaoRapida}`,
+      )
+      .join('\n\n')
+
+    return `Prezado(a) ${contratanteNome},
+
+Esperamos que este e-mail o(a) encontre bem!
+
+Consta em nosso sistema a emissão dos ${itensPacote.length} documentos oficiais referentes à sua matrícula junto à Infolegis Cursos:
+
+${listaFormatada}
+
+A assinatura de cada documento pode ser efetuada em poucos segundos pelo seu smartphone, tablet ou computador, com plena validade jurídica.
+
+Atenciosamente,
+Equipe Infolegis Cursos
+Sidrolândia - MS`
+  }
+
   return `Prezado(a) ${contratanteNome},
 
 Esperamos que este e-mail o(a) encontre bem!
@@ -268,6 +323,35 @@ export const assinaturasService = {
     } catch (err) {
       console.error('Erro ao listar assinaturas:', err)
       return []
+    }
+  },
+
+  // Criação em lote de múltiplos registros de assinatura (para envio dos 3 documentos de matrícula de uma só vez)
+  async criarLoteParaEnvio(inputs: CriarAssinaturaInput[]): Promise<AssinaturaDocumento[]> {
+    try {
+      const records: AssinaturaDocumento[] = []
+      for (const input of inputs) {
+        const token = gerarTokenSeguro()
+        const nowIso = new Date().toISOString()
+        const record = await pb.collection('assinaturas_documentos').create<AssinaturaDocumento>({
+          matricula_id: input.matricula_id || null,
+          tipo_documento: input.tipo_documento,
+          titulo_documento: input.titulo_documento,
+          token_unico: token,
+          status: 'enviado',
+          contratante_nome: input.contratante_nome,
+          contratante_cpf: input.contratante_cpf || '',
+          contratante_telefone: input.contratante_telefone || '',
+          contratante_email: input.contratante_email || '',
+          html_documento: input.html_documento,
+          enviado_em: nowIso,
+        })
+        records.push(record)
+      }
+      return records
+    } catch (err) {
+      console.error('Erro ao criar registros de assinatura em lote:', err)
+      throw new Error(formatarMensagemErroPt(err, 'gerar o pacote de assinaturas digitais'))
     }
   },
 

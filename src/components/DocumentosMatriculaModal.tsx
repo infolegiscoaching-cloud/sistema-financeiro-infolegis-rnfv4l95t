@@ -69,6 +69,11 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
     tipo: TipoDocumentoAssinatura
     titulo: string
     html: string
+    lote?: Array<{
+      tipo: TipoDocumentoAssinatura
+      titulo: string
+      html: string
+    }>
   }>({
     tipo: 'ficha',
     titulo: 'Ficha Cadastral',
@@ -160,8 +165,69 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
 
   if (!aluno) return null
 
-  const handleAbrirEnvioAssinatura = (tipo: 'ficha' | 'contrato' | 'termo' | 'todos') => {
-    let titulo = 'Ficha Cadastral'
+  const handleAbrirEnvioAssinatura = async (tipo: 'ficha' | 'contrato' | 'termo' | 'todos') => {
+    if (tipo === 'todos') {
+      // Garante que temos o HTML dos documentos carregados
+      let ficha = htmlFicha
+      if (!ficha) {
+        ficha = await gerarHtmlFichaCadastral({ aluno, emitente })
+        setHtmlFicha(ficha)
+      }
+
+      let contrato = htmlContrato
+      if (!contrato) {
+        contrato = await gerarHtmlContrato({ aluno, emitente })
+        setHtmlContrato(contrato)
+      }
+
+      const tituloContrato = `Contrato de Prestação de Serviços (${variante.tituloObjeto})`
+
+      const listaLote: Array<{
+        tipo: TipoDocumentoAssinatura
+        titulo: string
+        html: string
+      }> = [
+        {
+          tipo: 'ficha',
+          titulo: 'Ficha Cadastral de Matrícula',
+          html: ficha,
+        },
+        {
+          tipo: 'contrato',
+          titulo: tituloContrato,
+          html: contrato,
+        },
+      ]
+
+      // Se for boleto (ou se o aluno for boleto), inclui o Termo de Boletos
+      if (isBoleto) {
+        let termo = htmlTermo
+        if (!termo) {
+          termo = await gerarHtmlTermoBoletos({
+            aluno,
+            emitente,
+            nomenclaturasConfig: nomenclaturasMultiBoletos || nomenclaturasBoletos,
+          })
+          setHtmlTermo(termo)
+        }
+        listaLote.push({
+          tipo: 'termo',
+          titulo: 'Termo de Entrega de Boletos Bancários',
+          html: termo,
+        })
+      }
+
+      setDocParaEnvio({
+        tipo: 'todos',
+        titulo: `Pacote Completo de Matrícula (${aluno.nome})`,
+        html: '',
+        lote: listaLote,
+      })
+      setModalEnvioAberto(true)
+      return
+    }
+
+    let titulo = 'Ficha Cadastral de Matrícula'
     let html = htmlFicha
 
     if (tipo === 'contrato') {
@@ -170,16 +236,13 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
     } else if (tipo === 'termo') {
       titulo = 'Termo de Entrega de Boletos Bancários'
       html = htmlTermo
-    } else if (tipo === 'todos') {
-      titulo = `Pacote Completo de Matrícula (${aluno.nome})`
-      // Concatena todos os documentos
-      html = `<div class="pacote-matricula-completo">${htmlFicha}<div style="page-break-after: always;"></div>${htmlContrato}${isBoleto ? `<div style="page-break-after: always;"></div>${htmlTermo}` : ''}</div>`
     }
 
     setDocParaEnvio({
       tipo,
       titulo,
       html,
+      lote: undefined,
     })
     setModalEnvioAberto(true)
   }
@@ -503,11 +566,12 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                   <Button
                     size="sm"
                     variant="outline"
+                    title="Enviar apenas este documento (Ficha Cadastral) para assinatura digital"
                     onClick={() => handleAbrirEnvioAssinatura('ficha')}
-                    className="h-8 text-xs border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                    className="h-8 text-xs border-emerald-600/70 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    Enviar p/ Assinatura
+                    Enviar este doc p/ assinatura
                   </Button>
                   <Button
                     size="sm"
@@ -566,11 +630,12 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                   <Button
                     size="sm"
                     variant="outline"
+                    title="Enviar apenas este documento (Contrato) para assinatura digital"
                     onClick={() => handleAbrirEnvioAssinatura('contrato')}
-                    className="h-8 text-xs border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                    className="h-8 text-xs border-emerald-600/70 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    Enviar p/ Assinatura
+                    Enviar este doc p/ assinatura
                   </Button>
                   <Button
                     size="sm"
@@ -634,11 +699,12 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     <Button
                       size="sm"
                       variant="outline"
+                      title="Enviar apenas este documento (Termo de Boletos) para assinatura digital"
                       onClick={() => handleAbrirEnvioAssinatura('termo')}
-                      className="h-8 text-xs border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                      className="h-8 text-xs border-emerald-600/70 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
                     >
                       <Send className="h-3.5 w-3.5" />
-                      Enviar p/ Assinatura
+                      Enviar este doc p/ assinatura
                     </Button>
                     <Button
                       size="sm"
@@ -709,6 +775,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
         tipoDocumento={docParaEnvio.tipo}
         tituloDocumento={docParaEnvio.titulo}
         htmlDocumento={docParaEnvio.html}
+        documentosLote={docParaEnvio.lote}
       />
     </Dialog>
   )
