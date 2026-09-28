@@ -2269,8 +2269,10 @@ export default function ContasReceber() {
                 receitasPaginadas.map((r) => {
                   const corInfo = obterCorSetor(r.setor)
                   const nomeSetor = obterNomeSetor(r.setor)
-                  const clienteVinculado = r.expand?.cliente
-                  const contaVinculada = r.expand?.conta
+                  const clienteVinculado =
+                    (r.cliente ? clientesMap.get(r.cliente) : undefined) || r.expand?.cliente
+                  const contaVinculada =
+                    (r.conta ? contas.find((c) => c.id === r.conta) : undefined) || r.expand?.conta
                   const isRecebido = r.status === 'recebido'
                   const isRenegociada = r.status === 'renegociada'
                   const isCursos = r.setor === 'cursos_treinamentos'
@@ -2359,11 +2361,9 @@ export default function ContasReceber() {
                             <button
                               type="button"
                               onClick={() => {
-                                // Lookup seguro no estado de clientes para garantir objeto completo
+                                // Lookup instantâneo no mapa de clientes com fallback seguro
                                 const cliCompleto =
-                                  clientesMap.get(clienteVinculado.id) ||
-                                  clientes.find((c) => c.id === clienteVinculado.id) ||
-                                  clienteVinculado
+                                  clientesMap.get(clienteVinculado.id) || clienteVinculado
                                 setClienteHistorico(cliCompleto)
                                 setModalHistoricoAberto(true)
                               }}
