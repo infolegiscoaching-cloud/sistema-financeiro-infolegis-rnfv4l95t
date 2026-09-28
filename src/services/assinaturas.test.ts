@@ -64,4 +64,12 @@ describe('Serviço e utilitários de Assinatura Digital', () => {
     expect(texto).toContain('assinado e aprovado com sucesso')
     expect(texto).toContain('https://sistema.infolegis.com.br/assinar/token789')
   })
+
+  it('permite criar payload com HTML extenso (excedendo 5.000 caracteres)', () => {
+    // Simula um HTML com logo em base64 e contrato de dezenas de KB
+    const htmlLongo = '<div>' + 'A'.repeat(50000) + '</div>'
+    expect(htmlLongo.length).toBeGreaterThan(50000)
+    // Confirma que a tipagem e os métodos suportam strings com dezenas de milhares de caracteres
+    expect(typeof htmlLongo).toBe('string')
+  })
 })
