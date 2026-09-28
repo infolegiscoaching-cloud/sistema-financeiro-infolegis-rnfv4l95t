@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
   ExternalLink,
   Search,
+  Pencil,
 } from 'lucide-react'
 import {
   Dialog,
@@ -42,6 +43,8 @@ export interface ModalHistoricoClienteProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   cliente: Cliente | null
+  /** Ao clicar no botão de lápis (edição) de uma parcela ou lançamento, fecha o histórico e abre a edição */
+  onEditarContaReceber?: (conta: ContaReceber) => void
 }
 
 export type StatusValorItem = 'pago' | 'vencido' | 'a_vencer'
@@ -61,7 +64,12 @@ export interface ItemHistoricoCliente {
   raw?: unknown
 }
 
-export function ModalHistoricoCliente({ open, onOpenChange, cliente }: ModalHistoricoClienteProps) {
+export function ModalHistoricoCliente({
+  open,
+  onOpenChange,
+  cliente,
+  onEditarContaReceber,
+}: ModalHistoricoClienteProps) {
   const [carregando, setCarregando] = useState(false)
   const [itens, setItens] = useState<ItemHistoricoCliente[]>([])
   const [busca, setBusca] = useState('')
@@ -694,19 +702,40 @@ export function ModalHistoricoCliente({ open, onOpenChange, cliente }: ModalHist
                         )}
                       </div>
 
-                      {/* Lado direito: Valor e Status do Valor */}
+                      {/* Lado direito: Valor, Status do Valor e Ação de Edição */}
                       <div className="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                        <span
-                          className={`text-sm sm:text-base font-bold ${
-                            item.statusValor === 'vencido'
-                              ? 'text-rose-600'
-                              : item.statusValor === 'pago'
-                                ? 'text-emerald-700'
-                                : 'text-slate-800'
-                          }`}
-                        >
-                          {formatarMoeda(item.valor)}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`text-sm sm:text-base font-bold ${
+                              item.statusValor === 'vencido'
+                                ? 'text-rose-600'
+                                : item.statusValor === 'pago'
+                                  ? 'text-emerald-700'
+                                  : 'text-slate-800'
+                            }`}
+                          >
+                            {formatarMoeda(item.valor)}
+                          </span>
+
+                          {/* Botão de edição (lápis) quando for conta a receber e o handler for fornecido */}
+                          {onEditarContaReceber &&
+                            (item.tipo === 'parcela' || item.tipo === 'lancamento') &&
+                            item.raw && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => {
+                                  onOpenChange(false)
+                                  onEditarContaReceber(item.raw as ContaReceber)
+                                }}
+                                className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
+                                title="Editar receita (abrir edição em Contas a Receber)"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                        </div>
                         <div>{badgeStatus}</div>
                       </div>
                     </div>

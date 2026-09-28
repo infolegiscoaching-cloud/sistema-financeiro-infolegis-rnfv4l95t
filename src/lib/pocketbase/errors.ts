@@ -27,35 +27,3 @@ export function getErrorMessage(error: unknown): string {
   const msgs = Object.values(extractFieldErrors(error))
   return msgs.length > 0 ? msgs.join(' ') : error.message || 'An unexpected error occurred.'
 }
-
-export function formatarMensagemErroPt(error: unknown, acaoFallback?: string): string {
-  if (!error) return 'Ocorreu um erro inesperado.'
-  if (typeof error === 'string') return error
-
-  if (error instanceof ClientResponseError) {
-    const fieldErrors = extractFieldErrors(error)
-    const fieldMsgs = Object.values(fieldErrors)
-    if (fieldMsgs.length > 0) {
-      return fieldMsgs.join(' ')
-    }
-    if (error.response?.message) {
-      return error.response.message
-    }
-    if (error.message) {
-      return error.message
-    }
-  }
-
-  if (error instanceof Error) {
-    return error.message
-  }
-
-  const obj = error as Record<string, unknown>
-  if (typeof obj.message === 'string') {
-    return obj.message
-  }
-
-  return acaoFallback
-    ? `Não foi possível ${acaoFallback}. Tente novamente.`
-    : 'Ocorreu um erro inesperado.'
-}
