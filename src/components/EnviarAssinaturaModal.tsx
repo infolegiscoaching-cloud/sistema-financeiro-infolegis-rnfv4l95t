@@ -32,6 +32,7 @@ import {
   FileCheck,
   ShieldCheck,
   Share2,
+  Link as LinkIcon,
 } from 'lucide-react'
 
 export interface ItemDocumentoEnvio {
@@ -68,6 +69,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
   const [gerandoLink, setGerandoLink] = useState(false)
   const [linkGerado, setLinkGerado] = useState<string | null>(null)
   const [linkAprovacaoRapida, setLinkAprovacaoRapida] = useState<string | null>(null)
+  const [pacoteTokenGerado, setPacoteTokenGerado] = useState<string | null>(null)
   const [itensPacoteGerados, setItensPacoteGerados] = useState<
     Array<{
       tipo: TipoDocumentoAssinatura
@@ -96,6 +98,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
       setTimeout(() => {
         setLinkGerado(null)
         setLinkAprovacaoRapida(null)
+        setPacoteTokenGerado(null)
         setItensPacoteGerados([])
       }, 300)
     }
@@ -112,7 +115,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
 
   const isLote = Boolean(documentosLote && documentosLote.length > 0)
 
-  // Ação de gerar o link de assinatura (individual ou em lote)
+  // Ação de gerar o link de assinatura (individual ou em lote via PACOTE ÚNICO)
   const handleGerarLink = async () => {
     if (!aluno) return
     setGerandoLink(true)
@@ -120,8 +123,8 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
       const baseUrl = window.location.origin
 
       if (isLote && documentosLote && documentosLote.length > 0) {
-        // Envio em lote dos 3 documentos
-        const inputs = documentosLote.map((doc) => ({
+        // Envio do PACOTE COMPLETO: gera UM LINK ÚNICO de pacote e registra cada documento individualmente
+        const inputs = documentosLote.map((doc, idx) => ({
           matricula_id: aluno.id,
           tipo_documento: doc.tipo,
           titulo_documento: doc.titulo,
@@ -130,11 +133,14 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
           contratante_telefone: telefone,
           contratante_email: email,
           html_documento: doc.html,
+          pacote_ordem: idx + 1,
         }))
 
-        const records = await assinaturasService.criarLoteParaEnvio(inputs)
+        const resultadoPacote = await assinaturasService.criarPacoteParaEnvio(inputs)
 
-        const itensFormatados = records.map((rec) => ({
+        const linkUnicoDoPacote = `${baseUrl}/assinar/${resultadoPacote.pacote_token}`
+
+        const itensFormatados = resultadoPacote.documentos.map((rec) => ({
           tipo: rec.tipo_documento,
           titulo: rec.titulo_documento || 'Documento',
           token: rec.token_unico,
@@ -142,16 +148,14 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
           linkAprovacaoRapida: `${baseUrl}/assinar/${rec.token_unico}?acao=aprovar`,
         }))
 
+        setPacoteTokenGerado(resultadoPacote.pacote_token)
+        setLinkGerado(linkUnicoDoPacote)
+        setLinkAprovacaoRapida(`${linkUnicoDoPacote}?acao=aprovar`)
         setItensPacoteGerados(itensFormatados)
-        // Define o primeiro link como fallback caso algum lugar espere link único
-        if (itensFormatados.length > 0) {
-          setLinkGerado(itensFormatados[0].linkLeitura)
-          setLinkAprovacaoRapida(itensFormatados[0].linkAprovacaoRapida)
-        }
 
         toast({
-          title: 'Documentos gerados para assinatura!',
-          description: `Os ${records.length} documentos da matrícula foram registrados e vinculados com sucesso.`,
+          title: 'Link único do pacote gerado com sucesso!',
+          description: `Os ${resultadoPacote.documentos.length} documentos da matrícula foram vinculados ao link único de assinatura.`,
         })
       } else {
         // Envio individual de um único documento
@@ -169,6 +173,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
         const urlCompleta = `${baseUrl}/assinar/${rec.token_unico}`
         const urlAprovacao = `${baseUrl}/assinar/${rec.token_unico}?acao=aprovar`
 
+        setPacoteTokenGerado(null)
         setLinkGerado(urlCompleta)
         setLinkAprovacaoRapida(urlAprovacao)
         setItensPacoteGerados([])
@@ -194,21 +199,20 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
     }
   }
 
-  // Mensagens prontas
+  // Mensagens prontas (WhatsApp e E-mail levam o LINK ÚNICO)
   const textoWhatsApp = useMemo(() => {
-    if (!linkGerado && itensPacoteGerados.length === 0) return ''
+    if (!linkGerado) return ''
 
-    if (itensPacoteGerados.length > 0) {
+    if (isLote && itensPacoteGerados.length > 0) {
       return gerarTextoMensagemWhatsApp({
         contratanteNome,
         tituloDocumento,
-        linkLeitura: itensPacoteGerados[0]?.linkLeitura || '',
-        linkAprovacaoRapida: itensPacoteGerados[0]?.linkAprovacaoRapida || '',
+        linkLeitura: linkGerado,
+        linkAprovacaoRapida: linkAprovacaoRapida || linkGerado,
+        linkPacoteUnico: linkGerado,
         itensPacote: itensPacoteGerados.map((item) => ({
           tipo: item.tipo,
           titulo: item.titulo,
-          linkLeitura: item.linkLeitura,
-          linkAprovacaoRapida: item.linkAprovacaoRapida,
         })),
       })
     }
@@ -220,22 +224,28 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
       linkLeitura: linkGerado,
       linkAprovacaoRapida,
     })
-  }, [linkGerado, linkAprovacaoRapida, itensPacoteGerados, contratanteNome, tituloDocumento])
+  }, [
+    linkGerado,
+    linkAprovacaoRapida,
+    isLote,
+    itensPacoteGerados,
+    contratanteNome,
+    tituloDocumento,
+  ])
 
   const textoEmail = useMemo(() => {
-    if (!linkGerado && itensPacoteGerados.length === 0) return ''
+    if (!linkGerado) return ''
 
-    if (itensPacoteGerados.length > 0) {
+    if (isLote && itensPacoteGerados.length > 0) {
       return gerarTextoEmail({
         contratanteNome,
         tituloDocumento,
-        linkLeitura: itensPacoteGerados[0]?.linkLeitura || '',
-        linkAprovacaoRapida: itensPacoteGerados[0]?.linkAprovacaoRapida || '',
+        linkLeitura: linkGerado,
+        linkAprovacaoRapida: linkAprovacaoRapida || linkGerado,
+        linkPacoteUnico: linkGerado,
         itensPacote: itensPacoteGerados.map((item) => ({
           tipo: item.tipo,
           titulo: item.titulo,
-          linkLeitura: item.linkLeitura,
-          linkAprovacaoRapida: item.linkAprovacaoRapida,
         })),
       })
     }
@@ -247,7 +257,14 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
       linkLeitura: linkGerado,
       linkAprovacaoRapida,
     })
-  }, [linkGerado, linkAprovacaoRapida, itensPacoteGerados, contratanteNome, tituloDocumento])
+  }, [
+    linkGerado,
+    linkAprovacaoRapida,
+    isLote,
+    itensPacoteGerados,
+    contratanteNome,
+    tituloDocumento,
+  ])
 
   // Link wa.me
   const foneLimpo = limparTelefoneWhatsApp(telefone)
@@ -255,14 +272,16 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
     ? `https://wa.me/${foneLimpo}?text=${encodeURIComponent(textoWhatsApp)}`
     : `https://wa.me/?text=${encodeURIComponent(textoWhatsApp)}`
 
-  // Copiar link simples
+  // Copiar link único
   const handleCopiarLink = () => {
     if (!linkGerado) return
     navigator.clipboard.writeText(linkGerado)
     setCopiadoLink(true)
     toast({
-      title: 'Link copiado!',
-      description: 'Link público copiado para a área de transferência.',
+      title: 'Link único copiado!',
+      description: isLote
+        ? 'Link único do pacote copiado para a área de transferência.'
+        : 'Link público copiado para a área de transferência.',
     })
     setTimeout(() => setCopiadoLink(false), 2000)
   }
@@ -297,7 +316,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
               <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
                 Enviar para Assinatura Digital
                 <Badge className="bg-blue-100 text-[#0F4C81] border-0 text-[10px] font-semibold">
-                  WhatsApp & E-mail
+                  {isLote ? 'Link Único de Pacote' : 'WhatsApp & E-mail'}
                 </Badge>
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500 mt-0.5">
@@ -322,28 +341,29 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
 
         <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
           {/* Se ainda não gerou o link */}
-          {!linkGerado && itensPacoteGerados.length === 0 && (
+          {!linkGerado && (
             <div className="space-y-4">
               <div className="p-3.5 bg-blue-50/60 rounded-lg border border-blue-200 text-xs text-slate-700 space-y-1 leading-relaxed">
                 <span className="font-semibold text-[#0F4C81] block">
                   {isLote
-                    ? 'Envio do pacote completo de matrícula:'
+                    ? 'Como funciona o Link Único do Pacote:'
                     : 'Como funciona o envio sem integração externa:'}
                 </span>
                 {isLote ? (
                   <>
                     <p>
-                      1. O sistema cria links públicos seguros para os{' '}
+                      1. O sistema cria <strong>um único link de assinatura</strong> para os{' '}
                       <strong>{documentosLote?.length || 3} documentos de uma vez</strong> (Ficha
-                      Cadastral, Contrato e Termo de Boletos).
+                      Cadastral, Contrato e Termo de Boletos quando houver).
                     </p>
                     <p>
-                      2. Gera uma <strong>mensagem pronta unificada</strong> para WhatsApp e E-mail
-                      com os links e ações de cada documento.
+                      2. Numa só tela, o contratante{' '}
+                      <strong>lê e assina os documentos em sequência</strong> (com desenho manual,
+                      sem alternar de página).
                     </p>
                     <p>
-                      3. O contratante assina cada documento com registro individual e seguro no
-                      sistema.
+                      3. Cada documento mantém seu <strong>registro individual independente</strong>{' '}
+                      no painel de Assinaturas (IP, carimbo de tempo, status e assinatura).
                     </p>
                   </>
                 ) : (
@@ -443,7 +463,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                 ) : (
                   <>
                     <ShieldCheck className="h-4 w-4" />
-                    Gerar Link e Mensagens Prontas
+                    {isLote ? 'Gerar Link Único do Pacote' : 'Gerar Link e Mensagens Prontas'}
                   </>
                 )}
               </Button>
@@ -451,18 +471,70 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
           )}
 
           {/* Após gerar o link */}
-          {(linkGerado || itensPacoteGerados.length > 0) && (
+          {linkGerado && (
             <div className="space-y-4 animate-fade-in">
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
                   <FileCheck className="h-4 w-4 text-emerald-600" />
-                  {itensPacoteGerados.length > 1
-                    ? `${itensPacoteGerados.length} documentos gerados e registrados!`
+                  {isLote
+                    ? `Link Único gerado para os ${itensPacoteGerados.length} documentos!`
                     : 'Link gerado e registrado no sistema!'}
                 </div>
                 <Badge className="bg-emerald-600 text-white text-[10px] border-0">
                   Aguardando Assinatura
                 </Badge>
+              </div>
+
+              {/* CARD DESTAQUE: LINK ÚNICO DO PACOTE */}
+              <div className="p-3.5 bg-blue-50/70 border-2 border-[#0F4C81]/30 rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <LinkIcon className="h-4 w-4 text-[#0F4C81]" />
+                    <span className="text-xs font-bold text-slate-900">
+                      {isLote ? 'Link Único do Pacote (Sequencial)' : 'Link Direto de Assinatura'}
+                    </span>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] border-[#0F4C81] text-[#0F4C81] font-semibold"
+                  >
+                    1 Tela &bull; {isLote ? `${itensPacoteGerados.length} Docs` : '1 Doc'}
+                  </Badge>
+                </div>
+
+                <div className="p-2.5 bg-white rounded border border-blue-200 flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-slate-700 truncate select-all">
+                    {linkGerado}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleCopiarLink}
+                      className="h-8 text-xs border-slate-300 gap-1"
+                    >
+                      {copiadoLink ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copiar Link
+                        </>
+                      )}
+                    </Button>
+                    <a href={linkGerado} target="_blank" rel="noreferrer">
+                      <Button size="sm" variant="ghost" className="h-8 text-xs text-[#0F4C81]">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Button>
+                    </a>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  O contratante lê e assina todos os documentos em sequência nesta URL única.
+                </p>
               </div>
 
               {/* Bloco 1: WhatsApp Direto */}
@@ -550,11 +622,11 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                 />
               </div>
 
-              {/* Bloco 3: Links diretos para teste ou cópia individual */}
-              {itensPacoteGerados.length > 0 ? (
+              {/* Bloco 3: Links avulsos/individuais opcionais (mantidos caso precise enviar avulso) */}
+              {isLote && itensPacoteGerados.length > 0 && (
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
                   <span className="text-xs font-bold text-slate-700 block">
-                    Links individuais por documento gerado:
+                    Registros individuais gerados (opcional para envio avulso):
                   </span>
                   <div className="space-y-1.5">
                     {itensPacoteGerados.map((item, idx) => (
@@ -565,7 +637,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                         <div className="truncate flex-1">
                           <strong className="text-slate-800 block truncate">{item.titulo}</strong>
                           <span className="text-[10px] text-slate-500 font-mono truncate block">
-                            {item.linkLeitura}
+                            Token: {item.token}
                           </span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -576,8 +648,8 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                               navigator.clipboard.writeText(item.linkLeitura)
                               setCopiadoItemIdx(idx)
                               toast({
-                                title: 'Link copiado!',
-                                description: `Link de ${item.titulo} copiado.`,
+                                title: 'Link individual copiado!',
+                                description: `Link avulso de ${item.titulo} copiado.`,
                               })
                               setTimeout(() => setCopiadoItemIdx(null), 2000)
                             }}
@@ -603,36 +675,6 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                     ))}
                   </div>
                 </div>
-              ) : (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between gap-2">
-                  <div className="truncate text-xs text-slate-600">
-                    <span className="font-semibold text-slate-700 block">
-                      Link direto do documento:
-                    </span>
-                    <span className="text-[11px] text-slate-500 font-mono truncate block">
-                      {linkGerado}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={handleCopiarLink}
-                      className="h-8 text-xs border-slate-300"
-                    >
-                      {copiadoLink ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                    </Button>
-                    <a href={linkGerado} target="_blank" rel="noreferrer">
-                      <Button size="sm" variant="ghost" className="h-8 text-xs text-[#0F4C81]">
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
-                    </a>
-                  </div>
-                </div>
               )}
             </div>
           )}
@@ -640,9 +682,11 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
 
         <DialogFooter className="p-3 sm:p-4 bg-slate-50 border-t border-[#E5E9F0] flex items-center justify-between">
           <span className="text-[11px] text-slate-400">
-            {linkGerado || itensPacoteGerados.length > 0
-              ? 'Status: Enviado / Aguardando assinatura'
-              : 'Preencha e gere os links'}
+            {linkGerado
+              ? isLote
+                ? `Pacote único gerado (${itensPacoteGerados.length} docs)`
+                : 'Link individual gerado'
+              : 'Preencha e gere o link'}
           </span>
           <Button
             variant="outline"

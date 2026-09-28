@@ -1,150 +1,113 @@
 import { describe, it, expect } from 'vitest'
 import {
+  gerarTokenSeguro,
   limparTelefoneWhatsApp,
   gerarTextoMensagemWhatsApp,
   gerarTextoEmail,
   gerarTextoConfirmacaoAssinado,
-  gerarTokenSeguro,
-} from '@/services/assinaturas'
+} from './assinaturas'
 
-describe('Serviço e utilitários de Assinatura Digital', () => {
-  it('gera token seguro com tamanho adequado', () => {
+describe('assinaturasService - utilitários de envio e links', () => {
+  it('gerarTokenSeguro gera string alfanumérica de 36 caracteres', () => {
     const token = gerarTokenSeguro()
-    expect(token).toBeDefined()
-    expect(token.length).toBeGreaterThanOrEqual(32)
-    // Gerar outro token e verificar que são distintos
-    const outroToken = gerarTokenSeguro()
-    expect(outroToken).not.toBe(token)
+    expect(typeof token).toBe('string')
+    expect(token.length).toBe(36)
+    expect(/^[A-Za-z0-9]+$/.test(token)).toBe(true)
+
+    // Duas chamadas consecutivas devem gerar tokens diferentes
+    const token2 = gerarTokenSeguro()
+    expect(token).not.toBe(token2)
   })
 
-  it('formata e limpa números de telefone para WhatsApp com DDI 55', () => {
-    expect(limparTelefoneWhatsApp('(67) 99999-8888')).toBe('5567999998888')
-    expect(limparTelefoneWhatsApp('67999998888')).toBe('5567999998888')
-    expect(limparTelefoneWhatsApp('5567999998888')).toBe('5567999998888')
+  it('limparTelefoneWhatsApp limpa formatação e adiciona DDI 55 quando necessário', () => {
+    expect(limparTelefoneWhatsApp('(67) 99999-1234')).toBe('5567999991234')
+    expect(limparTelefoneWhatsApp('67999991234')).toBe('5567999991234')
+    expect(limparTelefoneWhatsApp('+55 67 99999-1234')).toBe('5567999991234')
+    expect(limparTelefoneWhatsApp('5567999991234')).toBe('5567999991234')
     expect(limparTelefoneWhatsApp('')).toBe('')
+    expect(limparTelefoneWhatsApp(undefined)).toBe('')
   })
 
-  it('gera texto de mensagem de WhatsApp com link de leitura e aprovação rápida', () => {
+  it('gerarTextoMensagemWhatsApp gera texto individual completo com links', () => {
     const texto = gerarTextoMensagemWhatsApp({
-      contratanteNome: 'Maria Aparecida da Silva',
-      tituloDocumento: 'Contrato de Prestação de Serviços (Inglês)',
-      linkLeitura: 'https://sistema.infolegis.com.br/assinar/token123',
-      linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/token123?acao=aprovar',
+      contratanteNome: 'Maria Souza Silva',
+      tituloDocumento: 'Contrato de Prestação de Serviços',
+      linkLeitura: 'https://exemplo.com/assinar/abc1234',
+      linkAprovacaoRapida: 'https://exemplo.com/assinar/abc1234?acao=aprovar',
     })
 
-    expect(texto).toContain('Maria')
-    expect(texto).toContain('Contrato de Prestação de Serviços (Inglês)')
-    expect(texto).toContain('https://sistema.infolegis.com.br/assinar/token123')
-    expect(texto).toContain('https://sistema.infolegis.com.br/assinar/token123?acao=aprovar')
-    expect(texto).toContain('Aprovação rápida direta')
+    expect(texto).toContain('Olá, Maria!')
+    expect(texto).toContain('Infolegis Cursos')
+    expect(texto).toContain('Contrato de Prestação de Serviços')
+    expect(texto).toContain('https://exemplo.com/assinar/abc1234')
+    expect(texto).toContain('https://exemplo.com/assinar/abc1234?acao=aprovar')
   })
 
-  it('gera texto de e-mail pronto formatado para cópia', () => {
-    const texto = gerarTextoEmail({
-      contratanteNome: 'João Carlos Pereira',
-      tituloDocumento: 'Ficha Cadastral de Matrícula',
-      linkLeitura: 'https://sistema.infolegis.com.br/assinar/token456',
-      linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/token456?acao=aprovar',
-    })
-
-    expect(texto).toContain('Prezado(a) João Carlos Pereira')
-    expect(texto).toContain('Ficha Cadastral de Matrícula')
-    expect(texto).toContain('https://sistema.infolegis.com.br/assinar/token456')
-    expect(texto).toContain('https://sistema.infolegis.com.br/assinar/token456?acao=aprovar')
-  })
-
-  it('gera texto de confirmação de documento assinado para WhatsApp', () => {
-    const texto = gerarTextoConfirmacaoAssinado({
+  it('gerarTextoMensagemWhatsApp suporta pacote único com múltiplos documentos', () => {
+    const texto = gerarTextoMensagemWhatsApp({
       contratanteNome: 'Carlos Eduardo',
-      tituloDocumento: 'Termo de Entrega de Boletos',
-      linkDocumento: 'https://sistema.infolegis.com.br/assinar/token789',
-    })
-
-    expect(texto).toContain('Carlos')
-    expect(texto).toContain('assinado e aprovado com sucesso')
-    expect(texto).toContain('https://sistema.infolegis.com.br/assinar/token789')
-  })
-
-  it('permite criar payload com HTML extenso (excedendo 5.000 caracteres)', () => {
-    // Simula um HTML com logo em base64 e contrato de dezenas de KB
-    const htmlLongo = '<div>' + 'A'.repeat(50000) + '</div>'
-    expect(htmlLongo.length).toBeGreaterThan(50000)
-    // Confirma que a tipagem e os métodos suportam strings com dezenas de milhares de caracteres
-    expect(typeof htmlLongo).toBe('string')
-  })
-
-  it('gera mensagem de WhatsApp formatada com pacote dos 3 documentos de matrícula', () => {
-    const texto = gerarTextoMensagemWhatsApp({
-      contratanteNome: 'Carlos Alberto Silva',
-      tituloDocumento: 'Pacote Completo de Matrícula',
-      linkLeitura: 'https://sistema.infolegis.com.br/assinar/token1',
-      linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/token1?acao=aprovar',
+      tituloDocumento: 'Pacote de Documentos',
+      linkLeitura: 'https://exemplo.com/assinar/pacote_tok_123',
+      linkAprovacaoRapida: 'https://exemplo.com/assinar/pacote_tok_123?acao=aprovar',
+      linkPacoteUnico: 'https://exemplo.com/assinar/pacote_tok_123',
       itensPacote: [
-        {
-          tipo: 'ficha',
-          titulo: 'Ficha Cadastral de Matrícula',
-          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenFicha',
-          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenFicha?acao=aprovar',
-        },
-        {
-          tipo: 'contrato',
-          titulo: 'Contrato de Prestação de Serviços (Inglês)',
-          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenContrato',
-          linkAprovacaoRapida:
-            'https://sistema.infolegis.com.br/assinar/tokenContrato?acao=aprovar',
-        },
-        {
-          tipo: 'termo',
-          titulo: 'Termo de Entrega de Boletos Bancários',
-          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenTermo',
-          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenTermo?acao=aprovar',
-        },
+        { tipo: 'ficha', titulo: 'Ficha Cadastral' },
+        { tipo: 'contrato', titulo: 'Contrato de Prestação de Serviços' },
+        { tipo: 'termo', titulo: 'Termo de Boletos Bancários' },
       ],
     })
 
-    expect(texto).toContain('Carlos')
-    expect(texto).toContain('3 documentos oficiais de matrícula')
-    expect(texto).toContain('1. Ficha Cadastral de Matrícula')
-    expect(texto).toContain('tokenFicha')
-    expect(texto).toContain('2. Contrato de Prestação de Serviços (Inglês)')
-    expect(texto).toContain('tokenContrato')
-    expect(texto).toContain('3. Termo de Entrega de Boletos Bancários')
-    expect(texto).toContain('tokenTermo')
+    expect(texto).toContain('Olá, Carlos!')
+    expect(texto).toContain('3 documentos oficiais')
+    expect(texto).toContain('1. Ficha Cadastral')
+    expect(texto).toContain('2. Contrato de Prestação de Serviços')
+    expect(texto).toContain('3. Termo de Boletos Bancários')
+    expect(texto).toContain('link único')
+    expect(texto).toContain('https://exemplo.com/assinar/pacote_tok_123')
   })
 
-  it('gera mensagem de E-mail formatada com pacote dos 3 documentos de matrícula', () => {
-    const texto = gerarTextoEmail({
-      contratanteNome: 'Carlos Alberto Silva',
-      tituloDocumento: 'Pacote Completo de Matrícula',
-      linkLeitura: 'https://sistema.infolegis.com.br/assinar/token1',
-      linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/token1?acao=aprovar',
+  it('gerarTextoEmail gera formato formal com link único de pacote', () => {
+    const email = gerarTextoEmail({
+      contratanteNome: 'João da Silva',
+      tituloDocumento: 'Pacote Completo',
+      linkLeitura: 'https://exemplo.com/assinar/pacote_999',
+      linkAprovacaoRapida: 'https://exemplo.com/assinar/pacote_999?acao=aprovar',
+      linkPacoteUnico: 'https://exemplo.com/assinar/pacote_999',
       itensPacote: [
-        {
-          tipo: 'ficha',
-          titulo: 'Ficha Cadastral de Matrícula',
-          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenFicha',
-          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenFicha?acao=aprovar',
-        },
-        {
-          tipo: 'contrato',
-          titulo: 'Contrato de Prestação de Serviços (Inglês)',
-          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenContrato',
-          linkAprovacaoRapida:
-            'https://sistema.infolegis.com.br/assinar/tokenContrato?acao=aprovar',
-        },
-        {
-          tipo: 'termo',
-          titulo: 'Termo de Entrega de Boletos Bancários',
-          linkLeitura: 'https://sistema.infolegis.com.br/assinar/tokenTermo',
-          linkAprovacaoRapida: 'https://sistema.infolegis.com.br/assinar/tokenTermo?acao=aprovar',
-        },
+        { tipo: 'ficha', titulo: 'Ficha Cadastral' },
+        { tipo: 'contrato', titulo: 'Contrato de Prestação de Serviços' },
       ],
     })
 
-    expect(texto).toContain('Prezado(a) Carlos Alberto Silva')
-    expect(texto).toContain('emissão dos 3 documentos oficiais')
-    expect(texto).toContain('1. Ficha Cadastral de Matrícula')
-    expect(texto).toContain('2. Contrato de Prestação de Serviços (Inglês)')
-    expect(texto).toContain('3. Termo de Entrega de Boletos Bancários')
+    expect(email).toContain('Prezado(a) João da Silva')
+    expect(email).toContain('2 documentos oficiais')
+    expect(email).toContain('LINK ÚNICO')
+    expect(email).toContain('https://exemplo.com/assinar/pacote_999')
+    expect(email).toContain('Infolegis Cursos')
+  })
+
+  it('gerarTextoConfirmacaoAssinado gera mensagem de confirmação para pacote e avulso', () => {
+    const msgPacote = gerarTextoConfirmacaoAssinado({
+      contratanteNome: 'Ana Paula',
+      tituloDocumento: 'Pacote de Matrícula',
+      linkDocumento: 'https://exemplo.com/assinar/pacote_xyz',
+      isPacote: true,
+    })
+
+    expect(msgPacote).toContain('Olá, Ana!')
+    expect(msgPacote).toContain(
+      'todos os seus documentos de matrícula foram *assinados e aprovados com sucesso*',
+    )
+    expect(msgPacote).toContain('https://exemplo.com/assinar/pacote_xyz')
+
+    const msgAvulso = gerarTextoConfirmacaoAssinado({
+      contratanteNome: 'Ana Paula',
+      tituloDocumento: 'Contrato',
+      linkDocumento: 'https://exemplo.com/assinar/doc_123',
+      isPacote: false,
+    })
+
+    expect(msgAvulso).toContain('seu documento (*Contrato*) foi *assinado e aprovado com sucesso*')
+    expect(msgAvulso).toContain('https://exemplo.com/assinar/doc_123')
   })
 })

@@ -15,13 +15,15 @@ export interface CriarAssinaturaInput {
   contratante_telefone?: string
   contratante_email?: string
   html_documento: string
+  pacote_token?: string
+  pacote_ordem?: number
 }
 
 export interface AssinarDocumentoInput {
   token: string
   assinatura_nome: string
   assinatura_imagem: string
-  assinatura_modo?: 'digitar' | 'desenhar' | 'upload' | string
+  assinatura_modo?: 'desenhar' | string
 }
 
 export interface RecusarDocumentoInput {
@@ -35,6 +37,8 @@ export interface InfoDocumentoPublico {
   tipo_documento: TipoDocumentoAssinatura
   titulo_documento?: string
   token_unico: string
+  pacote_token?: string
+  pacote_ordem?: number
   status: StatusAssinaturaDocumento
   contratante_nome: string
   contratante_cpf?: string
@@ -50,6 +54,12 @@ export interface InfoDocumentoPublico {
   enviado_em?: string
   created: string
   updated: string
+  // Dados extras quando consultado como pacote
+  is_pacote?: boolean
+  total_documentos?: number
+  todos_assinados?: boolean
+  algum_recusado?: boolean
+  documentos?: InfoDocumentoPublico[]
 }
 
 export function gerarTokenSeguro(): string {
@@ -83,8 +93,8 @@ export function limparTelefoneWhatsApp(telefone?: string): string {
 export interface ItemDocAssinaturaPacote {
   tipo: TipoDocumentoAssinatura
   titulo: string
-  linkLeitura: string
-  linkAprovacaoRapida: string
+  linkLeitura?: string
+  linkAprovacaoRapida?: string
 }
 
 export function gerarTextoMensagemWhatsApp(params: {
@@ -92,27 +102,37 @@ export function gerarTextoMensagemWhatsApp(params: {
   tituloDocumento: string
   linkLeitura: string
   linkAprovacaoRapida: string
+  linkPacoteUnico?: string
   itensPacote?: ItemDocAssinaturaPacote[]
 }): string {
-  const { contratanteNome, tituloDocumento, linkLeitura, linkAprovacaoRapida, itensPacote } = params
+  const {
+    contratanteNome,
+    tituloDocumento,
+    linkLeitura,
+    linkAprovacaoRapida,
+    linkPacoteUnico,
+    itensPacote,
+  } = params
   const primeiroNome = (contratanteNome || 'Prezado(a)').trim().split(' ')[0]
 
-  // Se for um pacote com múltiplos documentos detalhados
-  if (itensPacote && itensPacote.length > 1) {
-    const listaFormatada = itensPacote
-      .map(
-        (doc, idx) =>
-          `*${idx + 1}. ${doc.titulo}*
-📄 Ler: ${doc.linkLeitura}
-⚡ Assinar direto: ${doc.linkAprovacaoRapida}`,
-      )
-      .join('\n\n')
+  // Se for um pacote com múltiplos documentos: mensagem amigável com LINK ÚNICO
+  if (linkPacoteUnico || (itensPacote && itensPacote.length > 1)) {
+    const totalDocs = itensPacote ? itensPacote.length : 3
+    const linkFinal = linkPacoteUnico || linkLeitura
+
+    const nomesDosDocs =
+      itensPacote && itensPacote.length > 0
+        ? itensPacote.map((doc, idx) => `  ${idx + 1}. ${doc.titulo}`).join('\n')
+        : '  1. Ficha Cadastral\n  2. Contrato de Prestação de Serviços'
 
     return `Olá, ${primeiroNome}! Aqui é da *Infolegis Cursos* 🎓
 
-Seus *${itensPacote.length} documentos oficiais de matrícula* estão prontos para leitura e assinatura digital:
+Seu pacote de matrícula com *${totalDocs} documentos oficiais* está pronto para leitura e assinatura digital:
 
-${listaFormatada}
+${nomesDosDocs}
+
+👉 *Acesse pelo link único abaixo para ler e assinar todos os documentos em sequência numa só tela:*
+${linkFinal}
 
 O procedimento é simples, rápido e 100% digital pelo celular ou computador. Qualquer dúvida estamos à disposição!`
   }
@@ -135,29 +155,40 @@ export function gerarTextoEmail(params: {
   tituloDocumento: string
   linkLeitura: string
   linkAprovacaoRapida: string
+  linkPacoteUnico?: string
   itensPacote?: ItemDocAssinaturaPacote[]
 }): string {
-  const { contratanteNome, tituloDocumento, linkLeitura, linkAprovacaoRapida, itensPacote } = params
+  const {
+    contratanteNome,
+    tituloDocumento,
+    linkLeitura,
+    linkAprovacaoRapida,
+    linkPacoteUnico,
+    itensPacote,
+  } = params
 
-  if (itensPacote && itensPacote.length > 1) {
-    const listaFormatada = itensPacote
-      .map(
-        (doc, idx) =>
-          `${idx + 1}. ${doc.titulo}
-   Visualizar na íntegra: ${doc.linkLeitura}
-   Aprovar e assinar: ${doc.linkAprovacaoRapida}`,
-      )
-      .join('\n\n')
+  if (linkPacoteUnico || (itensPacote && itensPacote.length > 1)) {
+    const totalDocs = itensPacote ? itensPacote.length : 3
+    const linkFinal = linkPacoteUnico || linkLeitura
+    const nomesDosDocs =
+      itensPacote && itensPacote.length > 0
+        ? itensPacote.map((doc, idx) => `   ${idx + 1}. ${doc.titulo}`).join('\n')
+        : '   1. Ficha Cadastral\n   2. Contrato de Prestação de Serviços'
 
     return `Prezado(a) ${contratanteNome},
 
 Esperamos que este e-mail o(a) encontre bem!
 
-Consta em nosso sistema a emissão dos ${itensPacote.length} documentos oficiais referentes à sua matrícula junto à Infolegis Cursos:
+Consta em nosso sistema a emissão dos ${totalDocs} documentos oficiais referentes à sua matrícula junto à Infolegis Cursos:
 
-${listaFormatada}
+${nomesDosDocs}
 
-A assinatura de cada documento pode ser efetuada em poucos segundos pelo seu smartphone, tablet ou computador, com plena validade jurídica.
+Para sua comodidade e segurança, disponibilizamos um LINK ÚNICO onde você poderá ler e assinar os documentos em sequência em uma única tela:
+
+🔗 Acesse para ler e assinar o pacote completo:
+${linkFinal}
+
+A assinatura é efetuada em poucos segundos pelo seu smartphone, tablet ou computador, com plena validade jurídica.
 
 Atenciosamente,
 Equipe Infolegis Cursos
@@ -189,9 +220,20 @@ export function gerarTextoConfirmacaoAssinado(params: {
   contratanteNome: string
   tituloDocumento: string
   linkDocumento: string
+  isPacote?: boolean
 }): string {
-  const { contratanteNome, tituloDocumento, linkDocumento } = params
+  const { contratanteNome, tituloDocumento, linkDocumento, isPacote } = params
   const primeiroNome = (contratanteNome || 'Prezado(a)').trim().split(' ')[0]
+
+  if (isPacote) {
+    return `Olá, ${primeiroNome}! Parabéns, todos os seus documentos de matrícula foram *assinados e aprovados com sucesso* no sistema da Infolegis! 📄✅
+
+Você pode visualizar ou guardar suas vias assinadas pelo link único abaixo:
+${linkDocumento}
+
+Obrigado pela confiança e bons estudos! 🎓`
+  }
+
   return `Olá, ${primeiroNome}! Parabéns, seu documento (*${tituloDocumento}*) foi *assinado e aprovado com sucesso* no sistema da Infolegis! 📄✅
 
 Você pode visualizar ou guardar sua via assinada no link abaixo:
@@ -200,8 +242,14 @@ ${linkDocumento}
 Obrigado pela confiança e bons estudos! 🎓`
 }
 
+export interface ResultadoCriacaoPacote {
+  pacote_token: string
+  linkPacote: string
+  documentos: AssinaturaDocumento[]
+}
+
 export const assinaturasService = {
-  // Criação do registro de assinatura (chamado quando o usuário no sistema clica em "Enviar para assinatura")
+  // Criação do registro de assinatura individual
   async criarParaEnvio(input: CriarAssinaturaInput): Promise<AssinaturaDocumento> {
     try {
       const token = gerarTokenSeguro()
@@ -212,6 +260,8 @@ export const assinaturasService = {
         tipo_documento: input.tipo_documento,
         titulo_documento: input.titulo_documento,
         token_unico: token,
+        pacote_token: input.pacote_token || '',
+        pacote_ordem: input.pacote_ordem ?? 0,
         status: 'enviado',
         contratante_nome: input.contratante_nome,
         contratante_cpf: input.contratante_cpf || '',
@@ -228,7 +278,7 @@ export const assinaturasService = {
     }
   },
 
-  // Consulta pública (usada pela página /assinar/:token sem login)
+  // Consulta pública (usada pela página /assinar/:token sem login) — suporta token individual ou pacote_token
   async obterPublicoPorToken(token: string): Promise<InfoDocumentoPublico> {
     try {
       const url = `${pb.baseUrl}/backend/v1/assinaturas/info?token=${encodeURIComponent(token)}`
@@ -249,7 +299,7 @@ export const assinaturasService = {
   // Submissão da assinatura pelo contratante (sem login)
   async assinarPublico(
     input: AssinarDocumentoInput,
-  ): Promise<{ success: boolean; message: string }> {
+  ): Promise<{ success: boolean; message: string; id?: string }> {
     try {
       const url = `${pb.baseUrl}/backend/v1/assinaturas/assinar`
       const res = await fetch(url, {
@@ -273,7 +323,7 @@ export const assinaturasService = {
   // Recusa pública com justificativa
   async recusarPublico(
     input: RecusarDocumentoInput,
-  ): Promise<{ success: boolean; message: string }> {
+  ): Promise<{ success: boolean; message: string; id?: string }> {
     try {
       const url = `${pb.baseUrl}/backend/v1/assinaturas/recusar`
       const res = await fetch(url, {
@@ -326,18 +376,24 @@ export const assinaturasService = {
     }
   },
 
-  // Criação em lote de múltiplos registros de assinatura (para envio dos 3 documentos de matrícula de uma só vez)
-  async criarLoteParaEnvio(inputs: CriarAssinaturaInput[]): Promise<AssinaturaDocumento[]> {
+  // Criação em lote com LINK ÚNICO DE PACOTE (compartilham pacote_token)
+  // Cada documento continua gerando seu registro individual com token_unico próprio e status independente
+  async criarPacoteParaEnvio(inputs: CriarAssinaturaInput[]): Promise<ResultadoCriacaoPacote> {
     try {
+      const pacoteToken = gerarTokenSeguro()
+      const nowIso = new Date().toISOString()
       const records: AssinaturaDocumento[] = []
-      for (const input of inputs) {
-        const token = gerarTokenSeguro()
-        const nowIso = new Date().toISOString()
+
+      for (let i = 0; i < inputs.length; i++) {
+        const input = inputs[i]
+        const tokenIndividual = gerarTokenSeguro()
         const record = await pb.collection('assinaturas_documentos').create<AssinaturaDocumento>({
           matricula_id: input.matricula_id || null,
           tipo_documento: input.tipo_documento,
           titulo_documento: input.titulo_documento,
-          token_unico: token,
+          token_unico: tokenIndividual,
+          pacote_token: pacoteToken,
+          pacote_ordem: i + 1,
           status: 'enviado',
           contratante_nome: input.contratante_nome,
           contratante_cpf: input.contratante_cpf || '',
@@ -348,11 +404,23 @@ export const assinaturasService = {
         })
         records.push(record)
       }
-      return records
+
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
+      return {
+        pacote_token: pacoteToken,
+        linkPacote: `${baseUrl}/assinar/${pacoteToken}`,
+        documentos: records,
+      }
     } catch (err) {
-      console.error('Erro ao criar registros de assinatura em lote:', err)
+      console.error('Erro ao criar pacote de assinaturas digitais:', err)
       throw new Error(formatarMensagemErroPt(err, 'gerar o pacote de assinaturas digitais'))
     }
+  },
+
+  // Mantém retrocompatibilidade com chamadas antigas de criarLoteParaEnvio
+  async criarLoteParaEnvio(inputs: CriarAssinaturaInput[]): Promise<AssinaturaDocumento[]> {
+    const res = await this.criarPacoteParaEnvio(inputs)
+    return res.documentos
   },
 
   // Cancelar ou excluir envio antigo

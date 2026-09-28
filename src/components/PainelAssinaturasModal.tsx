@@ -39,8 +39,8 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
-  Eye,
   Check,
+  Layers,
 } from 'lucide-react'
 
 export interface PainelAssinaturasModalProps {
@@ -100,42 +100,55 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
         item.contratante_nome?.toLowerCase().includes(t) ||
         item.titulo_documento?.toLowerCase().includes(t) ||
         item.token_unico?.toLowerCase().includes(t) ||
+        item.pacote_token?.toLowerCase().includes(t) ||
         item.contratante_telefone?.includes(t) ||
         item.status?.toLowerCase().includes(t),
     )
   }, [lista, termoBusca])
 
-  // Copiar link do documento
-  const handleCopiarLink = (token: string, id: string) => {
-    const url = `${window.location.origin}/assinar/${token}`
+  // Obtém o link público correto: se pertencer a um pacote, o link prioritário é o link único do pacote!
+  const getLinkAcesso = (item: AssinaturaDocumento) => {
+    const baseUrl = window.location.origin
+    if (item.pacote_token) {
+      return `${baseUrl}/assinar/${item.pacote_token}`
+    }
+    return `${baseUrl}/assinar/${item.token_unico}`
+  }
+
+  // Copiar link (do pacote se fizer parte de pacote, ou avulso)
+  const handleCopiarLink = (item: AssinaturaDocumento) => {
+    const url = getLinkAcesso(item)
     navigator.clipboard.writeText(url)
-    setCopiadoId(id)
+    setCopiadoId(item.id)
     toast({
-      title: 'Link copiado!',
-      description: 'Link público do documento copiado com sucesso.',
+      title: item.pacote_token ? 'Link do pacote copiado!' : 'Link copiado!',
+      description: item.pacote_token
+        ? 'Link único do pacote de documentos copiado com sucesso.'
+        : 'Link público do documento copiado com sucesso.',
     })
     setTimeout(() => setCopiadoId(null), 2000)
   }
 
   // Reenviar / Abrir WhatsApp com a mensagem pronta
   const handleAbrirWhatsApp = (item: AssinaturaDocumento) => {
-    const baseUrl = window.location.origin
-    const urlCompleta = `${baseUrl}/assinar/${item.token_unico}`
-    const urlAprovacao = `${baseUrl}/assinar/${item.token_unico}?acao=aprovar`
+    const url = getLinkAcesso(item)
+    const isPacote = Boolean(item.pacote_token)
 
     let texto = ''
     if (item.status === 'assinado_aprovado') {
       texto = gerarTextoConfirmacaoAssinado({
         contratanteNome: item.contratante_nome,
         tituloDocumento: item.titulo_documento || 'Documento',
-        linkDocumento: urlCompleta,
+        linkDocumento: url,
+        isPacote,
       })
     } else {
       texto = gerarTextoMensagemWhatsApp({
         contratanteNome: item.contratante_nome,
         tituloDocumento: item.titulo_documento || 'Documento de Matrícula',
-        linkLeitura: urlCompleta,
-        linkAprovacaoRapida: urlAprovacao,
+        linkLeitura: url,
+        linkAprovacaoRapida: `${url}?acao=aprovar`,
+        linkPacoteUnico: isPacote ? url : undefined,
       })
     }
 
@@ -225,8 +238,8 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
                   )}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                  Controle de documentos gerados, enviados por WhatsApp/E-mail, pendentes e
-                  aprovados.
+                  Controle individual de cada documento gerado, indicando pacote, pendências e
+                  aprovações.
                 </DialogDescription>
               </div>
             </div>
@@ -252,7 +265,7 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
             <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <Input
               type="text"
-              placeholder="Buscar por contratante, documento, telefone ou status..."
+              placeholder="Buscar por contratante, documento, token ou pacote..."
               value={termoBusca}
               onChange={(e) => setTermoBusca(e.target.value)}
               className="pl-8 h-8 text-xs border-slate-300"
@@ -285,9 +298,9 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
               <Table>
                 <TableHeader className="bg-slate-50 text-[11px] text-slate-600">
                   <TableRow>
-                    <TableHead className="font-semibold">Documento</TableHead>
+                    <TableHead className="font-semibold">Documento / Pacote</TableHead>
                     <TableHead className="font-semibold">Contratante</TableHead>
-                    <TableHead className="font-semibold">Status</TableHead>
+                    <TableHead className="font-semibold">Status Individual</TableHead>
                     <TableHead className="font-semibold">Data Envio</TableHead>
                     <TableHead className="font-semibold">Data Assinatura</TableHead>
                     <TableHead className="text-right font-semibold">Ações</TableHead>
@@ -296,11 +309,32 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
                 <TableBody>
                   {registrosFiltrados.map((item) => (
                     <TableRow key={item.id} className="text-xs hover:bg-slate-50/80">
-                      <TableCell className="font-medium text-slate-900 max-w-[200px] truncate">
-                        {item.titulo_documento || 'Documento'}
-                        <span className="block text-[10px] text-slate-400 font-mono mt-0.5">
-                          ID: {item.token_unico?.substring(0, 10)}...
-                        </span>
+                      <TableCell className="font-medium text-slate-900 max-w-[230px]">
+                        <div className="truncate font-semibold">
+                          {item.titulo_documento || 'Documento'}
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          {item.pacote_token ? (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 h-4 border-blue-300 bg-blue-50 text-blue-700 font-mono flex items-center gap-1"
+                              title={`Pacote: ${item.pacote_token}`}
+                            >
+                              <Layers className="h-2.5 w-2.5" />
+                              Pacote {item.pacote_ordem ? `Doc #${item.pacote_ordem}` : ''}
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 h-4 border-slate-200 text-slate-500"
+                            >
+                              Avulso
+                            </Badge>
+                          )}
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            ID: {item.token_unico?.substring(0, 8)}...
+                          </span>
+                        </div>
                       </TableCell>
 
                       <TableCell>
@@ -324,7 +358,7 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
                             {formatarDataHora(item.assinado_em)}
                           </span>
                         ) : item.status === 'recusado' ? (
-                          <span className="text-rose-600 font-medium">
+                          <span className="text-rose-600 font-medium" title={item.recusado_motivo}>
                             {item.recusado_em ? formatarDataHora(item.recusado_em) : 'Recusado'}
                           </span>
                         ) : (
@@ -334,11 +368,15 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
 
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          {/* Abrir WhatsApp com mensagem pronta */}
+                          {/* Abrir WhatsApp com mensagem pronta (leva o link do pacote se houver) */}
                           <Button
                             size="sm"
                             variant="outline"
-                            title="Abrir no WhatsApp com mensagem pronta"
+                            title={
+                              item.pacote_token
+                                ? 'Abrir no WhatsApp com link único do pacote'
+                                : 'Abrir no WhatsApp'
+                            }
                             onClick={() => handleAbrirWhatsApp(item)}
                             className="h-7 text-[11px] text-emerald-700 border-emerald-300 hover:bg-emerald-50 px-2 gap-1"
                           >
@@ -346,12 +384,16 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
                             WhatsApp
                           </Button>
 
-                          {/* Copiar Link Público */}
+                          {/* Copiar Link (do pacote se fizer parte de pacote) */}
                           <Button
                             size="sm"
                             variant="outline"
-                            title="Copiar link do documento"
-                            onClick={() => handleCopiarLink(item.token_unico, item.id)}
+                            title={
+                              item.pacote_token
+                                ? 'Copiar link único do pacote'
+                                : 'Copiar link do documento'
+                            }
+                            onClick={() => handleCopiarLink(item)}
                             className="h-7 text-[11px] border-slate-300 hover:bg-slate-50 px-2"
                           >
                             {copiadoId === item.id ? (
@@ -361,12 +403,16 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
                             )}
                           </Button>
 
-                          {/* Abrir link em nova aba */}
+                          {/* Abrir link em nova aba (do pacote se houver) */}
                           <a
-                            href={`/assinar/${item.token_unico}`}
+                            href={getLinkAcesso(item)}
                             target="_blank"
                             rel="noreferrer"
-                            title="Visualizar documento público"
+                            title={
+                              item.pacote_token
+                                ? 'Abrir tela única do pacote'
+                                : 'Visualizar documento público'
+                            }
                           >
                             <Button
                               size="sm"

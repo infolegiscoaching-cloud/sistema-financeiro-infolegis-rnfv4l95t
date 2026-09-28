@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useSearchParams, Link } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -14,14 +14,12 @@ import {
   Send,
   Copy,
   Printer,
-  ChevronDown,
-  ChevronUp,
   AlertTriangle,
-  Info,
-  Calendar,
-  UserCheck,
+  ArrowRight,
+  ArrowLeft,
   Check,
-  ExternalLink,
+  Layers,
+  Clock,
 } from 'lucide-react'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { useToast } from '@/hooks/use-toast'
@@ -37,14 +35,17 @@ import { formatarDataHora } from '@/types/financeiro'
 export default function AssinarDocumento() {
   const { token } = useParams<{ token: string }>()
   const [searchParams] = useSearchParams()
-  const acaoInicial = searchParams.get('acao') // se ?acao=aprovar -> aprovação rápida direta
+  const acaoInicial = searchParams.get('acao') // ?acao=aprovar -> foca assinatura
   const { toast } = useToast()
 
   const [loading, setLoading] = useState(true)
-  const [documento, setDocumento] = useState<InfoDocumentoPublico | null>(null)
+  const [info, setInfo] = useState<InfoDocumentoPublico | null>(null)
   const [erroCarregamento, setErroCarregamento] = useState<string | null>(null)
 
-  // Estado da assinatura
+  // Para pacotes com múltiplos documentos
+  const [indiceDocAtual, setIndiceDocAtual] = useState(0)
+
+  // Estado da assinatura desenhada para o documento atual
   const [assinaturaData, setAssinaturaData] = useState<{
     nome: string
     imagemBase64: string
@@ -56,65 +57,113 @@ export default function AssinarDocumento() {
   })
   const [concordouTermos, setConcordouTermos] = useState(false)
   const [submetendo, setSubmetendo] = useState(false)
-  const [sucessoAssinatura, setSucessoAssinatura] = useState(false)
 
-  // Recusa
+  // Recusa do documento atual
   const [mostrandoRecusa, setMostrandoRecusa] = useState(false)
   const [motivoRecusa, setMotivoRecusa] = useState('')
   const [submetendoRecusa, setSubmetendoRecusa] = useState(false)
-  const [sucessoRecusa, setSucessoRecusa] = useState(false)
 
-  // Cópia da confirmação pós-assinatura
+  // Confirmação e compartilhamento
   const [copiadoTexto, setCopiadoTexto] = useState(false)
   const [copiadoEmail, setCopiadoEmail] = useState(false)
 
   const secaoAssinaturaRef = useRef<HTMLDivElement | null>(null)
   const documentoContainerRef = useRef<HTMLDivElement | null>(null)
 
-  useEffect(() => {
+  // Lista dos documentos a percorrer (se for pacote tem múltiplos, se avulso é array com 1)
+  const listaDocumentos: InfoDocumentoPublico[] =
+    info?.is_pacote && info.documentos && info.documentos.length > 0
+      ? info.documentos
+      : info
+        ? [info]
+        : []
+
+  const documentoAtual: InfoDocumentoPublico | null = listaDocumentos[indiceDocAtual] || null
+  const isPacote = Boolean(info?.is_pacote && listaDocumentos.length > 1)
+  const totalDocumentos = listaDocumentos.length
+  const todosAssinados =
+    listaDocumentos.length > 0 && listaDocumentos.every((d) => d.status === 'assinado_aprovado')
+  const algumRecusado =
+    listaDocumentos.length > 0 && listaDocumentos.some((d) => d.status === 'recusado')
+  const totalAssinados = listaDocumentos.filter((d) => d.status === 'assinado_aprovado').length
+
+  const carregarDados = async () => {
     if (!token) {
-      setErroCarregamento('Token do documento não informado na URL.')
+      setErroCarregamento('Token do documento ou pacote não informado na URL.')
       setLoading(false)
       return
     }
 
-    const carregar = async () => {
-      setLoading(true)
-      try {
-        const doc = await assinaturasService.obterPublicoPorToken(token)
-        setDocumento(doc)
-        setAssinaturaData((prev) => ({
-          ...prev,
-          nome: doc.contratante_nome || '',
-        }))
+    try {
+      const doc = await assinaturasService.obterPublicoPorToken(token)
+      setInfo(doc)
 
-        // Se a url veio com acao=aprovar, rola automaticamente para o bloco de assinatura após renderizar
-        if (acaoInicial === 'aprovar') {
-          setTimeout(() => {
-            secaoAssinaturaRef.current?.scrollIntoView({ behavior: 'smooth' })
-          }, 300)
+      // Se for pacote, posiciona no primeiro documento que ainda NÃO foi assinado nem recusado
+      if (doc.is_pacote && doc.documentos && doc.documentos.length > 0) {
+        const primeiroPendenteIdx = doc.documentos.findIndex(
+          (d) => d.status !== 'assinado_aprovado' && d.status !== 'recusado',
+        )
+        if (primeiroPendenteIdx >= 0) {
+          setIndiceDocAtual(primeiroPendenteIdx)
+        } else {
+          // Se todos já foram assinados ou recusados, começa no primeiro
+          setIndiceDocAtual(0)
         }
-      } catch (err: unknown) {
-        const error = err as { message?: string }
-        setErroCarregamento(error?.message || 'Documento não encontrado ou link inválido.')
-      } finally {
-        setLoading(false)
       }
-    }
 
-    carregar()
+      setAssinaturaData({
+        nome: doc.contratante_nome || '',
+        imagemBase64: '',
+        modo: 'desenhar',
+      })
+
+      if (acaoInicial === 'aprovar') {
+        setTimeout(() => {
+          secaoAssinaturaRef.current?.scrollIntoView({ behavior: 'smooth' })
+        }, 300)
+      }
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      setErroCarregamento(error?.message || 'Documento não encontrado ou link inválido.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    carregarDados()
   }, [token, acaoInicial])
 
-  // Rolar até a assinatura
+  // Quando trocar de documento atual, limpa estado de assinatura e concordância da tela
+  useEffect(() => {
+    if (documentoAtual) {
+      setAssinaturaData({
+        nome: documentoAtual.contratante_nome || info?.contratante_nome || '',
+        imagemBase64: '',
+        modo: 'desenhar',
+      })
+      setConcordouTermos(false)
+      setMostrandoRecusa(false)
+      setMotivoRecusa('')
+      // Rola para o topo do documento
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [indiceDocAtual])
+
   const handleRolarParaAssinatura = () => {
     secaoAssinaturaRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // Submeter assinatura e aprovação
+  // Submeter assinatura do documento atual
   const handleConfirmarAssinatura = async () => {
-    if (!token) return
+    if (!documentoAtual) return
 
-    const nomeFinal = (assinaturaData.nome || documento?.contratante_nome || '').trim()
+    const nomeFinal = (
+      assinaturaData.nome ||
+      documentoAtual.contratante_nome ||
+      info?.contratante_nome ||
+      ''
+    ).trim()
 
     if (!nomeFinal) {
       toast({
@@ -128,7 +177,7 @@ export default function AssinarDocumento() {
     if (!assinaturaData.imagemBase64) {
       toast({
         title: 'Assinatura obrigatória',
-        description: 'Por favor, desenhe sua assinatura no campo indicado antes de confirmar.',
+        description: 'Por favor, desenhe sua assinatura no campo indicado antes de prosseguir.',
         variant: 'destructive',
       })
       return
@@ -146,21 +195,42 @@ export default function AssinarDocumento() {
     setSubmetendo(true)
     try {
       await assinaturasService.assinarPublico({
-        token,
+        token: documentoAtual.token_unico,
         assinatura_nome: nomeFinal,
         assinatura_imagem: assinaturaData.imagemBase64,
         assinatura_modo: 'desenhar',
       })
 
-      setSucessoAssinatura(true)
       toast({
         title: 'Documento assinado com sucesso! 🎉',
-        description: 'Sua assinatura e aprovação foram registradas com data e hora.',
+        description: `"${documentoAtual.titulo_documento || 'Documento'}" foi aprovado e registrado.`,
       })
 
-      // Recarrega documento atualizado
-      const docAtualizado = await assinaturasService.obterPublicoPorToken(token)
-      setDocumento(docAtualizado)
+      // Recarrega os dados do pacote/documento para manter a consistência
+      if (token) {
+        const atualizado = await assinaturasService.obterPublicoPorToken(token)
+        setInfo(atualizado)
+
+        // Se houver próximo documento pendente no pacote, avança automaticamente
+        if (isPacote && atualizado.documentos) {
+          const docs = atualizado.documentos
+          const proximoPendente = docs.findIndex(
+            (d, idx) =>
+              idx > indiceDocAtual && d.status !== 'assinado_aprovado' && d.status !== 'recusado',
+          )
+          if (proximoPendente >= 0) {
+            setIndiceDocAtual(proximoPendente)
+          } else {
+            // Se não há pendente à frente, verifica se há algum pendente antes
+            const algumPendenteAntes = docs.findIndex(
+              (d) => d.status !== 'assinado_aprovado' && d.status !== 'recusado',
+            )
+            if (algumPendenteAntes >= 0) {
+              setIndiceDocAtual(algumPendenteAntes)
+            }
+          }
+        }
+      }
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -169,21 +239,17 @@ export default function AssinarDocumento() {
         variant: 'destructive',
       })
     } finally {
-      setSubmittingFalseSafe()
+      setSubmetendo(false)
     }
   }
 
-  const setSubmittingFalseSafe = () => {
-    setSubmetendo(false)
-  }
-
-  // Recusar documento
+  // Recusar documento atual
   const handleRecusar = async () => {
-    if (!token) return
+    if (!documentoAtual) return
     if (!motivoRecusa.trim()) {
       toast({
         title: 'Justificativa obrigatória',
-        description: 'Por favor, descreva o motivo da recusa do documento.',
+        description: 'Por favor, descreva o motivo da recusa deste documento.',
         variant: 'destructive',
       })
       return
@@ -192,18 +258,20 @@ export default function AssinarDocumento() {
     setSubmetendoRecusa(true)
     try {
       await assinaturasService.recusarPublico({
-        token,
+        token: documentoAtual.token_unico,
         motivo: motivoRecusa.trim(),
       })
 
-      setSucessoRecusa(true)
       toast({
         title: 'Recusa registrada',
-        description: 'A administração da Infolegis foi informada sobre sua justificativa.',
+        description: 'A administração da Infolegis foi comunicada com a sua justificativa.',
       })
 
-      const docAtualizado = await assinaturasService.obterPublicoPorToken(token)
-      setDocumento(docAtualizado)
+      if (token) {
+        const atualizado = await assinaturasService.obterPublicoPorToken(token)
+        setInfo(atualizado)
+      }
+      setMostrandoRecusa(false)
     } catch (err: unknown) {
       const error = err as { message?: string }
       toast({
@@ -216,16 +284,21 @@ export default function AssinarDocumento() {
     }
   }
 
-  // Abertura do WhatsApp wa.me pós-assinatura (Requisito 8: enviar de volta cópia/link assinado)
+  // URLs e mensagens de confirmação pós-assinatura
   const linkDocumentoAssinado = window.location.href.split('?')[0]
-  const telefoneLimpo = documento ? limparTelefoneWhatsApp(documento.contratante_telefone) : ''
-  const mensagemConfirmacao = documento
-    ? gerarTextoConfirmacaoAssinado({
-        contratanteNome: documento.contratante_nome,
-        tituloDocumento: documento.titulo_documento || 'Documento de Matrícula',
-        linkDocumento: linkDocumentoAssinado,
-      })
-    : ''
+  const telefoneLimpo = limparTelefoneWhatsApp(
+    documentoAtual?.contratante_telefone || info?.contratante_telefone,
+  )
+  const contratanteNome = documentoAtual?.contratante_nome || info?.contratante_nome || 'Prezado(a)'
+
+  const mensagemConfirmacao = gerarTextoConfirmacaoAssinado({
+    contratanteNome,
+    tituloDocumento: isPacote
+      ? 'Pacote Completo de Matrícula'
+      : documentoAtual?.titulo_documento || 'Documento de Matrícula',
+    linkDocumento: linkDocumentoAssinado,
+    isPacote,
+  })
 
   const linkWaMeConfirmacao = telefoneLimpo
     ? `https://wa.me/${telefoneLimpo}?text=${encodeURIComponent(mensagemConfirmacao)}`
@@ -242,12 +315,14 @@ export default function AssinarDocumento() {
   }
 
   const handleCopiarEmail = () => {
-    const textoEmail = `Olá, ${documento?.contratante_nome}!\n\nConfirmamos a aprovação e assinatura digital do documento "${documento?.titulo_documento}".\n\nSua via assinada está acessível no link:\n${linkDocumentoAssinado}\n\nAtenciosamente,\nInfolegis Cursos`
+    const textoEmail = isPacote
+      ? `Olá, ${contratanteNome}!\n\nConfirmamos a aprovação e assinatura digital do pacote completo de matrícula junto à Infolegis Cursos.\n\nSuas vias assinadas estão acessíveis pelo link único:\n${linkDocumentoAssinado}\n\nAtenciosamente,\nInfolegis Cursos`
+      : `Olá, ${contratanteNome}!\n\nConfirmamos a aprovação e assinatura digital do documento "${documentoAtual?.titulo_documento}".\n\nSua via assinada está acessível no link:\n${linkDocumentoAssinado}\n\nAtenciosamente,\nInfolegis Cursos`
     navigator.clipboard.writeText(textoEmail)
     setCopiadoEmail(true)
     toast({
       title: 'Texto de e-mail copiado!',
-      description: 'Cole no seu aplicativo de e-mail favorito.',
+      description: 'Cole no seu aplicativo de e-mail.',
     })
     setTimeout(() => setCopiadoEmail(false), 2500)
   }
@@ -256,14 +331,13 @@ export default function AssinarDocumento() {
     window.print()
   }
 
-  // HTML com a assinatura do contratante injetada se já estiver assinado
+  // HTML com o selo de assinatura digital injetado se o documento atual já estiver assinado
   const htmlParaExibir = (() => {
-    if (!documento?.html_documento) return ''
-    if (documento.status !== 'assinado_aprovado' || !documento.assinatura_imagem) {
-      return documento.html_documento
+    if (!documentoAtual?.html_documento) return ''
+    if (documentoAtual.status !== 'assinado_aprovado' || !documentoAtual.assinatura_imagem) {
+      return documentoAtual.html_documento
     }
 
-    // Injetar selo de assinatura digital no final ou substituir campo de assinatura
     const seloAssinatura = `
       <div style="margin: 24px 0; padding: 16px; border: 2px solid #16a34a; background-color: #f0fdf4; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
         <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #bbf7d0; padding-bottom: 8px; margin-bottom: 12px;">
@@ -272,18 +346,19 @@ export default function AssinarDocumento() {
         </div>
         <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
           <div style="background: #ffffff; padding: 8px 16px; border: 1px solid #86efac; border-radius: 6px;">
-            <img src="${documento.assinatura_imagem}" alt="Assinatura" style="max-height: 55px; max-width: 220px; object-fit: contain;" />
+            <img src="${documentoAtual.assinatura_imagem}" alt="Assinatura" style="max-height: 55px; max-width: 220px; object-fit: contain;" />
           </div>
           <div style="font-size: 12px; color: #1f2937; line-height: 1.5;">
-            <div><strong>Assinante:</strong> ${documento.assinatura_nome || documento.contratante_nome}</div>
-            <div><strong>Data e Hora:</strong> ${formatarDataHora(documento.assinado_em || '')}</div>
-            <div><strong>Identificador Único:</strong> <span style="font-family: monospace;">${documento.token_unico}</span></div>
+            <div><strong>Assinante:</strong> ${documentoAtual.assinatura_nome || documentoAtual.contratante_nome}</div>
+            <div><strong>Data e Hora:</strong> ${formatarDataHora(documentoAtual.assinado_em || '')}</div>
+            <div><strong>Identificador Único:</strong> <span style="font-family: monospace;">${documentoAtual.token_unico}</span></div>
+            ${documentoAtual.pacote_token ? `<div><strong>Pacote Oficial:</strong> <span style="font-family: monospace;">${documentoAtual.pacote_token}</span></div>` : ''}
             <div><strong>Status:</strong> Aprovado e Registrado</div>
           </div>
         </div>
       </div>
     `
-    return `${documento.html_documento}<div class="doc-page-assinatura-extra" style="max-width: 210mm; margin: 16px auto; padding: 0 16px;">${seloAssinatura}</div>`
+    return `${documentoAtual.html_documento}<div class="doc-page-assinatura-extra" style="max-width: 210mm; margin: 16px auto; padding: 0 16px;">${seloAssinatura}</div>`
   })()
 
   return (
@@ -304,25 +379,25 @@ export default function AssinarDocumento() {
           </div>
 
           <div className="flex items-center gap-2">
-            {documento && (
+            {documentoAtual && (
               <Badge
                 className={`text-xs px-2.5 py-1 font-semibold ${
-                  documento.status === 'assinado_aprovado'
+                  documentoAtual.status === 'assinado_aprovado'
                     ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                    : documento.status === 'recusado'
+                    : documentoAtual.status === 'recusado'
                       ? 'bg-rose-100 text-rose-800 border-rose-300'
                       : 'bg-amber-100 text-amber-800 border-amber-300'
                 }`}
               >
-                {documento.status === 'assinado_aprovado' && '✓ Assinado e Aprovado'}
-                {documento.status === 'recusado' && '✕ Recusado'}
-                {documento.status !== 'assinado_aprovado' &&
-                  documento.status !== 'recusado' &&
+                {documentoAtual.status === 'assinado_aprovado' && '✓ Assinado e Aprovado'}
+                {documentoAtual.status === 'recusado' && '✕ Recusado'}
+                {documentoAtual.status !== 'assinado_aprovado' &&
+                  documentoAtual.status !== 'recusado' &&
                   'Aguardando sua Assinatura'}
               </Badge>
             )}
 
-            {documento?.status === 'assinado_aprovado' && (
+            {documentoAtual?.status === 'assinado_aprovado' && (
               <Button
                 size="sm"
                 variant="outline"
@@ -334,9 +409,9 @@ export default function AssinarDocumento() {
               </Button>
             )}
 
-            {documento &&
-              documento.status !== 'assinado_aprovado' &&
-              documento.status !== 'recusado' && (
+            {documentoAtual &&
+              documentoAtual.status !== 'assinado_aprovado' &&
+              documentoAtual.status !== 'recusado' && (
                 <Button
                   size="sm"
                   onClick={handleRolarParaAssinatura}
@@ -351,14 +426,14 @@ export default function AssinarDocumento() {
       </header>
 
       {/* Conteúdo Principal */}
-      <main className="w-full max-w-4xl px-3 sm:px-6 py-6 space-y-6">
+      <main className="w-full max-w-4xl px-3 sm:px-6 py-6 space-y-5">
         {/* Estado 1: Carregando */}
         {loading && (
           <Card className="p-12 text-center bg-white border-[#E5E9F0]">
             <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-3" />
-            <h3 className="text-sm font-semibold text-slate-800">Carregando documento...</h3>
+            <h3 className="text-sm font-semibold text-slate-800">Carregando documentos...</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Validando autenticidade do link e preparando a visualização.
+              Validando o link único e preparando os documentos em sequência.
             </p>
           </Card>
         )}
@@ -379,9 +454,91 @@ export default function AssinarDocumento() {
           </Card>
         )}
 
-        {/* Estado 3: Sucesso pós-assinatura (Banner de confirmação com WhatsApp e E-mail prontos) */}
-        {!loading && documento && documento.status === 'assinado_aprovado' && (
-          <Card className="border-emerald-300 bg-emerald-50/70 p-5 shadow-xs">
+        {/* PAINEL DE NAVEGAÇÃO SEQUENCIAL (SE FOR PACOTE) */}
+        {!loading && isPacote && (
+          <Card className="border-[#0F4C81]/30 bg-white shadow-xs p-3.5 sm:p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
+                  <Layers className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-900">
+                      Pacote de Matrícula Único
+                    </span>
+                    <Badge className="bg-blue-100 text-[#0F4C81] text-[10px] border-0 font-semibold">
+                      Documento {indiceDocAtual + 1} de {totalDocumentos}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {totalAssinados} de {totalDocumentos} assinado(s) &bull; Assine cada documento
+                    em sequência nesta mesma tela
+                  </p>
+                </div>
+              </div>
+
+              {/* Botões de navegação direta entre documentos do pacote */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                {listaDocumentos.map((doc, idx) => {
+                  const isCurrent = idx === indiceDocAtual
+                  const isAssinado = doc.status === 'assinado_aprovado'
+                  const isRecusado = doc.status === 'recusado'
+
+                  return (
+                    <Button
+                      key={doc.id || idx}
+                      size="sm"
+                      variant={isCurrent ? 'default' : 'outline'}
+                      onClick={() => setIndiceDocAtual(idx)}
+                      className={`h-8 px-2.5 text-xs font-medium gap-1.5 transition-all ${
+                        isCurrent
+                          ? 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white shadow-xs'
+                          : isAssinado
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            : isRecusado
+                              ? 'border-rose-300 bg-rose-50 text-rose-800'
+                              : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {isAssinado ? (
+                        <Check className="h-3 w-3 text-emerald-600" />
+                      ) : isRecusado ? (
+                        <XCircle className="h-3 w-3 text-rose-600" />
+                      ) : (
+                        <span className="w-3.5 h-3.5 rounded-full border border-slate-300 text-[10px] flex items-center justify-center">
+                          {idx + 1}
+                        </span>
+                      )}
+                      <span className="truncate max-w-[110px] sm:max-w-[140px]">
+                        {idx + 1}.{' '}
+                        {doc.tipo_documento === 'ficha'
+                          ? 'Ficha'
+                          : doc.tipo_documento === 'contrato'
+                            ? 'Contrato'
+                            : doc.tipo_documento === 'termo'
+                              ? 'Termo'
+                              : doc.titulo_documento || 'Doc'}
+                      </span>
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Barra de progresso visual */}
+            <div className="w-full bg-slate-100 h-1.5 rounded-full mt-3 overflow-hidden">
+              <div
+                className="bg-emerald-600 h-full transition-all duration-300 rounded-full"
+                style={{ width: `${(totalAssinados / totalDocumentos) * 100}%` }}
+              />
+            </div>
+          </Card>
+        )}
+
+        {/* Estado 3: Sucesso Geral - Todos os documentos do pacote assinados */}
+        {!loading && todosAssinados && (
+          <Card className="border-emerald-300 bg-emerald-50/70 p-5 shadow-xs animate-fade-in">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="h-11 w-11 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -389,11 +546,14 @@ export default function AssinarDocumento() {
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-emerald-900">
-                    Documento Assinado e Aprovado com Sucesso!
+                    {isPacote
+                      ? 'Parabéns! Todos os Documentos Foram Assinados com Sucesso! 🎉'
+                      : 'Documento Assinado e Aprovado com Sucesso! 🎉'}
                   </h3>
                   <p className="text-xs text-emerald-700 mt-0.5">
-                    Assinado por <strong>{documento.assinatura_nome}</strong> em{' '}
-                    {formatarDataHora(documento.assinado_em || '')}.
+                    {isPacote
+                      ? `Os ${totalDocumentos} documentos oficiais de matrícula de ${contratanteNome} foram formalizados digitalmente.`
+                      : `Assinado por ${documentoAtual?.assinatura_nome || contratanteNome} em ${formatarDataHora(documentoAtual?.assinado_em || '')}.`}
                   </p>
                 </div>
               </div>
@@ -427,7 +587,7 @@ export default function AssinarDocumento() {
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5 mr-1" />
-                      Copiar texto WhatsApp
+                      Copiar WhatsApp
                     </>
                   )}
                 </Button>
@@ -445,7 +605,7 @@ export default function AssinarDocumento() {
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5 mr-1" />
-                      Copiar texto E-mail
+                      Copiar E-mail
                     </>
                   )}
                 </Button>
@@ -454,21 +614,49 @@ export default function AssinarDocumento() {
           </Card>
         )}
 
+        {/* Alerta de Documento Atual Já Assinado (no caso de navegação no pacote quando ainda faltam outros) */}
+        {!loading &&
+          !todosAssinados &&
+          documentoAtual &&
+          documentoAtual.status === 'assinado_aprovado' && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 text-emerald-900 font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span>
+                  Este documento ({documentoAtual.titulo_documento}) já foi assinado e aprovado!
+                </span>
+              </div>
+              {isPacote && indiceDocAtual < totalDocumentos - 1 && (
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    setIndiceDocAtual((prev) => Math.min(totalDocumentos - 1, prev + 1))
+                  }
+                  className="h-7 text-xs bg-emerald-700 hover:bg-emerald-800 text-white gap-1"
+                >
+                  Ir para o próximo
+                  <ArrowRight className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+          )}
+
         {/* Estado 4: Recusado */}
-        {!loading && documento && documento.status === 'recusado' && (
-          <Card className="border-rose-300 bg-rose-50/70 p-5">
+        {!loading && documentoAtual && documentoAtual.status === 'recusado' && (
+          <Card className="border-rose-300 bg-rose-50/70 p-4">
             <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+              <div className="h-9 w-9 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
                 <XCircle className="h-5 w-5" />
               </div>
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-rose-900">Documento Recusado</h3>
                 <p className="text-xs text-rose-700">
-                  Este documento foi recusado em {formatarDataHora(documento.recusado_em || '')}.
+                  Este documento foi recusado em{' '}
+                  {formatarDataHora(documentoAtual.recusado_em || '')}.
                 </p>
-                {documento.recusado_motivo && (
-                  <p className="text-xs text-rose-800 bg-white/70 p-2.5 rounded border border-rose-200 mt-2">
-                    <strong>Motivo informado:</strong> {documento.recusado_motivo}
+                {documentoAtual.recusado_motivo && (
+                  <p className="text-xs text-rose-800 bg-white/70 p-2.5 rounded border border-rose-200 mt-1">
+                    <strong>Motivo informado:</strong> {documentoAtual.recusado_motivo}
                   </p>
                 )}
               </div>
@@ -476,98 +664,102 @@ export default function AssinarDocumento() {
           </Card>
         )}
 
-        {/* Card Informativo com dados da contratação */}
-        {!loading && documento && (
+        {/* Card Informativo com dados da contratação e documento atual */}
+        {!loading && documentoAtual && (
           <Card className="border-[#E5E9F0] bg-white p-4 sm:p-5 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>
                 <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">
-                  Documento Oficial
+                  {isPacote
+                    ? `Documento ${indiceDocAtual + 1} de ${totalDocumentos} do Pacote`
+                    : 'Documento Oficial'}
                 </span>
                 <h1 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
-                  {documento.titulo_documento || 'Documento de Matrícula'}
+                  {documentoAtual.titulo_documento || 'Documento de Matrícula'}
                 </h1>
                 <p className="text-slate-600 text-xs mt-0.5">
-                  Contratante / Aluno:{' '}
-                  <strong className="text-slate-800">{documento.contratante_nome}</strong>
-                  {documento.contratante_cpf && ` • CPF: ${documento.contratante_cpf}`}
+                  Contratante / Aluno: <strong className="text-slate-800">{contratanteNome}</strong>
+                  {documentoAtual.contratante_cpf && ` • CPF: ${documentoAtual.contratante_cpf}`}
                 </p>
               </div>
 
-              {documento.status !== 'assinado_aprovado' && documento.status !== 'recusado' && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setMostrandoRecusa(!mostrandoRecusa)}
-                    className="text-xs text-slate-500 hover:text-rose-600 h-8"
-                  >
-                    Recusar documento
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleRolarParaAssinatura}
-                    className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold h-8"
-                  >
-                    Aprovar e Assinar
-                  </Button>
-                </div>
-              )}
+              {documentoAtual.status !== 'assinado_aprovado' &&
+                documentoAtual.status !== 'recusado' && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setMostrandoRecusa(!mostrandoRecusa)}
+                      className="text-xs text-slate-500 hover:text-rose-600 h-8"
+                    >
+                      Recusar documento
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleRolarParaAssinatura}
+                      className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold h-8"
+                    >
+                      Aprovar e Assinar
+                    </Button>
+                  </div>
+                )}
             </div>
 
             {/* Painel expansível de recusa */}
-            {mostrandoRecusa && documento.status !== 'assinado_aprovado' && (
-              <div className="mt-4 pt-4 border-t border-slate-200 space-y-3 bg-rose-50/50 p-4 rounded-lg border border-rose-200">
-                <div className="flex items-center gap-2 text-rose-800 text-xs font-semibold">
-                  <AlertTriangle className="h-4 w-4" />
-                  Informe o motivo da recusa deste documento:
+            {mostrandoRecusa &&
+              documentoAtual.status !== 'assinado_aprovado' &&
+              documentoAtual.status !== 'recusado' && (
+                <div className="mt-4 pt-4 border-t border-slate-200 space-y-3 bg-rose-50/50 p-4 rounded-lg border border-rose-200">
+                  <div className="flex items-center gap-2 text-rose-800 text-xs font-semibold">
+                    <AlertTriangle className="h-4 w-4" />
+                    Informe o motivo da recusa deste documento:
+                  </div>
+                  <Textarea
+                    placeholder="Descreva aqui o motivo (ex: divergência no valor, correção de dados cadastrais, etc.)"
+                    value={motivoRecusa}
+                    onChange={(e) => setMotivoRecusa(e.target.value)}
+                    className="text-xs bg-white border-rose-200 focus:border-rose-500 focus:ring-rose-500 min-h-[70px]"
+                  />
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setMostrandoRecusa(false)}
+                      className="text-xs h-8 text-slate-600"
+                    >
+                      Cancelar
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleRecusar}
+                      disabled={submetendoRecusa}
+                      className="text-xs h-8 bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+                    >
+                      {submetendoRecusa ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                          Registrando...
+                        </>
+                      ) : (
+                        'Confirmar Recusa'
+                      )}
+                    </Button>
+                  </div>
                 </div>
-                <Textarea
-                  placeholder="Descreva aqui o motivo (ex: erro no valor, necessidade de alteração de dados, desistência, etc.)"
-                  value={motivoRecusa}
-                  onChange={(e) => setMotivoRecusa(e.target.value)}
-                  className="text-xs bg-white border-rose-200 focus:border-rose-500 focus:ring-rose-500 min-h-[70px]"
-                />
-                <div className="flex items-center justify-end gap-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setMostrandoRecusa(false)}
-                    className="text-xs h-8 text-slate-600"
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleRecusar}
-                    disabled={submetendoRecusa}
-                    className="text-xs h-8 bg-rose-600 hover:bg-rose-700 text-white font-semibold"
-                  >
-                    {submetendoRecusa ? (
-                      <>
-                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                        Registrando...
-                      </>
-                    ) : (
-                      'Confirmar Recusa'
-                    )}
-                  </Button>
-                </div>
-              </div>
-            )}
+              )}
           </Card>
         )}
 
         {/* Visualização Completa do Documento (HTML Renderizado na íntegra) */}
-        {!loading && documento && (
+        {!loading && documentoAtual && (
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs text-slate-500 px-1">
               <span className="flex items-center gap-1.5 font-medium text-slate-700">
                 <FileText className="h-4 w-4 text-[#0F4C81]" />
-                Conteúdo na Íntegra para Leitura:
+                Conteúdo na Íntegra para Leitura ({documentoAtual.titulo_documento}):
               </span>
               <span className="text-[11px]">
-                {documento.status === 'assinado_aprovado'
+                {documentoAtual.status === 'assinado_aprovado'
                   ? 'Exibindo via assinada'
                   : 'Role para ler e assinar ao final'}
               </span>
@@ -585,11 +777,11 @@ export default function AssinarDocumento() {
           </div>
         )}
 
-        {/* SEÇÃO DE ASSINATURA DIGITAL E APROVAÇÃO (Requisitos 4, 5, 6, 7) */}
+        {/* SEÇÃO DE ASSINATURA DIGITAL E APROVAÇÃO DO DOCUMENTO ATUAL */}
         {!loading &&
-          documento &&
-          documento.status !== 'assinado_aprovado' &&
-          documento.status !== 'recusado' && (
+          documentoAtual &&
+          documentoAtual.status !== 'assinado_aprovado' &&
+          documentoAtual.status !== 'recusado' && (
             <div ref={secaoAssinaturaRef} className="pt-2">
               <Card className="border-2 border-[#0F4C81]/30 bg-white shadow-lg overflow-hidden">
                 <div className="h-2 bg-[#0F4C81]" />
@@ -600,10 +792,10 @@ export default function AssinarDocumento() {
                     </div>
                     <div>
                       <CardTitle className="text-base sm:text-lg font-bold text-slate-900">
-                        Assinatura Digital e Aprovação
+                        Assinatura Digital &bull; {documentoAtual.titulo_documento}
                       </CardTitle>
                       <CardDescription className="text-xs text-slate-500 mt-0.5">
-                        Desenhe sua assinatura com o dedo ou mouse e confirme a aprovação do
+                        Desenhe sua assinatura com o dedo ou mouse e confirme a aprovação deste
                         documento.
                       </CardDescription>
                     </div>
@@ -618,11 +810,11 @@ export default function AssinarDocumento() {
                         Assinante / Contratante
                       </span>
                       <span className="font-semibold text-slate-800 text-sm">
-                        {documento.contratante_nome}
+                        {contratanteNome}
                       </span>
-                      {documento.contratante_cpf && (
+                      {documentoAtual.contratante_cpf && (
                         <span className="text-slate-500 ml-2">
-                          (CPF: {documento.contratante_cpf})
+                          (CPF: {documentoAtual.contratante_cpf})
                         </span>
                       )}
                     </div>
@@ -636,7 +828,7 @@ export default function AssinarDocumento() {
 
                   {/* Componente Pad simplificado apenas com campo de desenho */}
                   <AssinaturaPad
-                    nomeInicial={documento.contratante_nome}
+                    nomeInicial={contratanteNome}
                     onChange={(resultado) => {
                       setAssinaturaData(resultado)
                     }}
@@ -653,12 +845,10 @@ export default function AssinarDocumento() {
                       />
                       <span className="text-xs text-slate-700 leading-relaxed select-none">
                         Declaro que sou{' '}
-                        <strong className="text-slate-900">
-                          {documento.contratante_nome || 'o contratante'}
-                        </strong>
-                        , li os termos deste documento e manifesto minha expressa concordância com
-                        todas as condições nele descritas, aprovando e assinando digitalmente nesta
-                        data.
+                        <strong className="text-slate-900">{contratanteNome}</strong>, li os termos
+                        deste documento (<em>{documentoAtual.titulo_documento || 'Documento'}</em>)
+                        e manifesto minha expressa concordância com todas as condições descritas,
+                        aprovando e assinando digitalmente nesta data.
                       </span>
                     </label>
                   </div>
@@ -683,7 +873,9 @@ export default function AssinarDocumento() {
                       ) : (
                         <>
                           <CheckCircle2 className="h-4 w-4" />
-                          Assinar e Aprovar Documento
+                          {isPacote && indiceDocAtual < totalDocumentos - 1
+                            ? 'Assinar e Avançar para o Próximo'
+                            : 'Assinar e Finalizar Aprovação'}
                         </>
                       )}
                     </Button>
@@ -692,6 +884,37 @@ export default function AssinarDocumento() {
               </Card>
             </div>
           )}
+
+        {/* NAVEGAÇÃO INFERIOR PARA REVISÃO NO PACOTE */}
+        {!loading && isPacote && (
+          <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={indiceDocAtual === 0}
+              onClick={() => setIndiceDocAtual((prev) => Math.max(0, prev - 1))}
+              className="text-xs border-slate-300 text-slate-700 h-9 gap-1.5"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Documento Anterior
+            </Button>
+
+            <span className="text-xs text-slate-500 font-medium">
+              Documento {indiceDocAtual + 1} de {totalDocumentos}
+            </span>
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={indiceDocAtual >= totalDocumentos - 1}
+              onClick={() => setIndiceDocAtual((prev) => Math.min(totalDocumentos - 1, prev + 1))}
+              className="text-xs border-slate-300 text-slate-700 h-9 gap-1.5"
+            >
+              Próximo Documento
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        )}
       </main>
 
       {/* Rodapé da Página Pública */}

@@ -479,6 +479,8 @@ export interface AssinaturaDocumento extends RecordModel {
   tipo_documento: TipoDocumentoAssinatura
   titulo_documento?: string
   token_unico: string
+  pacote_token?: string
+  pacote_ordem?: number
   status: StatusAssinaturaDocumento
   contratante_nome: string
   contratante_cpf?: string

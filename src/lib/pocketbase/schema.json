@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-28T05:08:12.412Z",
+  "generatedAt": "2026-09-28T05:25:22.481Z",
   "collections": [
     {
       "name": "users",
@@ -2784,13 +2784,26 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "pacote_token",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "pacote_ordem",
+          "type": "number",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
         "CREATE UNIQUE INDEX idx_assinaturas_token ON assinaturas_documentos (token_unico)",
         "CREATE INDEX idx_assinaturas_matricula ON assinaturas_documentos (matricula_id)",
         "CREATE INDEX idx_assinaturas_status ON assinaturas_documentos (status)",
-        "CREATE INDEX idx_assinaturas_created ON assinaturas_documentos (created DESC)"
+        "CREATE INDEX idx_assinaturas_created ON assinaturas_documentos (created DESC)",
+        "CREATE INDEX `idx_assinaturas_pacote_token` ON `assinaturas_documentos` (pacote_token)"
       ]
     }
   ]
