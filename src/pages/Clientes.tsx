@@ -22,8 +22,10 @@ import {
   Briefcase,
   Share2,
   RefreshCw,
+  History,
 } from 'lucide-react'
 import { AtualizarCnpjsModal } from '@/components/AtualizarCnpjsModal'
+import { ModalHistoricoCliente } from '@/components/ModalHistoricoCliente'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -176,7 +178,8 @@ export default function Clientes() {
     })
   }, [])
 
-  // Modal para visualizar sócios/detalhes
+  // Modal para visualizar histórico geral e sócios/detalhes
+  const [clienteHistorico, setClienteHistorico] = useState<Cliente | null>(null)
   const [clienteDetalhes, setClienteDetalhes] = useState<Cliente | null>(null)
   const [modalAtualizarLoteAberto, setModalAtualizarLoteAberto] = useState(false)
 
@@ -1206,8 +1209,25 @@ export default function Clientes() {
 
                       {/* Nome / Razão Social */}
                       <td className="py-2.5 px-3 break-words">
-                        <div className="font-semibold text-slate-900 text-xs sm:text-sm leading-snug">
-                          {c.nome}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => setClienteHistorico(c)}
+                            className="font-semibold text-slate-900 hover:text-[#0F4C81] hover:underline text-xs sm:text-sm leading-snug text-left"
+                            title="Clique para ver o histórico financeiro e cadastral completo"
+                          >
+                            {c.nome}
+                          </button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setClienteHistorico(c)}
+                            className="h-6 w-6 text-slate-400 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0 p-0"
+                            title="Histórico Geral do Cliente (Matrículas, Parcelas, Lançamentos)"
+                          >
+                            <History className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
                         {isPJ &&
                           (c.nome_socio || (c.quadro_socios && c.quadro_socios[0]?.nome)) && (
@@ -1343,6 +1363,15 @@ export default function Clientes() {
                       {/* Ações */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setClienteHistorico(c)}
+                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
+                            title="Ver histórico completo (Matrículas, Parcelas, Lançamentos)"
+                          >
+                            <History className="h-3.5 w-3.5" />
+                          </Button>
                           {(c.quadro_socios && c.quadro_socios.length > 0) ||
                           c.cnae_principal_descricao ? (
                             <Button
@@ -2489,6 +2518,13 @@ export default function Clientes() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* MODAL DE HISTÓRICO GERAL DO CLIENTE */}
+      <ModalHistoricoCliente
+        open={!!clienteHistorico}
+        onOpenChange={(open) => !open && setClienteHistorico(null)}
+        cliente={clienteHistorico}
+      />
 
       {/* MODAL DE ATUALIZAÇÃO EM LOTE DOS CNPJS */}
       <AtualizarCnpjsModal

@@ -107,28 +107,68 @@ async function obterContaCaixa(): Promise<string | undefined> {
 // Helper para vincular ou buscar cliente PF correspondente ao aluno
 async function sincronizarCliente(aluno: Aluno): Promise<string | undefined> {
   try {
-    // 1. Tentar localizar por CPF se houver
-    if (aluno.cpf && aluno.cpf.trim()) {
-      const achadoPorCpf = await pb
-        .collection('clientes')
-        .getFirstListItem(`cpf_cnpj = "${aluno.cpf.trim()}"`)
-      if (achadoPorCpf) return achadoPorCpf.id
+    const cpfLimpo = (aluno.cpf || '').replace(/\D/g, '')
+    // 1. Tentar localizar por CPF (campo cpf ou cpf_cnpj) se houver
+    if (cpfLimpo.length === 11) {
+      try {
+        const achadoPorCpf = await pb
+          .collection('clientes')
+          .getFirstListItem(
+            `cpf ~ "${cpfLimpo}" || cpf_cnpj ~ "${cpfLimpo}" || cpf_cnpj = "${aluno.cpf?.trim()}"`,
+          )
+        if (achadoPorCpf) {
+          // Atualiza dados faltantes se necessário
+          const atualizacoes: Record<string, string> = {}
+          if (!achadoPorCpf.telefone && aluno.telefone) atualizacoes.telefone = aluno.telefone
+          if (!achadoPorCpf.email && aluno.email) atualizacoes.email = aluno.email
+          if (!achadoPorCpf.cpf && aluno.cpf) atualizacoes.cpf = aluno.cpf
+          if (Object.keys(atualizacoes).length > 0) {
+            await pb
+              .collection('clientes')
+              .update(achadoPorCpf.id, atualizacoes)
+              .catch(() => {})
+          }
+          return achadoPorCpf.id
+        }
+      } catch {
+        /* não achou por cpf, continua */
+      }
     }
 
-    // 2. Tentar por nome exato
+    // 2. Tentar por nome exato (ou formatado)
     if (aluno.nome && aluno.nome.trim()) {
-      const achadoPorNome = await pb
-        .collection('clientes')
-        .getFirstListItem(`nome = "${aluno.nome.trim()}"`)
-      if (achadoPorNome) return achadoPorNome.id
+      try {
+        const nomeEscapado = aluno.nome.trim().replace(/"/g, '\\"')
+        const achadoPorNome = await pb
+          .collection('clientes')
+          .getFirstListItem(`nome = "${nomeEscapado}"`)
+        if (achadoPorNome) {
+          const atualizacoes: Record<string, string> = {}
+          if (!achadoPorNome.cpf_cnpj && aluno.cpf) atualizacoes.cpf_cnpj = aluno.cpf
+          if (!achadoPorNome.cpf && aluno.cpf) atualizacoes.cpf = aluno.cpf
+          if (!achadoPorNome.telefone && aluno.telefone) atualizacoes.telefone = aluno.telefone
+          if (!achadoPorNome.email && aluno.email) atualizacoes.email = aluno.email
+          if (Object.keys(atualizacoes).length > 0) {
+            await pb
+              .collection('clientes')
+              .update(achadoPorNome.id, atualizacoes)
+              .catch(() => {})
+          }
+          return achadoPorNome.id
+        }
+      } catch {
+        /* não achou por nome, continua */
+      }
     }
 
     // 3. Se não existir, cadastrar cliente PF correspondente
     const novoCliente = await pb.collection('clientes').create({
       nome: aluno.nome.trim(),
       tipo: 'pf',
+      cpf: aluno.cpf || '',
       cpf_cnpj: aluno.cpf || '',
       telefone: aluno.telefone || '',
+      whatsapp: aluno.telefone || '',
       email: aluno.email || '',
       endereco: aluno.endereco || '',
       observacao: 'Cadastrado automaticamente via Matrícula de Aluno.',
