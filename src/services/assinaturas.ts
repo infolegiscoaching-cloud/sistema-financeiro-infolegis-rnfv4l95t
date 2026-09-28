@@ -21,7 +21,7 @@ export interface AssinarDocumentoInput {
   token: string
   assinatura_nome: string
   assinatura_imagem: string
-  assinatura_modo?: 'digitar' | 'desenhar' | 'upload'
+  assinatura_modo?: 'digitar' | 'desenhar' | 'upload' | string
 }
 
 export interface RecusarDocumentoInput {

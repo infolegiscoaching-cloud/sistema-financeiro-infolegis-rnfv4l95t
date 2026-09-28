@@ -48,11 +48,11 @@ export default function AssinarDocumento() {
   const [assinaturaData, setAssinaturaData] = useState<{
     nome: string
     imagemBase64: string
-    modo: 'digitar' | 'desenhar' | 'upload'
+    modo: 'desenhar'
   }>({
     nome: '',
     imagemBase64: '',
-    modo: 'digitar',
+    modo: 'desenhar',
   })
   const [concordouTermos, setConcordouTermos] = useState(false)
   const [submetendo, setSubmetendo] = useState(false)
@@ -114,10 +114,12 @@ export default function AssinarDocumento() {
   const handleConfirmarAssinatura = async () => {
     if (!token) return
 
-    if (!assinaturaData.nome.trim()) {
+    const nomeFinal = (assinaturaData.nome || documento?.contratante_nome || '').trim()
+
+    if (!nomeFinal) {
       toast({
         title: 'Nome obrigatório',
-        description: 'Por favor, digite seu nome completo para assinar o documento.',
+        description: 'Nome do contratante não identificado para assinar o documento.',
         variant: 'destructive',
       })
       return
@@ -126,7 +128,7 @@ export default function AssinarDocumento() {
     if (!assinaturaData.imagemBase64) {
       toast({
         title: 'Assinatura obrigatória',
-        description: 'Gere, desenhe ou faça o upload da sua assinatura.',
+        description: 'Por favor, desenhe sua assinatura no campo indicado antes de confirmar.',
         variant: 'destructive',
       })
       return
@@ -145,9 +147,9 @@ export default function AssinarDocumento() {
     try {
       await assinaturasService.assinarPublico({
         token,
-        assinatura_nome: assinaturaData.nome.trim(),
+        assinatura_nome: nomeFinal,
         assinatura_imagem: assinaturaData.imagemBase64,
-        assinatura_modo: assinaturaData.modo,
+        assinatura_modo: 'desenhar',
       })
 
       setSucessoAssinatura(true)
@@ -601,14 +603,38 @@ export default function AssinarDocumento() {
                         Assinatura Digital e Aprovação
                       </CardTitle>
                       <CardDescription className="text-xs text-slate-500 mt-0.5">
-                        Confirme seus dados, escolha o modo de assinatura e aprove o documento.
+                        Desenhe sua assinatura com o dedo ou mouse e confirme a aprovação do
+                        documento.
                       </CardDescription>
                     </div>
                   </div>
                 </CardHeader>
 
                 <CardContent className="p-4 sm:p-6 space-y-5">
-                  {/* Componente Pad com os 3 modos (digitar, desenhar, upload) */}
+                  {/* Identificação do contratante */}
+                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">
+                        Assinante / Contratante
+                      </span>
+                      <span className="font-semibold text-slate-800 text-sm">
+                        {documento.contratante_nome}
+                      </span>
+                      {documento.contratante_cpf && (
+                        <span className="text-slate-500 ml-2">
+                          (CPF: {documento.contratante_cpf})
+                        </span>
+                      )}
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className="w-fit text-[11px] border-emerald-300 text-emerald-700 bg-emerald-50"
+                    >
+                      Modo: Desenho manual
+                    </Badge>
+                  </div>
+
+                  {/* Componente Pad simplificado apenas com campo de desenho */}
                   <AssinaturaPad
                     nomeInicial={documento.contratante_nome}
                     onChange={(resultado) => {

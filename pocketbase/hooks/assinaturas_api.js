@@ -63,7 +63,7 @@ routerAdd('POST', '/backend/v1/assinaturas/assinar', (e) => {
     const token = (body.token || '').trim()
     const assinaturaNome = (body.assinatura_nome || body.nome || '').trim()
     const assinaturaImagem = body.assinatura_imagem || body.imagem || ''
-    const assinaturaModo = (body.assinatura_modo || 'digitar').trim()
+    const assinaturaModo = (body.assinatura_modo || 'desenhar').trim()
 
     if (!token) {
       return e.badRequestError('Token do documento é obrigatório.')
