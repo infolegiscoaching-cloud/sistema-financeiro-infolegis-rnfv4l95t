@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-28T23:49:27.772Z",
+  "generatedAt": "2026-09-29T00:17:00.575Z",
   "collections": [
     {
       "name": "users",
@@ -104,13 +104,6 @@
           "type": "text",
           "required": true,
           "system": false
-        },
-        {
-          "name": "setor",
-          "type": "select",
-          "required": true,
-          "system": false,
-          "selectValues": ["contabil", "marketing", "cursos_treinamentos", "certificado_digital"]
         },
         {
           "name": "valor",
@@ -245,6 +238,12 @@
             "Treinamentos",
             "Palestras"
           ]
+        },
+        {
+          "name": "setor",
+          "type": "text",
+          "required": true,
+          "system": false
         }
       ],
       "indexes": [
@@ -272,13 +271,6 @@
           "type": "text",
           "required": true,
           "system": false
-        },
-        {
-          "name": "setor",
-          "type": "select",
-          "required": true,
-          "system": false,
-          "selectValues": ["contabil", "marketing", "cursos_treinamentos", "certificado_digital"]
         },
         {
           "name": "origem",
@@ -493,6 +485,12 @@
           "name": "historico_recebimentos",
           "type": "json",
           "required": false,
+          "system": false
+        },
+        {
+          "name": "setor",
+          "type": "text",
+          "required": true,
           "system": false
         }
       ],
@@ -883,13 +881,6 @@
           "system": false
         },
         {
-          "name": "setor",
-          "type": "select",
-          "required": true,
-          "system": false,
-          "selectValues": ["Contábil", "Marketing", "Cursos e Treinamentos", "Certificado Digital"]
-        },
-        {
           "name": "observacao",
           "type": "text",
           "required": false,
@@ -908,6 +899,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "setor",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -1445,13 +1442,6 @@
           "system": false
         },
         {
-          "name": "setor",
-          "type": "select",
-          "required": true,
-          "system": false,
-          "selectValues": ["contabil", "marketing", "cursos_treinamentos", "certificado_digital"]
-        },
-        {
           "name": "curso",
           "type": "text",
           "required": false,
@@ -1483,6 +1473,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "setor",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -1812,13 +1808,6 @@
           "system": false
         },
         {
-          "name": "setor",
-          "type": "select",
-          "required": true,
-          "system": false,
-          "selectValues": ["Contábil", "Marketing", "Cursos e Treinamentos", "Certificado Digital"]
-        },
-        {
           "name": "centro_custo",
           "type": "text",
           "required": false,
@@ -1892,6 +1881,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "setor",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
