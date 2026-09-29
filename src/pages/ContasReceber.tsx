@@ -34,6 +34,9 @@ import {
   ArrowUp,
   ArrowDown,
   Edit3,
+  Layers,
+  RefreshCw,
+  CalendarDays,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
@@ -93,6 +96,12 @@ import {
 } from '@/lib/nomenclaturaBoletos'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { obterStatusConta } from '@/utils/statusConta'
+import {
+  ModalidadeReceita,
+  FrequenciaRecorrencia,
+  gerarParcelasReceita,
+  gerarRecorrenciasReceita,
+} from '@/utils/geradorReceitasAutomaticas'
 import type {
   ContaReceber,
   Cliente,
@@ -236,6 +245,20 @@ export default function ContasReceber() {
   const [salvandoLote, setSalvandoLote] = useState(false)
   const [confirmarDescarteLoteAberto, setConfirmarDescarteLoteAberto] = useState(false)
 
+  // Modalidade de Receita (Única | Parcelada | Recorrente)
+  const [modalidadeReceita, setModalidadeReceita] = useState<ModalidadeReceita>('unica')
+
+  // Parcelamento
+  const [numeroParcelas, setNumeroParcelas] = useState<string>('2')
+  const [dataPrimeiraParcela, setDataPrimeiraParcela] = useState<string>('')
+
+  // Recorrência
+  const [frequenciaRecorrencia, setFrequenciaRecorrencia] =
+    useState<FrequenciaRecorrencia>('mensal')
+  const [intervaloDiasRecorrencia, setIntervaloDiasRecorrencia] = useState<string>('30')
+  const [quantidadeRecorrencias, setQuantidadeRecorrencias] = useState<string>('3')
+  const [dataInicioRecorrencia, setDataInicioRecorrencia] = useState<string>('')
+
   // Formulário de Cadastro / Edição
   const [descricao, setDescricao] = useState('')
   const [setor, setSetor] = useState<Setor>('contabil')
@@ -333,6 +356,7 @@ export default function ContasReceber() {
       const defaultOrigem = subsContabil[0] || 'Honorários'
 
       return Boolean(
+        modalidadeReceita !== 'unica' ||
         descricao.trim() ||
         valor.trim() ||
         setor !== 'contabil' ||
@@ -623,6 +647,11 @@ export default function ContasReceber() {
   const handleNovo = () => {
     setItemEmEdicao(null)
     resetarSugestao()
+    setModalidadeReceita('unica')
+    setNumeroParcelas('2')
+    setFrequenciaRecorrencia('mensal')
+    setIntervaloDiasRecorrencia('30')
+    setQuantidadeRecorrencias('3')
     setDescricao('')
     setSetor('contabil')
     setCurso('Curso de Inglês')
@@ -634,6 +663,8 @@ export default function ContasReceber() {
     const today = new Date().toISOString().slice(0, 10)
     const defaultData = today.startsWith(selectedMonth) ? today : `${selectedMonth}-10`
     setDataVencimento(defaultData)
+    setDataPrimeiraParcela(defaultData)
+    setDataInicioRecorrencia(defaultData)
     setTipoPagamento('pix')
     // Padrão: primeira conta bancária ou 'nenhuma'
     setContaId(contas.length > 0 ? contas[0].id : 'nenhuma')
@@ -652,6 +683,7 @@ export default function ContasReceber() {
   const handleEditar = (item: ContaReceber) => {
     setItemEmEdicao(item)
     resetarSugestao()
+    setModalidadeReceita('unica')
     setDescricao(item.descricao)
     setSetor(item.setor)
     const itemCurso = (item.curso as CursoEspecifico) || 'Curso de Inglês'
@@ -701,7 +733,54 @@ export default function ContasReceber() {
     setModalAberto(true)
   }
 
-  // Execução efetiva da gravação da receita
+  // Prévia calculada em tempo real para parcelamento e recorrência
+  const listaPreviaGerada = useMemo(() => {
+    const valorNum = parseFloat(valor.replace(',', '.'))
+    if (isNaN(valorNum) || valorNum <= 0) return []
+
+    if (!itemEmEdicao && modalidadeReceita === 'parcelada') {
+      const nParc = parseInt(numeroParcelas, 10)
+      const dataBase = dataPrimeiraParcela || dataVencimento
+      if (isNaN(nParc) || nParc <= 0 || !dataBase) return []
+      return gerarParcelasReceita({
+        descricaoBase: descricao,
+        valorTotal: valorNum,
+        numeroParcelas: nParc,
+        dataPrimeiraParcela: dataBase,
+      })
+    }
+
+    if (!itemEmEdicao && modalidadeReceita === 'recorrente') {
+      const qte = parseInt(quantidadeRecorrencias, 10)
+      const dataBase = dataInicioRecorrencia || dataVencimento
+      if (isNaN(qte) || qte <= 0 || !dataBase) return []
+      const intDias = parseInt(intervaloDiasRecorrencia, 10) || 30
+      return gerarRecorrenciasReceita({
+        descricaoBase: descricao,
+        valorPorPeriodo: valorNum,
+        frequencia: frequenciaRecorrencia,
+        intervaloPersonalizadoDias: intDias,
+        dataInicio: dataBase,
+        quantidadeRepeticoes: qte,
+      })
+    }
+
+    return []
+  }, [
+    itemEmEdicao,
+    modalidadeReceita,
+    descricao,
+    valor,
+    numeroParcelas,
+    dataPrimeiraParcela,
+    dataVencimento,
+    quantidadeRecorrencias,
+    dataInicioRecorrencia,
+    frequenciaRecorrencia,
+    intervaloDiasRecorrencia,
+  ])
+
+  // Execução efetiva da gravação da receita (Única, Parcelada ou Recorrente)
   const executarGravacaoReceita = async () => {
     const valorNum = parseFloat(valor.replace(',', '.'))
     const subsCalculadas = obterSubdivisoesDoSetor(setor)
@@ -727,46 +806,28 @@ export default function ContasReceber() {
 
     setSalvando(true)
     try {
-      const valorRecebidoCalculado =
-        status === 'recebido'
-          ? itemEmEdicao?.valor_recebido && Number(itemEmEdicao.valor_recebido) > 0
-            ? Number(itemEmEdicao.valor_recebido)
-            : valorNum
-          : undefined
-
-      const payload = {
-        descricao: descricao.trim(),
-        setor,
-        origem: origemCalculada,
-        valor: valorNum,
-        valor_recebido: valorRecebidoCalculado,
-        data_vencimento: `${dataVencimento} 12:00:00.000Z`,
-        cliente: clienteId !== 'nenhum' ? clienteId : undefined,
-        curso: setor === 'cursos_treinamentos' ? curso : undefined,
-        tipo_pagamento: tipoPagamento,
-        conta: contaId !== 'nenhuma' ? contaId : undefined,
-        status,
-        numero_documento: numeroDocFinalModal || undefined,
-        data_recebimento:
-          status === 'recebido'
-            ? dataRecebimento
-              ? `${dataRecebimento} 12:00:00.000Z`
-              : `${dataVencimento} 12:00:00.000Z`
-            : undefined,
-      }
-
+      // 1. Edição de conta existente (sempre única)
       if (itemEmEdicao) {
+        const valorRecebidoCalculado =
+          status === 'recebido'
+            ? itemEmEdicao?.valor_recebido && Number(itemEmEdicao.valor_recebido) > 0
+              ? Number(itemEmEdicao.valor_recebido)
+              : valorNum
+            : null
+
         await contasReceberService.atualizar(itemEmEdicao.id, {
-          ...payload,
+          descricao: descricao.trim(),
+          setor,
+          origem: origemCalculada,
+          valor: valorNum,
+          valor_recebido: valorRecebidoCalculado,
+          data_vencimento: `${dataVencimento} 12:00:00.000Z`,
           cliente: clienteId !== 'nenhum' ? clienteId : null,
           conta: contaId !== 'nenhuma' ? contaId : null,
           curso: setor === 'cursos_treinamentos' ? curso : null,
-          valor_recebido:
-            status === 'recebido'
-              ? itemEmEdicao.valor_recebido && Number(itemEmEdicao.valor_recebido) > 0
-                ? Number(itemEmEdicao.valor_recebido)
-                : valorNum
-              : null,
+          tipo_pagamento: tipoPagamento,
+          status,
+          numero_documento: numeroDocFinalModal || null,
           data_recebimento:
             status === 'recebido'
               ? dataRecebimento
@@ -774,13 +835,125 @@ export default function ContasReceber() {
                 : `${dataVencimento} 12:00:00.000Z`
               : null,
         })
+
         toast({
           title: 'Receita atualizada!',
           description: 'A receita foi editada com sucesso.',
         })
-      } else {
+      }
+      // 2. Criação Parcelada
+      else if (modalidadeReceita === 'parcelada') {
+        const parcelamentoId = `PARC-${Date.now().toString(36).toUpperCase()}`
+        const listaParcelas = listaPreviaGerada
+
+        if (listaParcelas.length === 0) {
+          throw new Error('Nenhuma parcela pôde ser calculada. Verifique os valores informados.')
+        }
+
+        const totalParcelas = listaParcelas.length
+
+        // Gravação sequencial para manter integridade e ordem
+        for (const itemP of listaParcelas) {
+          await contasReceberService.criar({
+            descricao: itemP.descricao,
+            setor,
+            origem: origemCalculada,
+            valor: itemP.valor,
+            data_vencimento: `${itemP.dataVencimento} 12:00:00.000Z`,
+            cliente: clienteId !== 'nenhum' ? clienteId : undefined,
+            curso: setor === 'cursos_treinamentos' ? curso : undefined,
+            tipo_pagamento: tipoPagamento,
+            conta: contaId !== 'nenhuma' ? contaId : undefined,
+            status: 'pendente',
+            numero_documento: numeroDocFinalModal || undefined,
+            parcelamento_id: parcelamentoId,
+            parcela_numero: itemP.numero,
+            parcela_total: totalParcelas,
+            valor_total_parcelamento: valorNum,
+          })
+        }
+
+        await aprenderComSalvamento(
+          descricao,
+          setor,
+          setor === 'cursos_treinamentos' ? curso : null,
+        )
+
+        toast({
+          title: 'Parcelamento gerado com sucesso!',
+          description: `${totalParcelas} parcelas criadas com sucesso no total de ${formatarMoeda(valorNum)}.`,
+        })
+      }
+      // 3. Criação Recorrente
+      else if (modalidadeReceita === 'recorrente') {
+        const recorrenciaId = `REC-${Date.now().toString(36).toUpperCase()}`
+        const listaRecorrentes = listaPreviaGerada
+
+        if (listaRecorrentes.length === 0) {
+          throw new Error(
+            'Nenhuma receita recorrente pôde ser calculada. Verifique os valores informados.',
+          )
+        }
+
+        const totalRecorrencias = listaRecorrentes.length
+
+        for (const itemR of listaRecorrentes) {
+          await contasReceberService.criar({
+            descricao: itemR.descricao,
+            setor,
+            origem: origemCalculada,
+            valor: itemR.valor,
+            data_vencimento: `${itemR.dataVencimento} 12:00:00.000Z`,
+            cliente: clienteId !== 'nenhum' ? clienteId : undefined,
+            curso: setor === 'cursos_treinamentos' ? curso : undefined,
+            tipo_pagamento: tipoPagamento,
+            conta: contaId !== 'nenhuma' ? contaId : undefined,
+            status: 'pendente',
+            numero_documento: numeroDocFinalModal || undefined,
+            parcelamento_id: recorrenciaId,
+            parcela_numero: itemR.numero,
+            parcela_total: totalRecorrencias,
+            observacao: `Receita gerada por recorrência (${frequenciaRecorrencia}).`,
+          })
+        }
+
+        await aprenderComSalvamento(
+          descricao,
+          setor,
+          setor === 'cursos_treinamentos' ? curso : null,
+        )
+
+        toast({
+          title: 'Recorrências geradas com sucesso!',
+          description: `${totalRecorrencias} receitas recorrentes criadas com sucesso.`,
+        })
+      }
+      // 4. Criação Única (Comportamento original preservado)
+      else {
+        const valorRecebidoCalculado = status === 'recebido' ? valorNum : undefined
+
+        const payload = {
+          descricao: descricao.trim(),
+          setor,
+          origem: origemCalculada,
+          valor: valorNum,
+          valor_recebido: valorRecebidoCalculado,
+          data_vencimento: `${dataVencimento} 12:00:00.000Z`,
+          cliente: clienteId !== 'nenhum' ? clienteId : undefined,
+          curso: setor === 'cursos_treinamentos' ? curso : undefined,
+          tipo_pagamento: tipoPagamento,
+          conta: contaId !== 'nenhuma' ? contaId : undefined,
+          status,
+          numero_documento: numeroDocFinalModal || undefined,
+          data_recebimento:
+            status === 'recebido'
+              ? dataRecebimento
+                ? `${dataRecebimento} 12:00:00.000Z`
+                : `${dataVencimento} 12:00:00.000Z`
+              : undefined,
+        }
+
         await contasReceberService.criar(payload)
-        // Aprender com a escolha do usuário se houve correção do sugerido
         await aprenderComSalvamento(
           descricao,
           setor,
@@ -794,14 +967,19 @@ export default function ContasReceber() {
 
       setConfirmarSemClienteAberto(false)
       setModalAberto(false)
-      // Atualização otimista já feita ou recarga rápida do mês corrente
       await carregarReceitas()
     } catch (err: unknown) {
       console.error('Erro ao salvar conta a receber:', err)
-      const acaoTexto = itemEmEdicao ? 'atualizar a receita' : 'cadastrar a receita'
+      const acaoTexto = itemEmEdicao
+        ? 'atualizar a receita'
+        : modalidadeReceita === 'parcelada'
+          ? 'gerar o parcelamento da receita'
+          : modalidadeReceita === 'recorrente'
+            ? 'gerar as receitas recorrentes'
+            : 'cadastrar a receita'
       const mensagemAmigavel = formatarMensagemErroPt(err, acaoTexto)
       toast({
-        title: itemEmEdicao ? 'Erro ao atualizar receita' : 'Erro ao cadastrar receita',
+        title: itemEmEdicao ? 'Erro ao atualizar receita' : 'Erro ao salvar receitas',
         description: mensagemAmigavel,
         variant: 'destructive',
       })
@@ -813,6 +991,118 @@ export default function ContasReceber() {
   // Validação pré-salvamento e controle de confirmação para salvar sem cliente
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!itemEmEdicao && modalidadeReceita === 'parcelada') {
+      const dataBase = dataPrimeiraParcela || dataVencimento
+      if (!descricao.trim() || !valor || !dataBase) {
+        toast({
+          title: 'Campos incompletos',
+          description: 'Por favor, preencha descrição, valor total e data da 1ª parcela.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      const valorNum = parseFloat(valor.replace(',', '.'))
+      if (isNaN(valorNum) || valorNum <= 0) {
+        toast({
+          title: 'Valor total inválido',
+          description: 'Informe um valor total numérico positivo maior que zero.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      const nParc = parseInt(numeroParcelas, 10)
+      if (isNaN(nParc) || nParc < 2) {
+        toast({
+          title: 'Número de parcelas inválido',
+          description: 'Informe no mínimo 2 parcelas para o parcelamento.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      if (nParc > 120) {
+        toast({
+          title: 'Limite de parcelas excedido',
+          description: 'O número máximo permitido é de 120 parcelas.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      if (!clienteId || clienteId === 'nenhum') {
+        setConfirmarSemClienteAberto(true)
+        return
+      }
+
+      await executarGravacaoReceita()
+      return
+    }
+
+    if (!itemEmEdicao && modalidadeReceita === 'recorrente') {
+      const dataBase = dataInicioRecorrencia || dataVencimento
+      if (!descricao.trim() || !valor || !dataBase) {
+        toast({
+          title: 'Campos incompletos',
+          description: 'Por favor, preencha descrição, valor por período e data de início.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      const valorNum = parseFloat(valor.replace(',', '.'))
+      if (isNaN(valorNum) || valorNum <= 0) {
+        toast({
+          title: 'Valor inválido',
+          description: 'Informe um valor por período numérico positivo maior que zero.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      const qte = parseInt(quantidadeRecorrencias, 10)
+      if (isNaN(qte) || qte < 2) {
+        toast({
+          title: 'Repetições inválidas',
+          description: 'Informe no mínimo 2 repetições para a receita recorrente.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      if (qte > 60) {
+        toast({
+          title: 'Limite de repetições excedido',
+          description: 'O limite máximo para geração antecipada é de 60 períodos.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      if (frequenciaRecorrencia === 'dias') {
+        const dias = parseInt(intervaloDiasRecorrencia, 10)
+        if (isNaN(dias) || dias <= 0) {
+          toast({
+            title: 'Intervalo em dias inválido',
+            description: 'Informe um número de dias maior que zero.',
+            variant: 'destructive',
+          })
+          return
+        }
+      }
+
+      if (!clienteId || clienteId === 'nenhum') {
+        setConfirmarSemClienteAberto(true)
+        return
+      }
+
+      await executarGravacaoReceita()
+      return
+    }
+
+    // Modalidade Única (ou Edição)
     if (!descricao.trim() || !valor || !dataVencimento) {
       toast({
         title: 'Campos incompletos',
@@ -2737,13 +3027,68 @@ export default function ContasReceber() {
           <form onSubmit={handleSalvar}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-slate-800">
-                {itemEmEdicao ? 'Editar Conta a Receber' : 'Cadastrar Nova Receita'}
+                {itemEmEdicao
+                  ? 'Editar Conta a Receber'
+                  : modalidadeReceita === 'parcelada'
+                    ? 'Nova Receita Parcelada'
+                    : modalidadeReceita === 'recorrente'
+                      ? 'Nova Receita Recorrente'
+                      : 'Cadastrar Nova Receita'}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Informe a descrição, cliente, setor, forma de pagamento e conta de destino dos
-                fundos.
+                {itemEmEdicao
+                  ? 'Edite as informações da conta a receber selecionada.'
+                  : modalidadeReceita === 'parcelada'
+                    ? 'Informe o valor total, o número de parcelas e a data inicial para gerar todas as parcelas automaticamente.'
+                    : modalidadeReceita === 'recorrente'
+                      ? 'Informe o valor por período, frequência e repetições para gerar as receitas recorrentes automaticamente.'
+                      : 'Informe a descrição, cliente, setor, forma de pagamento e conta de destino dos fundos.'}
               </DialogDescription>
             </DialogHeader>
+
+            {/* SELETOR DE MODALIDADE (Apenas na criação de nova receita) */}
+            {!itemEmEdicao && (
+              <div className="pt-3 pb-1">
+                <Label className="text-[11px] font-semibold text-slate-700 block mb-1.5">
+                  Modalidade do Lançamento
+                </Label>
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setModalidadeReceita('unica')}
+                    className={`py-1.5 px-2 rounded-md text-xs font-medium transition-all text-center ${
+                      modalidadeReceita === 'unica'
+                        ? 'bg-white text-[#0F4C81] shadow-xs font-semibold border border-slate-200/80'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Receita Única
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalidadeReceita('parcelada')}
+                    className={`py-1.5 px-2 rounded-md text-xs font-medium transition-all text-center ${
+                      modalidadeReceita === 'parcelada'
+                        ? 'bg-white text-[#0F4C81] shadow-xs font-semibold border border-slate-200/80'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Receita Parcelada
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalidadeReceita('recorrente')}
+                    className={`py-1.5 px-2 rounded-md text-xs font-medium transition-all text-center ${
+                      modalidadeReceita === 'recorrente'
+                        ? 'bg-white text-[#0F4C81] shadow-xs font-semibold border border-slate-200/80'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Receita Recorrente
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-4 py-4 text-xs">
               {/* Descrição */}
@@ -2916,38 +3261,243 @@ export default function ContasReceber() {
                 )}
               </div>
 
-              {/* Valor e Data de Vencimento */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
-                    Valor (R$) *
-                  </Label>
-                  <Input
-                    id="valor"
-                    type="number"
-                    step="0.01"
-                    placeholder="0,00"
-                    value={valor}
-                    onChange={(e) => setValor(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
-                    required
-                  />
-                </div>
+              {/* BLOCO ESPECÍFICO CONFORME A MODALIDADE */}
+              {/* CASO 1: PARCELADA */}
+              {!itemEmEdicao && modalidadeReceita === 'parcelada' ? (
+                <div className="p-3 bg-blue-50/60 border border-blue-200/80 rounded-lg space-y-3 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#0F4C81] flex items-center gap-1.5">
+                      <Layers className="h-3.5 w-3.5" />
+                      Configuração do Parcelamento
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Geração mensal com ajuste automático de fim de mês
+                    </span>
+                  </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="vencimento" className="text-xs font-semibold text-slate-700">
-                    Data Prevista / Vencimento *
-                  </Label>
-                  <Input
-                    id="vencimento"
-                    type="date"
-                    value={dataVencimento}
-                    onChange={(e) => setDataVencimento(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
-                    required
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="valorTotalParcelado"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Valor Total (R$) *
+                      </Label>
+                      <Input
+                        id="valorTotalParcelado"
+                        type="number"
+                        step="0.01"
+                        placeholder="Ex.: 1200,00"
+                        value={valor}
+                        onChange={(e) => setValor(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="numeroParcelasInput"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Número de Parcelas *
+                      </Label>
+                      <Input
+                        id="numeroParcelasInput"
+                        type="number"
+                        min="2"
+                        max="120"
+                        placeholder="Ex.: 3"
+                        value={numeroParcelas}
+                        onChange={(e) => setNumeroParcelas(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="dataPrimeiraParcelaInput"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Vencimento da 1ª Parcela *
+                      </Label>
+                      <Input
+                        id="dataPrimeiraParcelaInput"
+                        type="date"
+                        value={dataPrimeiraParcela || dataVencimento}
+                        onChange={(e) => {
+                          setDataPrimeiraParcela(e.target.value)
+                          setDataVencimento(e.target.value)
+                        }}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ) : !itemEmEdicao && modalidadeReceita === 'recorrente' ? (
+                /* CASO 2: RECORRENTE */
+                <div className="p-3 bg-indigo-50/60 border border-indigo-200/80 rounded-lg space-y-3 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Configuração da Recorrência
+                    </span>
+                    <span className="text-[11px] text-slate-500">Geração periódica automática</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="valorRecorrenciaInput"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Valor por Ocorrência (R$) *
+                      </Label>
+                      <Input
+                        id="valorRecorrenciaInput"
+                        type="number"
+                        step="0.01"
+                        placeholder="Ex.: 250,00"
+                        value={valor}
+                        onChange={(e) => setValor(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="frequenciaSelect"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Frequência *
+                      </Label>
+                      <Select
+                        value={frequenciaRecorrencia}
+                        onValueChange={(val: FrequenciaRecorrencia) =>
+                          setFrequenciaRecorrencia(val)
+                        }
+                      >
+                        <SelectTrigger id="frequenciaSelect" className="bg-white border-[#E5E9F0]">
+                          <SelectValue placeholder="Selecione a frequência" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white">
+                          <SelectItem value="mensal" className="text-xs">
+                            Mensal (todo mês)
+                          </SelectItem>
+                          <SelectItem value="quinzenal" className="text-xs">
+                            Quinzenal (a cada 15 dias)
+                          </SelectItem>
+                          <SelectItem value="semanal" className="text-xs">
+                            Semanal (a cada 7 dias)
+                          </SelectItem>
+                          <SelectItem value="dias" className="text-xs">
+                            A cada X dias
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="dataInicioRecorrenciaInput"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Data de Início (1º Vencimento) *
+                      </Label>
+                      <Input
+                        id="dataInicioRecorrenciaInput"
+                        type="date"
+                        value={dataInicioRecorrencia || dataVencimento}
+                        onChange={(e) => {
+                          setDataInicioRecorrencia(e.target.value)
+                          setDataVencimento(e.target.value)
+                        }}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="quantidadeRecorrenciasInput"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Quantidade de Repetições (Meses/Ciclos) *
+                      </Label>
+                      <Input
+                        id="quantidadeRecorrenciasInput"
+                        type="number"
+                        min="2"
+                        max="60"
+                        placeholder="Ex.: 6 ou 12"
+                        value={quantidadeRecorrencias}
+                        onChange={(e) => setQuantidadeRecorrencias(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {frequenciaRecorrencia === 'dias' && (
+                    <div className="space-y-1.5 animate-fade-in">
+                      <Label
+                        htmlFor="intervaloDiasInput"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        A cada quantos dias? *
+                      </Label>
+                      <Input
+                        id="intervaloDiasInput"
+                        type="number"
+                        min="1"
+                        placeholder="Ex.: 10, 20, 45..."
+                        value={intervaloDiasRecorrencia}
+                        onChange={(e) => setIntervaloDiasRecorrencia(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* CASO 3: ÚNICA OU EDIÇÃO */
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
+                      Valor (R$) *
+                    </Label>
+                    <Input
+                      id="valor"
+                      type="number"
+                      step="0.01"
+                      placeholder="0,00"
+                      value={valor}
+                      onChange={(e) => setValor(e.target.value)}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="vencimento" className="text-xs font-semibold text-slate-700">
+                      Data Prevista / Vencimento *
+                    </Label>
+                    <Input
+                      id="vencimento"
+                      type="date"
+                      value={dataVencimento}
+                      onChange={(e) => setDataVencimento(e.target.value)}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Tipo de Pagamento e Conta Bancária / Caixa */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3095,31 +3645,33 @@ export default function ContasReceber() {
                 </div>
               )}
 
-              {/* Situação da Receita */}
-              <div className="space-y-1.5">
-                <Label htmlFor="status" className="text-xs font-semibold text-slate-700">
-                  Situação do Lançamento
-                </Label>
-                <Select value={status} onValueChange={(val: StatusRecebimento) => setStatus(val)}>
-                  <SelectTrigger id="status" className="bg-slate-50 border-[#E5E9F0]">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    <SelectItem value="pendente" className="text-xs">
-                      Pendente (A receber)
-                    </SelectItem>
-                    <SelectItem value="recebido" className="text-xs">
-                      Recebido (Valor já compensado/em conta)
-                    </SelectItem>
-                    <SelectItem value="renegociada" className="text-xs">
-                      Renegociada (Substituída por Acordo RENEG)
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* Situação da Receita (Para receita única ou edição) */}
+              {(itemEmEdicao || modalidadeReceita === 'unica') && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="status" className="text-xs font-semibold text-slate-700">
+                    Situação do Lançamento
+                  </Label>
+                  <Select value={status} onValueChange={(val: StatusRecebimento) => setStatus(val)}>
+                    <SelectTrigger id="status" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="pendente" className="text-xs">
+                        Pendente (A receber)
+                      </SelectItem>
+                      <SelectItem value="recebido" className="text-xs">
+                        Recebido (Valor já compensado/em conta)
+                      </SelectItem>
+                      <SelectItem value="renegociada" className="text-xs">
+                        Renegociada (Substituída por Acordo RENEG)
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
-              {/* Informações de quitação quando Status = Recebido */}
-              {status === 'recebido' && (
+              {/* Informações de quitação quando Status = Recebido (Apenas em receita única / edição) */}
+              {(itemEmEdicao || modalidadeReceita === 'unica') && status === 'recebido' && (
                 <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-lg space-y-2 mt-2 animate-fade-in">
                   <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
@@ -3134,6 +3686,71 @@ export default function ContasReceber() {
                   />
                   <p className="text-[11px] text-emerald-700/80">
                     Data em que o valor entrou na conta bancária ou no caixa da empresa.
+                  </p>
+                </div>
+              )}
+
+              {/* PRÉVIA / RESUMO DE GERAÇÃO PARA PARCELAMENTO E RECORRÊNCIA */}
+              {!itemEmEdicao && modalidadeReceita !== 'unica' && (
+                <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <CalendarDays className="h-4 w-4 text-[#0F4C81]" />
+                      Prévia dos Lançamentos a Gerar ({listaPreviaGerada.length})
+                    </span>
+                    {listaPreviaGerada.length > 0 && (
+                      <span className="text-[11px] font-semibold text-slate-700">
+                        Total:{' '}
+                        <strong className="text-emerald-700">
+                          {formatarMoeda(listaPreviaGerada.reduce((acc, it) => acc + it.valor, 0))}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+
+                  {listaPreviaGerada.length === 0 ? (
+                    <p className="text-xs text-slate-500 italic py-2 text-center bg-white rounded border border-slate-200">
+                      Preencha o valor, número de repetições/parcelas e a data inicial para
+                      visualizar a prévia.
+                    </p>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1 border border-slate-200 rounded-md bg-white p-2">
+                      {listaPreviaGerada.map((itemG) => {
+                        const [anoG, mesG, diaG] = itemG.dataVencimento.split('-')
+                        const dataFormatadaPt = `${diaG}/${mesG}/${anoG}`
+                        return (
+                          <div
+                            key={itemG.numero}
+                            className="flex items-center justify-between py-1.5 px-2.5 rounded bg-slate-50 hover:bg-slate-100 text-xs border border-slate-100"
+                          >
+                            <div className="flex items-center gap-2 min-w-0 pr-2">
+                              <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-full bg-blue-100 text-[#0F4C81] text-[10px] font-bold">
+                                {itemG.numero}
+                              </span>
+                              <span
+                                className="truncate text-slate-700 font-medium"
+                                title={itemG.descricao}
+                              >
+                                {itemG.descricao}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="text-slate-500 font-mono text-[11px]">
+                                {dataFormatadaPt}
+                              </span>
+                              <span className="font-semibold text-emerald-700 text-xs min-w-[75px] text-right">
+                                {formatarMoeda(itemG.valor)}
+                              </span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  <p className="text-[11px] text-slate-500">
+                    Cada registro será inserido individualmente em Contas a Receber com a situação
+                    "Pendente", seu vencimento e valor correspondente.
                   </p>
                 </div>
               )}
@@ -3158,6 +3775,10 @@ export default function ContasReceber() {
                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     Salvando...
                   </>
+                ) : !itemEmEdicao && modalidadeReceita === 'parcelada' ? (
+                  `Gerar ${listaPreviaGerada.length || ''} Parcelas`
+                ) : !itemEmEdicao && modalidadeReceita === 'recorrente' ? (
+                  `Gerar ${listaPreviaGerada.length || ''} Receitas`
                 ) : (
                   'Salvar Receita'
                 )}
