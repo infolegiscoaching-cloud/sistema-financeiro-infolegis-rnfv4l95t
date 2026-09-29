@@ -91,6 +91,8 @@ import {
   listarOpcoesNomenclaturas,
   decomporNumeroDocumento,
 } from '@/lib/nomenclaturaBoletos'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
+import { obterStatusConta } from '@/utils/statusConta'
 import type {
   ContaReceber,
   Cliente,
@@ -1217,8 +1219,12 @@ export default function ContasReceber() {
         return false
       }
       if (filtroStatus !== 'todos') {
-        const itemStatus = r.status || 'pendente'
-        if (itemStatus !== filtroStatus) return false
+        const statusDerivado = obterStatusConta({
+          status: r.status,
+          dataVencimento: r.data_vencimento,
+          tipo: 'receber',
+        })
+        if (statusDerivado.situacao !== filtroStatus) return false
       }
       if (filtroConta !== 'todos') {
         if (filtroConta === 'sem_conta' && r.conta) return false
@@ -1682,17 +1688,22 @@ export default function ContasReceber() {
       return Number(r.valor || 0)
     }
 
-    const obterRotuloStatus = (st?: string) => {
-      switch (st) {
+    const obterRotuloStatus = (r: ContaReceber) => {
+      const statusDerivado = obterStatusConta({
+        status: r.status,
+        dataVencimento: r.data_vencimento,
+        tipo: 'receber',
+      })
+      switch (statusDerivado.situacao) {
         case 'recebido':
-          return 'Recebido'
+          return '1_Recebido'
         case 'renegociada':
-          return 'Renegociada'
-        case 'atrasada':
-          return 'Em Atraso'
-        case 'pendente':
+          return '2_Renegociada'
+        case 'vencido':
+          return '3_Vencido'
+        case 'a_vencer':
         default:
-          return 'Pendente'
+          return '4_A vencer'
       }
     }
 
@@ -1733,8 +1744,8 @@ export default function ContasReceber() {
           break
         }
         case 'situacao': {
-          const rotA = obterRotuloStatus(a.status)
-          const rotB = obterRotuloStatus(b.status)
+          const rotA = obterRotuloStatus(a)
+          const rotB = obterRotuloStatus(b)
           res = rotA.localeCompare(rotB, 'pt-BR', { sensitivity: 'base' })
           break
         }
@@ -1956,8 +1967,11 @@ export default function ContasReceber() {
                   <SelectItem value="todos" className="text-xs">
                     Todos Status
                   </SelectItem>
-                  <SelectItem value="pendente" className="text-xs">
-                    Pendente
+                  <SelectItem value="a_vencer" className="text-xs">
+                    A vencer
+                  </SelectItem>
+                  <SelectItem value="vencido" className="text-xs">
+                    Vencido
                   </SelectItem>
                   <SelectItem value="recebido" className="text-xs">
                     Recebido
@@ -2449,25 +2463,11 @@ export default function ContasReceber() {
                       {/* Situação (Badge) */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex flex-col items-center gap-0.5">
-                          {isRecebido ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
-                              <CheckCircle2 className="h-3 w-3" />
-                              Recebido
-                            </Badge>
-                          ) : isRenegociada ? (
-                            <Badge
-                              className="bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-100 text-[10px] font-semibold gap-1 py-0 px-2"
-                              title="Conta original substituída por Acordo de Renegociação (RENEG)"
-                            >
-                              <Handshake className="h-3 w-3 text-amber-700" />
-                              Renegociada
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
-                              <Clock className="h-3 w-3" />
-                              Pendente
-                            </Badge>
-                          )}
+                          <StatusContaBadge
+                            status={r.status}
+                            dataVencimento={r.data_vencimento}
+                            tipo="receber"
+                          />
                           {isRecebido && r.data_recebimento && (
                             <span className="text-[9px] text-emerald-600 font-medium">
                               Em {formatarData(r.data_recebimento)}

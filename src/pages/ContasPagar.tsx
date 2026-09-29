@@ -85,6 +85,8 @@ import {
 import { useRealtime } from '@/hooks/use-realtime'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasService } from '@/services/contas'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
+import { obterStatusConta } from '@/utils/statusConta'
 import type { ContaBancaria } from '@/types/financeiro'
 
 export default function ContasPagar() {
@@ -739,9 +741,14 @@ export default function ContasPagar() {
           return false
         }
       }
-      // Filtro status
-      if (filtroStatus !== 'todos' && c.status !== filtroStatus) {
-        return false
+      // Filtro status (derivado com base em vencimento)
+      if (filtroStatus !== 'todos') {
+        const statusDerivado = obterStatusConta({
+          status: c.status,
+          dataVencimento: c.data_vencimento,
+          tipo: 'pagar',
+        })
+        if (statusDerivado.situacao !== filtroStatus) return false
       }
       // Filtro setor
       if (filtroSetor !== 'todos' && c.setor !== filtroSetor) {
@@ -798,9 +805,29 @@ export default function ContasPagar() {
       }, 0)
   }, [contasFiltradas])
 
-  const totalPendente = useMemo(() => {
+  const totalVencido = useMemo(() => {
     return contasFiltradas
-      .filter((c) => c.status !== 'pago')
+      .filter((c) => {
+        const st = obterStatusConta({
+          status: c.status,
+          dataVencimento: c.data_vencimento,
+          tipo: 'pagar',
+        })
+        return st.situacao === 'vencido'
+      })
+      .reduce((acc, c) => acc + Number(c.valor || 0), 0)
+  }, [contasFiltradas])
+
+  const totalAVencer = useMemo(() => {
+    return contasFiltradas
+      .filter((c) => {
+        const st = obterStatusConta({
+          status: c.status,
+          dataVencimento: c.data_vencimento,
+          tipo: 'pagar',
+        })
+        return st.situacao === 'a_vencer'
+      })
       .reduce((acc, c) => acc + Number(c.valor || 0), 0)
   }, [contasFiltradas])
 
@@ -1205,7 +1232,7 @@ export default function ContasPagar() {
       </div>
 
       {/* Mini Cards de Resumo Rápido */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
           <CardContent className="p-4">
             <span className="text-[11px] font-semibold text-slate-400 uppercase">
@@ -1231,11 +1258,40 @@ export default function ContasPagar() {
         <Card className="border-[#E5E9F0] bg-white shadow-xs">
           <CardContent className="p-4">
             <span className="text-[11px] font-semibold text-rose-600 uppercase">
-              Pendente de Pagamento
+              Vencidas em Atraso
             </span>
-            <p className="text-xl font-bold text-rose-600 mt-1">{formatarMoeda(totalPendente)}</p>
+            <p className="text-xl font-bold text-rose-600 mt-1">{formatarMoeda(totalVencido)}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              {contasFiltradas.filter((c) => c.status !== 'pago').length} a vencer / em aberto
+              {
+                contasFiltradas.filter((c) => {
+                  const st = obterStatusConta({
+                    status: c.status,
+                    dataVencimento: c.data_vencimento,
+                    tipo: 'pagar',
+                  })
+                  return st.situacao === 'vencido'
+                }).length
+              }{' '}
+              contas vencidas
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+          <CardContent className="p-4">
+            <span className="text-[11px] font-semibold text-amber-600 uppercase">A Vencer</span>
+            <p className="text-xl font-bold text-amber-600 mt-1">{formatarMoeda(totalAVencer)}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {
+                contasFiltradas.filter((c) => {
+                  const st = obterStatusConta({
+                    status: c.status,
+                    dataVencimento: c.data_vencimento,
+                    tipo: 'pagar',
+                  })
+                  return st.situacao === 'a_vencer'
+                }).length
+              }{' '}
+              programadas
             </p>
           </CardContent>
         </Card>
@@ -1275,15 +1331,18 @@ export default function ContasPagar() {
             {/* Filtros em linha */}
             <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
               <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-                <SelectTrigger className="w-[130px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
-                  <SelectValue placeholder="Status" />
+                <SelectTrigger className="w-[140px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Situação" />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
                   <SelectItem value="todos" className="text-xs">
-                    Todos os Status
+                    Todas Situações
                   </SelectItem>
-                  <SelectItem value="pendente" className="text-xs">
-                    Pendente
+                  <SelectItem value="a_vencer" className="text-xs">
+                    A vencer
+                  </SelectItem>
+                  <SelectItem value="vencido" className="text-xs">
+                    Vencido
                   </SelectItem>
                   <SelectItem value="pago" className="text-xs">
                     Pago
@@ -1518,17 +1577,11 @@ export default function ContasPagar() {
                       {/* Status / Detalhes de Quitação */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex flex-col items-center gap-0.5">
-                          {isPago ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
-                              <CheckCircle2 className="h-3 w-3" />
-                              Pago
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 text-[10px] font-semibold gap-1 py-0 px-2">
-                              <Clock className="h-3 w-3" />
-                              Pendente
-                            </Badge>
-                          )}
+                          <StatusContaBadge
+                            status={conta.status}
+                            dataVencimento={conta.data_vencimento}
+                            tipo="pagar"
+                          />
                           {isPago && conta.tipo_saida && renderBadgeTipoSaida(conta.tipo_saida)}
                         </div>
                       </td>

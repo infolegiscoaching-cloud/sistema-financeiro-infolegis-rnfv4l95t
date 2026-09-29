@@ -59,6 +59,7 @@ import {
 } from '@/services/iaCobranca'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import { baixarPdfNotificacaoExtrajudicial } from '@/lib/pdfNotificacaoExtrajudicial'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
 
 export type TomOpcao = 'leve' | 'formal' | 'firme'
 
@@ -478,6 +479,11 @@ export function CobrancaInteligenteModal({
                   {devedor.tipo}
                 </Badge>
                 <Badge className="bg-[#0F4C81] text-white text-[10px]">{devedor.setor}</Badge>
+                <StatusContaBadge
+                  status={devedor.status === 'Negociando' ? 'renegociada' : 'pendente'}
+                  dataVencimento={devedor.data_vencimento}
+                  tipo="receber"
+                />
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 {devedor.cpf_cnpj ? `CPF/CNPJ: ${devedor.cpf_cnpj} • ` : ''}

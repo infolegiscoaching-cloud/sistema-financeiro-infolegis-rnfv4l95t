@@ -38,6 +38,8 @@ import {
   type ContaReceber,
 } from '@/types/financeiro'
 import { obterHojeLocalIso } from '@/utils/datasFinanceiras'
+import { obterStatusConta } from '@/utils/statusConta'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
 
 export interface ModalHistoricoClienteProps {
   open: boolean
@@ -228,14 +230,17 @@ export function ModalHistoricoCliente({
             ? cr.data_vencimento.slice(0, 10)
             : cr.created?.slice(0, 10) || hojeIso
           const valor = Number(cr.valor || 0)
-          const isPago = cr.status === 'recebido'
-          const isPendente = cr.status === 'pendente'
-          const isAtrasado = isPendente && venc < hojeIso
+          const statusDerivado = obterStatusConta({
+            status: cr.status,
+            dataVencimento: cr.data_vencimento,
+            tipo: 'receber',
+          })
+          const isPago = statusDerivado.isQuitado
 
           let statusValor: StatusValorItem = 'a_vencer'
-          if (isPago) {
+          if (statusDerivado.situacao === 'recebido' || statusDerivado.situacao === 'pago') {
             statusValor = 'pago'
-          } else if (isAtrasado) {
+          } else if (statusDerivado.situacao === 'vencido') {
             statusValor = 'vencido'
           } else {
             statusValor = 'a_vencer'
@@ -646,21 +651,29 @@ export function ModalHistoricoCliente({
                   )
 
                 const badgeStatus =
-                  item.statusValor === 'pago' ? (
-                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-semibold hover:bg-emerald-100">
-                      <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
-                      Pago
-                    </Badge>
-                  ) : item.statusValor === 'vencido' ? (
-                    <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-semibold hover:bg-rose-100">
-                      <AlertTriangle className="h-3 w-3 mr-1 text-rose-600" />
-                      Vencido
-                    </Badge>
+                  item.tipo === 'matricula' ? (
+                    item.statusValor === 'pago' ? (
+                      <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-semibold hover:bg-emerald-100">
+                        <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
+                        Pago
+                      </Badge>
+                    ) : item.statusValor === 'vencido' ? (
+                      <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-semibold hover:bg-rose-100">
+                        <AlertTriangle className="h-3 w-3 mr-1 text-rose-600" />
+                        Vencido
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] font-semibold hover:bg-amber-100">
+                        <Clock className="h-3 w-3 mr-1 text-amber-600" />
+                        A vencer
+                      </Badge>
+                    )
                   ) : (
-                    <Badge className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] font-semibold hover:bg-amber-100">
-                      <Clock className="h-3 w-3 mr-1 text-amber-600" />
-                      A vencer
-                    </Badge>
+                    <StatusContaBadge
+                      status={item.statusOriginal}
+                      dataVencimento={item.data}
+                      tipo="receber"
+                    />
                   )
 
                 return (

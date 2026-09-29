@@ -66,6 +66,8 @@ import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { devedoresService, type DevedorInput } from '@/services/devedores'
 import { contasReceberService } from '@/services/financeiro'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
+import { obterStatusConta } from '@/utils/statusConta'
 import { clientesService } from '@/services/clientes'
 import { contasService } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
@@ -1680,7 +1682,7 @@ export default function DevedoresECobrancas() {
                       <th className="py-2 px-2.5 text-right w-28 whitespace-nowrap">Em Aberto</th>
                       <th className="py-2 px-2 text-center w-20">Parcelas</th>
                       <th className="py-2 px-2 text-center w-24">Vencimento</th>
-                      <th className="py-2 px-2 text-center w-24">Status</th>
+                      <th className="py-2 px-2 text-center w-28">Status / Situação</th>
                       <th className="py-2 px-3 text-right w-44 sm:w-52 sticky right-0 z-20 bg-slate-50 shadow-[-6px_0_8px_-3px_rgba(0,0,0,0.08)] border-l border-slate-200">
                         Ações de Cobrança
                       </th>
@@ -1829,7 +1831,25 @@ export default function DevedoresECobrancas() {
 
                           {/* Status */}
                           <td className="py-2.5 px-2 text-center whitespace-nowrap">
-                            <Badge className={badgeStatus(d.status)}>{d.status}</Badge>
+                            <div className="flex flex-col items-center gap-0.5">
+                              {d.valor_em_aberto <= 0 ? (
+                                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 font-semibold text-[10px]">
+                                  <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
+                                  Recebido
+                                </Badge>
+                              ) : (
+                                <StatusContaBadge
+                                  status={d.status === 'Negociando' ? 'renegociada' : 'pendente'}
+                                  dataVencimento={d.data_vencimento}
+                                  tipo="receber"
+                                />
+                              )}
+                              {d.status === 'Negociando' && (
+                                <span className="text-[9px] text-blue-600 font-medium">
+                                  Em negociação
+                                </span>
+                              )}
+                            </div>
                           </td>
 
                           {/* Ações de Cobrança Integradas (Coluna Sticky Right Fixa) */}
@@ -2186,6 +2206,7 @@ export default function DevedoresECobrancas() {
                       <th className="py-2.5 px-3 text-left min-w-[180px]">Descrição da Conta</th>
                       <th className="py-2.5 px-3 text-left w-28">Setor</th>
                       <th className="py-2.5 px-3 text-center w-28">Vencimento</th>
+                      <th className="py-2.5 px-3 text-center w-28">Situação</th>
                       <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor</th>
                       <th className="py-2.5 px-3 text-center w-36">Ações Rápidas</th>
                     </tr>
@@ -2193,7 +2214,7 @@ export default function DevedoresECobrancas() {
                   <tbody className="divide-y divide-slate-100">
                     {contasFiltradasPorFaixa.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-slate-400">
+                        <td colSpan={8} className="py-12 text-center text-slate-400">
                           Nenhuma conta pendente para a faixa ou filtros selecionados.
                         </td>
                       </tr>
@@ -2281,6 +2302,14 @@ export default function DevedoresECobrancas() {
                               <span className="font-bold text-slate-800 block">
                                 {formatarData(c.data_vencimento)}
                               </span>
+                            </td>
+
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <StatusContaBadge
+                                status={c.status}
+                                dataVencimento={c.data_vencimento}
+                                tipo="receber"
+                              />
                             </td>
 
                             <td className="py-2.5 px-3 text-right whitespace-nowrap">

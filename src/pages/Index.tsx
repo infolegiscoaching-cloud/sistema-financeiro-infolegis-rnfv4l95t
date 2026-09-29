@@ -40,6 +40,7 @@ import pb from '@/lib/pocketbase/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { calcularUrgenciaConta } from '@/utils/datasFinanceiras'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
 
 export default function Index() {
   const { selectedMonth, currentOption } = useMonthFilter()
@@ -783,17 +784,11 @@ export default function Index() {
                                 )}
                               </td>
                               <td className="py-2.5 px-4 whitespace-nowrap">
-                                {estaPaga ? (
-                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-semibold">
-                                    Pago
-                                  </Badge>
-                                ) : (
-                                  <Badge
-                                    className={cn('text-[10px] font-semibold', urg.badgeClass)}
-                                  >
-                                    {urg.textoBadge}
-                                  </Badge>
-                                )}
+                                <StatusContaBadge
+                                  status={conta.status}
+                                  dataVencimento={conta.data_vencimento}
+                                  tipo="pagar"
+                                />
                               </td>
                               <td className="py-2.5 px-4 whitespace-nowrap">
                                 {(() => {
@@ -882,17 +877,11 @@ export default function Index() {
                                 {conta.descricao}
                               </td>
                               <td className="py-2.5 px-4 whitespace-nowrap">
-                                {estaRecebido ? (
-                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-semibold">
-                                    Recebido
-                                  </Badge>
-                                ) : (
-                                  <Badge
-                                    className={cn('text-[10px] font-semibold', urg.badgeClass)}
-                                  >
-                                    {urg.textoBadge}
-                                  </Badge>
-                                )}
+                                <StatusContaBadge
+                                  status={conta.status}
+                                  dataVencimento={conta.data_vencimento}
+                                  tipo="receber"
+                                />
                               </td>
                               <td className="py-2.5 px-4 whitespace-nowrap">
                                 <div className="flex flex-col">

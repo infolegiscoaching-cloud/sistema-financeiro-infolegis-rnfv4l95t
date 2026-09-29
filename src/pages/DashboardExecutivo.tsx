@@ -47,6 +47,7 @@ import pb from '@/lib/pocketbase/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { calcularUrgenciaConta } from '@/utils/datasFinanceiras'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
 
 export default function DashboardExecutivo() {
   const { selectedMonth, currentOption } = useMonthFilter()
@@ -699,6 +700,11 @@ export default function DashboardExecutivo() {
                         <span className="font-semibold text-xs text-slate-800 truncate">
                           {item.descricao}
                         </span>
+                        <StatusContaBadge
+                          status={item.status}
+                          dataVencimento={item.data_vencimento}
+                          tipo="receber"
+                        />
                         <Badge
                           className={cn(
                             'text-[10px] px-2 py-0.2 rounded',
@@ -784,6 +790,11 @@ export default function DashboardExecutivo() {
                         <span className="font-semibold text-xs text-slate-800 truncate">
                           {item.descricao}
                         </span>
+                        <StatusContaBadge
+                          status={item.status}
+                          dataVencimento={item.data_vencimento}
+                          tipo="pagar"
+                        />
                         <Badge
                           className={cn(
                             'text-[10px] px-2 py-0.2 rounded',

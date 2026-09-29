@@ -28,6 +28,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { useToast } from '@/hooks/use-toast'
+import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { formatarMoeda, formatarData, type ContaReceber, type Cliente } from '@/types/financeiro'
 
 export type TomMensagem = 'amigavel' | 'profissional' | 'firme' | 'urgente'
@@ -301,6 +302,13 @@ export function AvisoCobrancaModal({
                 <MessageSquare className="h-3.5 w-3.5" />
                 Aviso de Cobrança Inteligente
               </span>
+              {contaPrincipal && (
+                <StatusContaBadge
+                  status={contaPrincipal.status}
+                  dataVencimento={contaPrincipal.data_vencimento}
+                  tipo="receber"
+                />
+              )}
               {infoContaUnica && infoContaUnica.jaVenceu && (
                 <Badge className="bg-rose-500 text-white font-bold text-[10px]">
                   <Clock className="h-3 w-3 mr-1" />
