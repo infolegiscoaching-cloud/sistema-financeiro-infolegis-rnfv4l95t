@@ -96,6 +96,7 @@ import {
 } from '@/lib/nomenclaturaBoletos'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { obterStatusConta } from '@/utils/statusConta'
+import { derivarSetorContas } from '@/utils/derivacaoSetor'
 import {
   ModalidadeReceita,
   FrequenciaRecorrencia,
@@ -685,7 +686,13 @@ export default function ContasReceber() {
     resetarSugestao()
     setModalidadeReceita('unica')
     setDescricao(item.descricao)
-    setSetor(item.setor)
+    const setorDerivado = derivarSetorContas({
+      setor: item.setor,
+      origem: item.origem,
+      curso: item.curso as string,
+      descricao: item.descricao,
+    })
+    setSetor(setorDerivado)
     const itemCurso = (item.curso as CursoEspecifico) || 'Curso de Inglês'
     setCurso(itemCurso)
     setClienteId(item.cliente || 'nenhum')
@@ -1328,6 +1335,13 @@ export default function ContasReceber() {
         }
       }
 
+      const setorSeguroReceber = derivarSetorContas({
+        setor: itemParaReceber.setor,
+        origem: itemParaReceber.origem,
+        curso: itemParaReceber.curso as string,
+        descricao: itemParaReceber.descricao,
+      })
+
       await contasReceberService.atualizar(itemParaReceber.id, {
         status: 'recebido',
         data_recebimento: dataRecebimentoIso,
@@ -1339,6 +1353,7 @@ export default function ContasReceber() {
         ajuste_original_input: ajusteOriginalInputFinal,
         tipo_pagamento: tipoPagamentoModal,
         conta: contaModalId !== 'nenhuma' ? contaModalId : null,
+        setor: setorSeguroReceber,
       })
 
       // Gerar recibo se solicitado e ainda não existir
@@ -1742,6 +1757,14 @@ export default function ContasReceber() {
       const updatesPromises = contasSelecionadasReceber.map((c) => {
         const payload: Record<string, any> = {}
 
+        // Blindagem anti-setor vazio na edição em lote
+        payload.setor = derivarSetorContas({
+          setor: c.setor,
+          origem: c.origem,
+          curso: c.curso as string,
+          descricao: dados.descricao ?? c.descricao,
+        })
+
         if (dados.descricao !== undefined) {
           payload.descricao = dados.descricao
         }
@@ -1891,6 +1914,13 @@ export default function ContasReceber() {
             ? c.numero_documento || c.identificador_titulo || `Boleto — ${nomeContaRef}`
             : `${prefixoForma} — ${nomeContaRef}${observacaoLote ? ` (${observacaoLote.trim()})` : ''}`
 
+        const setorSeguroLote = derivarSetorContas({
+          setor: c.setor,
+          origem: c.origem,
+          curso: c.curso as string,
+          descricao: c.descricao,
+        })
+
         return contasReceberService.atualizar(c.id, {
           status: 'recebido',
           data_recebimento: dataFinalIso,
@@ -1900,6 +1930,7 @@ export default function ContasReceber() {
           numero_documento: docFinal,
           tipo_pagamento: tipoPagamentoLote,
           conta: contaLoteId !== 'nenhuma' ? contaLoteId : null,
+          setor: setorSeguroLote,
         })
       })
 

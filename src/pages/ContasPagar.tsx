@@ -87,6 +87,7 @@ import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasService } from '@/services/contas'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { obterStatusConta } from '@/utils/statusConta'
+import { derivarSetorContas } from '@/utils/derivacaoSetor'
 import type { ContaBancaria } from '@/types/financeiro'
 
 export default function ContasPagar() {
@@ -396,10 +397,16 @@ export default function ContasPagar() {
     setItemEmEdicao(conta)
     resetarSugestao()
     setDescricao(conta.descricao)
-    setSetor(conta.setor)
+    const setorDerivado = derivarSetorContas({
+      setor: conta.setor,
+      origem: conta.origem,
+      curso: conta.curso as string,
+      descricao: conta.descricao,
+    })
+    setSetor(setorDerivado)
     const contaCurso = (conta.curso as CursoEspecifico) || 'Curso de Inglês'
     setCurso(contaCurso)
-    const subsSetorEdicao = obterSubdivisoesDoSetor(conta.setor)
+    const subsSetorEdicao = obterSubdivisoesDoSetor(setorDerivado)
     setOrigem(conta.origem || subsSetorEdicao[0] || '')
     setFornecedorId(conta.fornecedor || 'nenhum')
     setValor(String(conta.valor))
@@ -598,6 +605,13 @@ export default function ContasPagar() {
           ? numeroDocumentoModal.trim() || contaParaMarcarPago.numero_documento || ''
           : ''
 
+      const setorSeguro = derivarSetorContas({
+        setor: contaParaMarcarPago.setor,
+        origem: contaParaMarcarPago.origem,
+        curso: contaParaMarcarPago.curso as string,
+        descricao: contaParaMarcarPago.descricao,
+      })
+
       await contasPagarService.atualizar(contaParaMarcarPago.id, {
         status: 'pago',
         tipo_saida: tipoSaidaModal,
@@ -605,6 +619,7 @@ export default function ContasPagar() {
         valor_pago: valorPagoNum,
         numero_documento: numeroDocLimpo || null,
         data_pagamento: dataPagamentoIso,
+        setor: setorSeguro,
       })
 
       // Gerar recibo de pagamento se solicitado
@@ -953,6 +968,13 @@ export default function ContasPagar() {
       const updatesPromises = contasSelecionadasPagar.map((c) => {
         const payload: Record<string, any> = {}
 
+        payload.setor = derivarSetorContas({
+          setor: c.setor,
+          origem: c.origem,
+          curso: c.curso as string,
+          descricao: dados.descricao ?? c.descricao,
+        })
+
         if (dados.descricao !== undefined) {
           payload.descricao = dados.descricao
         }
@@ -1087,6 +1109,13 @@ export default function ContasPagar() {
           ? `${c.numero_documento}${observacaoLote ? ` (${observacaoLote.trim()})` : ''}`
           : `${prefixoForma}${observacaoLote ? ` — ${observacaoLote.trim()}` : ''}`
 
+        const setorSeguroLote = derivarSetorContas({
+          setor: c.setor,
+          origem: c.origem,
+          curso: c.curso as string,
+          descricao: c.descricao,
+        })
+
         return contasPagarService.atualizar(c.id, {
           status: 'pago',
           data_pagamento: dataFinalIso,
@@ -1094,6 +1123,7 @@ export default function ContasPagar() {
           numero_documento: docFinal,
           tipo_saida: tipoSaidaLote,
           forma_pagamento: formaPagamentoLote,
+          setor: setorSeguroLote,
         })
       })
 

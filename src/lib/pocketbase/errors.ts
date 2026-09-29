@@ -2,6 +2,34 @@ import { ClientResponseError } from 'pocketbase'
 
 export type FieldErrors = Record<string, string>
 
+const NOMES_CAMPOS_PT: Record<string, string> = {
+  descricao: 'Descrição',
+  setor: 'Setor',
+  origem: 'Origem / Subdivisão',
+  curso: 'Curso',
+  valor: 'Valor',
+  data_vencimento: 'Data de Vencimento',
+  status: 'Situação / Status',
+  cliente: 'Cliente',
+  fornecedor: 'Fornecedor',
+  conta: 'Conta Bancária',
+  tipo_pagamento: 'Forma de Pagamento',
+  data_recebimento: 'Data de Recebimento',
+  valor_recebido: 'Valor Recebido',
+  data_pagamento: 'Data de Pagamento',
+  valor_pago: 'Valor Pago',
+  numero_documento: 'Número do Documento',
+}
+
+const TRADUCOES_MENSAGENS_VALIDACAO: Record<string, string> = {
+  'cannot be blank': 'não pode ficar em branco.',
+  'cannot be blank.': 'não pode ficar em branco.',
+  'value must be positive': 'deve ser um valor positivo.',
+  'value must be positive.': 'deve ser um valor positivo.',
+  'invalid date': 'data inválida.',
+  'invalid date.': 'data inválida.',
+}
+
 export function extractFieldErrors(error: unknown): FieldErrors {
   if (!(error instanceof ClientResponseError)) return {}
   const data = error.response?.data
@@ -20,98 +48,63 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-const TRADUCOES_CAMPOS: Record<string, string> = {
-  descricao: 'Descrição',
-  valor: 'Valor',
-  data_vencimento: 'Data de Vencimento',
-  cliente: 'Cliente',
-  setor: 'Setor',
-  origem: 'Origem / Subdivisão',
-  tipo_pagamento: 'Tipo de Pagamento',
-  conta: 'Conta Bancária',
-  status: 'Situação',
-  data_recebimento: 'Data de Recebimento',
-  numero_documento: 'Número do Documento',
-}
-
-const TRADUCOES_MENSAGENS_CAMPO: Record<string, string> = {
-  'cannot be blank': 'não pode ficar em branco.',
-  'cannot be blank.': 'não pode ficar em branco.',
-  'is required': 'é obrigatório.',
-  'is required.': 'é obrigatório.',
-  'value must be positive': 'deve ser um valor positivo.',
-  'value must be positive.': 'deve ser um valor positivo.',
-  'must be greater than 0': 'deve ser maior que zero.',
-  'must be greater than 0.': 'deve ser maior que zero.',
-}
-
-function traduzirMensagemDetalhe(campo: string, msg: string): string {
-  const nomeAmigavel = TRADUCOES_CAMPOS[campo] || campo
-  const msgLower = (msg || '').trim().toLowerCase()
-  const traducao = TRADUCOES_MENSAGENS_CAMPO[msgLower] || msg
-  return `${nomeAmigavel}: ${traducao}`
-}
-
-export function formatarMensagemErroPt(error: unknown, acaoFallback = 'salvar o registro'): string {
+export function formatarMensagemErroPt(error: unknown, acaoContexto?: string): string {
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    const detalhes = Object.entries(fieldErrors).map(([campo, msg]) =>
-      traduzirMensagemDetalhe(campo, msg),
-    )
+    const detalhesCampos = Object.entries(fieldErrors).map(([campo, msg]) => {
+      const nomeAmigavel = NOMES_CAMPOS_PT[campo] || campo
+      const msgLower = (msg || '').toLowerCase().trim()
+      const msgTraduzida = TRADUCOES_MENSAGENS_VALIDACAO[msgLower] || msg
+      return `${nomeAmigavel}: ${msgTraduzida}`
+    })
 
-    if (detalhes.length > 0) {
-      return `Não foi possível ${acaoFallback}. Verifique os campos: ${detalhes.join('; ')}`
+    const acao = acaoContexto
+      ? `Não foi possível ${acaoContexto}`
+      : 'Não foi possível concluir a operação'
+
+    if (detalhesCampos.length > 0) {
+      return `${acao}. Por favor, verifique os campos: ${detalhesCampos.join(', ')}`
     }
 
-    const rawMessage = (error.message || '').trim()
-    if (
-      rawMessage.toLowerCase().includes('failed to update record') ||
-      rawMessage.toLowerCase().includes('failed to create record')
-    ) {
-      return `Não foi possível ${acaoFallback}. Ocorreu uma inconsistência nos dados enviados.`
+    if (error.status === 400) {
+      return `${acao}. Dados inválidos ou campos obrigatórios não preenchidos.`
+    }
+    if (error.status === 404) {
+      return `${acao}. O registro solicitado não foi encontrado.`
+    }
+    if (error.status === 403 || error.status === 401) {
+      return `${acao}. Você não tem permissão para realizar esta operação.`
     }
 
-    return `Não foi possível ${acaoFallback}: ${rawMessage || 'Erro desconhecido da base de dados.'}`
+    return `${acao}. ${error.message || 'Tente novamente.'}`
   }
 
   if (error instanceof Error) {
-    const raw = error.message.trim()
-    if (raw.toLowerCase().includes('failed to update record')) {
+    if (error.message.includes('Failed to update record')) {
       return 'Não foi possível atualizar o registro.'
     }
-    if (raw.toLowerCase().includes('failed to create record')) {
-      return 'Não foi possível cadastrar o registro.'
+    if (error.message.includes('Failed to create record')) {
+      return 'Não foi possível criar o registro.'
     }
-    return raw
-  }
-
-  return `Não foi possível ${acaoFallback}. Tente novamente mais tarde.`
-}
-
-export function getErrorMessage(error: unknown): string {
-  if (error instanceof ClientResponseError) {
-    const msgs = Object.values(extractFieldErrors(error))
-    if (msgs.length > 0) return msgs.join(' ')
-    const raw = error.message || ''
-    if (raw.toLowerCase().includes('failed to update record')) {
-      return 'Não foi possível atualizar o registro.'
-    }
-    if (raw.toLowerCase().includes('failed to create record')) {
-      return 'Não foi possível cadastrar o registro.'
-    }
-    return raw || 'Ocorreu um erro inesperado.'
-  }
-
-  if (error instanceof Error) {
-    const raw = error.message
-    if (raw.toLowerCase().includes('failed to update record')) {
-      return 'Não foi possível atualizar o registro.'
-    }
-    if (raw.toLowerCase().includes('failed to create record')) {
-      return 'Não foi possível cadastrar o registro.'
-    }
-    return raw
+    return error.message
   }
 
   return 'Ocorreu um erro inesperado.'
+}
+
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.includes('Failed to update record')) {
+    return 'Não foi possível atualizar o registro.'
+  }
+  if (!(error instanceof ClientResponseError)) {
+    return error instanceof Error ? error.message : 'An unexpected error occurred.'
+  }
+  const msgs = Object.values(extractFieldErrors(error))
+  if (msgs.length > 0) {
+    return msgs.join(' ')
+  }
+  if (error.message?.includes('Failed to update record')) {
+    return 'Não foi possível atualizar o registro.'
+  }
+  return error.message || 'An unexpected error occurred.'
 }

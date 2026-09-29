@@ -1,6 +1,7 @@
 import pb from '@/lib/pocketbase/client'
 import type { ContaPagar, ContaReceber } from '@/types/financeiro'
 import { auditService } from '@/services/audit'
+import { derivarSetorContas } from '@/utils/derivacaoSetor'
 
 export const contasPagarService = {
   async listar(options?: { filter?: string; sort?: string }): Promise<ContaPagar[]> {
@@ -97,7 +98,16 @@ export const contasPagarService = {
     forma_pagamento?: string
     observacao?: string
   }): Promise<ContaPagar> {
-    const record = await pb.collection('contas_pagar').create<ContaPagar>(data, {
+    const payload = { ...data }
+    if (!payload.setor || !payload.setor.trim()) {
+      payload.setor = derivarSetorContas({
+        setor: payload.setor,
+        origem: payload.origem,
+        curso: payload.curso,
+        descricao: payload.descricao,
+      })
+    }
+    const record = await pb.collection('contas_pagar').create<ContaPagar>(payload, {
       expand: 'fornecedor,conta',
     })
     auditService.registrar({
@@ -146,6 +156,38 @@ export const contasPagarService = {
       }
     }
 
+    // Blindagem anti-400: se setor estiver ausente ou vazio no payload, ou se o registro atual tiver setor vazio,
+    // preencher setor garantindo que a validação de campo obrigatório do PocketBase passe
+    if (payload.setor !== undefined && (!payload.setor || !payload.setor.trim())) {
+      payload.setor = derivarSetorContas({
+        setor: payload.setor,
+        origem: payload.origem,
+        curso: payload.curso,
+        descricao: payload.descricao,
+      })
+    } else if (payload.setor === undefined) {
+      // Quando setor não foi incluído no payload (ex.: baixa simples, edição em lote de outros campos),
+      // busca o registro existente se necessário para garantir setor preenchido
+      try {
+        const atual = await pb.collection('contas_pagar').getOne<ContaPagar>(id)
+        if (!atual.setor || !atual.setor.trim()) {
+          payload.setor = derivarSetorContas({
+            setor: atual.setor,
+            origem: payload.origem ?? atual.origem,
+            curso: payload.curso ?? (atual.curso as string),
+            descricao: payload.descricao ?? atual.descricao,
+          })
+        }
+      } catch (_) {
+        // Se falhar ao buscar o registro atual, define setor seguro no payload
+        payload.setor = derivarSetorContas({
+          origem: payload.origem,
+          curso: payload.curso,
+          descricao: payload.descricao,
+        })
+      }
+    }
+
     const updated = await pb.collection('contas_pagar').update<ContaPagar>(id, payload, {
       expand: 'fornecedor,conta',
     })
@@ -161,16 +203,10 @@ export const contasPagarService = {
 
   async alternarConciliacao(id: string, conciliado: boolean): Promise<ContaPagar> {
     const now = new Date().toISOString()
-    return await pb.collection('contas_pagar').update<ContaPagar>(
-      id,
-      {
-        conciliado,
-        data_conciliacao: conciliado ? now : null,
-      },
-      {
-        expand: 'fornecedor,conta',
-      },
-    )
+    return await this.atualizar(id, {
+      conciliado,
+      data_conciliacao: conciliado ? now : null,
+    })
   },
 
   async excluir(id: string): Promise<boolean> {
@@ -246,6 +282,12 @@ export const contasReceberService = {
    */
   async reabrirComoPendente(id: string): Promise<ContaReceber> {
     const atual = await pb.collection('contas_receber').getOne<ContaReceber>(id)
+    const setorSeguro = derivarSetorContas({
+      setor: atual.setor,
+      origem: atual.origem,
+      curso: atual.curso as string,
+      descricao: atual.descricao,
+    })
     const atualizada = await pb.collection('contas_receber').update<ContaReceber>(
       id,
       {
@@ -261,6 +303,7 @@ export const contasReceberService = {
         ajuste_original_input: 0,
         conciliado: false,
         data_conciliacao: null,
+        setor: setorSeguro,
       },
       {
         expand: 'cliente,conta',
@@ -415,7 +458,16 @@ export const contasReceberService = {
     acordo_renegociacao?: string
     observacao?: string
   }): Promise<ContaReceber> {
-    const record = await pb.collection('contas_receber').create<ContaReceber>(data, {
+    const payload = { ...data }
+    if (!payload.setor || !payload.setor.trim()) {
+      payload.setor = derivarSetorContas({
+        setor: payload.setor,
+        origem: payload.origem,
+        curso: payload.curso,
+        descricao: payload.descricao,
+      })
+    }
+    const record = await pb.collection('contas_receber').create<ContaReceber>(payload, {
       expand: 'cliente,conta',
     })
     auditService.registrar({
@@ -474,6 +526,37 @@ export const contasReceberService = {
       }
     }
 
+    // Blindagem anti-400: se setor estiver ausente ou vazio no payload, ou se o registro atual tiver setor vazio,
+    // preencher setor derivando o valor apropriado para que a validação do PocketBase não falhe
+    if (payload.setor !== undefined && (!payload.setor || !payload.setor.trim())) {
+      payload.setor = derivarSetorContas({
+        setor: payload.setor,
+        origem: payload.origem,
+        curso: payload.curso,
+        descricao: payload.descricao,
+      })
+    } else if (payload.setor === undefined) {
+      // Quando setor não foi incluído no payload (ex.: baixa de recebimento, alteração em lote de vencimento/valor),
+      // verifica se o registro existente precisa de setor
+      try {
+        const atual = await pb.collection('contas_receber').getOne<ContaReceber>(id)
+        if (!atual.setor || !atual.setor.trim()) {
+          payload.setor = derivarSetorContas({
+            setor: atual.setor,
+            origem: payload.origem ?? atual.origem,
+            curso: payload.curso ?? (atual.curso as string),
+            descricao: payload.descricao ?? atual.descricao,
+          })
+        }
+      } catch (_) {
+        payload.setor = derivarSetorContas({
+          origem: payload.origem,
+          curso: payload.curso,
+          descricao: payload.descricao,
+        })
+      }
+    }
+
     const updated = await pb.collection('contas_receber').update<ContaReceber>(id, payload, {
       expand: 'cliente,conta',
     })
@@ -495,16 +578,10 @@ export const contasReceberService = {
 
   async alternarConciliacao(id: string, conciliado: boolean): Promise<ContaReceber> {
     const now = new Date().toISOString()
-    return await pb.collection('contas_receber').update<ContaReceber>(
-      id,
-      {
-        conciliado,
-        data_conciliacao: conciliado ? now : null,
-      },
-      {
-        expand: 'cliente,conta',
-      },
-    )
+    return await this.atualizar(id, {
+      conciliado,
+      data_conciliacao: conciliado ? now : null,
+    })
   },
 
   async excluir(id: string): Promise<boolean> {
