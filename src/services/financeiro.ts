@@ -301,6 +301,7 @@ export const contasReceberService = {
         valor_ajuste: 0,
         tipo_valor_ajuste: null,
         ajuste_original_input: 0,
+        forma_quitacao: null,
         conciliado: false,
         data_conciliacao: null,
         setor: setorSeguro,
@@ -452,6 +453,7 @@ export const contasReceberService = {
     ajuste_original_input?: number | null
     centro_custo?: string
     forma_pagamento?: string
+    forma_quitacao?: string | null
     tipo_lancamento?: string
     identificador_titulo?: string
     origem_vale?: string
@@ -509,6 +511,7 @@ export const contasReceberService = {
       data_conciliacao: string | null
       centro_custo: string | null
       forma_pagamento: string | null
+      forma_quitacao: string | null
       observacao: string | null
     }>,
   ): Promise<ContaReceber> {

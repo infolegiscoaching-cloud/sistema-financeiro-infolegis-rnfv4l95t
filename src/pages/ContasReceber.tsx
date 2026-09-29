@@ -102,6 +102,7 @@ import {
   FrequenciaRecorrencia,
   gerarParcelasReceita,
   gerarRecorrenciasReceita,
+  gerarNumeroBoletoParcela,
 } from '@/utils/geradorReceitasAutomaticas'
 import type {
   ContaReceber,
@@ -749,11 +750,25 @@ export default function ContasReceber() {
       const nParc = parseInt(numeroParcelas, 10)
       const dataBase = dataPrimeiraParcela || dataVencimento
       if (isNaN(nParc) || nParc <= 0 || !dataBase) return []
+
+      // Montar número do boleto base se for boleto
+      let boletoBaseStr: string | undefined = undefined
+      if (tipoPagamento === 'boleto') {
+        const numTrim = numeroDocBoleto.trim()
+        const prefTrim = (nomenclaturaBoleto || '').trim().toUpperCase()
+        if (prefTrim && numTrim) {
+          boletoBaseStr = `${prefTrim} ${numTrim}`
+        } else if (numTrim) {
+          boletoBaseStr = numTrim
+        }
+      }
+
       return gerarParcelasReceita({
         descricaoBase: descricao,
         valorTotal: valorNum,
         numeroParcelas: nParc,
         dataPrimeiraParcela: dataBase,
+        numeroBoletoBase: boletoBaseStr,
       })
     }
 
@@ -785,6 +800,9 @@ export default function ContasReceber() {
     dataInicioRecorrencia,
     frequenciaRecorrencia,
     intervaloDiasRecorrencia,
+    tipoPagamento,
+    numeroDocBoleto,
+    nomenclaturaBoleto,
   ])
 
   // Execução efetiva da gravação da receita (Única, Parcelada ou Recorrente)
@@ -860,7 +878,13 @@ export default function ContasReceber() {
         const totalParcelas = listaParcelas.length
 
         // Gravação sequencial para manter integridade e ordem
-        for (const itemP of listaParcelas) {
+        for (let idx = 0; idx < listaParcelas.length; idx++) {
+          const itemP = listaParcelas[idx]
+          let numDocParcela = itemP.numeroDocumento
+          if (!numDocParcela && tipoPagamento === 'boleto' && numeroDocFinalModal) {
+            numDocParcela = gerarNumeroBoletoParcela(numeroDocFinalModal, idx)
+          }
+
           await contasReceberService.criar({
             descricao: itemP.descricao,
             setor,
@@ -872,7 +896,7 @@ export default function ContasReceber() {
             tipo_pagamento: tipoPagamento,
             conta: contaId !== 'nenhuma' ? contaId : undefined,
             status: 'pendente',
-            numero_documento: numeroDocFinalModal || undefined,
+            numero_documento: numDocParcela || undefined,
             parcelamento_id: parcelamentoId,
             parcela_numero: itemP.numero,
             parcela_total: totalParcelas,
@@ -1280,30 +1304,53 @@ export default function ContasReceber() {
       return
     }
 
-    // Definir número do documento de acordo com a forma de pagamento:
-    // 1. BOLETO: campo guarda o número do documento do boleto (com fallback para identificador_titulo) e NUNCA conta bancária
-    // 2. CARTÃO, PIX, DINHEIRO: identificação referenciando conta bancária / caixa (ex.: "PIX — Conta Sicredi", "Dinheiro — Caixa Infolegis")
+    // Definir tipo_pagamento, forma_quitacao e numero_documento preservando dados originais:
+    // Se a conta já era boleto (ou foi digitado número de boleto):
+    // - Preserva tipo_pagamento original (ex.: 'boleto')
+    // - Preserva numero_documento e identificador_titulo originais do boleto
+    // - Grava o meio de quitação efetivo escolhido no modal (ex.: 'pix') em forma_quitacao
     const contaSelecionadaObj = contas.find((c) => c.id === contaModalId)
+    const isOriginalBoleto =
+      itemParaReceber.tipo_pagamento === 'boleto' ||
+      Boolean(itemParaReceber.numero_documento && itemParaReceber.numero_documento.trim())
+
+    let tipoPagamentoFinal = itemParaReceber.tipo_pagamento || tipoPagamentoModal
+    let formaQuitacaoFinal: string | null = tipoPagamentoModal
     let numeroDocFinal = ''
-    if (tipoPagamentoModal === 'boleto') {
+
+    if (isOriginalBoleto) {
+      // Mantém forma original intacta (ex: 'boleto') e preserva número original
+      tipoPagamentoFinal = itemParaReceber.tipo_pagamento || 'boleto'
+      numeroDocFinal =
+        itemParaReceber.numero_documento ||
+        itemParaReceber.identificador_titulo ||
+        numeroDocumentoModal.trim() ||
+        ''
+    } else if (tipoPagamentoModal === 'boleto') {
+      tipoPagamentoFinal = 'boleto'
       numeroDocFinal =
         numeroDocumentoModal.trim() ||
         itemParaReceber.numero_documento ||
         itemParaReceber.identificador_titulo ||
         ''
     } else {
-      const nomeContaRef = contaSelecionadaObj
-        ? `${contaSelecionadaObj.nome}${contaSelecionadaObj.instituicao ? ` — ${contaSelecionadaObj.instituicao}` : ''}`
-        : 'Conta Não Informada'
-      const prefixoForma =
-        tipoPagamentoModal === 'pix'
-          ? 'PIX'
-          : tipoPagamentoModal === 'cartao'
-            ? 'Cartão'
-            : tipoPagamentoModal === 'dinheiro'
-              ? 'Dinheiro'
-              : tipoPagamentoModal.toUpperCase()
-      numeroDocFinal = `${prefixoForma} — ${nomeContaRef}`
+      tipoPagamentoFinal = itemParaReceber.tipo_pagamento || tipoPagamentoModal
+      if (itemParaReceber.numero_documento && itemParaReceber.numero_documento.trim()) {
+        numeroDocFinal = itemParaReceber.numero_documento.trim()
+      } else {
+        const nomeContaRef = contaSelecionadaObj
+          ? `${contaSelecionadaObj.nome}${contaSelecionadaObj.instituicao ? ` — ${contaSelecionadaObj.instituicao}` : ''}`
+          : 'Conta Não Informada'
+        const prefixoForma =
+          tipoPagamentoModal === 'pix'
+            ? 'PIX'
+            : tipoPagamentoModal === 'cartao'
+              ? 'Cartão'
+              : tipoPagamentoModal === 'dinheiro'
+                ? 'Dinheiro'
+                : tipoPagamentoModal.toUpperCase()
+        numeroDocFinal = `${prefixoForma} — ${nomeContaRef}`
+      }
     }
 
     setSalvandoRecebimento(true)
@@ -1351,7 +1398,8 @@ export default function ContasReceber() {
         valor_ajuste: valorAjusteReais,
         tipo_valor_ajuste: tipoAjusteModal !== 'nenhum' ? modoAjusteModal : null,
         ajuste_original_input: ajusteOriginalInputFinal,
-        tipo_pagamento: tipoPagamentoModal,
+        tipo_pagamento: tipoPagamentoFinal,
+        forma_quitacao: formaQuitacaoFinal,
         conta: contaModalId !== 'nenhuma' ? contaModalId : null,
         setor: setorSeguroReceber,
       })
@@ -1410,7 +1458,8 @@ export default function ContasReceber() {
                 tipo_valor_ajuste: tipoAjusteModal !== 'nenhum' ? modoAjusteModal : undefined,
                 ajuste_original_input: ajusteOriginalInputFinal ?? undefined,
                 numero_documento: numeroDocLimpo || undefined,
-                tipo_pagamento: tipoPagamentoModal,
+                tipo_pagamento: tipoPagamentoFinal as TipoPagamentoReceber,
+                forma_quitacao: formaQuitacaoFinal,
                 conta: contaModalId !== 'nenhuma' ? contaModalId : undefined,
               }
             : r,
@@ -1909,9 +1958,17 @@ export default function ContasReceber() {
             ? Number(c.total_recebido) + saldoEfetivo
             : saldoEfetivo
 
-        const docFinal =
-          tipoPagamentoLote === 'boleto'
-            ? c.numero_documento || c.identificador_titulo || `Boleto — ${nomeContaRef}`
+        const isBoletoOriginal =
+          c.tipo_pagamento === 'boleto' || Boolean(c.numero_documento && c.numero_documento.trim())
+
+        const tipoPagamentoLoteFinal = isBoletoOriginal
+          ? c.tipo_pagamento || 'boleto'
+          : c.tipo_pagamento || tipoPagamentoLote
+
+        const docFinal = isBoletoOriginal
+          ? c.numero_documento || c.identificador_titulo || `Boleto — ${nomeContaRef}`
+          : c.numero_documento && c.numero_documento.trim()
+            ? c.numero_documento
             : `${prefixoForma} — ${nomeContaRef}${observacaoLote ? ` (${observacaoLote.trim()})` : ''}`
 
         const setorSeguroLote = derivarSetorContas({
@@ -1928,7 +1985,8 @@ export default function ContasReceber() {
           saldo_restante: 0,
           total_recebido: valorRecebidoCalculado,
           numero_documento: docFinal,
-          tipo_pagamento: tipoPagamentoLote,
+          tipo_pagamento: tipoPagamentoLoteFinal,
+          forma_quitacao: tipoPagamentoLote,
           conta: contaLoteId !== 'nenhuma' ? contaLoteId : null,
           setor: setorSeguroLote,
         })
@@ -1953,6 +2011,12 @@ export default function ContasReceber() {
             Number(r.total_recebido) > 0
               ? Number(r.total_recebido) + saldoEfetivo
               : saldoEfetivo
+          const isBoletoOriginal =
+            r.tipo_pagamento === 'boleto' ||
+            Boolean(r.numero_documento && r.numero_documento.trim())
+          const tipoPagamentoLoteFinal = isBoletoOriginal
+            ? r.tipo_pagamento || 'boleto'
+            : r.tipo_pagamento || tipoPagamentoLote
           return {
             ...r,
             status: 'recebido',
@@ -1960,7 +2024,8 @@ export default function ContasReceber() {
             valor_recebido: valorRecebidoCalculado,
             saldo_restante: 0,
             total_recebido: valorRecebidoCalculado,
-            tipo_pagamento: tipoPagamentoLote,
+            tipo_pagamento: tipoPagamentoLoteFinal as TipoPagamentoReceber,
+            forma_quitacao: tipoPagamentoLote,
             conta: contaLoteId !== 'nenhuma' ? contaLoteId : undefined,
           }
         }),
@@ -2109,8 +2174,9 @@ export default function ContasReceber() {
         return <Landmark className="h-3.5 w-3.5 mr-1" />
     }
   }
-  const renderBadgeTipoPagamento = (tipo?: TipoPagamentoReceber) => {
+  const renderBadgeTipoPagamento = (tipo?: TipoPagamentoReceber | string | null) => {
     if (!tipo) return null
+    const tipoNormalizado = String(tipo).toLowerCase() as TipoPagamentoReceber
     const labelMap: Record<TipoPagamentoReceber, { label: string; color: string }> = {
       pix: { label: 'PIX', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
       cartao: { label: 'Cartão', color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -2118,8 +2184,8 @@ export default function ContasReceber() {
       boleto: { label: 'Boleto', color: 'bg-amber-50 text-amber-700 border-amber-200' },
       transferencia: { label: 'Transf.', color: 'bg-purple-50 text-purple-700 border-purple-200' },
     }
-    const info = labelMap[tipo] || {
-      label: tipo,
+    const info = labelMap[tipoNormalizado] || {
+      label: String(tipo).toUpperCase(),
       color: 'bg-slate-50 text-slate-700 border-slate-200',
     }
     return (
@@ -2130,6 +2196,17 @@ export default function ContasReceber() {
         {info.label}
       </Badge>
     )
+  }
+
+  const formatarLabelQuitacao = (formaQuitacao?: string | null) => {
+    if (!formaQuitacao) return null
+    const f = formaQuitacao.toLowerCase()
+    if (f === 'pix') return 'PIX'
+    if (f === 'boleto') return 'Boleto'
+    if (f === 'cartao') return 'Cartão'
+    if (f === 'dinheiro') return 'Dinheiro'
+    if (f === 'transferencia') return 'Transf.'
+    return formaQuitacao.toUpperCase()
   }
 
   if (loading) {
@@ -2737,7 +2814,7 @@ export default function ContasReceber() {
                       {/* Tipo Pagamento & Linha Secundária (Boleto com número ou Conta de Entrada) */}
                       <td className="py-2.5 px-3">
                         <div className="flex flex-col gap-0.5">
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 flex-wrap">
                             {renderBadgeTipoPagamento(r.tipo_pagamento)}
                           </div>
                           {r.tipo_pagamento === 'boleto' ? (
@@ -2777,6 +2854,21 @@ export default function ContasReceber() {
                             <span className="text-[10px] text-slate-400 italic">
                               Conta não def.
                             </span>
+                          )}
+                          {/* Badge discreto de forma de quitação efetiva quando recebido */}
+                          {isRecebido && r.forma_quitacao && (
+                            <div
+                              className="flex items-center gap-1 mt-0.5"
+                              title={`Lançamento original: ${r.tipo_pagamento?.toUpperCase() || 'Boleto'} | Quitado efetivamente via: ${formatarLabelQuitacao(r.forma_quitacao)}`}
+                            >
+                              <Badge
+                                variant="outline"
+                                className="text-[9px] font-medium px-1.5 py-0 border bg-emerald-50 text-emerald-800 border-emerald-300 flex items-center gap-0.5"
+                              >
+                                <Check className="h-2.5 w-2.5 text-emerald-600 stroke-[2.5]" />
+                                <span>Quitado via: {formatarLabelQuitacao(r.forma_quitacao)}</span>
+                              </Badge>
+                            </div>
                           )}
                         </div>
                       </td>
@@ -3758,12 +3850,19 @@ export default function ContasReceber() {
                               <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-full bg-blue-100 text-[#0F4C81] text-[10px] font-bold">
                                 {itemG.numero}
                               </span>
-                              <span
-                                className="truncate text-slate-700 font-medium"
-                                title={itemG.descricao}
-                              >
-                                {itemG.descricao}
-                              </span>
+                              <div className="flex flex-col min-w-0">
+                                <span
+                                  className="truncate text-slate-700 font-medium"
+                                  title={itemG.descricao}
+                                >
+                                  {itemG.descricao}
+                                </span>
+                                {itemG.numeroDocumento && (
+                                  <span className="text-[10px] font-mono text-[#0F4C81]">
+                                    Doc: {itemG.numeroDocumento}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
                               <span className="text-slate-500 font-mono text-[11px]">

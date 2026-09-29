@@ -18,6 +18,7 @@ export interface ItemReceitaGerada {
   descricao: string
   valor: number
   dataVencimento: string // YYYY-MM-DD
+  numeroDocumento?: string
 }
 
 /**
@@ -71,13 +72,52 @@ export function adicionarDiasCorridos(dataIso: string, diasParaAdicionar: number
  * A última parcela absorve os centavos residuais.
  * Vencimentos são calculados mensalmente com ajuste de fim de mês.
  */
+export function gerarNumeroBoletoParcela(
+  numeroBase: string,
+  indiceParcela: number, // 0-based
+): string {
+  if (!numeroBase || !numeroBase.trim()) {
+    return ''
+  }
+  const base = numeroBase.trim()
+  if (indiceParcela === 0) {
+    return base
+  }
+
+  // Verifica se a base possui sequência de dígitos compatível
+  const match = base.match(/^(.*?)(\d+)([^\d]*)$/)
+  if (match) {
+    const prefixo = match[1]
+    const digitos = match[2]
+    const sufixo = match[3]
+    const tamanhoDigitos = digitos.length
+    try {
+      const num = BigInt(digitos)
+      const proximoNum = num + BigInt(indiceParcela)
+      const proximaStr = proximoNum.toString().padStart(tamanhoDigitos, '0')
+      return `${prefixo}${proximaStr}${sufixo}`
+    } catch {
+      const num = parseInt(digitos, 10)
+      const proximoNum = num + indiceParcela
+      const proximaStr = String(proximoNum).padStart(tamanhoDigitos, '0')
+      return `${prefixo}${proximaStr}${sufixo}`
+    }
+  }
+
+  // Caso contrário, sufixo sequencial -01, -02...
+  const sufixoSequencial = String(indiceParcela + 1).padStart(2, '0')
+  return `${base}-${sufixoSequencial}`
+}
+
 export function gerarParcelasReceita(params: {
   descricaoBase: string
   valorTotal: number
   numeroParcelas: number
   dataPrimeiraParcela: string // YYYY-MM-DD
+  numeroBoletoBase?: string
 }): ItemReceitaGerada[] {
-  const { descricaoBase, valorTotal, numeroParcelas, dataPrimeiraParcela } = params
+  const { descricaoBase, valorTotal, numeroParcelas, dataPrimeiraParcela, numeroBoletoBase } =
+    params
   const desc = (descricaoBase || '').trim() || 'Receita'
 
   if (numeroParcelas <= 0 || valorTotal <= 0 || !dataPrimeiraParcela) {
@@ -100,12 +140,17 @@ export function gerarParcelasReceita(params: {
     const valorParcela = isUltima ? valorUltima : valorPadrao
     const vencimento = adicionarMesesAjustandoFimDoMes(dataPrimeiraParcela, i - 1)
 
+    const numeroDocParcela = numeroBoletoBase
+      ? gerarNumeroBoletoParcela(numeroBoletoBase, i - 1)
+      : undefined
+
     itens.push({
       numero: i,
       total: n,
       descricao: `${desc} — Parcela ${i}/${n}`,
       valor: Number(valorParcela.toFixed(2)),
       dataVencimento: vencimento,
+      numeroDocumento: numeroDocParcela || undefined,
     })
   }
 

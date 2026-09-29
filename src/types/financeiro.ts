@@ -264,6 +264,43 @@ export interface ItemHistoricoRecebimento {
   observacao?: string
 }
 
+export interface ContaReceberInput {
+  descricao: string
+  setor: string
+  origem: string
+  valor: number
+  data_vencimento: string
+  cliente?: string | null
+  curso?: string | null
+  tipo_pagamento?: string | null
+  conta?: string | null
+  status?: string
+  data_recebimento?: string | null
+  valor_recebido?: number | null
+  saldo_restante?: number | null
+  total_recebido?: number | null
+  historico_recebimentos?: ItemHistoricoRecebimento[] | unknown
+  parcelamento_id?: string | null
+  parcela_numero?: number | null
+  parcela_total?: number | null
+  valor_total_parcelamento?: number | null
+  numero_documento?: string | null
+  tipo_ajuste?: 'nenhum' | 'desconto' | 'juros' | null
+  valor_ajuste?: number | null
+  tipo_valor_ajuste?: 'reais' | 'percentual' | null
+  ajuste_original_input?: number | null
+  conciliado?: boolean
+  data_conciliacao?: string | null
+  origem_vale?: string | null
+  tipo_lancamento?: string | null
+  identificador_titulo?: string | null
+  centro_custo?: string | null
+  forma_pagamento?: string | null
+  forma_quitacao?: string | null
+  observacao?: string | null
+  acordo_renegociacao?: string | null
+}
+
 export interface ContaReceber extends RecordModel {
   descricao: string
   setor: Setor
@@ -296,6 +333,7 @@ export interface ContaReceber extends RecordModel {
   identificador_titulo?: string
   centro_custo?: string
   forma_pagamento?: string
+  forma_quitacao?: string | null
   observacao?: string
   acordo_renegociacao?: string
   expand?: {

@@ -120,6 +120,40 @@ describe('geradorReceitasAutomaticas', () => {
         }),
       ).toEqual([])
     })
+
+    it('atribui números de boleto próprios e únicos para cada parcela quando informado numeroBoletoBase', () => {
+      const parcelas = gerarParcelasReceita({
+        descricaoBase: 'Contrato Curso',
+        valorTotal: 300,
+        numeroParcelas: 3,
+        dataPrimeiraParcela: '2025-05-10',
+        numeroBoletoBase: 'INGLES 26/102007',
+      })
+
+      expect(parcelas).toHaveLength(3)
+      expect(parcelas[0].numeroDocumento).toBe('INGLES 26/102007')
+      expect(parcelas[1].numeroDocumento).toBe('INGLES 26/102008')
+      expect(parcelas[2].numeroDocumento).toBe('INGLES 26/102009')
+
+      // Garante que todos são distintos entre si
+      const docs = parcelas.map((p) => p.numeroDocumento)
+      const unicos = new Set(docs)
+      expect(unicos.size).toBe(3)
+    })
+
+    it('atribui sufixo sequencial se o número base não tiver sequência numérica no fim', () => {
+      const parcelas = gerarParcelasReceita({
+        descricaoBase: 'Receita Especial',
+        valorTotal: 200,
+        numeroParcelas: 2,
+        dataPrimeiraParcela: '2025-05-10',
+        numeroBoletoBase: 'DOC-ALFA',
+      })
+
+      expect(parcelas[0].numeroDocumento).toBe('DOC-ALFA')
+      expect(parcelas[1].numeroDocumento).toBe('DOC-ALFA-02')
+      expect(parcelas[0].numeroDocumento).not.toBe(parcelas[1].numeroDocumento)
+    })
   })
 
   describe('gerarRecorrenciasReceita', () => {

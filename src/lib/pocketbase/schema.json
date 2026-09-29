@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-29T13:07:18.722Z",
+  "generatedAt": "2026-09-29T15:42:29.010Z",
   "collections": [
     {
       "name": "users",
@@ -491,6 +491,12 @@
           "name": "setor",
           "type": "text",
           "required": true,
+          "system": false
+        },
+        {
+          "name": "forma_quitacao",
+          "type": "text",
+          "required": false,
           "system": false
         }
       ],
