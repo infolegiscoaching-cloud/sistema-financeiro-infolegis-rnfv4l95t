@@ -145,8 +145,23 @@ export default function AssinarDocumento() {
       setConcordouTermos(false)
       setMostrandoRecusa(false)
       setMotivoRecusa('')
-      // Rola para o topo do documento
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+
+      // Rola para o topo de forma segura em qualquer navegador mobile ou desktop
+      try {
+        if (typeof window !== 'undefined') {
+          if (typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          } else {
+            window.scroll(0, 0)
+          }
+        }
+      } catch (_) {
+        try {
+          window.scrollTo(0, 0)
+        } catch {
+          /* intentionally ignored */
+        }
+      }
     }
   }, [indiceDocAtual])
 
@@ -339,26 +354,30 @@ export default function AssinarDocumento() {
     }
 
     const seloAssinatura = `
-      <div style="margin: 24px 0; padding: 16px; border: 2px solid #16a34a; background-color: #f0fdf4; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+      <div style="margin: 20px auto 24px auto; max-width: 210mm; padding: 16px 20px; border: 2px solid #16a34a; background-color: #f0fdf4; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
         <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #bbf7d0; padding-bottom: 8px; margin-bottom: 12px;">
-          <span style="font-weight: 700; color: #166534; font-size: 14px;">✔ DOCUMENTO ASSINADO DIGITALMENTE</span>
-          <span style="font-size: 12px; color: #15803d;">Infolegis Autenticidade Digital</span>
+          <span style="font-weight: 700; color: #166534; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
+            <span>✔</span> DOCUMENTO ASSINADO DIGITALMENTE
+          </span>
+          <span style="font-size: 11.5px; font-weight: 600; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 9999px;">
+            Infolegis Autenticidade Digital
+          </span>
         </div>
         <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
-          <div style="background: #ffffff; padding: 8px 16px; border: 1px solid #86efac; border-radius: 6px;">
-            <img src="${documentoAtual.assinatura_imagem}" alt="Assinatura" style="max-height: 55px; max-width: 220px; object-fit: contain;" />
+          <div style="background: #ffffff; padding: 8px 16px; border: 1.5px solid #86efac; border-radius: 6px; display: flex; align-items: center; justify-content: center; min-width: 170px;">
+            <img src="${documentoAtual.assinatura_imagem}" alt="Assinatura" style="max-height: 52px; max-width: 220px; object-fit: contain; display: block;" />
           </div>
-          <div style="font-size: 12px; color: #1f2937; line-height: 1.5;">
+          <div style="font-size: 12px; color: #1f2937; line-height: 1.55;">
             <div><strong>Assinante:</strong> ${documentoAtual.assinatura_nome || documentoAtual.contratante_nome}</div>
             <div><strong>Data e Hora:</strong> ${formatarDataHora(documentoAtual.assinado_em || '')}</div>
-            <div><strong>Identificador Único:</strong> <span style="font-family: monospace;">${documentoAtual.token_unico}</span></div>
-            ${documentoAtual.pacote_token ? `<div><strong>Pacote Oficial:</strong> <span style="font-family: monospace;">${documentoAtual.pacote_token}</span></div>` : ''}
-            <div><strong>Status:</strong> Aprovado e Registrado</div>
+            <div><strong>Identificador Único:</strong> <code style="font-family: monospace; background: #e2e8f0; padding: 1px 5px; border-radius: 3px; font-size: 11px;">${documentoAtual.token_unico}</code></div>
+            ${documentoAtual.pacote_token ? `<div><strong>Pacote Oficial:</strong> <code style="font-family: monospace; background: #e2e8f0; padding: 1px 5px; border-radius: 3px; font-size: 11px;">${documentoAtual.pacote_token}</code></div>` : ''}
+            <div><strong>Status:</strong> <span style="color: #16a34a; font-weight: 600;">Aprovado e Registrado</span></div>
           </div>
         </div>
       </div>
     `
-    return `${documentoAtual.html_documento}<div class="doc-page-assinatura-extra" style="max-width: 210mm; margin: 16px auto; padding: 0 16px;">${seloAssinatura}</div>`
+    return `${documentoAtual.html_documento}<div class="doc-page-assinatura-extra">${seloAssinatura}</div>`
   })()
 
   return (
@@ -767,6 +786,7 @@ export default function AssinarDocumento() {
 
             <div
               ref={documentoContainerRef}
+              key={`doc-view-${documentoAtual.token_unico || documentoAtual.id || indiceDocAtual}`}
               className="bg-white shadow-md border border-slate-300 rounded-lg p-2 sm:p-6 overflow-x-auto flex flex-col items-center"
             >
               <div
@@ -826,8 +846,9 @@ export default function AssinarDocumento() {
                     </Badge>
                   </div>
 
-                  {/* Componente Pad simplificado apenas com campo de desenho */}
+                  {/* Componente Pad simplificado apenas com campo de desenho — key vinculada ao token do doc atual para remontar limpo e calibrado */}
                   <AssinaturaPad
+                    key={`pad-${documentoAtual.token_unico || documentoAtual.id || indiceDocAtual}`}
                     nomeInicial={contratanteNome}
                     onChange={(resultado) => {
                       setAssinaturaData(resultado)

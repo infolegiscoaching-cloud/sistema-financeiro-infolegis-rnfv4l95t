@@ -13,56 +13,192 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
   const [desenhando, setDesenhando] = useState(false)
   const [temDesenho, setTemDesenho] = useState(false)
 
-  // Iniciar desenho com mouse ou touch
-  const iniciarDesenho = (
-    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>,
-  ) => {
-    e.preventDefault()
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const isPointerDownRef = useRef(false)
+  const dprRef = useRef(1)
+
+  // Função utilitária para extrair coordenadas (X, Y) exatas em relação ao espaço interno do canvas
+  const obterCoordenadas = (
+    e:
+      | React.PointerEvent<HTMLCanvasElement>
+      | React.MouseEvent<HTMLCanvasElement>
+      | React.TouchEvent<HTMLCanvasElement>,
+  ): { x: number; y: number } | null => {
     const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    setDesenhando(true)
+    if (!canvas) return null
     const rect = canvas.getBoundingClientRect()
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
+    if (rect.width === 0 || rect.height === 0) return null
 
-    ctx.strokeStyle = '#0F4C81'
-    ctx.lineWidth = 2.5
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    ctx.beginPath()
-    ctx.moveTo(clientX - rect.left, clientY - rect.top)
+    let clientX = 0
+    let clientY = 0
+
+    if ('touches' in e && e.touches.length > 0) {
+      clientX = e.touches[0].clientX
+      clientY = e.touches[0].clientY
+    } else if ('clientX' in e) {
+      clientX = e.clientX
+      clientY = e.clientY
+    } else {
+      return null
+    }
+
+    // Calcula escala física real entre o tamanho CSS na tela e a resolução interna do buffer do canvas
+    const scaleX = canvas.width / rect.width
+    const scaleY = canvas.height / rect.height
+
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    }
   }
 
-  // Traçar linha com mouse ou touch
-  const desenharTraço = (
-    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>,
+  // Ajusta o buffer do canvas de acordo com a largura real exibida no CSS e o devicePixelRatio
+  const ajustarResolucaoCanvas = (preservarConteudo = false) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    if (rect.width === 0) return
+
+    const dpr = Math.max(window.devicePixelRatio || 1, 1)
+    dprRef.current = dpr
+
+    // Resolução visual alvo
+    const novoWidth = Math.round(rect.width * dpr)
+    const novoHeight = Math.round((rect.height || 160) * dpr)
+
+    // Se já estiver no tamanho exato, não reseta
+    if (canvas.width === novoWidth && canvas.height === novoHeight) {
+      return
+    }
+
+    let copiaCanvas: HTMLCanvasElement | null = null
+    if (preservarConteudo && temDesenho && canvas.width > 0 && canvas.height > 0) {
+      copiaCanvas = document.createElement('canvas')
+      copiaCanvas.width = canvas.width
+      copiaCanvas.height = canvas.height
+      const copiaCtx = copiaCanvas.getContext('2d')
+      copiaCtx?.drawImage(canvas, 0, 0)
+    }
+
+    canvas.width = novoWidth
+    canvas.height = novoHeight
+
+    const ctx = canvas.getContext('2d')
+    if (ctx && copiaCanvas) {
+      ctx.drawImage(copiaCanvas, 0, 0, novoWidth, novoHeight)
+    }
+  }
+
+  // Configura tamanho no mount e em resize
+  useEffect(() => {
+    ajustarResolucaoCanvas(false)
+
+    const handleResize = () => {
+      ajustarResolucaoCanvas(true)
+    }
+
+    window.addEventListener('resize', handleResize)
+    return () => {
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [])
+
+  // Iniciar desenho com Pointer Events (suporta caneta, dedo e mouse unificados)
+  const iniciarDesenho = (
+    e:
+      | React.PointerEvent<HTMLCanvasElement>
+      | React.MouseEvent<HTMLCanvasElement>
+      | React.TouchEvent<HTMLCanvasElement>,
   ) => {
-    if (!desenhando) return
-    e.preventDefault()
+    // Evita scroll da tela em toque mobile
+    if ('cancelable' in e && e.cancelable) {
+      e.preventDefault()
+    }
+
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const rect = canvas.getBoundingClientRect()
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
+    // Captura o ponteiro no canvas se suportado para não perder o traço ao arrastar rápido
+    if ('setPointerCapture' in e.target && 'pointerId' in e) {
+      try {
+        ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+      } catch {
+        /* intentionally ignored */
+      }
+    }
 
-    ctx.lineTo(clientX - rect.left, clientY - rect.top)
-    ctx.stroke()
-    setTemDesenho(true)
+    isPointerDownRef.current = true
+    setDesenhando(true)
+
+    const dpr = dprRef.current || 1
+    ctx.strokeStyle = '#0F4C81'
+    ctx.lineWidth = 2.8 * dpr
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+
+    const coords = obterCoordenadas(e)
+    if (coords) {
+      ctx.beginPath()
+      ctx.moveTo(coords.x, coords.y)
+      // Faz um pontinho caso seja apenas um toque rápido (clique/tap)
+      ctx.lineTo(coords.x + 0.1, coords.y + 0.1)
+      ctx.stroke()
+      setTemDesenho(true)
+    }
+  }
+
+  // Traçar linha com coordenadas calibradas
+  const desenharTraço = (
+    e:
+      | React.PointerEvent<HTMLCanvasElement>
+      | React.MouseEvent<HTMLCanvasElement>
+      | React.TouchEvent<HTMLCanvasElement>,
+  ) => {
+    if (!isPointerDownRef.current && !desenhando) return
+
+    if ('cancelable' in e && e.cancelable) {
+      e.preventDefault()
+    }
+
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const coords = obterCoordenadas(e)
+    if (coords) {
+      ctx.lineTo(coords.x, coords.y)
+      ctx.stroke()
+      setTemDesenho(true)
+    }
   }
 
   // Finalizar traço e emitir imagem base64
   const finalizarDesenho = (
-    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>,
+    e:
+      | React.PointerEvent<HTMLCanvasElement>
+      | React.MouseEvent<HTMLCanvasElement>
+      | React.TouchEvent<HTMLCanvasElement>,
   ) => {
-    if (!desenhando) return
-    e.preventDefault()
+    if (!isPointerDownRef.current && !desenhando) return
+
+    if ('cancelable' in e && e.cancelable) {
+      e.preventDefault()
+    }
+
+    isPointerDownRef.current = false
     setDesenhando(false)
+
+    if ('releasePointerCapture' in e.target && 'pointerId' in e) {
+      try {
+        ;(e.target as HTMLElement).releasePointerCapture(e.pointerId)
+      } catch {
+        /* intentionally ignored */
+      }
+    }
+
     if (canvasRef.current && temDesenho) {
       const dataUrl = canvasRef.current.toDataURL('image/png')
       onChange({
@@ -81,6 +217,7 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     if (!ctx) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     setTemDesenho(false)
+    isPointerDownRef.current = false
     onChange({
       nome: nomeInicial.trim(),
       imagemBase64: '',
@@ -111,12 +248,21 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
         </span>
       </div>
 
-      <div className="relative border-2 border-dashed border-slate-300 hover:border-[#0F4C81]/60 transition-colors bg-white rounded-lg overflow-hidden touch-none shadow-xs">
+      <div
+        ref={containerRef}
+        className="relative border-2 border-dashed border-slate-300 hover:border-[#0F4C81]/60 transition-colors bg-white rounded-lg overflow-hidden touch-none shadow-xs select-none"
+        style={{ touchAction: 'none' }}
+      >
         <canvas
           ref={canvasRef}
           width={600}
-          height={180}
-          className="w-full h-40 cursor-crosshair block bg-white"
+          height={160}
+          className="w-full h-40 cursor-crosshair block bg-white touch-none"
+          style={{ touchAction: 'none' }}
+          onPointerDown={iniciarDesenho}
+          onPointerMove={desenharTraço}
+          onPointerUp={finalizarDesenho}
+          onPointerCancel={finalizarDesenho}
           onMouseDown={iniciarDesenho}
           onMouseMove={desenharTraço}
           onMouseUp={finalizarDesenho}

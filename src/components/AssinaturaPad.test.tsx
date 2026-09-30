@@ -61,10 +61,23 @@ describe('AssinaturaPad (modo exclusivo de desenho)', () => {
     expect(canvas).toBeTruthy()
     if (!canvas) return
 
+    // Mock getBoundingClientRect para o canvas no jsdom
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 600,
+      bottom: 160,
+      width: 600,
+      height: 160,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+
     // Simula traço no canvas
-    fireEvent.mouseDown(canvas, { clientX: 10, clientY: 10 })
-    fireEvent.mouseMove(canvas, { clientX: 50, clientY: 50 })
-    fireEvent.mouseUp(canvas)
+    fireEvent.pointerDown(canvas, { clientX: 10, clientY: 10 })
+    fireEvent.pointerMove(canvas, { clientX: 50, clientY: 50 })
+    fireEvent.pointerUp(canvas)
 
     expect(handleChange).toHaveBeenLastCalledWith({
       nome: 'João Silva',

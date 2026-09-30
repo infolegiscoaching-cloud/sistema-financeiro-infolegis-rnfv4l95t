@@ -537,8 +537,8 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
           Autorizo ainda, a utilização dos meus dados pessoais aqui coletados, a critério da <strong>INFOLEGIS, CNPJ: ${emitente.cnpj || '22.587.394/0001-69'}</strong>, para as seguintes outras finalidades: e-mail, marketing, inclusão na lista de clientes da empresa.
         </div>
 
-        <!-- Assinatura Centralizada com traço ampliado e respiro superior aumentado para 68px -->
-        <div style="margin-top: 68px; text-align: center;">
+        <!-- Assinatura Centralizada no local adequado ao final do documento com respiro superior equilibrado -->
+        <div style="margin-top: 48px; text-align: center;">
           <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 5px auto;"></div>
           <div style="font-size: 8.5pt; font-weight: bold; color: #000000; text-align: center; line-height: 1.5;">
             Assinatura do aluno OU responsável
@@ -690,8 +690,8 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
           Sidrolândia – MS, _____ de _______________ de ${anoVenc}.
         </div>
 
-        <!-- Linha de Assinatura do Aluno com CPF com espaço ampliado (margin-top: 80px) para assinatura física ou digital -->
-        <div style="text-align: center; margin-top: 80px; min-height: 80px; box-sizing: border-box;">
+        <!-- Linha de Assinatura do Aluno com CPF no local adequado ao final do documento (respiro 54px) -->
+        <div style="text-align: center; margin-top: 54px; min-height: 70px; box-sizing: border-box;">
           <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 6px auto;"></div>
           <div style="font-family: Calibri, sans-serif; font-size: 12pt; font-weight: bold; text-transform: uppercase;">
             ${aluno.nome}
@@ -1189,11 +1189,11 @@ export async function gerarHtmlContratoAssistente(
           Sidrolândia – MS, _____ de ______________ ${anoVenc}.
         </div>
 
-        <!-- Assinaturas das Partes com espaçamento próprio e confortável para cada bloco -->
-        <div style="margin-top: 24px; text-align: center; display: flex; flex-direction: column; gap: 28px;">
+        <!-- Assinaturas das Partes com espaçamento próprio e confortável para cada bloco, posicionado visivelmente no encerramento -->
+        <div style="margin-top: 20px; text-align: center; display: flex; flex-direction: column; gap: 20px;">
           <!-- Bloco 1: CONTRATANTE (Aluno) com espaço confortável para assinatura -->
           <div>
-            <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>
+            <div style="height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
               ${nomeAluno}
@@ -1208,8 +1208,8 @@ export async function gerarHtmlContratoAssistente(
 
           <!-- Bloco Único: CONTRATADA (INFOLEGIS — CLEITON DA SILVA FRUTUOSO com assinatura digital ampliada) -->
           <div style="display: flex; flex-direction: column; align-items: center;">
-            <div style="height: 80px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 80px; max-width: 240px; object-fit: contain; display: block;" />
+            <div style="height: 72px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 72px; max-width: 240px; object-fit: contain; display: block;" />
             </div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
@@ -1225,7 +1225,7 @@ export async function gerarHtmlContratoAssistente(
         </div>
 
         <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual com espaçamento 1.5 -->
-        <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
+        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
           <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
             <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
               TESTEMUNHA 1
@@ -1691,8 +1691,8 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
 
           <!-- Bloco Único: CONTRATADA (INFOLEGIS — CLEITON DA SILVA FRUTUOSO com assinatura digital ampliada) -->
           <div style="display: flex; flex-direction: column; align-items: center;">
-            <div style="height: 80px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 80px; max-width: 240px; object-fit: contain; display: block;" />
+            <div style="height: 72px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;">
+              <img src="${assinaturaProcessada}" alt="Assinatura Cleiton Frutuoso" style="height: 72px; max-width: 240px; object-fit: contain; display: block;" />
             </div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 4px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.25;">
@@ -1708,8 +1708,7 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
         </div>
 
         <!-- Testemunhas com caixas individuais e espaço vertical para assinatura manual com espaçamento 1.5 -->
-        <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">
-          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
+        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 9.5pt;">          <div style="border: 1px dashed #94a3b8; border-radius: 4px; padding: 8px 12px; background-color: #fafafa;">
             <div style="font-size: 8.5pt; font-weight: bold; color: #475569; text-transform: uppercase; margin-bottom: 30px;">
               TESTEMUNHA 1
             </div>
