@@ -392,8 +392,12 @@
     visibility: hidden;
   }
   #area-recibo-impressao,
-  #area-recibo-impressao * {
-    visibility: visible;
+  #area-recibo-impressao *,
+  #area-documento-impressao,
+  #area-documento-impressao * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   #area-recibo-impressao {
     position: absolute;
@@ -404,8 +408,23 @@
     padding: 0;
     background: white !important;
   }
+  #area-documento-impressao {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: white !important;
+  }
 
   /* Regras de impressão para documentos de matrícula quando impressos na janela principal */
+  .doc-page,
+  .doc-page * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   .doc-page {
     visibility: visible !important;
     width: 210mm !important;
@@ -417,11 +436,18 @@
     break-after: page !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
     overflow: hidden !important;
+    background-color: #ffffff !important;
+  }
+  .doc-page img {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    max-width: 100% !important;
   }
   .doc-page:last-child,
   .doc-page:last-of-type,

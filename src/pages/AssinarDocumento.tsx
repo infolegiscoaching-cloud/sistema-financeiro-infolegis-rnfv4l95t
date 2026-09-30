@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import { Component, useState, useEffect, useRef } from 'react'
+import type { ErrorInfo, ReactNode } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +32,73 @@ import {
 import type { InfoDocumentoPublico } from '@/services/assinaturas'
 import { AssinaturaPad } from '@/components/AssinaturaPad'
 import { formatarDataHora } from '@/types/financeiro'
+
+// ErrorBoundary defensivo para capturar qualquer exceção na renderização de documentos ou canvas
+interface AssinaturaErrorBoundaryProps {
+  children: ReactNode
+  onReset?: () => void
+}
+
+interface AssinaturaErrorBoundaryState {
+  hasError: boolean
+  error?: Error
+}
+
+class AssinaturaErrorBoundary extends Component<
+  AssinaturaErrorBoundaryProps,
+  AssinaturaErrorBoundaryState
+> {
+  constructor(props: AssinaturaErrorBoundaryProps) {
+    super(props)
+    this.state = { hasError: false }
+  }
+
+  static getDerivedStateFromError(error: Error): AssinaturaErrorBoundaryState {
+    return { hasError: true, error }
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('Erro interceptado no módulo de visualização/assinatura:', error, errorInfo)
+  }
+
+  handleTentarNovamente = () => {
+    this.setState({ hasError: false, error: undefined })
+    if (this.props.onReset) {
+      this.props.onReset()
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <Card className="border-rose-200 bg-white p-6 sm:p-8 text-center my-4 shadow-xs">
+          <div className="h-12 w-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+            <AlertTriangle className="h-6 w-6" />
+          </div>
+          <h3 className="text-base font-bold text-slate-800">
+            Não foi possível exibir este documento no momento
+          </h3>
+          <p className="text-xs text-slate-600 max-w-md mx-auto mt-2 leading-relaxed">
+            Ocorreu uma instabilidade pontual ao processar a pré-visualização. Suas assinaturas já
+            enviadas continuam salvas com segurança no sistema.
+          </p>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={this.handleTentarNovamente}
+              className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-8 px-4"
+            >
+              Recarregar Visualização
+            </Button>
+          </div>
+        </Card>
+      )
+    }
+
+    return this.props.children
+  }
+}
 
 export default function AssinarDocumento() {
   const { token } = useParams<{ token: string }>()
@@ -137,6 +205,7 @@ export default function AssinarDocumento() {
   // Quando trocar de documento atual, limpa estado de assinatura e concordância da tela
   useEffect(() => {
     if (documentoAtual) {
+      // Redefine o estado de assinatura e concordância para o novo documento ativo
       setAssinaturaData({
         nome: documentoAtual.contratante_nome || info?.contratante_nome || '',
         imagemBase64: '',
@@ -163,7 +232,7 @@ export default function AssinarDocumento() {
         }
       }
     }
-  }, [indiceDocAtual])
+  }, [indiceDocAtual, documentoAtual?.id, documentoAtual?.token_unico])
 
   const handleRolarParaAssinatura = () => {
     secaoAssinaturaRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -346,11 +415,55 @@ export default function AssinarDocumento() {
     window.print()
   }
 
-  // HTML com o selo de assinatura digital injetado se o documento atual já estiver assinado
+  // HTML com o selo de assinatura digital injetado e assinatura posicionada diretamente sobre a linha
   const htmlParaExibir = (() => {
     if (!documentoAtual?.html_documento) return ''
     if (documentoAtual.status !== 'assinado_aprovado' || !documentoAtual.assinatura_imagem) {
       return documentoAtual.html_documento
+    }
+
+    const imagemAssinatura = documentoAtual.assinatura_imagem
+    let baseHtml = documentoAtual.html_documento
+
+    // Injeção da imagem da assinatura base64 exatamente sobre a linha de assinatura do Contratante/Aluno
+    // Cada documento oficial possui uma linha <div style="border-top: 1.2px solid #000000; width: 3...px; margin: ...;"></div>
+    // Para o contrato, há a assinatura do Contratante primeiro e da Contratada depois (com a assinatura do Cleiton)
+    // Injetamos a imagem da assinatura logo antes da primeira linha de borda de 1.2px (ou substituindo um placeholder vazio)
+    const blocoAssinaturaGrafica = `
+      <div style="height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 3px; pointer-events: none;">
+        <img src="${imagemAssinatura}" alt="Assinatura Digital" style="max-height: 56px; max-width: 250px; object-fit: contain; display: block;" />
+      </div>
+    `
+
+    // Se houver um container vazio de 48px/52px para assinatura no contrato:
+    // <div style="height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>
+    // <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>
+    if (
+      baseHtml.includes(
+        'height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+      )
+    ) {
+      baseHtml = baseHtml.replace(
+        'height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+        `height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"><img src="${imagemAssinatura}" alt="Assinatura Digital" style="height: 56px; max-width: 240px; object-fit: contain; display: block;" /></div>`,
+      )
+    } else if (
+      baseHtml.includes(
+        'height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+      )
+    ) {
+      baseHtml = baseHtml.replace(
+        'height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+        `height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"><img src="${imagemAssinatura}" alt="Assinatura Digital" style="height: 56px; max-width: 240px; object-fit: contain; display: block;" /></div>`,
+      )
+    } else {
+      // Para Ficha Cadastral e Termo de Boletos, onde a linha border-top: 1.2px solid #000000 não tem o div vazio prévio
+      // Injetamos o bloco com a imagem imediatamente antes da linha de assinatura do aluno
+      const regexLinhaAluno =
+        /(<div style="border-top:\s*1\.2px solid #000000;\s*width:\s*(?:340px|360px);[^"]*">)/i
+      if (regexLinhaAluno.test(baseHtml)) {
+        baseHtml = baseHtml.replace(regexLinhaAluno, `${blocoAssinaturaGrafica}$1`)
+      }
     }
 
     const seloAssinatura = `
@@ -377,7 +490,7 @@ export default function AssinarDocumento() {
         </div>
       </div>
     `
-    return `${documentoAtual.html_documento}<div class="doc-page-assinatura-extra">${seloAssinatura}</div>`
+    return `${baseHtml}<div class="doc-page-assinatura-extra">${seloAssinatura}</div>`
   })()
 
   return (
@@ -769,7 +882,7 @@ export default function AssinarDocumento() {
           </Card>
         )}
 
-        {/* Visualização Completa do Documento (HTML Renderizado na íntegra) */}
+        {/* Visualização Completa do Documento (HTML Renderizado na íntegra envolvido em ErrorBoundary) */}
         {!loading && documentoAtual && (
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs text-slate-500 px-1">
@@ -784,16 +897,19 @@ export default function AssinarDocumento() {
               </span>
             </div>
 
-            <div
-              ref={documentoContainerRef}
-              key={`doc-view-${documentoAtual.token_unico || documentoAtual.id || indiceDocAtual}`}
-              className="bg-white shadow-md border border-slate-300 rounded-lg p-2 sm:p-6 overflow-x-auto flex flex-col items-center"
-            >
+            <AssinaturaErrorBoundary onReset={carregarDados}>
               <div
-                dangerouslySetInnerHTML={{ __html: htmlParaExibir }}
-                className="w-full max-w-[820px] bg-white text-slate-800"
-              />
-            </div>
+                id="area-documento-impressao"
+                ref={documentoContainerRef}
+                key={`doc-view-${documentoAtual.token_unico || documentoAtual.id || indiceDocAtual}`}
+                className="bg-white shadow-md border border-slate-300 rounded-lg p-2 sm:p-6 overflow-x-auto flex flex-col items-center"
+              >
+                <div
+                  dangerouslySetInnerHTML={{ __html: htmlParaExibir }}
+                  className="w-full max-w-[820px] bg-white text-slate-800"
+                />
+              </div>
+            </AssinaturaErrorBoundary>
           </div>
         )}
 
@@ -847,13 +963,23 @@ export default function AssinarDocumento() {
                   </div>
 
                   {/* Componente Pad simplificado apenas com campo de desenho — key vinculada ao token do doc atual para remontar limpo e calibrado */}
-                  <AssinaturaPad
-                    key={`pad-${documentoAtual.token_unico || documentoAtual.id || indiceDocAtual}`}
-                    nomeInicial={contratanteNome}
-                    onChange={(resultado) => {
-                      setAssinaturaData(resultado)
-                    }}
-                  />
+                  <AssinaturaErrorBoundary
+                    onReset={() =>
+                      setAssinaturaData({
+                        nome: contratanteNome,
+                        imagemBase64: '',
+                        modo: 'desenhar',
+                      })
+                    }
+                  >
+                    <AssinaturaPad
+                      key={`pad-${documentoAtual.token_unico || documentoAtual.id || indiceDocAtual}`}
+                      nomeInicial={contratanteNome}
+                      onChange={(resultado) => {
+                        setAssinaturaData(resultado)
+                      }}
+                    />
+                  </AssinaturaErrorBoundary>
 
                   {/* Termo de Ciência e Concordância */}
                   <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 space-y-2">

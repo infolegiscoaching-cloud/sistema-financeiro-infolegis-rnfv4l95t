@@ -101,4 +101,17 @@ describe('AssinaturaPad (modo exclusivo de desenho)', () => {
       modo: 'desenhar',
     })
   })
+
+  it('possui classes e estilos inline de touch-action e overscroll para evitar rolagem e tremor no mobile', () => {
+    const handleChange = vi.fn()
+    const { container } = render(
+      <AssinaturaPad nomeInicial="Carlos Silva" onChange={handleChange} />,
+    )
+    const canvas = container.querySelector('canvas')
+    expect(canvas).toBeTruthy()
+    expect(canvas?.style.touchAction).toBe('none')
+    expect(canvas?.className).toContain('touch-none')
+    expect(canvas?.className).toContain('select-none')
+    expect(canvas?.className).toContain('overscroll-none')
+  })
 })

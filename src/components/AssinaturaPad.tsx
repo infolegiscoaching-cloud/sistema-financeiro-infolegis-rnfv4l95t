@@ -16,6 +16,7 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
   const containerRef = useRef<HTMLDivElement | null>(null)
   const isPointerDownRef = useRef(false)
   const dprRef = useRef(1)
+  const ultimaLarguraRef = useRef<number>(0)
 
   // Função utilitária para extrair coordenadas (X, Y) exatas em relação ao espaço interno do canvas
   const obterCoordenadas = (
@@ -59,6 +60,18 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     const rect = canvas.getBoundingClientRect()
     if (rect.width === 0) return
 
+    // Ignora alterações puramente de altura (teclado virtual ou barra de endereços no mobile)
+    // Só recalibra quando a largura realmente mudar em relação à última calibrada
+    const larguraAtual = Math.round(rect.width)
+    if (
+      preservarConteudo &&
+      ultimaLarguraRef.current > 0 &&
+      Math.abs(larguraAtual - ultimaLarguraRef.current) < 2
+    ) {
+      return
+    }
+    ultimaLarguraRef.current = larguraAtual
+
     const dpr = Math.max(window.devicePixelRatio || 1, 1)
     dprRef.current = dpr
 
@@ -73,11 +86,15 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
 
     let copiaCanvas: HTMLCanvasElement | null = null
     if (preservarConteudo && temDesenho && canvas.width > 0 && canvas.height > 0) {
-      copiaCanvas = document.createElement('canvas')
-      copiaCanvas.width = canvas.width
-      copiaCanvas.height = canvas.height
-      const copiaCtx = copiaCanvas.getContext('2d')
-      copiaCtx?.drawImage(canvas, 0, 0)
+      try {
+        copiaCanvas = document.createElement('canvas')
+        copiaCanvas.width = canvas.width
+        copiaCanvas.height = canvas.height
+        const copiaCtx = copiaCanvas.getContext('2d')
+        copiaCtx?.drawImage(canvas, 0, 0)
+      } catch {
+        copiaCanvas = null
+      }
     }
 
     canvas.width = novoWidth
@@ -85,11 +102,15 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
 
     const ctx = canvas.getContext('2d')
     if (ctx && copiaCanvas) {
-      ctx.drawImage(copiaCanvas, 0, 0, novoWidth, novoHeight)
+      try {
+        ctx.drawImage(copiaCanvas, 0, 0, novoWidth, novoHeight)
+      } catch {
+        /* ignora falhas de restore */
+      }
     }
   }
 
-  // Configura tamanho no mount e em resize
+  // Configura tamanho no mount, ResizeObserver e window resize com limpeza robusta
   useEffect(() => {
     ajustarResolucaoCanvas(false)
 
@@ -98,8 +119,33 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     }
 
     window.addEventListener('resize', handleResize)
+
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
+      try {
+        ro = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            const novaLargura = Math.round(entry.contentRect.width)
+            if (novaLargura > 0 && Math.abs(novaLargura - ultimaLarguraRef.current) >= 2) {
+              ajustarResolucaoCanvas(true)
+            }
+          }
+        })
+        ro.observe(containerRef.current)
+      } catch {
+        ro = null
+      }
+    }
+
     return () => {
       window.removeEventListener('resize', handleResize)
+      if (ro) {
+        try {
+          ro.disconnect()
+        } catch {
+          /* ignore */
+        }
+      }
     }
   }, [])
 
@@ -225,6 +271,41 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     })
   }
 
+  // Registro de touch listeners nativos no canvas com { passive: false }
+  // Isso bloqueia 100% o scroll/tremor da tela durante o desenho no celular
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.cancelable) {
+        e.preventDefault()
+      }
+    }
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.cancelable) {
+        e.preventDefault()
+      }
+    }
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.cancelable) {
+        e.preventDefault()
+      }
+    }
+
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: false })
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false })
+    canvas.addEventListener('touchend', handleTouchEnd, { passive: false })
+    canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false })
+
+    return () => {
+      canvas.removeEventListener('touchstart', handleTouchStart)
+      canvas.removeEventListener('touchmove', handleTouchMove)
+      canvas.removeEventListener('touchend', handleTouchEnd)
+      canvas.removeEventListener('touchcancel', handleTouchEnd)
+    }
+  }, [])
+
   // Emite estado inicial vazio caso necessário
   useEffect(() => {
     if (!temDesenho) {
@@ -250,14 +331,14 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
 
       <div
         ref={containerRef}
-        className="relative border-2 border-dashed border-slate-300 hover:border-[#0F4C81]/60 transition-colors bg-white rounded-lg overflow-hidden touch-none shadow-xs select-none"
+        className="relative border-2 border-dashed border-slate-300 hover:border-[#0F4C81]/60 transition-colors bg-white rounded-lg overflow-hidden touch-none select-none overscroll-none shadow-xs"
         style={{ touchAction: 'none' }}
       >
         <canvas
           ref={canvasRef}
           width={600}
           height={160}
-          className="w-full h-40 cursor-crosshair block bg-white touch-none"
+          className="w-full h-40 cursor-crosshair block bg-white touch-none select-none overscroll-none"
           style={{ touchAction: 'none' }}
           onPointerDown={iniciarDesenho}
           onPointerMove={desenharTraço}
