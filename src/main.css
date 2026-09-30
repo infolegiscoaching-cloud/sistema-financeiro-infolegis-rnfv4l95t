@@ -382,23 +382,31 @@
     margin: 0;
     size: A4 portrait;
   }
+  html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
   body * {
     visibility: hidden;
   }
+
+  /* Seletor abrangente para áreas imprimíveis */
   #area-recibo-impressao,
   #area-recibo-impressao *,
   #area-documento-impressao,
-  #area-documento-impressao * {
+  #area-documento-impressao *,
+  [data-documento-impressao='true'],
+  [data-documento-impressao='true'] * {
     visibility: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
   #area-recibo-impressao {
     position: absolute;
     left: 0;
@@ -408,30 +416,48 @@
     padding: 0;
     background: white !important;
   }
-  #area-documento-impressao {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    background: white !important;
+
+  /* Container pai do documento: zera bordas, sombras e padding de tela */
+  #area-documento-impressao,
+  [data-documento-impressao='true'] {
+    position: static !important;
+    display: block !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    overflow: visible !important;
   }
 
-  /* Regras de impressão para documentos de matrícula quando impressos na janela principal */
+  .area-documento-inner {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  /* Regras de impressão para páginas do documento (A4 exato: 210mm x 297mm) */
   .doc-page,
   .doc-page * {
     visibility: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
   .doc-page {
     visibility: visible !important;
     width: 210mm !important;
     max-width: 210mm !important;
-    min-height: 296.5mm !important;
-    height: 296.5mm !important;
-    max-height: 296.5mm !important;
+    min-height: 297mm !important;
+    height: 297mm !important;
+    max-height: 297mm !important;
+    position: relative !important;
     page-break-after: always !important;
     break-after: page !important;
     page-break-inside: avoid !important;
@@ -443,12 +469,49 @@
     overflow: hidden !important;
     background-color: #ffffff !important;
   }
+
+  /* Rodapé do contrato ancorado a 1.2cm da borda inferior */
+  .doc-rodape-contrato {
+    position: absolute !important;
+    bottom: 1.2cm !important;
+    left: 3cm !important;
+    right: 2cm !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Rubrica lateral de autenticidade visível na margem da página */
+  .doc-rubrica-lateral,
+  .doc-rubrica-lateral * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   .doc-page img {
     visibility: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     max-width: 100% !important;
   }
+
+  /* Selo de auditoria/assinatura pós-documento: evita ficar quebrado ou gerar página órfã desnecessária */
+  .doc-page-assinatura-extra {
+    visibility: visible !important;
+    page-break-before: auto !important;
+    break-before: auto !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    margin-top: 1cm !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .doc-page-assinatura-extra * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   .doc-page:last-child,
   .doc-page:last-of-type,
   .doc-page-ultima {

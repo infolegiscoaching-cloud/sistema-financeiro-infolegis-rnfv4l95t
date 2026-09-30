@@ -113,5 +113,10 @@ describe('AssinaturaPad (modo exclusivo de desenho)', () => {
     expect(canvas?.className).toContain('touch-none')
     expect(canvas?.className).toContain('select-none')
     expect(canvas?.className).toContain('overscroll-none')
+
+    const wrapper = container.querySelector('.relative.border-2.border-dashed') as HTMLElement
+    expect(wrapper).toBeTruthy()
+    expect(wrapper.style.height).toBe('160px')
+    expect(wrapper.style.touchAction).toBe('none')
   })
 })

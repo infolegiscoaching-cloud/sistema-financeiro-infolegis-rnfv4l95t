@@ -1740,3 +1740,90 @@ export async function baixarPdfContrato(params: DocumentosMatriculaParams): Prom
   const html = await gerarHtmlContrato(params)
   await processarEExportarPdfHtml(html, nomeArquivo)
 }
+
+/**
+ * Injeta a assinatura digital no HTML de qualquer documento gerado:
+ * 1. Assinatura principal no campo de assinatura correspondente (na página final ou com campo de assinatura)
+ * 2. Rubrica lateral (assinatura na margem lateral) em TODAS as demais páginas do documento
+ */
+export function aplicarAssinaturaDigitalEmHtml(
+  htmlOriginal: string,
+  imagemAssinatura: string,
+  nomeAssinante: string,
+): string {
+  if (!htmlOriginal || !imagemAssinatura) return htmlOriginal
+
+  let baseHtml = htmlOriginal
+
+  // 1. Assinatura principal sobre a linha
+  const blocoAssinaturaGrafica = `
+    <div style="height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 3px; pointer-events: none;">
+      <img src="${imagemAssinatura}" alt="Assinatura Digital" style="max-height: 56px; max-width: 250px; object-fit: contain; display: block;" />
+    </div>
+  `
+
+  if (
+    baseHtml.includes(
+      'height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+    )
+  ) {
+    baseHtml = baseHtml.replace(
+      'height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+      `height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"><img src="${imagemAssinatura}" alt="Assinatura Digital" style="height: 56px; max-width: 240px; object-fit: contain; display: block;" /></div>`,
+    )
+  } else if (
+    baseHtml.includes(
+      'height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+    )
+  ) {
+    baseHtml = baseHtml.replace(
+      'height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
+      `height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"><img src="${imagemAssinatura}" alt="Assinatura Digital" style="height: 56px; max-width: 240px; object-fit: contain; display: block;" /></div>`,
+    )
+  } else {
+    const regexLinhaAluno =
+      /(<div style="border-top:\s*1\.2px solid #000000;\s*width:\s*(?:340px|360px);[^"]*">)/i
+    if (regexLinhaAluno.test(baseHtml)) {
+      baseHtml = baseHtml.replace(regexLinhaAluno, `${blocoAssinaturaGrafica}$1`)
+    }
+  }
+
+  // 2. Rubrica lateral em todas as páginas multipágina que não contêm o campo de assinatura principal
+  const rubricaLateralHtml = `
+    <div class="doc-rubrica-lateral" style="position: absolute; right: 0.6cm; top: 45%; transform: translateY(-50%) rotate(90deg); transform-origin: center right; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0.88; pointer-events: none; z-index: 10;">
+      <div style="display: flex; align-items: center; gap: 6px; border-bottom: 0.8px solid #0F4C81; padding-bottom: 2px;">
+        <img src="${imagemAssinatura}" alt="Rubrica Digital" style="height: 28px; max-width: 110px; object-fit: contain; display: block;" />
+      </div>
+      <div style="font-size: 6.5pt; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; font-weight: 600; color: #0F4C81; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1px; white-space: nowrap;">
+        Rubrica Digital &bull; ${nomeAssinante}
+      </div>
+    </div>
+  `
+
+  if (baseHtml.includes('class="doc-page')) {
+    const splitPaginas = baseHtml.split(/(<div [^>]*class="doc-page[^"]*"[^>]*>)/i)
+    let resultado = ''
+    let numPagina = 0
+    const totalDocPages = (baseHtml.match(/class="doc-page/gi) || []).length
+
+    for (let i = 0; i < splitPaginas.length; i++) {
+      const parte = splitPaginas[i]
+      if (parte.startsWith('<div') && parte.includes('class="doc-page')) {
+        numPagina++
+        resultado += parte
+      } else if (numPagina > 0 && i % 2 === 0) {
+        const isUltima = numPagina === totalDocPages || parte.includes('doc-page-ultima')
+        if (totalDocPages > 1 && !isUltima) {
+          resultado += `${rubricaLateralHtml}${parte}`
+        } else {
+          resultado += parte
+        }
+      } else {
+        resultado += parte
+      }
+    }
+    baseHtml = resultado
+  }
+
+  return baseHtml
+}

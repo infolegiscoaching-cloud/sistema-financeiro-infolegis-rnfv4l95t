@@ -32,6 +32,7 @@ import {
 import type { InfoDocumentoPublico } from '@/services/assinaturas'
 import { AssinaturaPad } from '@/components/AssinaturaPad'
 import { formatarDataHora } from '@/types/financeiro'
+import { aplicarAssinaturaDigitalEmHtml } from '@/lib/documentosMatricula'
 
 // ErrorBoundary defensivo para capturar qualquer exceção na renderização de documentos ou canvas
 interface AssinaturaErrorBoundaryProps {
@@ -79,8 +80,9 @@ class AssinaturaErrorBoundary extends Component<
             Não foi possível exibir este documento no momento
           </h3>
           <p className="text-xs text-slate-600 max-w-md mx-auto mt-2 leading-relaxed">
-            Ocorreu uma instabilidade pontual ao processar a pré-visualização. Suas assinaturas já
-            enviadas continuam salvas com segurança no sistema.
+            {this.state.error?.message
+              ? `Detalhes: ${this.state.error.message}`
+              : 'Ocorreu uma instabilidade pontual ao processar a pré-visualização. Suas assinaturas já enviadas continuam salvas com segurança no sistema.'}
           </p>
           <div className="mt-4 flex items-center justify-center gap-2">
             <Button
@@ -99,7 +101,6 @@ class AssinaturaErrorBoundary extends Component<
     return this.props.children
   }
 }
-
 export default function AssinarDocumento() {
   const { token } = useParams<{ token: string }>()
   const [searchParams] = useSearchParams()
@@ -415,7 +416,7 @@ export default function AssinarDocumento() {
     window.print()
   }
 
-  // HTML com o selo de assinatura digital injetado e assinatura posicionada diretamente sobre a linha
+  // HTML com o selo de assinatura digital injetado, assinatura principal sobre a linha e rubrica lateral em todas as páginas adicionais
   const htmlParaExibir = (() => {
     if (!documentoAtual?.html_documento) return ''
     if (documentoAtual.status !== 'assinado_aprovado' || !documentoAtual.assinatura_imagem) {
@@ -423,48 +424,15 @@ export default function AssinarDocumento() {
     }
 
     const imagemAssinatura = documentoAtual.assinatura_imagem
-    let baseHtml = documentoAtual.html_documento
+    const nomeAssinante =
+      documentoAtual.assinatura_nome || documentoAtual.contratante_nome || 'Contratante'
 
-    // Injeção da imagem da assinatura base64 exatamente sobre a linha de assinatura do Contratante/Aluno
-    // Cada documento oficial possui uma linha <div style="border-top: 1.2px solid #000000; width: 3...px; margin: ...;"></div>
-    // Para o contrato, há a assinatura do Contratante primeiro e da Contratada depois (com a assinatura do Cleiton)
-    // Injetamos a imagem da assinatura logo antes da primeira linha de borda de 1.2px (ou substituindo um placeholder vazio)
-    const blocoAssinaturaGrafica = `
-      <div style="height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 3px; pointer-events: none;">
-        <img src="${imagemAssinatura}" alt="Assinatura Digital" style="max-height: 56px; max-width: 250px; object-fit: contain; display: block;" />
-      </div>
-    `
-
-    // Se houver um container vazio de 48px/52px para assinatura no contrato:
-    // <div style="height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>
-    // <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>
-    if (
-      baseHtml.includes(
-        'height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
-      )
-    ) {
-      baseHtml = baseHtml.replace(
-        'height: 48px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
-        `height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"><img src="${imagemAssinatura}" alt="Assinatura Digital" style="height: 56px; max-width: 240px; object-fit: contain; display: block;" /></div>`,
-      )
-    } else if (
-      baseHtml.includes(
-        'height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
-      )
-    ) {
-      baseHtml = baseHtml.replace(
-        'height: 52px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px;"></div>',
-        `height: 58px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"><img src="${imagemAssinatura}" alt="Assinatura Digital" style="height: 56px; max-width: 240px; object-fit: contain; display: block;" /></div>`,
-      )
-    } else {
-      // Para Ficha Cadastral e Termo de Boletos, onde a linha border-top: 1.2px solid #000000 não tem o div vazio prévio
-      // Injetamos o bloco com a imagem imediatamente antes da linha de assinatura do aluno
-      const regexLinhaAluno =
-        /(<div style="border-top:\s*1\.2px solid #000000;\s*width:\s*(?:340px|360px);[^"]*">)/i
-      if (regexLinhaAluno.test(baseHtml)) {
-        baseHtml = baseHtml.replace(regexLinhaAluno, `${blocoAssinaturaGrafica}$1`)
-      }
-    }
+    // Aplica a assinatura digital e rubrica lateral em todas as páginas adicionais via função unificada
+    const baseHtml = aplicarAssinaturaDigitalEmHtml(
+      documentoAtual.html_documento,
+      imagemAssinatura,
+      nomeAssinante,
+    )
 
     const seloAssinatura = `
       <div style="margin: 20px auto 24px auto; max-width: 210mm; padding: 16px 20px; border: 2px solid #16a34a; background-color: #f0fdf4; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
@@ -900,13 +868,14 @@ export default function AssinarDocumento() {
             <AssinaturaErrorBoundary onReset={carregarDados}>
               <div
                 id="area-documento-impressao"
+                data-documento-impressao="true"
                 ref={documentoContainerRef}
                 key={`doc-view-${documentoAtual.token_unico || documentoAtual.id || indiceDocAtual}`}
                 className="bg-white shadow-md border border-slate-300 rounded-lg p-2 sm:p-6 overflow-x-auto flex flex-col items-center"
               >
                 <div
                   dangerouslySetInnerHTML={{ __html: htmlParaExibir }}
-                  className="w-full max-w-[820px] bg-white text-slate-800"
+                  className="area-documento-inner w-full max-w-[820px] bg-white text-slate-800"
                 />
               </div>
             </AssinaturaErrorBoundary>

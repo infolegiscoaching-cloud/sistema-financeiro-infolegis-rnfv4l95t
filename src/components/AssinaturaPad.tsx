@@ -14,6 +14,7 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
   const [temDesenho, setTemDesenho] = useState(false)
 
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const isDrawingRef = useRef(false)
   const isPointerDownRef = useRef(false)
   const dprRef = useRef(1)
   const ultimaLarguraRef = useRef<number>(0)
@@ -115,6 +116,8 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     ajustarResolucaoCanvas(false)
 
     const handleResize = () => {
+      // NUNCA recalibra enquanto o usuário estiver no meio de um traço
+      if (isDrawingRef.current) return
       ajustarResolucaoCanvas(true)
     }
 
@@ -124,9 +127,10 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
       try {
         ro = new ResizeObserver((entries) => {
+          if (isDrawingRef.current) return
           for (const entry of entries) {
             const novaLargura = Math.round(entry.contentRect.width)
-            if (novaLargura > 0 && Math.abs(novaLargura - ultimaLarguraRef.current) >= 2) {
+            if (novaLargura > 0 && Math.abs(novaLargura - ultimaLarguraRef.current) >= 4) {
               ajustarResolucaoCanvas(true)
             }
           }
@@ -176,6 +180,7 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     }
 
     isPointerDownRef.current = true
+    isDrawingRef.current = true
     setDesenhando(true)
 
     const dpr = dprRef.current || 1
@@ -202,7 +207,7 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
       | React.MouseEvent<HTMLCanvasElement>
       | React.TouchEvent<HTMLCanvasElement>,
   ) => {
-    if (!isPointerDownRef.current && !desenhando) return
+    if (!isPointerDownRef.current) return
 
     if ('cancelable' in e && e.cancelable) {
       e.preventDefault()
@@ -217,7 +222,9 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
     if (coords) {
       ctx.lineTo(coords.x, coords.y)
       ctx.stroke()
-      setTemDesenho(true)
+      if (!temDesenho) {
+        setTemDesenho(true)
+      }
     }
   }
 
@@ -228,13 +235,14 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
       | React.MouseEvent<HTMLCanvasElement>
       | React.TouchEvent<HTMLCanvasElement>,
   ) => {
-    if (!isPointerDownRef.current && !desenhando) return
+    if (!isPointerDownRef.current) return
 
     if ('cancelable' in e && e.cancelable) {
       e.preventDefault()
     }
 
     isPointerDownRef.current = false
+    isDrawingRef.current = false
     setDesenhando(false)
 
     if ('releasePointerCapture' in e.target && 'pointerId' in e) {
@@ -245,7 +253,7 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
       }
     }
 
-    if (canvasRef.current && temDesenho) {
+    if (canvasRef.current) {
       const dataUrl = canvasRef.current.toDataURL('image/png')
       onChange({
         nome: nomeInicial.trim() || 'Assinatura Desenhada',
@@ -275,34 +283,27 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
   // Isso bloqueia 100% o scroll/tremor da tela durante o desenho no celular
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const container = containerRef.current
+    if (!canvas || !container) return
 
-    const handleTouchStart = (e: TouchEvent) => {
-      if (e.cancelable) {
-        e.preventDefault()
-      }
-    }
-    const handleTouchMove = (e: TouchEvent) => {
-      if (e.cancelable) {
-        e.preventDefault()
-      }
-    }
-    const handleTouchEnd = (e: TouchEvent) => {
+    const preventScroll = (e: TouchEvent) => {
       if (e.cancelable) {
         e.preventDefault()
       }
     }
 
-    canvas.addEventListener('touchstart', handleTouchStart, { passive: false })
-    canvas.addEventListener('touchmove', handleTouchMove, { passive: false })
-    canvas.addEventListener('touchend', handleTouchEnd, { passive: false })
-    canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false })
+    canvas.addEventListener('touchstart', preventScroll, { passive: false })
+    canvas.addEventListener('touchmove', preventScroll, { passive: false })
+    canvas.addEventListener('touchend', preventScroll, { passive: false })
+    canvas.addEventListener('touchcancel', preventScroll, { passive: false })
+    container.addEventListener('touchmove', preventScroll, { passive: false })
 
     return () => {
-      canvas.removeEventListener('touchstart', handleTouchStart)
-      canvas.removeEventListener('touchmove', handleTouchMove)
-      canvas.removeEventListener('touchend', handleTouchEnd)
-      canvas.removeEventListener('touchcancel', handleTouchEnd)
+      canvas.removeEventListener('touchstart', preventScroll)
+      canvas.removeEventListener('touchmove', preventScroll)
+      canvas.removeEventListener('touchend', preventScroll)
+      canvas.removeEventListener('touchcancel', preventScroll)
+      container.removeEventListener('touchmove', preventScroll)
     }
   }, [])
 
@@ -332,14 +333,14 @@ export const AssinaturaPad: FC<AssinaturaPadProps> = ({ nomeInicial = '', onChan
       <div
         ref={containerRef}
         className="relative border-2 border-dashed border-slate-300 hover:border-[#0F4C81]/60 transition-colors bg-white rounded-lg overflow-hidden touch-none select-none overscroll-none shadow-xs"
-        style={{ touchAction: 'none' }}
+        style={{ touchAction: 'none', height: '160px', maxHeight: '160px', minHeight: '160px' }}
       >
         <canvas
           ref={canvasRef}
           width={600}
           height={160}
-          className="w-full h-40 cursor-crosshair block bg-white touch-none select-none overscroll-none"
-          style={{ touchAction: 'none' }}
+          className="w-full h-[160px] cursor-crosshair block bg-white touch-none select-none overscroll-none"
+          style={{ touchAction: 'none', height: '160px', display: 'block' }}
           onPointerDown={iniciarDesenho}
           onPointerMove={desenharTraço}
           onPointerUp={finalizarDesenho}

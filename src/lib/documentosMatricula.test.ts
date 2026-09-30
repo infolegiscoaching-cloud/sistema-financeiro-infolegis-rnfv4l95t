@@ -5,6 +5,7 @@ import {
   gerarHtmlContratoAssistente,
   gerarHtmlContrato,
   DocumentosMatriculaParams,
+  aplicarAssinaturaDigitalEmHtml,
 } from './documentosMatricula'
 
 // Mock para evitar chamadas reais de assets de imagem em teste de unidade
@@ -390,5 +391,32 @@ describe('documentosMatricula', () => {
     })
     expect(htmlTermo).toContain('page-break-after: auto;')
     expect(htmlTermo).toContain('doc-page-ultima')
+  })
+
+  it('aplicarAssinaturaDigitalEmHtml: aplica assinatura principal no campo e rubrica lateral nas páginas adicionais', async () => {
+    const htmlContrato = await gerarHtmlContrato({
+      aluno: baseAluno,
+      emitente: baseEmitente,
+    })
+
+    const fakeAssinatura =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    const htmlAssinado = aplicarAssinaturaDigitalEmHtml(
+      htmlContrato,
+      fakeAssinatura,
+      'Maria de Fátima',
+    )
+
+    // Deve conter a imagem da assinatura principal inserida
+    expect(htmlAssinado).toContain(fakeAssinatura)
+    // Deve conter a rubrica lateral nas páginas anteriores
+    expect(htmlAssinado).toContain('doc-rubrica-lateral')
+    expect(htmlAssinado).toContain('Rubrica Digital')
+    expect(htmlAssinado).toContain('Maria de Fátima')
+
+    // Contando quantas rubricas foram inseridas: em um documento de 5 páginas, páginas 1 a 4 recebem rubrica
+    const matchesRubrica = htmlAssinado.match(/doc-rubrica-lateral/g)
+    expect(matchesRubrica).not.toBeNull()
+    expect(matchesRubrica!.length).toBe(4) // 4 páginas anteriores recebem rubrica lateral, página 5 tem assinatura principal
   })
 })
