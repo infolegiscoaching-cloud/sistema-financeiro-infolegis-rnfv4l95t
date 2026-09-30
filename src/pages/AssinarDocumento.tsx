@@ -33,6 +33,7 @@ import type { InfoDocumentoPublico } from '@/services/assinaturas'
 import { AssinaturaPad } from '@/components/AssinaturaPad'
 import { formatarDataHora } from '@/types/financeiro'
 import { aplicarAssinaturaDigitalEmHtml } from '@/lib/documentosMatricula'
+import { imprimirDocumentoViaIframe } from '@/lib/impressaoDocumento'
 
 // ErrorBoundary defensivo para capturar qualquer exceção na renderização de documentos ou canvas
 interface AssinaturaErrorBoundaryProps {
@@ -413,7 +414,36 @@ export default function AssinarDocumento() {
   }
 
   const handleImprimir = () => {
-    window.print()
+    if (!htmlParaExibir) {
+      toast({
+        title: 'Documento indisponível',
+        description: 'Não há conteúdo de documento carregado para impressão.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    try {
+      imprimirDocumentoViaIframe(htmlParaExibir, {
+        titulo: `${documentoAtual?.titulo_documento || 'Documento Oficial'} — ${contratanteNome} — Infolegis`,
+        aoErro: (erro) => {
+          console.error('Falha ao imprimir documento via iframe:', erro)
+          toast({
+            title: 'Erro na impressão',
+            description:
+              'Não foi possível acionar a impressão direta. Verifique as permissões de pop-up.',
+            variant: 'destructive',
+          })
+        },
+      })
+    } catch (err) {
+      console.error('Exceção ao invocar impressão por iframe:', err)
+      toast({
+        title: 'Erro na impressão',
+        description: 'Ocorreu uma falha ao preparar a folha A4 para impressão.',
+        variant: 'destructive',
+      })
+    }
   }
 
   // HTML com o selo de assinatura digital injetado, assinatura principal sobre a linha e rubrica lateral em todas as páginas adicionais

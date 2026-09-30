@@ -37,6 +37,7 @@ import {
   baixarPdfContrato,
   identificarVarianteContrato,
 } from '@/lib/documentosMatricula'
+import { imprimirDocumentoViaIframe } from '@/lib/impressaoDocumento'
 
 export interface DocumentosMatriculaModalProps {
   aberto: boolean
@@ -343,105 +344,35 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
   }
 
   const handleImprimir = (html: string) => {
-    const printWindow = window.open('', '_blank')
-    if (!printWindow) {
+    if (!html) {
       toast({
-        title: 'Pop-up bloqueado',
-        description: 'Permita pop-ups no navegador para imprimir o documento.',
+        title: 'Documento indisponível',
+        description: 'Aguarde o carregamento do documento para imprimir.',
         variant: 'destructive',
       })
       return
     }
-    const htmlLimpo = html.trim()
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Impressão de Documento — Infolegis</title>
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 0;
-            }
-            html, body {
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #ffffff !important;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            @media print {
-              html, body {
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #ffffff !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-              }
-              .doc-page {
-                width: 210mm !important;
-                max-width: 210mm !important;
-                min-height: 296.5mm !important;
-                height: 296.5mm !important;
-                max-height: 296.5mm !important;
-                page-break-after: always !important;
-                break-after: page !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-                margin: 0 !important;
-                box-sizing: border-box !important;
-                box-shadow: none !important;
-                border: none !important;
-                overflow: hidden !important;
-              }
-              .doc-page:last-child,
-              .doc-page:last-of-type,
-              .doc-page-ultima {
-                page-break-after: auto !important;
-                break-after: auto !important;
-              }
-            }
-            body {
-              font-family: Calibri, Arial, Helvetica, sans-serif;
-              background: #f1f5f9;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              padding: 0;
-              margin: 0;
-            }
-            .doc-page {
-              background: #ffffff;
-              box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-              margin: 0;
-            }
-            .doc-page-contrato {
-              box-sizing: border-box !important;
-              min-height: 296.5mm !important;
-              height: 296.5mm !important;
-              max-height: 296.5mm !important;
-              position: relative !important;
-              overflow: hidden !important;
-              display: flex !important;
-              flex-direction: column !important;
-            }
-            .doc-rodape-contrato {
-              position: absolute !important;
-              bottom: 1.2cm !important;
-              left: 3cm !important;
-              right: 2cm !important;
-              box-sizing: border-box !important;
-            }
-          </style>
-        </head>
-        <body>${htmlLimpo}<script>
-            window.onload = function() {
-              window.print();
-            }
-          </script></body>
-      </html>
-    `)
-    printWindow.document.close()
+
+    try {
+      imprimirDocumentoViaIframe(html, {
+        titulo: `Documento de Matrícula — ${aluno.nome} — Infolegis`,
+        aoErro: (erro) => {
+          console.error('Falha ao imprimir documento:', erro)
+          toast({
+            title: 'Erro na impressão',
+            description: 'Não foi possível acionar a impressão. Tente pelo menu do navegador.',
+            variant: 'destructive',
+          })
+        },
+      })
+    } catch (err) {
+      console.error('Erro na impressão por iframe:', err)
+      toast({
+        title: 'Erro na impressão',
+        description: 'Ocorreu uma falha ao preparar o documento para impressão.',
+        variant: 'destructive',
+      })
+    }
   }
 
   return (
