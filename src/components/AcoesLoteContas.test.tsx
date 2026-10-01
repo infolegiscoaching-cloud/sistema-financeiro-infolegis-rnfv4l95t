@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import React from 'react'
 import { ConfirmarExclusaoLoteDialog } from '@/components/ConfirmarExclusaoLoteDialog'
 import { ModalEdicaoLote } from '@/components/ModalEdicaoLote'
+import { ModalAlterarSetorLote } from '@/components/ModalAlterarSetorLote'
 
 describe('ConfirmarExclusaoLoteDialog', () => {
   beforeEach(() => {
@@ -249,5 +250,55 @@ describe('ModalEdicaoLote', () => {
 
     // Deve voltar ao formulário inicial mantendo os valores
     expect(screen.getByDisplayValue('Consultoria Financeira')).toBeTruthy()
+  })
+})
+
+describe('ModalAlterarSetorLote', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('não renderiza nada quando open é false', () => {
+    const { container } = render(
+      <ModalAlterarSetorLote
+        open={false}
+        quantidadeContas={3}
+        onClose={vi.fn()}
+        onConfirmar={vi.fn()}
+      />,
+    )
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('renderiza título, quantidade de títulos e botão desabilitado inicialmente', () => {
+    render(
+      <ModalAlterarSetorLote
+        open={true}
+        quantidadeContas={4}
+        onClose={vi.fn()}
+        onConfirmar={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(/Alterar Setor e Origem em Lote/i)).toBeTruthy()
+    expect(screen.getByText(/4 títulos selecionados para atualização conjunta/i)).toBeTruthy()
+    const btnAplicar = screen.getByRole('button', { name: /Aplicar alteração/i })
+    expect((btnAplicar as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('chama onClose ao clicar em Cancelar', () => {
+    const onCloseMock = vi.fn()
+    render(
+      <ModalAlterarSetorLote
+        open={true}
+        quantidadeContas={2}
+        onClose={onCloseMock}
+        onConfirmar={vi.fn()}
+      />,
+    )
+
+    const btnCancelar = screen.getByRole('button', { name: /Cancelar/i })
+    fireEvent.click(btnCancelar)
+    expect(onCloseMock).toHaveBeenCalledTimes(1)
   })
 })
