@@ -181,7 +181,7 @@ export async function gerarHtmlNotificacaoExtrajudicial(
         </p>
 
         <div style="display: inline-block; text-align: center; min-width: 280px;">
-          <img src="${assinaturaProcessada}" alt="Assinatura" style="max-height: 48px; width: auto; display: block; margin: 0 auto -8px auto;" />
+          <img src="${assinaturaProcessada}" alt="Assinatura" class="img-assinatura-cleiton" style="max-height: 48px; width: auto; display: block; margin: 0 auto -8px auto; filter: brightness(0%) contrast(200%); -webkit-filter: brightness(0%) contrast(200%);" />
           <div style="border-top: 1.5px solid #0F4C81; padding-top: 4px; margin-top: 4px;">
             <strong style="color: #0F4C81; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; display: block;">
               ${razaoSocialEmitente}

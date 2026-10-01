@@ -505,6 +505,33 @@
     max-width: 100% !important;
   }
 
+  .img-assinatura-cleiton {
+    filter: brightness(0%) contrast(200%) !important;
+    -webkit-filter: brightness(0%) contrast(200%) !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Selo de autenticidade digital Infolegis (integrado na folha final) */
+  .doc-selo-autenticidade-integrado {
+    visibility: visible !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 6px 0 0 0 !important;
+    padding: 8px 14px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .doc-selo-autenticidade-integrado * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   /* Selo de auditoria/assinatura pós-documento: evita ficar quebrado ou gerar página órfã desnecessária */
   .doc-page-assinatura-extra {
     visibility: visible !important;

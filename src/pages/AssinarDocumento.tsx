@@ -102,6 +102,58 @@ class AssinaturaErrorBoundary extends Component<
     return this.props.children
   }
 }
+export function gerarSeloAssinaturaIntegrado(dados: {
+  assinaturaImagem: string
+  assinanteNome: string
+  assinadoEm?: string
+  tokenUnico: string
+  pacoteToken?: string
+}): string {
+  return `
+    <div class="doc-selo-autenticidade-integrado" style="margin: 6px 0 0 0; padding: 8px 14px; border: 1.5px solid #16a34a; background-color: #f0fdf4; border-radius: 6px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #bbf7d0; padding-bottom: 4px; margin-bottom: 6px;">
+        <span style="font-weight: 700; color: #166534; font-size: 11px; display: flex; align-items: center; gap: 5px; letter-spacing: 0.02em;">
+          <span style="color: #16a34a; font-weight: 800;">✔</span> DOCUMENTO ASSINADO DIGITALMENTE
+        </span>
+        <span style="font-size: 9.5px; font-weight: 600; color: #15803d; background: #dcfce7; padding: 1px 7px; border-radius: 9999px;">
+          Infolegis Autenticidade Digital
+        </span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="background: #ffffff; padding: 4px 10px; border: 1.2px solid #86efac; border-radius: 5px; display: flex; align-items: center; justify-content: center; min-width: 130px; shrink-0;">
+          <img src="${dados.assinaturaImagem}" alt="Assinatura" style="max-height: 38px; max-width: 170px; object-fit: contain; display: block;" />
+        </div>
+        <div style="font-size: 10.5px; color: #1f2937; line-height: 1.35; flex: 1;">
+          <div><strong>Assinante:</strong> ${dados.assinanteNome}</div>
+          <div><strong>Data e Hora:</strong> ${formatarDataHora(dados.assinadoEm || '')}</div>
+          <div><strong>Identificador Único:</strong> <code style="font-family: monospace; background: #e2e8f0; padding: 1px 4px; border-radius: 3px; font-size: 9.5px;">${dados.tokenUnico}</code></div>
+          ${dados.pacoteToken ? `<div><strong>Pacote Oficial:</strong> <code style="font-family: monospace; background: #e2e8f0; padding: 1px 4px; border-radius: 3px; font-size: 9.5px;">${dados.pacoteToken}</code></div>` : ''}
+          <div><strong>Status:</strong> <span style="color: #16a34a; font-weight: 600;">Aprovado e Registrado</span></div>
+        </div>
+      </div>
+    </div>
+  `
+}
+
+export function integrarSeloEmHtml(baseHtml: string, seloHtml: string): string {
+  if (baseHtml.includes('doc-rodape-contrato')) {
+    const posUltimoRodape = baseHtml.lastIndexOf('<div class="doc-rodape-contrato"')
+    if (posUltimoRodape !== -1) {
+      return baseHtml.slice(0, posUltimoRodape) + seloHtml + '\n' + baseHtml.slice(posUltimoRodape)
+    }
+  }
+
+  if (baseHtml.includes('doc-page-ultima')) {
+    const posUltimaPage = baseHtml.lastIndexOf('doc-page-ultima')
+    const posFechamentoPage = baseHtml.indexOf('</div>\n    </div>', posUltimaPage)
+    if (posFechamentoPage !== -1) {
+      return baseHtml.slice(0, posFechamentoPage) + seloHtml + baseHtml.slice(posFechamentoPage)
+    }
+  }
+
+  return `${baseHtml}<div class="doc-page-assinatura-extra">${seloHtml}</div>`
+}
+
 export default function AssinarDocumento() {
   const { token } = useParams<{ token: string }>()
   const [searchParams] = useSearchParams()
@@ -464,31 +516,15 @@ export default function AssinarDocumento() {
       nomeAssinante,
     )
 
-    const seloAssinatura = `
-      <div style="margin: 20px auto 24px auto; max-width: 210mm; padding: 16px 20px; border: 2px solid #16a34a; background-color: #f0fdf4; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #bbf7d0; padding-bottom: 8px; margin-bottom: 12px;">
-          <span style="font-weight: 700; color: #166534; font-size: 13.5px; display: flex; align-items: center; gap: 6px;">
-            <span>✔</span> DOCUMENTO ASSINADO DIGITALMENTE
-          </span>
-          <span style="font-size: 11.5px; font-weight: 600; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 9999px;">
-            Infolegis Autenticidade Digital
-          </span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
-          <div style="background: #ffffff; padding: 8px 16px; border: 1.5px solid #86efac; border-radius: 6px; display: flex; align-items: center; justify-content: center; min-width: 170px;">
-            <img src="${documentoAtual.assinatura_imagem}" alt="Assinatura" style="max-height: 52px; max-width: 220px; object-fit: contain; display: block;" />
-          </div>
-          <div style="font-size: 12px; color: #1f2937; line-height: 1.55;">
-            <div><strong>Assinante:</strong> ${documentoAtual.assinatura_nome || documentoAtual.contratante_nome}</div>
-            <div><strong>Data e Hora:</strong> ${formatarDataHora(documentoAtual.assinado_em || '')}</div>
-            <div><strong>Identificador Único:</strong> <code style="font-family: monospace; background: #e2e8f0; padding: 1px 5px; border-radius: 3px; font-size: 11px;">${documentoAtual.token_unico}</code></div>
-            ${documentoAtual.pacote_token ? `<div><strong>Pacote Oficial:</strong> <code style="font-family: monospace; background: #e2e8f0; padding: 1px 5px; border-radius: 3px; font-size: 11px;">${documentoAtual.pacote_token}</code></div>` : ''}
-            <div><strong>Status:</strong> <span style="color: #16a34a; font-weight: 600;">Aprovado e Registrado</span></div>
-          </div>
-        </div>
-      </div>
-    `
-    return `${baseHtml}<div class="doc-page-assinatura-extra">${seloAssinatura}</div>`
+    const seloAssinaturaIntegrado = gerarSeloAssinaturaIntegrado({
+      assinaturaImagem: imagemAssinatura,
+      assinanteNome: nomeAssinante,
+      assinadoEm: documentoAtual.assinado_em,
+      tokenUnico: documentoAtual.token_unico,
+      pacoteToken: documentoAtual.pacote_token,
+    })
+
+    return integrarSeloEmHtml(baseHtml, seloAssinaturaIntegrado)
   })()
 
   return (

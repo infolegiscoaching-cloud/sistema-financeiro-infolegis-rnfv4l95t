@@ -152,7 +152,28 @@ export function gerarHtmlDocumentoImpressaoCompleto(
       z-index: 10 !important;
     }
 
-    /* Selo de auditoria/autenticidade Infolegis */
+    /* Selo de autenticidade digital Infolegis (integrado na folha final) */
+    .doc-selo-autenticidade-integrado {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 6px 0 0 0 !important;
+      padding: 8px 14px !important;
+      border: 1.5px solid #16a34a !important;
+      background-color: #f0fdf4 !important;
+      border-radius: 6px !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .doc-selo-autenticidade-integrado * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* Selo de auditoria/assinatura pós-documento (fallback) */
     .doc-page-assinatura-extra {
       box-sizing: border-box !important;
       width: 210mm !important;
@@ -170,6 +191,14 @@ export function gerarHtmlDocumentoImpressaoCompleto(
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
       image-rendering: auto;
+    }
+
+    /* Assinatura do Cleiton com preto intenso e alto contraste em tela e impressão */
+    .img-assinatura-cleiton {
+      filter: brightness(0%) contrast(200%) !important;
+      -webkit-filter: brightness(0%) contrast(200%) !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
 
     @media screen {
@@ -228,6 +257,10 @@ export function gerarHtmlDocumentoImpressaoCompleto(
       .doc-page {
         box-shadow: none !important;
         margin: 0 !important;
+      }
+      .img-assinatura-cleiton {
+        filter: brightness(0%) contrast(200%) !important;
+        -webkit-filter: brightness(0%) contrast(200%) !important;
       }
     }
   </style>

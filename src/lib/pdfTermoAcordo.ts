@@ -333,7 +333,7 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
           <tr>
             <!-- Assinatura Credor -->
             <td style="width: 48%; text-align: center; vertical-align: bottom; padding: 0 10px;">
-              <img src="${assinaturaProcessada}" alt="Assinatura" style="max-height: 40px; width: auto; display: block; margin: 0 auto -6px auto;" />
+              <img src="${assinaturaProcessada}" alt="Assinatura" class="img-assinatura-cleiton" style="max-height: 40px; width: auto; display: block; margin: 0 auto -6px auto; filter: brightness(0%) contrast(200%); -webkit-filter: brightness(0%) contrast(200%);" />
               <div style="border-top: 1.5px solid #0F4C81; padding-top: 4px;">
                 <strong style="color: #0F4C81; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; display: block;">
                   ${razaoSocialEmitente}

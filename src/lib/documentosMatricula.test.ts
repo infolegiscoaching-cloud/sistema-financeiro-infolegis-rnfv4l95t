@@ -236,7 +236,7 @@ describe('documentosMatricula', () => {
     // A última página deve ter exatamente UM bloco de assinatura da Contratada (sem o bloco duplicado INFOLEGIS CURSOS LTDA)
     expect(paginaFinal).not.toContain('INFOLEGIS CURSOS LTDA')
     expect(paginaFinal).toContain('alt="Assinatura Cleiton Frutuoso"')
-    expect(paginaFinal).toContain('height: 80px; max-width: 240px;')
+    expect(paginaFinal).toContain('height: 54px; max-width: 240px;')
     expect(paginaFinal).toContain(
       'CNPJ: 22.587.394/0001-69 &bull; CPF: 020.763.931-02 &bull; Sócio-Representante / Contador',
     )
@@ -313,7 +313,7 @@ describe('documentosMatricula', () => {
     // A última página deve ter exatamente UM bloco de assinatura da Contratada (sem o bloco duplicado INFOLEGIS CURSOS LTDA)
     expect(paginaFinal).not.toContain('INFOLEGIS CURSOS LTDA')
     expect(paginaFinal).toContain('alt="Assinatura Cleiton Frutuoso"')
-    expect(paginaFinal).toContain('height: 80px; max-width: 240px;')
+    expect(paginaFinal).toContain('height: 54px; max-width: 240px;')
     expect(paginaFinal).toContain(
       'CNPJ: 22.587.394/0001-69 &bull; CPF: 020.763.931-02 &bull; Sócio-Representante / Contador',
     )

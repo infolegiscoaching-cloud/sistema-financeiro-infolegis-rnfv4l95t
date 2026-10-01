@@ -18,7 +18,9 @@ describe('impressaoDocumento', () => {
     expect(htmlCompleto).toContain('bottom: 1.2cm !important;')
     expect(htmlCompleto).toContain('doc-rubrica-lateral')
     expect(htmlCompleto).toContain('Conteúdo Contrato')
+    expect(htmlCompleto).toContain('doc-selo-autenticidade-integrado')
     expect(htmlCompleto).toContain('doc-page-assinatura-extra')
+    expect(htmlCompleto).toContain('img-assinatura-cleiton')
   })
 
   it('isDispositivoMovel: detecta navegadores baseando-se no userAgent', () => {

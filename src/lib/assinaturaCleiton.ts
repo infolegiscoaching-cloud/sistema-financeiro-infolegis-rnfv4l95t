@@ -38,37 +38,31 @@ export async function getAssinaturaProcessadaDataUrl(): Promise<string> {
         }
 
         ctx.drawImage(img, 0, 0)
-        // Se o fundo for muito escuro/preto (caso receba imagem invertida),
-        // converte para traço azul sobre transparente. Se for fundo branco/claro, preserva.
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
         const data = imgData.data
 
-        // Checar cantos para saber se fundo é escuro ou branco/claro
-        const cornerR = data[0]
-        const cornerG = data[1]
-        const cornerB = data[2]
-        const cornerBrightness = (cornerR * 299 + cornerG * 587 + cornerB * 114) / 1000
+        // Processamento para tornar a assinatura do Sr. Cleiton visível, forte e nítida (preto/negrito):
+        // Para todo pixel com alfa > 15 e luminosidade < 240, força r=g=b=0 e eleva o alfa (a = min(255, a * 2.5)).
+        // Se o fundo for branco/claro (luminosidade >= 240), torna transparente para não sobrepor linhas do contrato.
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i]
+          const g = data[i + 1]
+          const b = data[i + 2]
+          const a = data[i + 3]
+          const brightness = (r * 299 + g * 587 + b * 114) / 1000
 
-        if (cornerBrightness < 50) {
-          // Fundo escuro -> converter pixels escuros em transparentes e traço em azul caneta
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i]
-            const g = data[i + 1]
-            const b = data[i + 2]
-            const brightness = (r * 299 + g * 587 + b * 114) / 1000
-
-            if (brightness < 45) {
-              data[i + 3] = 0
-            } else {
-              const alphaFactor = Math.min(1, (brightness - 40) / 120)
-              data[i] = 30 // R
-              data[i + 1] = 58 // G
-              data[i + 2] = 138 // B (#1e3a8a)
-              data[i + 3] = Math.round(alphaFactor * 255)
-            }
+          if (a > 15 && brightness < 240) {
+            // Traço da assinatura: força preto puro e amplifica opacidade
+            data[i] = 0
+            data[i + 1] = 0
+            data[i + 2] = 0
+            data[i + 3] = Math.min(255, Math.round(a * 2.5))
+          } else {
+            // Fundo claro ou pixel muito transparente: transparente
+            data[i + 3] = 0
           }
-          ctx.putImageData(imgData, 0, 0)
         }
+        ctx.putImageData(imgData, 0, 0)
 
         processedDataUrlCache = canvas.toDataURL('image/png')
         resolve(processedDataUrlCache)
