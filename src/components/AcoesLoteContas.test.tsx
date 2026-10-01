@@ -3,7 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import React from 'react'
 import { ConfirmarExclusaoLoteDialog } from '@/components/ConfirmarExclusaoLoteDialog'
 import { ModalEdicaoLote } from '@/components/ModalEdicaoLote'
-import { ModalAlterarSetorLote } from '@/components/ModalAlterarSetorLote'
 
 describe('ConfirmarExclusaoLoteDialog', () => {
   beforeEach(() => {
@@ -251,54 +250,97 @@ describe('ModalEdicaoLote', () => {
     // Deve voltar ao formulário inicial mantendo os valores
     expect(screen.getByDisplayValue('Consultoria Financeira')).toBeTruthy()
   })
-})
 
-describe('ModalAlterarSetorLote', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
+  it('permite alterar setor e origem sozinho em lote, exibindo prévia e enviando payload correto', async () => {
+    const onConfirmarMock = vi.fn().mockResolvedValue(undefined)
 
-  it('não renderiza nada quando open é false', () => {
-    const { container } = render(
-      <ModalAlterarSetorLote
-        open={false}
-        quantidadeContas={3}
-        onClose={vi.fn()}
-        onConfirmar={vi.fn()}
-      />,
-    )
-    expect(container.firstChild).toBeNull()
-  })
-
-  it('renderiza título, quantidade de títulos e botão desabilitado inicialmente', () => {
     render(
-      <ModalAlterarSetorLote
+      <ModalEdicaoLote
         open={true}
         quantidadeContas={4}
+        tipo="receber"
+        clientes={mockClientes}
+        contasBancarias={mockContasBancarias}
         onClose={vi.fn()}
-        onConfirmar={vi.fn()}
+        onConfirmar={onConfirmarMock}
       />,
     )
 
-    expect(screen.getByText(/Alterar Setor e Origem em Lote/i)).toBeTruthy()
-    expect(screen.getByText(/4 títulos selecionados para atualização conjunta/i)).toBeTruthy()
-    const btnAplicar = screen.getByRole('button', { name: /Aplicar alteração/i })
-    expect((btnAplicar as HTMLButtonElement).disabled).toBe(true)
+    // Marca campo Alterar Setor/Origem
+    const checkSetor = screen.getByLabelText(/Alterar Setor\/Origem/i)
+    fireEvent.click(checkSetor)
+
+    // Botão de revisão ainda desabilitado porque nenhum setor foi selecionado
+    const btnRevisar0 = screen.getByRole('button', { name: /Revisar resumo \(0\)/i })
+    expect((btnRevisar0 as HTMLButtonElement).disabled).toBe(true)
+
+    // Seleciona um setor no select
+    const selectSetor = screen.getByLabelText(/Novo setor/i)
+    fireEvent.change(selectSetor, { target: { value: 'contabil' } })
+
+    // Botão habilitado com (1) alteração
+    const btnRevisar1 = screen.getByRole('button', { name: /Revisar resumo \(1\)/i })
+    expect((btnRevisar1 as HTMLButtonElement).disabled).toBe(false)
+
+    // Avança para o resumo
+    fireEvent.click(btnRevisar1)
+
+    expect(screen.getByText(/Confirmar alteração de 4 contas\?/i)).toBeTruthy()
+    expect(screen.getByText(/Setor \/ Origem:/i)).toBeTruthy()
+
+    // Confirma
+    const btnConfirmar = screen.getByRole('button', { name: /Confirmar alteração/i })
+    fireEvent.click(btnConfirmar)
+
+    expect(onConfirmarMock).toHaveBeenCalledTimes(1)
+    expect(onConfirmarMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        setor: 'contabil',
+      }),
+    )
   })
 
-  it('chama onClose ao clicar em Cancelar', () => {
-    const onCloseMock = vi.fn()
+  it('permite alterar setor com curso (cursos_treinamentos) e envia origem e curso', async () => {
+    const onConfirmarMock = vi.fn().mockResolvedValue(undefined)
+
     render(
-      <ModalAlterarSetorLote
+      <ModalEdicaoLote
         open={true}
         quantidadeContas={2}
-        onClose={onCloseMock}
-        onConfirmar={vi.fn()}
+        tipo="receber"
+        clientes={mockClientes}
+        contasBancarias={mockContasBancarias}
+        onClose={vi.fn()}
+        onConfirmar={onConfirmarMock}
       />,
     )
 
-    const btnCancelar = screen.getByRole('button', { name: /Cancelar/i })
-    fireEvent.click(btnCancelar)
-    expect(onCloseMock).toHaveBeenCalledTimes(1)
+    // Marca campo Alterar Setor/Origem
+    const checkSetor = screen.getByLabelText(/Alterar Setor\/Origem/i)
+    fireEvent.click(checkSetor)
+
+    // Seleciona cursos_treinamentos
+    const selectSetor = screen.getByLabelText(/Novo setor/i)
+    fireEvent.change(selectSetor, { target: { value: 'cursos_treinamentos' } })
+
+    // Deve exibir o select de curso específico
+    const selectCurso = screen.getByLabelText(/Curso específico \(Origem\)/i)
+    fireEvent.change(selectCurso, { target: { value: 'Curso de Oratória' } })
+
+    // Avança para o resumo
+    const btnRevisar = screen.getByRole('button', { name: /Revisar resumo \(1\)/i })
+    fireEvent.click(btnRevisar)
+
+    // Confirma
+    const btnConfirmar = screen.getByRole('button', { name: /Confirmar alteração/i })
+    fireEvent.click(btnConfirmar)
+
+    expect(onConfirmarMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        setor: 'cursos_treinamentos',
+        origem: 'Curso de Oratória',
+        curso: 'Curso de Oratória',
+      }),
+    )
   })
 })

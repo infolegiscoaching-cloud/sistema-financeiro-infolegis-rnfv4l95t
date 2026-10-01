@@ -961,6 +961,9 @@ export default function ContasPagar() {
     pessoaId?: string | null
     descricao?: string
     contaId?: string | null
+    setor?: string
+    origem?: string
+    curso?: string
   }) => {
     if (contasSelecionadasPagar.length === 0) return
     setEditandoLote(true)
@@ -968,12 +971,22 @@ export default function ContasPagar() {
       const updatesPromises = contasSelecionadasPagar.map((c) => {
         const payload: Record<string, any> = {}
 
+        const setorBase = dados.setor !== undefined ? dados.setor : c.setor
+        const origemBase = dados.origem !== undefined ? dados.origem : c.origem
+        const cursoBase = dados.curso !== undefined ? dados.curso : (c.curso as string)
+
         payload.setor = derivarSetorContas({
-          setor: c.setor,
-          origem: c.origem,
-          curso: c.curso as string,
+          setor: setorBase,
+          origem: origemBase,
+          curso: cursoBase,
           descricao: dados.descricao ?? c.descricao,
         })
+
+        if (dados.setor !== undefined) {
+          payload.origem = dados.origem || null
+          payload.curso =
+            dados.setor === 'cursos_treinamentos' ? dados.curso || dados.origem || null : null
+        }
 
         if (dados.descricao !== undefined) {
           payload.descricao = dados.descricao
@@ -1019,6 +1032,26 @@ export default function ContasPagar() {
         prev.map((c) => {
           if (!idsSet.has(c.id)) return c
           const novoObj = { ...c }
+
+          const setorBase = dados.setor !== undefined ? dados.setor : c.setor
+          const origemBase = dados.origem !== undefined ? dados.origem : c.origem
+          const cursoBase = dados.curso !== undefined ? dados.curso : (c.curso as string)
+          const setorFinal = derivarSetorContas({
+            setor: setorBase,
+            origem: origemBase,
+            curso: cursoBase,
+            descricao: dados.descricao ?? c.descricao,
+          })
+
+          novoObj.setor = setorFinal as Setor
+          if (dados.setor !== undefined) {
+            novoObj.origem = dados.origem || ''
+            novoObj.curso =
+              dados.setor === 'cursos_treinamentos'
+                ? dados.curso || dados.origem || undefined
+                : undefined
+          }
+
           if (dados.descricao !== undefined) novoObj.descricao = dados.descricao
           if (dados.dataVencimento !== undefined)
             novoObj.data_vencimento = `${dados.dataVencimento} 12:00:00.000Z`

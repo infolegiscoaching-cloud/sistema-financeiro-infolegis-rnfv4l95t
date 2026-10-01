@@ -82,7 +82,6 @@ import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { ConfirmarSemClienteDialog } from '@/components/ConfirmarSemClienteDialog'
 import { ConfirmarExclusaoLoteDialog } from '@/components/ConfirmarExclusaoLoteDialog'
 import { ModalEdicaoLote } from '@/components/ModalEdicaoLote'
-import { ModalAlterarSetorLote } from '@/components/ModalAlterarSetorLote'
 import { ModalHistoricoCliente } from '@/components/ModalHistoricoCliente'
 import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 import { ReciboModal } from '@/components/ReciboModal'
@@ -237,10 +236,8 @@ export default function ContasReceber() {
   const [modalLoteAberto, setModalLoteAberto] = useState(false)
   const [modalExclusaoLoteAberto, setModalExclusaoLoteAberto] = useState(false)
   const [modalEdicaoLoteAberto, setModalEdicaoLoteAberto] = useState(false)
-  const [modalAlterarSetorLoteAberto, setModalAlterarSetorLoteAberto] = useState(false)
   const [excluindoLote, setExcluindoLote] = useState(false)
   const [editandoLote, setEditandoLote] = useState(false)
-  const [alterandoSetorLote, setAlterandoSetorLote] = useState(false)
   const [dataRecebimentoLote, setDataRecebimentoLote] = useState(
     new Date().toISOString().slice(0, 10),
   )
@@ -1796,85 +1793,15 @@ export default function ContasReceber() {
     setModalEdicaoLoteAberto(true)
   }
 
-  // AÇÃO LOTE 3: Alterar setor e origem em lote
-  const handleConfirmarAlterarSetorLote = async (dados: {
-    setor: string
-    origem: string
-    curso?: string
-  }) => {
-    if (contasSelecionadasReceber.length === 0) return
-    setAlterandoSetorLote(true)
-    try {
-      const updatesPromises = contasSelecionadasReceber.map((c) => {
-        const setorFinal = derivarSetorContas({
-          setor: dados.setor,
-          origem: dados.origem,
-          curso: dados.curso,
-          descricao: c.descricao,
-        })
-
-        const payload: Record<string, any> = {
-          setor: setorFinal,
-          origem: dados.origem || null,
-          curso: dados.setor === 'cursos_treinamentos' ? dados.curso || dados.origem || null : null,
-        }
-
-        return contasReceberService.atualizar(c.id, payload)
-      })
-
-      await Promise.all(updatesPromises)
-
-      // Atualização otimista local imediata no estado `receitas`
-      const idsSet = new Set(selecionadasIds)
-      setReceitas((prev) =>
-        prev.map((r) => {
-          if (!idsSet.has(r.id)) return r
-          const setorFinal = derivarSetorContas({
-            setor: dados.setor,
-            origem: dados.origem,
-            curso: dados.curso,
-            descricao: r.descricao,
-          })
-          return {
-            ...r,
-            setor: setorFinal as Setor,
-            origem: dados.origem,
-            curso:
-              dados.setor === 'cursos_treinamentos'
-                ? ((dados.curso || dados.origem) as CursoEspecifico)
-                : undefined,
-          }
-        }),
-      )
-
-      toast({
-        title: 'Setor e origem alterados!',
-        description: `${contasSelecionadasReceber.length} ${
-          contasSelecionadasReceber.length === 1 ? 'título atualizado' : 'títulos atualizados'
-        } com sucesso.`,
-      })
-
-      setSelecionadasIds([])
-      setModalAlterarSetorLoteAberto(false)
-      await carregarReceitas()
-    } catch (err: unknown) {
-      const error = err as { message?: string }
-      toast({
-        title: 'Erro ao alterar setor/origem em lote',
-        description: error?.message || 'Falha ao atualizar o setor das contas selecionadas.',
-        variant: 'destructive',
-      })
-    } finally {
-      setAlterandoSetorLote(false)
-    }
-  }
-
   const handleConfirmarEdicaoLote = async (dados: {
     valor?: number
     dataVencimento?: string
     pessoaId?: string | null
     descricao?: string
     contaId?: string | null
+    setor?: string
+    origem?: string
+    curso?: string
   }) => {
     if (contasSelecionadasReceber.length === 0) return
     setEditandoLote(true)
@@ -1882,13 +1809,24 @@ export default function ContasReceber() {
       const updatesPromises = contasSelecionadasReceber.map((c) => {
         const payload: Record<string, any> = {}
 
+        // Se setor foi especificado, deriva a partir do novo setor; senão preserva o setor da conta
+        const setorBase = dados.setor !== undefined ? dados.setor : c.setor
+        const origemBase = dados.origem !== undefined ? dados.origem : c.origem
+        const cursoBase = dados.curso !== undefined ? dados.curso : (c.curso as string)
+
         // Blindagem anti-setor vazio na edição em lote
         payload.setor = derivarSetorContas({
-          setor: c.setor,
-          origem: c.origem,
-          curso: c.curso as string,
+          setor: setorBase,
+          origem: origemBase,
+          curso: cursoBase,
           descricao: dados.descricao ?? c.descricao,
         })
+
+        if (dados.setor !== undefined) {
+          payload.origem = dados.origem || null
+          payload.curso =
+            dados.setor === 'cursos_treinamentos' ? dados.curso || dados.origem || null : null
+        }
 
         if (dados.descricao !== undefined) {
           payload.descricao = dados.descricao
@@ -1936,6 +1874,26 @@ export default function ContasReceber() {
         prev.map((r) => {
           if (!idsSet.has(r.id)) return r
           const novoObj = { ...r }
+
+          const setorBase = dados.setor !== undefined ? dados.setor : r.setor
+          const origemBase = dados.origem !== undefined ? dados.origem : r.origem
+          const cursoBase = dados.curso !== undefined ? dados.curso : (r.curso as string)
+          const setorFinal = derivarSetorContas({
+            setor: setorBase,
+            origem: origemBase,
+            curso: cursoBase,
+            descricao: dados.descricao ?? r.descricao,
+          })
+
+          novoObj.setor = setorFinal as Setor
+          if (dados.setor !== undefined) {
+            novoObj.origem = dados.origem || ''
+            novoObj.curso =
+              dados.setor === 'cursos_treinamentos'
+                ? ((dados.curso || dados.origem) as CursoEspecifico) || undefined
+                : undefined
+          }
+
           if (dados.descricao !== undefined) novoObj.descricao = dados.descricao
           if (dados.dataVencimento !== undefined)
             novoObj.data_vencimento = `${dados.dataVencimento} 12:00:00.000Z`
@@ -2560,17 +2518,6 @@ export default function ContasReceber() {
             >
               <Edit3 className="h-3.5 w-3.5" />
               Alterar selecionadas
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (selecionadasIds.length === 0) return
-                setModalAlterarSetorLoteAberto(true)
-              }}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-semibold text-xs h-8 px-3 gap-1.5"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Alterar setor/origem
             </Button>
             <Button
               variant="outline"
@@ -4573,15 +4520,6 @@ export default function ContasReceber() {
         contasBancarias={contas}
         carregando={editandoLote}
         onConfirmar={handleConfirmarEdicaoLote}
-      />
-
-      {/* MODAL DE ALTERAÇÃO EM LOTE DE SETOR E ORIGEM */}
-      <ModalAlterarSetorLote
-        open={modalAlterarSetorLoteAberto}
-        onClose={() => setModalAlterarSetorLoteAberto(false)}
-        quantidadeContas={contasSelecionadasReceber.length}
-        carregando={alterandoSetorLote}
-        onConfirmar={handleConfirmarAlterarSetorLote}
       />
 
       {/* MODAL DE HISTÓRICO GERAL DO CLIENTE / ALUNO (com botão de editar parcela/lançamento) */}

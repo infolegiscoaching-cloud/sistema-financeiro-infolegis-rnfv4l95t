@@ -11,10 +11,12 @@ import {
   User,
   FileText,
   Landmark,
+  Layers,
 } from 'lucide-react'
 import { forcarDesbloqueioPointerEvents } from '@/lib/pointerEventsUnlock'
-import { formatarMoeda, formatarData } from '@/types/financeiro'
+import { formatarMoeda, formatarData, CURSOS_OPCOES } from '@/types/financeiro'
 import type { Cliente, ContaBancaria, Fornecedor } from '@/types/financeiro'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 
 export interface DadosEdicaoLote {
   alterarValor: boolean
@@ -27,6 +29,10 @@ export interface DadosEdicaoLote {
   descricao: string
   alterarConta: boolean
   contaId: string
+  alterarSetorOrigem?: boolean
+  setor?: string
+  origem?: string
+  curso?: string
 }
 
 export interface ModalEdicaoLoteProps {
@@ -38,6 +44,9 @@ export interface ModalEdicaoLoteProps {
     pessoaId?: string | null // null se for remover vínculo
     descricao?: string
     contaId?: string | null
+    setor?: string
+    origem?: string
+    curso?: string
   }) => Promise<void>
   quantidadeContas: number
   tipo: 'receber' | 'pagar'
@@ -74,9 +83,44 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
   const [alterarConta, setAlterarConta] = useState(false)
   const [contaId, setContaId] = useState<string>('nenhuma')
 
+  const { setoresLista, obterSubdivisoesDoSetor, obterCorSetor, obterNomeSetor } =
+    useConfiguracoes()
+
+  const [alterarSetorOrigem, setAlterarSetorOrigem] = useState(false)
+  const [setorSelecionado, setSetorSelecionado] = useState<string>('')
+  const [origemSelecionada, setOrigemSelecionada] = useState<string>('')
+  const [cursoSelecionado, setCursoSelecionado] = useState<string>('')
+
+  // Subdivisões do setor selecionado
+  const subdivisoesDoSetor = useMemo(() => {
+    if (!setorSelecionado) return []
+    return obterSubdivisoesDoSetor(setorSelecionado)
+  }, [setorSelecionado, obterSubdivisoesDoSetor])
+
+  const ehCursos = setorSelecionado === 'cursos_treinamentos'
+  const possuiSubdivisoes = subdivisoesDoSetor.length > 0
+
   // Etapa: 'formulario' ou 'resumo'
   const [etapa, setEtapa] = useState<'formulario' | 'resumo'>('formulario')
   const [erroValidacao, setErroValidacao] = useState<string | null>(null)
+
+  // Ajusta a origem/curso quando o setor muda
+  const handleSetorChange = (novoSetor: string) => {
+    setSetorSelecionado(novoSetor)
+    if (novoSetor === 'cursos_treinamentos') {
+      const primeiroCurso = CURSOS_OPCOES[0] || 'Curso de Inglês'
+      setCursoSelecionado(primeiroCurso)
+      setOrigemSelecionada(primeiroCurso)
+    } else {
+      setCursoSelecionado('')
+      const subs = obterSubdivisoesDoSetor(novoSetor)
+      if (subs.length > 0) {
+        setOrigemSelecionada(subs[0])
+      } else {
+        setOrigemSelecionada('')
+      }
+    }
+  }
 
   // Reset ao abrir
   useEffect(() => {
@@ -91,6 +135,10 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
       setDescricao('')
       setAlterarConta(false)
       setContaId('nenhuma')
+      setAlterarSetorOrigem(false)
+      setSetorSelecionado('')
+      setOrigemSelecionada('')
+      setCursoSelecionado('')
       setEtapa('formulario')
       setErroValidacao(null)
     } else {
@@ -195,6 +243,28 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
       }
     }
 
+    if (alterarSetorOrigem && setorSelecionado) {
+      const nomeDoSetor = obterNomeSetor(setorSelecionado) || setorSelecionado
+      let detalheOrigem = ''
+      if (ehCursos) {
+        detalheOrigem = cursoSelecionado || CURSOS_OPCOES[0] || ''
+      } else if (possuiSubdivisoes) {
+        detalheOrigem = origemSelecionada || subdivisoesDoSetor[0] || ''
+      } else {
+        detalheOrigem = nomeDoSetor
+      }
+
+      const textoFinal =
+        detalheOrigem && detalheOrigem !== nomeDoSetor
+          ? `${nomeDoSetor} (${detalheOrigem})`
+          : nomeDoSetor
+
+      itens.push({
+        rotulo: 'Setor / Origem',
+        valorFormatado: textoFinal,
+      })
+    }
+
     return itens
   }, [
     alterarValor,
@@ -207,6 +277,14 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
     descricao,
     alterarConta,
     contaId,
+    alterarSetorOrigem,
+    setorSelecionado,
+    origemSelecionada,
+    cursoSelecionado,
+    ehCursos,
+    possuiSubdivisoes,
+    subdivisoesDoSetor,
+    obterNomeSetor,
     tipo,
     clientes,
     fornecedores,
@@ -246,6 +324,12 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
       return
     }
 
+    // Se marcou setor/origem, validar se escolheu o setor
+    if (alterarSetorOrigem && !setorSelecionado) {
+      setErroValidacao('Selecione o novo setor para aplicar.')
+      return
+    }
+
     setEtapa('resumo')
   }
 
@@ -256,6 +340,9 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
       pessoaId?: string | null
       descricao?: string
       contaId?: string | null
+      setor?: string
+      origem?: string
+      curso?: string
     } = {}
 
     if (alterarValor) {
@@ -279,6 +366,22 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
 
     if (alterarConta) {
       payload.contaId = contaId === 'nenhuma' ? null : contaId
+    }
+
+    if (alterarSetorOrigem && setorSelecionado) {
+      let origemFinal = origemSelecionada
+      let cursoFinal: string | undefined = undefined
+
+      if (ehCursos) {
+        cursoFinal = cursoSelecionado || CURSOS_OPCOES[0]
+        origemFinal = cursoFinal
+      } else if (!possuiSubdivisoes) {
+        origemFinal = obterNomeSetor(setorSelecionado) || setorSelecionado
+      }
+
+      payload.setor = setorSelecionado
+      payload.origem = origemFinal
+      payload.curso = cursoFinal
     }
 
     await onConfirmar(payload)
@@ -531,6 +634,144 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                     </select>
                     <p className="text-[11px] text-slate-500">
                       Define a conta bancária/caixa padrão para os lançamentos selecionados.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* CAMPO 6: SETOR / ORIGEM */}
+              <div
+                className={`p-3 rounded-lg border transition-colors ${
+                  alterarSetorOrigem
+                    ? 'bg-blue-50/30 border-blue-300'
+                    : 'bg-slate-50/50 border-slate-200'
+                }`}
+              >
+                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={alterarSetorOrigem}
+                    onChange={(e) => setAlterarSetorOrigem(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                  />
+                  <Layers className="h-3.5 w-3.5 text-slate-500" />
+                  <span>Alterar Setor/Origem</span>
+                </label>
+                {alterarSetorOrigem && (
+                  <div className="mt-2.5 pl-6 space-y-3 animate-in fade-in">
+                    {/* Seleção do Setor */}
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="select-novo-setor-edicao-lote"
+                        className="text-xs font-semibold text-slate-700 block"
+                      >
+                        Novo setor <span className="text-rose-500">*</span>
+                      </label>
+                      <select
+                        id="select-novo-setor-edicao-lote"
+                        aria-label="Novo setor"
+                        value={setorSelecionado}
+                        onChange={(e) => handleSetorChange(e.target.value)}
+                        className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                      >
+                        <option value="">Selecione o novo setor...</option>
+                        {setoresLista.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Origem / Subdivisão Condicional */}
+                    {setorSelecionado && (
+                      <div className="space-y-1 animate-in fade-in">
+                        {ehCursos ? (
+                          <>
+                            <label
+                              htmlFor="select-curso-origem-edicao-lote"
+                              className="text-xs font-semibold text-slate-700 block"
+                            >
+                              Curso específico (Origem) <span className="text-rose-500">*</span>
+                            </label>
+                            <select
+                              id="select-curso-origem-edicao-lote"
+                              aria-label="Curso específico (Origem)"
+                              value={cursoSelecionado}
+                              onChange={(e) => {
+                                setCursoSelecionado(e.target.value)
+                                setOrigemSelecionada(e.target.value)
+                              }}
+                              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                            >
+                              {CURSOS_OPCOES.map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        ) : possuiSubdivisoes ? (
+                          <>
+                            <label
+                              htmlFor="select-subdivisao-origem-edicao-lote"
+                              className="text-xs font-semibold text-slate-700 block"
+                            >
+                              Origem / Subdivisão
+                            </label>
+                            <select
+                              id="select-subdivisao-origem-edicao-lote"
+                              aria-label="Origem / Subdivisão"
+                              value={origemSelecionada}
+                              onChange={(e) => setOrigemSelecionada(e.target.value)}
+                              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                            >
+                              {subdivisoesDoSetor.map((sub) => (
+                                <option key={sub} value={sub}>
+                                  {sub}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        ) : (
+                          <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-500 italic">
+                            Este setor não possui subdivisões cadastradas.
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Prévia da etiqueta de setor/origem */}
+                    {setorSelecionado &&
+                      (() => {
+                        const corInfo = obterCorSetor(setorSelecionado)
+                        return (
+                          <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500">
+                            <span>Prévia da etiqueta:</span>
+                            <div className="flex items-center gap-1.5">
+                              {corInfo && (
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${corInfo.corBg}`}
+                                  style={{ color: corInfo.cor }}
+                                >
+                                  {obterNomeSetor(setorSelecionado)}
+                                </span>
+                              )}
+                              {(cursoSelecionado || origemSelecionada) && (
+                                <span className="inline-flex items-center text-[10px] text-slate-600 font-medium bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                                  {ehCursos
+                                    ? `🎓 ${cursoSelecionado}`
+                                    : origemSelecionada || obterNomeSetor(setorSelecionado)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })()}
+
+                    <p className="text-[11px] text-slate-500">
+                      O novo setor e origem selecionados serão aplicados a todas as{' '}
+                      {quantidadeContas} contas selecionadas.
                     </p>
                   </div>
                 )}
