@@ -124,6 +124,38 @@ import {
 } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 
+/**
+ * Helper para calcular o valor real de uma conta a receber para seleção em lote ou totalizadores:
+ * - Se status === 'recebido' → valor_recebido (>0) senão valor
+ * - Senão, se Number(saldo_restante) > 0 → saldo_restante
+ * - Senão → Number(valor || 0)
+ */
+export function calcularValorContaParaSelecao(conta: {
+  status?: string | null
+  valor?: number | string | null
+  valor_recebido?: number | string | null
+  saldo_restante?: number | string | null
+}): number {
+  if (conta.status === 'recebido') {
+    const numRecebido =
+      conta.valor_recebido !== undefined && conta.valor_recebido !== null
+        ? Number(conta.valor_recebido)
+        : 0
+    return numRecebido > 0 ? numRecebido : Number(conta.valor || 0)
+  }
+
+  const saldoNum =
+    conta.saldo_restante !== undefined && conta.saldo_restante !== null
+      ? Number(conta.saldo_restante)
+      : 0
+
+  if (saldoNum > 0) {
+    return saldoNum
+  }
+
+  return Number(conta.valor || 0)
+}
+
 export default function ContasReceber() {
   const { currentOption, selectedMonth } = useMonthFilter()
   const { toast } = useToast()
@@ -1669,13 +1701,7 @@ export default function ContasReceber() {
   const totalPendente = useMemo(() => {
     return receitasFiltradas
       .filter((r) => (r.status || 'pendente') === 'pendente')
-      .reduce((acc, r) => {
-        const saldo =
-          r.saldo_restante !== undefined && r.saldo_restante !== null
-            ? Number(r.saldo_restante)
-            : Number(r.valor || 0)
-        return acc + saldo
-      }, 0)
+      .reduce((acc, r) => acc + calcularValorContaParaSelecao(r), 0)
   }, [receitasFiltradas])
 
   const totalRenegociado = useMemo(() => {
@@ -1690,28 +1716,33 @@ export default function ContasReceber() {
     return (st as string) === 'pendente' || (st as string) === 'atrasada'
   }, [])
 
-  const contasElegiveisReceberVisiveis = useMemo(() => {
-    return receitasFiltradas.filter(isContaElegivelReceber)
-  }, [receitasFiltradas, isContaElegivelReceber])
+  // Para seleção de lote: elegíveis são todas as contas, exceto renegociadas
+  const isContaElegivelSelecao = useCallback((r: ContaReceber) => {
+    return r.status !== 'renegociada'
+  }, [])
+
+  const contasElegiveisSelecaoVisiveis = useMemo(() => {
+    return receitasFiltradas.filter(isContaElegivelSelecao)
+  }, [receitasFiltradas, isContaElegivelSelecao])
 
   const todasElegiveisSelecionadas = useMemo(() => {
-    if (contasElegiveisReceberVisiveis.length === 0) return false
-    return contasElegiveisReceberVisiveis.every((c) => selecionadasIds.includes(c.id))
-  }, [contasElegiveisReceberVisiveis, selecionadasIds])
+    if (contasElegiveisSelecaoVisiveis.length === 0) return false
+    return contasElegiveisSelecaoVisiveis.every((c) => selecionadasIds.includes(c.id))
+  }, [contasElegiveisSelecaoVisiveis, selecionadasIds])
 
   const algumaElegivelSelecionada = useMemo(() => {
     return (
-      contasElegiveisReceberVisiveis.some((c) => selecionadasIds.includes(c.id)) &&
+      contasElegiveisSelecaoVisiveis.some((c) => selecionadasIds.includes(c.id)) &&
       !todasElegiveisSelecionadas
     )
-  }, [contasElegiveisReceberVisiveis, selecionadasIds, todasElegiveisSelecionadas])
+  }, [contasElegiveisSelecaoVisiveis, selecionadasIds, todasElegiveisSelecionadas])
 
   const toggleSelecionarTodas = () => {
     if (todasElegiveisSelecionadas) {
-      const idsVisiveis = new Set(contasElegiveisReceberVisiveis.map((c) => c.id))
+      const idsVisiveis = new Set(contasElegiveisSelecaoVisiveis.map((c) => c.id))
       setSelecionadasIds((prev) => prev.filter((id) => !idsVisiveis.has(id)))
     } else {
-      const idsParaAdicionar = contasElegiveisReceberVisiveis.map((c) => c.id)
+      const idsParaAdicionar = contasElegiveisSelecaoVisiveis.map((c) => c.id)
       setSelecionadasIds((prev) => Array.from(new Set([...prev, ...idsParaAdicionar])))
     }
   }
@@ -1728,13 +1759,7 @@ export default function ContasReceber() {
   }, [receitas, selecionadasIds])
 
   const totalValorSelecionadas = useMemo(() => {
-    return contasSelecionadasReceber.reduce((acc, c) => {
-      const saldo =
-        c.saldo_restante !== undefined && c.saldo_restante !== null
-          ? Number(c.saldo_restante)
-          : Number(c.valor || 0)
-      return acc + (saldo > 0 ? saldo : 0)
-    }, 0)
+    return contasSelecionadasReceber.reduce((acc, c) => acc + calcularValorContaParaSelecao(c), 0)
   }, [contasSelecionadasReceber])
 
   const handleAbrirModalLote = () => {
@@ -1845,20 +1870,28 @@ export default function ContasReceber() {
         }
 
         if (dados.valor !== undefined) {
-          const isParcial =
-            c.saldo_restante !== undefined &&
-            c.saldo_restante !== null &&
-            Number(c.saldo_restante) < Number(c.valor || 0) &&
-            Number(c.saldo_restante) > 0
-
-          if (isParcial) {
-            // Aplica ao saldo restante da parcial
-            payload.saldo_restante = dados.valor
-          } else {
-            // Aplica ao valor integral
+          if (c.status === 'recebido') {
             payload.valor = dados.valor
-            if (c.saldo_restante !== undefined && c.saldo_restante !== null) {
+            payload.valor_recebido = dados.valor
+            if (c.total_recebido !== undefined && c.total_recebido !== null) {
+              payload.total_recebido = dados.valor
+            }
+          } else {
+            const isParcial =
+              c.saldo_restante !== undefined &&
+              c.saldo_restante !== null &&
+              Number(c.saldo_restante) < Number(c.valor || 0) &&
+              Number(c.saldo_restante) > 0
+
+            if (isParcial) {
+              // Aplica ao saldo restante da parcial
               payload.saldo_restante = dados.valor
+            } else {
+              // Aplica ao valor integral
+              payload.valor = dados.valor
+              if (c.saldo_restante !== undefined && c.saldo_restante !== null) {
+                payload.saldo_restante = dados.valor
+              }
             }
           }
         }
@@ -1916,18 +1949,26 @@ export default function ContasReceber() {
             }
           }
           if (dados.valor !== undefined) {
-            const isParcial =
-              r.saldo_restante !== undefined &&
-              r.saldo_restante !== null &&
-              Number(r.saldo_restante) < Number(r.valor || 0) &&
-              Number(r.saldo_restante) > 0
-
-            if (isParcial) {
-              novoObj.saldo_restante = dados.valor
-            } else {
+            if (r.status === 'recebido') {
               novoObj.valor = dados.valor
-              if (novoObj.saldo_restante !== undefined && novoObj.saldo_restante !== null) {
+              novoObj.valor_recebido = dados.valor
+              if (novoObj.total_recebido !== undefined && novoObj.total_recebido !== null) {
+                novoObj.total_recebido = dados.valor
+              }
+            } else {
+              const isParcial =
+                r.saldo_restante !== undefined &&
+                r.saldo_restante !== null &&
+                Number(r.saldo_restante) < Number(r.valor || 0) &&
+                Number(r.saldo_restante) > 0
+
+              if (isParcial) {
                 novoObj.saldo_restante = dados.valor
+              } else {
+                novoObj.valor = dados.valor
+                if (novoObj.saldo_restante !== undefined && novoObj.saldo_restante !== null) {
+                  novoObj.saldo_restante = dados.valor
+                }
               }
             }
           }
@@ -1959,6 +2000,22 @@ export default function ContasReceber() {
 
   const handleConfirmarBaixaLote = async () => {
     if (contasSelecionadasReceber.length === 0) return
+
+    // Filtra apenas as contas pendentes ou atrasadas (ignora já recebidas ou renegociadas)
+    const contasParaBaixar = contasSelecionadasReceber.filter(
+      (c) => c.status !== 'recebido' && c.status !== 'renegociada',
+    )
+
+    if (contasParaBaixar.length === 0) {
+      toast({
+        title: 'Nenhuma conta pendente para baixar',
+        description:
+          'Todas as contas selecionadas já estão com status de recebidas ou renegociadas.',
+      })
+      setModalLoteAberto(false)
+      return
+    }
+
     setSalvandoLote(true)
     try {
       const dataFinalIso = `${dataRecebimentoLote || new Date().toISOString().slice(0, 10)} 12:00:00.000Z`
@@ -1977,7 +2034,7 @@ export default function ContasReceber() {
                 ? 'Boleto'
                 : tipoPagamentoLote.toUpperCase()
 
-      const updatesPromises = contasSelecionadasReceber.map((c) => {
+      const updatesPromises = contasParaBaixar.map((c) => {
         // Se houver saldo parcial anterior, liquida o saldo restante
         const saldoEfetivo =
           c.saldo_restante !== undefined &&
@@ -2028,11 +2085,11 @@ export default function ContasReceber() {
 
       await Promise.all(updatesPromises)
 
-      // Atualização otimista no estado local
-      const idsSet = new Set(selecionadasIds)
+      // Atualização otimista no estado local (apenas para as contas que realmente foram baixadas)
+      const idsBaixadosSet = new Set(contasParaBaixar.map((c) => c.id))
       setReceitas((prev) =>
         prev.map((r) => {
-          if (!idsSet.has(r.id)) return r
+          if (!idsBaixadosSet.has(r.id)) return r
           const saldoEfetivo =
             r.saldo_restante !== undefined &&
             r.saldo_restante !== null &&
@@ -2065,9 +2122,21 @@ export default function ContasReceber() {
         }),
       )
 
+      const totalBaixadoValor = contasParaBaixar.reduce(
+        (acc, c) => acc + calcularValorContaParaSelecao(c),
+        0,
+      )
+
+      const textoIgnoradas =
+        contasSelecionadasReceber.length > contasParaBaixar.length
+          ? ` (${contasSelecionadasReceber.length - contasParaBaixar.length} já quitada(s) ignorada(s))`
+          : ''
+
       toast({
         title: 'Baixa em lote concluída!',
-        description: `${contasSelecionadasReceber.length} contas baixadas com sucesso — Total: ${formatarMoeda(totalValorSelecionadas)}`,
+        description: `${contasParaBaixar.length} ${
+          contasParaBaixar.length === 1 ? 'conta baixada' : 'contas baixadas'
+        } com sucesso${textoIgnoradas} — Total: ${formatarMoeda(totalBaixadoValor)}`,
       })
 
       setSelecionadasIds([])
@@ -2097,15 +2166,7 @@ export default function ContasReceber() {
     }
 
     const obterValorComparavel = (r: ContaReceber) => {
-      if (r.status === 'recebido') {
-        const recebido =
-          r.valor_recebido !== undefined && r.valor_recebido !== null ? Number(r.valor_recebido) : 0
-        return recebido > 0 ? recebido : Number(r.valor || 0)
-      }
-      if (r.saldo_restante !== undefined && r.saldo_restante !== null) {
-        return Number(r.saldo_restante)
-      }
-      return Number(r.valor || 0)
+      return calcularValorContaParaSelecao(r)
     }
 
     const obterRotuloStatus = (r: ContaReceber) => {
@@ -2555,8 +2616,8 @@ export default function ContasReceber() {
                           : false
                     }
                     onCheckedChange={toggleSelecionarTodas}
-                    disabled={contasElegiveisReceberVisiveis.length === 0}
-                    aria-label="Marcar todas as contas a receber elegíveis visíveis"
+                    disabled={contasElegiveisSelecaoVisiveis.length === 0}
+                    aria-label="Marcar todas as contas a receber visíveis"
                     className="border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]"
                   />
                 </th>
@@ -2722,7 +2783,7 @@ export default function ContasReceber() {
                   const isRecebido = r.status === 'recebido'
                   const isRenegociada = r.status === 'renegociada'
                   const isCursos = r.setor === 'cursos_treinamentos'
-                  const elegivel = isContaElegivelReceber(r)
+                  const elegivelSelecao = isContaElegivelSelecao(r)
                   const isChecked = selecionadasIds.includes(r.id)
 
                   return (
@@ -2734,11 +2795,11 @@ export default function ContasReceber() {
                       <td className="py-2.5 px-3 text-center">
                         <Checkbox
                           checked={isChecked}
-                          disabled={!elegivel}
+                          disabled={!elegivelSelecao}
                           onCheckedChange={() => toggleSelecionarConta(r.id)}
                           aria-label={`Selecionar conta ${r.descricao}`}
                           className={
-                            !elegivel
+                            !elegivelSelecao
                               ? 'opacity-40 cursor-not-allowed border-slate-300'
                               : 'border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]'
                           }

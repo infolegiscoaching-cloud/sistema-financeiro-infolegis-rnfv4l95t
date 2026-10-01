@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { gerarNumeroBoletoParcela } from '../utils/geradorReceitasAutomaticas'
+import { calcularValorContaParaSelecao } from './ContasReceber'
+import { derivarSetorContas } from '../utils/derivacaoSetor'
 
 interface ValidacaoDecisaoSalvamentoParams {
   descricao: string
@@ -220,5 +222,140 @@ describe('Regras de baixa de boleto pago por PIX ou outra forma', () => {
     expect(parcela3).toBe('INGLES 26/102009')
     expect(parcela1).not.toBe(parcela2)
     expect(parcela2).not.toBe(parcela3)
+  })
+})
+
+describe('Correção de total e fluxo de ações em lote de contas a receber', () => {
+  it('calcula valor correto na seleção quando saldo_restante é 0 (ex. R$ 378 + R$ 115 = R$ 493)', () => {
+    // Caso exato do bug reportado: contas sem baixa parcial gravadas com saldo_restante: 0
+    const conta1 = {
+      id: 'c1',
+      descricao: 'PARCELA DO CURSO DE INGLES DA MARIA RITA',
+      valor: 378,
+      saldo_restante: 0,
+      status: 'pendente',
+    }
+
+    const conta2 = {
+      id: 'c2',
+      descricao: 'MATERIAL INGLÊS',
+      valor: 115,
+      saldo_restante: 0,
+      status: 'pendente',
+    }
+
+    const val1 = calcularValorContaParaSelecao(conta1)
+    const val2 = calcularValorContaParaSelecao(conta2)
+
+    expect(val1).toBe(378)
+    expect(val2).toBe(115)
+    expect(val1 + val2).toBe(493)
+  })
+
+  it('calcula valor correto quando status é recebido (usando valor_recebido ou valor)', () => {
+    const recebidoComValorRecebido = {
+      status: 'recebido',
+      valor: 500,
+      valor_recebido: 480,
+      saldo_restante: 0,
+    }
+    expect(calcularValorContaParaSelecao(recebidoComValorRecebido)).toBe(480)
+
+    const recebidoSemValorRecebido = {
+      status: 'recebido',
+      valor: 500,
+      valor_recebido: 0,
+      saldo_restante: 0,
+    }
+    expect(calcularValorContaParaSelecao(recebidoSemValorRecebido)).toBe(500)
+  })
+
+  it('calcula valor de parcial com saldo_restante > 0', () => {
+    const parcial = {
+      status: 'pendente',
+      valor: 1000,
+      saldo_restante: 300,
+      total_recebido: 700,
+    }
+    expect(calcularValorContaParaSelecao(parcial)).toBe(300)
+  })
+
+  it('edição em lote de conta recebida: preserva status, forma_quitacao, data_recebimento e atualiza valor e valor_recebido', () => {
+    const contaRecebidaOriginal = {
+      id: 'rec_1',
+      status: 'recebido',
+      data_recebimento: '2026-10-15 12:00:00.000Z',
+      forma_quitacao: 'pix',
+      numero_documento: 'PIX — Conta Sicredi',
+      valor: 200,
+      valor_recebido: 200,
+      setor: 'cursos_treinamentos',
+      origem: 'Curso de Inglês',
+      curso: 'Curso de Inglês',
+      descricao: 'Mensalidade Curso de Inglês',
+    }
+
+    // Simula a lógica de montagem do payload em handleConfirmarEdicaoLote para dados: { valor: 250, setor: 'contabil' }
+    const dados = {
+      valor: 250,
+      setor: 'contabil',
+      origem: 'Honorários',
+    }
+
+    const payload: Record<string, any> = {}
+
+    // Blindagem anti-setor vazio
+    payload.setor = derivarSetorContas({
+      setor: dados.setor ?? contaRecebidaOriginal.setor,
+      origem: dados.origem ?? contaRecebidaOriginal.origem,
+      curso: contaRecebidaOriginal.curso,
+      descricao: contaRecebidaOriginal.descricao,
+    })
+
+    if (dados.setor !== undefined) {
+      payload.origem = dados.origem || null
+      payload.curso = dados.setor === 'cursos_treinamentos' ? dados.origem || null : null
+    }
+
+    if (dados.valor !== undefined) {
+      if (contaRecebidaOriginal.status === 'recebido') {
+        payload.valor = dados.valor
+        payload.valor_recebido = dados.valor
+      }
+    }
+
+    // Verifica que NÃO altera status, nem forma_quitacao, nem data_recebimento, nem numero_documento
+    expect(payload.status).toBeUndefined()
+    expect(payload.forma_quitacao).toBeUndefined()
+    expect(payload.data_recebimento).toBeUndefined()
+    expect(payload.numero_documento).toBeUndefined()
+
+    // Verifica que atualizou valor e valor_recebido
+    expect(payload.valor).toBe(250)
+    expect(payload.valor_recebido).toBe(250)
+    expect(payload.setor).toBe('contabil')
+  })
+
+  it('baixa em lote com seleção mista (pendentes + já recebidas): baixa apenas as pendentes e ignora recebidas', () => {
+    const selecionadas = [
+      { id: '1', status: 'pendente', valor: 300, saldo_restante: 0 },
+      { id: '2', status: 'recebido', valor: 500, valor_recebido: 500, forma_quitacao: 'pix' },
+      { id: '3', status: 'atrasada', valor: 200, saldo_restante: 0 },
+      { id: '4', status: 'renegociada', valor: 400 },
+    ]
+
+    // Filtro idêntico ao de handleConfirmarBaixaLote
+    const contasParaBaixar = selecionadas.filter(
+      (c) => c.status !== 'recebido' && c.status !== 'renegociada',
+    )
+
+    expect(contasParaBaixar.map((c) => c.id)).toEqual(['1', '3'])
+    expect(contasParaBaixar.length).toBe(2)
+
+    const totalBaixado = contasParaBaixar.reduce(
+      (acc, c) => acc + calcularValorContaParaSelecao(c),
+      0,
+    )
+    expect(totalBaixado).toBe(500) // 300 + 200
   })
 })

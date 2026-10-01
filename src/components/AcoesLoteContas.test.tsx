@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import React from 'react'
 import { ConfirmarExclusaoLoteDialog } from '@/components/ConfirmarExclusaoLoteDialog'
 import { ModalEdicaoLote } from '@/components/ModalEdicaoLote'
+import { calcularValorContaParaSelecao } from '@/pages/ContasReceber'
 
 describe('ConfirmarExclusaoLoteDialog', () => {
   beforeEach(() => {
@@ -342,5 +343,29 @@ describe('ModalEdicaoLote', () => {
         curso: 'Curso de Oratória',
       }),
     )
+  })
+
+  it('integração com ConfirmarExclusaoLoteDialog reflete valor real com contas de saldo_restante 0', () => {
+    const contas = [
+      { id: '1', valor: 378, saldo_restante: 0, status: 'pendente' },
+      { id: '2', valor: 115, saldo_restante: 0, status: 'pendente' },
+    ]
+
+    const totalReal = contas.reduce((acc, c) => acc + calcularValorContaParaSelecao(c), 0)
+    expect(totalReal).toBe(493)
+
+    render(
+      <ConfirmarExclusaoLoteDialog
+        open={true}
+        quantidadeContas={contas.length}
+        valorTotal={totalReal}
+        tipo="receber"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(/Excluir 2 contas a receber em lote\?/i)).toBeTruthy()
+    expect(screen.getByText(/R\$\s*493,00/i)).toBeTruthy()
   })
 })
