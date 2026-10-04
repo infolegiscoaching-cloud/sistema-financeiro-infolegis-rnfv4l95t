@@ -79,6 +79,7 @@ const navItems: NavItemDef[] = [
     path: '/',
     icon: LayoutDashboard,
     areaId: 'dashboard',
+    adminOnly: true,
   },
   {
     name: 'Painel Financeiro',

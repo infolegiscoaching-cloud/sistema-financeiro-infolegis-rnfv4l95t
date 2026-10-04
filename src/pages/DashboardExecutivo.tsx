@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import {
   TrendingUp,
   TrendingDown,
@@ -8,93 +8,230 @@ import {
   AlertTriangle,
   Clock,
   ShieldCheck,
-  Calculator,
-  Megaphone,
-  GraduationCap,
   ChevronRight,
-  Wallet,
-  Percent,
-  Calendar,
-  Building2,
-  CheckCircle2,
-  AlertCircle,
-  Info,
+  RefreshCw,
   CalendarDays,
   ArrowRight,
-  Banknote,
-  Receipt,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+  Users2,
+  CalendarClock,
+  Scale,
+  Building2,
+  DollarSign,
+  AlertCircle,
+  Filter,
+  CheckCircle2,
   FileSpreadsheet,
+  Wallet,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
-import { useMonthFilter } from '@/contexts/MonthFilterContext'
-import { contasPagarService, contasReceberService } from '@/services/financeiro'
-import { valesService } from '@/services/vales'
-import { comissoesService } from '@/services/comissoes'
-import { recibosService } from '@/services/recibos'
-import type {
-  ContaPagar,
-  ContaReceber,
-  ValeAdiantamento,
-  Comissao,
-  Recibo,
-  Setor,
-} from '@/types/financeiro'
-import { SETORES, formatarMoeda, formatarData } from '@/types/financeiro'
-import pb from '@/lib/pocketbase/client'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
-import { calcularUrgenciaConta } from '@/utils/datasFinanceiras'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuth } from '@/contexts/AuthContext'
+import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
+import {
+  formatarMoeda,
+  formatarData,
+  type ContaPagar,
+  type ContaReceber,
+  type Cliente,
+  type Fornecedor,
+} from '@/types/financeiro'
+import pb from '@/lib/pocketbase/client'
+import {
+  obterHojeLocalIso,
+  parseDataLocalZerada,
+  calcularUrgenciaConta,
+} from '@/utils/datasFinanceiras'
+import { cn } from '@/lib/utils'
+
+interface IndicadoresAdmin {
+  // 1. Total a receber em aberto
+  totalReceberAberto: number
+  qtdReceberAberto: number
+  totalReceberAbertoMesAnt: number | null
+  variacaoReceberAberto: { percent: number; direcao: 'up' | 'down' | 'equal' } | null
+
+  // 2. Total a pagar em aberto
+  totalPagarAberto: number
+  qtdPagarAberto: number
+  totalPagarAbertoMesAnt: number | null
+  variacaoPagarAberto: { percent: number; direcao: 'up' | 'down' | 'equal' } | null
+
+  // 3. Saldo do período (entradas menos saídas efetivadas no mês selecionado)
+  entradasPeriodo: number
+  saidasPeriodo: number
+  saldoPeriodo: number
+  qtdEntradasPeriodo: number
+  qtdSaidasPeriodo: number
+  saldoPeriodoMesAnt: number | null
+  variacaoSaldoPeriodo: { percent: number; direcao: 'up' | 'down' | 'equal' } | null
+
+  // 4. Inadimplência
+  valorTotalAtraso: number
+  qtdTitulosAtraso: number
+  qtdDevedoresAtraso: number
+  valorAtrasoMesAnt: number | null
+  variacaoValorAtraso: { percent: number; direcao: 'up' | 'down' | 'equal' } | null
+
+  // 5. Contas a vencer nos próximos 30 dias
+  aVencer30Receber: number
+  qtdVencer30Receber: number
+  aVencer30Pagar: number
+  qtdVencer30Pagar: number
+  aVencer30Total: number
+  qtdVencer30Total: number
+}
+
+function calcularVariacaoPercent(
+  atual: number,
+  anterior: number | null,
+): { percent: number; direcao: 'up' | 'down' | 'equal' } | null {
+  if (anterior === null || anterior === undefined) return null
+  if (anterior === 0 && atual === 0) return { percent: 0, direcao: 'equal' }
+  if (anterior === 0 && atual > 0) return { percent: 100, direcao: 'up' }
+  if (atual === 0 && anterior > 0) return { percent: 100, direcao: 'down' }
+
+  const diff = atual - anterior
+  const percent = Number(((diff / Math.abs(anterior)) * 100).toFixed(1))
+  if (percent > 0) return { percent, direcao: 'up' }
+  if (percent < 0) return { percent: Math.abs(percent), direcao: 'down' }
+  return { percent: 0, direcao: 'equal' }
+}
+
+function obterMesAnteriorIso(mesAno: string): string {
+  const [ano, mes] = mesAno.split('-').map(Number)
+  const d = new Date(ano, mes - 1, 1)
+  d.setMonth(d.getMonth() - 1)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  return `${y}-${m}`
+}
+
+function extrairMesAno(dataStr?: string | null): string {
+  if (!dataStr) return ''
+  return dataStr.slice(0, 7)
+}
 
 export default function DashboardExecutivo() {
+  const { isAdmin, role } = useAuth()
   const { selectedMonth, currentOption } = useMonthFilter()
+  const { obterNomeSetor, obterCorSetor } = useConfiguracoes()
 
-  const [contasPagar, setContasPagar] = useState<ContaPagar[]>([])
-  const [contasReceber, setContasReceber] = useState<ContaReceber[]>([])
-  const [vales, setVales] = useState<ValeAdiantamento[]>([])
-  const [comissoes, setComissoes] = useState<Comissao[]>([])
-  const [recibos, setRecibos] = useState<Recibo[]>([])
   const [loading, setLoading] = useState(true)
+  const [recarregando, setRecarregando] = useState(false)
 
-  // Carregar dados por período de forma altamente otimizada:
-  // Contas a pagar e receber são buscadas pelo mês selecionado (selectedMonth)
-  // em vez de baixar o histórico completo de dezenas de milhares de registros.
-  const carregarDados = useCallback(
-    async (isSilent = false) => {
-      try {
-        if (!isSilent) {
-          setLoading(true)
-        }
-        const [pagar, receber, valesList, comissoesList, recibosList] = await Promise.all([
-          contasPagarService.listarPorMes(selectedMonth),
-          contasReceberService.listarPorMes(selectedMonth),
-          valesService.listar(),
-          comissoesService.listar(),
-          recibosService.listar(),
-        ])
-        setContasPagar(pagar)
-        setContasReceber(receber)
-        setVales(valesList)
-        setComissoes(comissoesList)
-        setRecibos(recibosList)
-      } catch (err) {
-        console.error('Erro ao carregar dados do Dashboard Executivo:', err)
-      } finally {
-        setLoading(false)
+  // Dados brutos frescos
+  const [contasReceberTodas, setContasReceberTodas] = useState<ContaReceber[]>([])
+  const [contasPagarTodas, setContasPagarTodas] = useState<ContaPagar[]>([])
+  const [ultimosReceber, setUltimosReceber] = useState<ContaReceber[]>([])
+  const [ultimosPagar, setUltimosPagar] = useState<ContaPagar[]>([])
+
+  // Filtro de visualização da lista de títulos recentes
+  const [abaTitulos, setAbaTitulos] = useState<'todos' | 'receber' | 'pagar'>('todos')
+
+  // Carregar dados frescos ao montar ou alterar período
+  const carregarDados = useCallback(async (isSilent = false) => {
+    try {
+      if (isSilent) {
+        setRecarregando(true)
+      } else {
+        setLoading(true)
       }
-    },
-    [selectedMonth],
-  )
+
+      // Projeções e buscas otimizadas sem cache defasado
+      const [
+        receberPendentes,
+        pagarPendentes,
+        receberBaixados,
+        pagarBaixados,
+        recentesReceberList,
+        recentesPagarList,
+      ] = await Promise.all([
+        // 1. Contas a receber pendentes (todas para aberto, atraso e próximos 30 dias)
+        pb.collection('contas_receber').getFullList<ContaReceber>({
+          filter: "status = 'pendente'",
+          sort: 'data_vencimento',
+          expand: 'cliente',
+        }),
+        // 2. Contas a pagar pendentes
+        pb.collection('contas_pagar').getFullList<ContaPagar>({
+          filter: "status = 'pendente'",
+          sort: 'data_vencimento',
+          expand: 'fornecedor',
+        }),
+        // 3. Contas a receber já recebidas (para saldo do período atual e anterior)
+        pb.collection('contas_receber').getFullList<ContaReceber>({
+          filter: "status = 'recebido'",
+          sort: '-data_recebimento',
+          fields:
+            'id,valor,valor_recebido,status,data_recebimento,data_vencimento,origem_vale,tipo_lancamento',
+        }),
+        // 4. Contas a pagar já quitadas
+        pb.collection('contas_pagar').getFullList<ContaPagar>({
+          filter: "status = 'pago'",
+          sort: '-data_pagamento',
+          fields:
+            'id,valor,valor_pago,status,data_pagamento,data_vencimento,origem_vale,tipo_lancamento,tipo_saida',
+        }),
+        // 5. Últimos títulos a receber registrados no sistema
+        pb.collection('contas_receber').getList<ContaReceber>(1, 8, {
+          sort: '-created',
+          expand: 'cliente',
+        }),
+        // 6. Últimos títulos a pagar registrados no sistema
+        pb.collection('contas_pagar').getList<ContaPagar>(1, 8, {
+          sort: '-created',
+          expand: 'fornecedor',
+        }),
+      ])
+
+      // Limpar lançamentos de vales automáticos para evitar distorção
+      const crPendentesLimpos = receberPendentes.filter(
+        (c) => !c.origem_vale && c.tipo_lancamento !== 'estorno_vale',
+      )
+      const cpPendentesLimpos = pagarPendentes.filter(
+        (c) =>
+          !c.origem_vale &&
+          c.tipo_lancamento !== 'vale_adiantamento' &&
+          c.tipo_saida !== 'vale' &&
+          c.tipo_saida !== 'adiantamento',
+      )
+
+      const crBaixadosLimpos = receberBaixados.filter(
+        (c) => !c.origem_vale && c.tipo_lancamento !== 'estorno_vale',
+      )
+      const cpBaixadosLimpos = pagarBaixados.filter(
+        (c) =>
+          !c.origem_vale &&
+          c.tipo_lancamento !== 'vale_adiantamento' &&
+          c.tipo_saida !== 'vale' &&
+          c.tipo_saida !== 'adiantamento',
+      )
+
+      setContasReceberTodas([...crPendentesLimpos, ...crBaixadosLimpos])
+      setContasPagarTodas([...cpPendentesLimpos, ...cpBaixadosLimpos])
+      setUltimosReceber(recentesReceberList.items)
+      setUltimosPagar(recentesPagarList.items)
+    } catch (err) {
+      console.error('Erro ao carregar dados do painel executivo:', err)
+    } finally {
+      setLoading(false)
+      setRecarregando(false)
+    }
+  }, [])
 
   useEffect(() => {
     carregarDados()
   }, [carregarDados])
 
-  // Subscrição Realtime única debounced: quando qualquer entidade financeira mudar,
-  // agenda uma única atualização após 1,5s em vez de refazer buscas em rajada.
+  // Subscrição realtime com debounce para refletir baixas e cadastros novos imediatamente
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
     const scheduleRefresh = () => {
@@ -114,229 +251,326 @@ export default function DashboardExecutivo() {
     }
   }, [carregarDados])
 
-  // IDs de comissões que já possuem recibo de quitação gerado
-  const comissoesComReciboIds = useMemo(() => {
-    const set = new Set<string>()
-    recibos.forEach((r) => {
-      if (r.origem === 'Comissão' && r.referencia_id) {
-        set.add(r.referencia_id)
-      }
-    })
-    return set
-  }, [recibos])
+  // Processamento consolidado dos indicadores
+  const { indicadores, mesAnteriorLabel } = useMemo(() => {
+    const hojeIso = obterHojeLocalIso()
+    const mesAtualChave = selectedMonth || hojeIso.slice(0, 7)
+    const mesAnteriorChave = obterMesAnteriorIso(mesAtualChave)
 
-  // Filtragem operacional do mês atual (exclui lançamentos automáticos de vales para evitar distorção)
-  const contasPagarDoMes = useMemo(() => {
-    return contasPagar.filter((c) => {
+    // Separação de pendentes e baixados
+    const crPendentes = contasReceberTodas.filter((c) => (c.status || 'pendente') === 'pendente')
+    const cpPendentes = contasPagarTodas.filter((c) => (c.status || 'pendente') === 'pendente')
+
+    const crBaixadas = contasReceberTodas.filter((c) => c.status === 'recebido')
+    const cpBaixadas = contasPagarTodas.filter((c) => c.status === 'pago')
+
+    // 1. Total a receber em aberto
+    // Respeita saldo_restante caso tenha havido baixa parcial
+    const totalReceberAberto = crPendentes.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
+    const qtdReceberAberto = crPendentes.length
+
+    // Histórico mês anterior (pendentes que tinham vencimento no mês anterior)
+    const crPendentesMesAnt = crPendentes.filter(
+      (c) => extrairMesAno(c.data_vencimento) === mesAnteriorChave,
+    )
+    const totalReceberMesAnt = crPendentesMesAnt.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    const temDadosReceberMesAnt = crPendentesMesAnt.length > 0 || totalReceberMesAnt > 0
+    const variacaoReceberAberto = temDadosReceberMesAnt
+      ? calcularVariacaoPercent(totalReceberAberto, totalReceberMesAnt)
+      : null
+
+    // 2. Total a pagar em aberto
+    const totalPagarAberto = cpPendentes.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    const qtdPagarAberto = cpPendentes.length
+
+    const cpPendentesMesAnt = cpPendentes.filter(
+      (c) => extrairMesAno(c.data_vencimento) === mesAnteriorChave,
+    )
+    const totalPagarMesAnt = cpPendentesMesAnt.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    const temDadosPagarMesAnt = cpPendentesMesAnt.length > 0 || totalPagarMesAnt > 0
+    const variacaoPagarAberto = temDadosPagarMesAnt
+      ? calcularVariacaoPercent(totalPagarAberto, totalPagarMesAnt)
+      : null
+
+    // 3. Saldo do período (entradas menos saídas efetivadas no mês selecionado)
+    const entradasMesAtual = crBaixadas.filter((c) => {
+      const mesEf = extrairMesAno(c.data_recebimento) || extrairMesAno(c.data_vencimento)
+      return mesEf === mesAtualChave
+    })
+    const totalEntradasMesAtual = entradasMesAtual.reduce(
+      (sum, c) => sum + Number(c.valor_recebido || c.valor || 0),
+      0,
+    )
+
+    const saidasMesAtual = cpBaixadas.filter((c) => {
+      const mesEf = extrairMesAno(c.data_pagamento) || extrairMesAno(c.data_vencimento)
+      return mesEf === mesAtualChave
+    })
+    const totalSaidasMesAtual = saidasMesAtual.reduce(
+      (sum, c) => sum + Number(c.valor_pago || c.valor || 0),
+      0,
+    )
+
+    const saldoPeriodo = totalEntradasMesAtual - totalSaidasMesAtual
+
+    // Saldo do mês anterior
+    const entradasMesAnt = crBaixadas.filter((c) => {
+      const mesEf = extrairMesAno(c.data_recebimento) || extrairMesAno(c.data_vencimento)
+      return mesEf === mesAnteriorChave
+    })
+    const saidasMesAnt = cpBaixadas.filter((c) => {
+      const mesEf = extrairMesAno(c.data_pagamento) || extrairMesAno(c.data_vencimento)
+      return mesEf === mesAnteriorChave
+    })
+
+    const totalEntradasMesAnt = entradasMesAnt.reduce(
+      (sum, c) => sum + Number(c.valor_recebido || c.valor || 0),
+      0,
+    )
+    const totalSaidasMesAnt = saidasMesAnt.reduce(
+      (sum, c) => sum + Number(c.valor_pago || c.valor || 0),
+      0,
+    )
+    const saldoMesAnt = totalEntradasMesAnt - totalSaidasMesAnt
+    const temDadosSaldoMesAnt = entradasMesAnt.length > 0 || saidasMesAnt.length > 0
+    const variacaoSaldoPeriodo = temDadosSaldoMesAnt
+      ? calcularVariacaoPercent(saldoPeriodo, saldoMesAnt)
+      : null
+
+    // 4. Valor total em atraso (inadimplência) e quantidade de devedores
+    // Títulos a receber sem baixa com vencimento passado (diffDias < 0)
+    const titulosAtraso = crPendentes.filter((c) => {
+      const urg = calcularUrgenciaConta(c.data_vencimento)
+      return urg.status === 'vencida'
+    })
+
+    const valorTotalAtraso = titulosAtraso.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
+    const qtdTitulosAtraso = titulosAtraso.length
+
+    // Quantidade de devedores: clientes distintos com título em atraso
+    const devedoresIdsSet = new Set<string>()
+    titulosAtraso.forEach((c) => {
+      const cliDoc = c.expand?.cliente?.cpf_cnpj?.replace(/\D/g, '')
+      const cliId = c.cliente || c.expand?.cliente?.id
+      const cliNome = (c.expand?.cliente?.nome || c.origem || c.descricao || '')
+        .trim()
+        .toLowerCase()
+      const chave =
+        cliDoc && cliDoc.length >= 11 ? `doc_${cliDoc}` : cliId ? `id_${cliId}` : `nome_${cliNome}`
+      if (chave) devedoresIdsSet.add(chave)
+    })
+    const qtdDevedoresAtraso = devedoresIdsSet.size
+
+    // Comparação de atraso com mês anterior (títulos que venceram no mês anterior ou antes e seguiam pendentes)
+    const titulosAtrasoMesAnt = crPendentes.filter((c) => {
       if (!c.data_vencimento) return false
-      if (
-        c.origem_vale ||
-        c.tipo_lancamento === 'vale_adiantamento' ||
-        c.tipo_saida === 'vale' ||
-        c.tipo_saida === 'adiantamento'
-      ) {
-        return false
-      }
-      return c.data_vencimento.startsWith(selectedMonth)
+      return c.data_vencimento.slice(0, 7) <= mesAnteriorChave
     })
-  }, [contasPagar, selectedMonth])
+    const valorAtrasoMesAnt = titulosAtrasoMesAnt.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    const temDadosAtrasoMesAnt = titulosAtrasoMesAnt.length > 0
+    const variacaoValorAtraso = temDadosAtrasoMesAnt
+      ? calcularVariacaoPercent(valorTotalAtraso, valorAtrasoMesAnt)
+      : null
 
-  const contasReceberDoMes = useMemo(() => {
-    return contasReceber.filter((c) => {
-      if (!c.data_vencimento) return false
-      if (c.origem_vale || c.tipo_lancamento === 'estorno_vale') {
-        return false
-      }
-      return c.data_vencimento.startsWith(selectedMonth)
+    // 5. Contas a vencer nos próximos 30 dias (receber e pagar)
+    const itensVencer30Receber = crPendentes.filter((c) => {
+      const urg = calcularUrgenciaConta(c.data_vencimento)
+      return urg.dias >= 0 && urg.dias <= 30
     })
-  }, [contasReceber, selectedMonth])
+    const aVencer30Receber = itensVencer30Receber.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
+    const qtdVencer30Receber = itensVencer30Receber.length
 
-  // 1. CARDS DE RESUMO DO TOPO
-  const totalReceitas = useMemo(() => {
-    return contasReceberDoMes.reduce((sum, item) => sum + Number(item.valor || 0), 0)
-  }, [contasReceberDoMes])
+    const itensVencer30Pagar = cpPendentes.filter((c) => {
+      const urg = calcularUrgenciaConta(c.data_vencimento)
+      return urg.dias >= 0 && urg.dias <= 30
+    })
+    const aVencer30Pagar = itensVencer30Pagar.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    const qtdVencer30Pagar = itensVencer30Pagar.length
 
-  const totalDespesas = useMemo(() => {
-    return contasPagarDoMes.reduce((sum, item) => sum + Number(item.valor || 0), 0)
-  }, [contasPagarDoMes])
+    const ind: IndicadoresAdmin = {
+      totalReceberAberto,
+      qtdReceberAberto,
+      totalReceberAbertoMesAnt: temDadosReceberMesAnt ? totalReceberMesAnt : null,
+      variacaoReceberAberto,
 
-  const resultadoLiquido = useMemo(() => {
-    return totalReceitas - totalDespesas
-  }, [totalReceitas, totalDespesas])
+      totalPagarAberto,
+      qtdPagarAberto,
+      totalPagarAbertoMesAnt: temDadosPagarMesAnt ? totalPagarMesAnt : null,
+      variacaoPagarAberto,
 
-  // Vales pendentes de desconto (status = 'Pendente')
-  // Exibimos todos os vales pendentes ativos da empresa (com contagem no mês atual para referência)
-  const valesPendentes = useMemo(() => {
-    return vales.filter((v) => v.status === 'Pendente')
-  }, [vales])
+      entradasPeriodo: totalEntradasMesAtual,
+      saidasPeriodo: totalSaidasMesAtual,
+      saldoPeriodo,
+      qtdEntradasPeriodo: entradasMesAtual.length,
+      qtdSaidasPeriodo: saidasMesAtual.length,
+      saldoPeriodoMesAnt: temDadosSaldoMesAnt ? saldoMesAnt : null,
+      variacaoSaldoPeriodo,
 
-  const totalValesPendentes = useMemo(() => {
-    return valesPendentes.reduce((sum, v) => sum + Number(v.valor || 0), 0)
-  }, [valesPendentes])
+      valorTotalAtraso,
+      qtdTitulosAtraso,
+      qtdDevedoresAtraso,
+      valorAtrasoMesAnt: temDadosAtrasoMesAnt ? valorAtrasoMesAnt : null,
+      variacaoValorAtraso,
 
-  // Comissões a pagar / pendentes de quitação
-  // Comissões registradas sem recibo emitido ou do mês
-  const comissoesPendentes = useMemo(() => {
-    return comissoes.filter((c) => !comissoesComReciboIds.has(c.id))
-  }, [comissoes, comissoesComReciboIds])
-
-  const totalComissoesPendentes = useMemo(() => {
-    return comissoesPendentes.reduce((sum, c) => sum + Number(c.valor_comissao || 0), 0)
-  }, [comissoesPendentes])
-
-  // 2. FLUXO DE CAIXA: Entradas e saídas recentes (realizadas e/ou recentes)
-  const entradasRecentes = useMemo(() => {
-    return contasReceber
-      .filter(
-        (c) => !c.origem_vale && c.tipo_lancamento !== 'estorno_vale' && c.status === 'recebido',
-      )
-      .sort((a, b) => {
-        const dataA = a.data_recebimento || a.data_vencimento || ''
-        const dataB = b.data_recebimento || b.data_vencimento || ''
-        return dataB.localeCompare(dataA)
-      })
-      .slice(0, 6)
-  }, [contasReceber])
-
-  const saidasRecentes = useMemo(() => {
-    return contasPagar
-      .filter(
-        (c) =>
-          !c.origem_vale &&
-          c.tipo_lancamento !== 'vale_adiantamento' &&
-          c.tipo_saida !== 'vale' &&
-          c.tipo_saida !== 'adiantamento' &&
-          c.status === 'pago',
-      )
-      .sort((a, b) => {
-        const dataA = a.data_pagamento || a.data_vencimento || ''
-        const dataB = b.data_pagamento || b.data_vencimento || ''
-        return dataB.localeCompare(dataA)
-      })
-      .slice(0, 6)
-  }, [contasPagar])
-
-  const totalRecebidoMes = useMemo(() => {
-    return contasReceberDoMes
-      .filter((c) => c.status === 'recebido')
-      .reduce((sum, c) => sum + Number(c.valor || 0), 0)
-  }, [contasReceberDoMes])
-
-  const totalPagoMes = useMemo(() => {
-    return contasPagarDoMes
-      .filter((c) => c.status === 'pago')
-      .reduce((sum, c) => sum + Number(c.valor || 0), 0)
-  }, [contasPagarDoMes])
-
-  // 3. ALERTAS DE VENCIMENTO EM DESTAQUE COM NÍVEL DE URGÊNCIA
-  // Utiliza o cálculo infalível centralizado (data local precisa, sem bugs de UTC nem split('T')[0])
-  const calcularUrgencia = useCallback((dataStr: string) => {
-    const urg = calcularUrgenciaConta(dataStr)
-    let nivel: 'vencida' | 'hoje' | 'urgente' | 'normal' = 'normal'
-    let corClass = 'border-l-4 border-l-[#0F4C81] bg-slate-50/60 hover:bg-slate-100/70'
-
-    if (urg.dias < 0) {
-      nivel = 'vencida'
-      corClass = 'border-l-4 border-l-red-500 bg-red-50/50 hover:bg-red-50/80'
-    } else if (urg.dias === 0) {
-      nivel = 'hoje'
-      corClass = 'border-l-4 border-l-amber-500 bg-amber-50/60 hover:bg-amber-50/90'
-    } else if (urg.dias <= 7) {
-      nivel = 'urgente'
-      corClass = 'border-l-4 border-l-amber-400 bg-amber-50/40 hover:bg-amber-50/70'
+      aVencer30Receber,
+      qtdVencer30Receber,
+      aVencer30Pagar,
+      qtdVencer30Pagar,
+      aVencer30Total: aVencer30Receber + aVencer30Pagar,
+      qtdVencer30Total: qtdVencer30Receber + qtdVencer30Pagar,
     }
 
-    return {
-      dias: urg.dias,
-      nivel,
-      textoBadge: urg.textoBadge,
-      corClass,
-      badgeClass: urg.badgeClass,
-    }
-  }, [])
-
-  // Contas a Receber pendentes (vencidas ou vencendo nos próximos dias)
-  const alertasReceber = useMemo(() => {
-    return contasReceber
-      .filter((c) => {
-        if (c.origem_vale || c.tipo_lancamento === 'estorno_vale') return false
-        return (c.status || 'pendente') === 'pendente'
-      })
-      .map((conta) => ({
-        ...conta,
-        urgencia: calcularUrgencia(conta.data_vencimento),
-      }))
-      .sort((a, b) => a.urgencia.dias - b.urgencia.dias)
-      .slice(0, 5)
-  }, [contasReceber, calcularUrgencia])
-
-  // Contas a Pagar pendentes (vencidas ou com vencimento próximo)
-  const alertasPagar = useMemo(() => {
-    return contasPagar
-      .filter((c) => {
-        if (
-          c.origem_vale ||
-          c.tipo_lancamento === 'vale_adiantamento' ||
-          c.tipo_saida === 'vale' ||
-          c.tipo_saida === 'adiantamento'
-        ) {
-          return false
-        }
-        return (c.status || 'pendente') === 'pendente'
-      })
-      .map((conta) => ({
-        ...conta,
-        urgencia: calcularUrgencia(conta.data_vencimento),
-      }))
-      .sort((a, b) => a.urgencia.dias - b.urgencia.dias)
-      .slice(0, 5)
-  }, [contasPagar, calcularUrgencia])
-
-  // 4. RESUMO POR SETOR (Contábil, Marketing, Cursos e Treinamentos, Certificado Digital)
-  const setoresResumo = useMemo(() => {
-    const setoresKeys: Setor[] = [
-      'contabil',
-      'marketing',
-      'cursos_treinamentos',
-      'certificado_digital',
+    const [anoAntNum, mesAntNum] = mesAnteriorChave.split('-').map(Number)
+    const nomesMeses = [
+      'Jan',
+      'Fev',
+      'Mar',
+      'Abr',
+      'Mai',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Set',
+      'Out',
+      'Nov',
+      'Dez',
     ]
+    const mesAnteriorNome = `${nomesMeses[(mesAntNum || 1) - 1]}/${anoAntNum}`
 
-    return setoresKeys.map((setorKey) => {
-      const recs = contasReceberDoMes.filter((r) => r.setor === setorKey)
-      const pags = contasPagarDoMes.filter((p) => p.setor === setorKey)
+    return { indicadores: ind, mesAnteriorLabel: mesAnteriorNome }
+  }, [contasReceberTodas, contasPagarTodas, selectedMonth])
 
-      const receitas = recs.reduce((sum, r) => sum + Number(r.valor || 0), 0)
-      const despesas = pags.reduce((sum, p) => sum + Number(p.valor || 0), 0)
-      const resultado = receitas - despesas
-      const margem = receitas > 0 ? (resultado / receitas) * 100 : despesas > 0 ? -100 : 0
-
-      return {
-        key: setorKey,
-        info: SETORES[setorKey],
-        receitas,
-        despesas,
-        resultado,
-        margem,
-        qtdReceitas: recs.length,
-        qtdDespesas: pags.length,
-      }
-    })
-  }, [contasReceberDoMes, contasPagarDoMes])
-
-  // Ícone por setor
-  const renderIconSetor = (setorKey: Setor) => {
-    switch (setorKey) {
-      case 'contabil':
-        return <Calculator className="h-5 w-5 text-[#0F4C81]" />
-      case 'marketing':
-        return <Megaphone className="h-5 w-5 text-[#7C3AED]" />
-      case 'cursos_treinamentos':
-        return <GraduationCap className="h-5 w-5 text-[#EA580C]" />
-      case 'certificado_digital':
-        return <ShieldCheck className="h-5 w-5 text-[#059669]" />
-      default:
-        return <Building2 className="h-5 w-5 text-slate-600" />
+  // Lista unificada dos últimos títulos registrados
+  const ultimosTitulosUnificados = useMemo(() => {
+    interface TituloUnificado {
+      id: string
+      tipo: 'receber' | 'pagar'
+      descricao: string
+      entidadeNome: string
+      dataVencimento?: string
+      dataCriacao: string
+      valor: number
+      status?: string
+      setor?: string
+      formaQuitacao?: string
+      origem?: string
+      contaPagarOriginal?: ContaPagar
+      contaReceberOriginal?: ContaReceber
     }
+
+    const lista: TituloUnificado[] = []
+
+    ultimosReceber.forEach((cr) => {
+      lista.push({
+        id: `cr_${cr.id}`,
+        tipo: 'receber',
+        descricao: cr.descricao || 'Título a Receber',
+        entidadeNome: cr.expand?.cliente?.nome || cr.origem || 'Cliente Não Informado',
+        dataVencimento: cr.data_vencimento,
+        dataCriacao: cr.created,
+        valor: Number(cr.valor || 0),
+        status: cr.status,
+        setor: cr.setor,
+        formaQuitacao: cr.forma_quitacao,
+        origem: cr.origem,
+        contaReceberOriginal: cr,
+      })
+    })
+
+    ultimosPagar.forEach((cp) => {
+      lista.push({
+        id: `cp_${cp.id}`,
+        tipo: 'pagar',
+        descricao: cp.descricao || 'Título a Pagar',
+        entidadeNome: cp.expand?.fornecedor?.nome || cp.origem || 'Fornecedor Não Informado',
+        dataVencimento: cp.data_vencimento,
+        dataCriacao: cp.created,
+        valor: Number(cp.valor || 0),
+        status: cp.status,
+        setor: cp.setor,
+        origem: cp.origem,
+        contaPagarOriginal: cp,
+      })
+    })
+
+    // Ordenar por data de criação decrescente
+    lista.sort((a, b) => b.dataCriacao.localeCompare(a.dataCriacao))
+
+    if (abaTitulos === 'receber') return lista.filter((t) => t.tipo === 'receber')
+    if (abaTitulos === 'pagar') return lista.filter((t) => t.tipo === 'pagar')
+    return lista
+  }, [ultimosReceber, ultimosPagar, abaTitulos])
+
+  // Componente de Badge de Variação
+  const renderComparativoBadge = (
+    variacao: { percent: number; direcao: 'up' | 'down' | 'equal' } | null,
+    tipo: 'positivo_se_sobe' | 'negativo_se_sobe' = 'positivo_se_sobe',
+  ) => {
+    if (!variacao) {
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium"
+          title="Não há histórico registrado no mês anterior para cálculo de variação"
+        >
+          <Minus className="h-3 w-3 text-slate-300" />
+          sem base de comparação
+        </span>
+      )
+    }
+
+    if (variacao.direcao === 'equal' || variacao.percent === 0) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+          <Minus className="h-3 w-3 text-slate-400" />
+          0% vs. {mesAnteriorLabel}
+        </span>
+      )
+    }
+
+    const subiu = variacao.direcao === 'up'
+    const ehBom = tipo === 'positivo_se_sobe' ? subiu : !subiu
+
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md',
+          ehBom
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-rose-50 text-rose-700 border border-rose-200',
+        )}
+      >
+        {subiu ? (
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        ) : (
+          <ArrowDownRight className="h-3.5 w-3.5" />
+        )}
+        {subiu ? '+' : '-'}
+        {variacao.percent}% vs. {mesAnteriorLabel}
+      </span>
+    )
+  }
+
+  // Se não for Administrador, não tem acesso a esta tela (redireciona para /painel)
+  if (!isAdmin) {
+    return <Navigate to="/painel" replace />
   }
 
   if (loading) {
@@ -350,62 +584,50 @@ export default function DashboardExecutivo() {
           </div>
           <div className="flex items-center gap-2">
             <Skeleton className="h-8 w-36" />
-            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-8 w-24" />
           </div>
         </div>
 
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-48" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Card key={i} className="border-[#E5E9F0] bg-white p-4 space-y-3">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-8 w-36" />
+              <Skeleton className="h-3 w-full" />
+            </Card>
+          ))}
+        </div>
+
+        <Card className="border-[#E5E9F0] bg-white p-5 space-y-4">
+          <Skeleton className="h-6 w-56" />
+          <div className="space-y-2">
             {[1, 2, 3, 4, 5].map((i) => (
-              <Card key={i} className="border-[#E5E9F0] bg-white p-4 space-y-3">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-8 w-32" />
-                <Skeleton className="h-3 w-full" />
-              </Card>
+              <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="border-[#E5E9F0] bg-white p-5 space-y-4">
-            <Skeleton className="h-6 w-48" />
-            <div className="space-y-2">
-              {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          </Card>
-          <Card className="border-[#E5E9F0] bg-white p-5 space-y-4">
-            <Skeleton className="h-6 w-48" />
-            <div className="space-y-2">
-              {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          </Card>
-        </div>
+        </Card>
       </div>
     )
   }
 
   return (
     <div className="space-y-8 animate-fade-in pb-12">
-      {/* CABEÇALHO DO DASHBOARD EXECUTIVO */}
+      {/* CABEÇALHO DO PAINEL DE INDICADORES DO ADMINISTRADOR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#0F4C81]/10 text-[#0F4C81]">
-              Visão Executiva &bull; Infolegis
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#0F4C81]/10 text-[#0F4C81] border border-[#0F4C81]/20">
+              <ShieldCheck className="w-3 h-3 mr-1" />
+              Painel do Administrador &bull; Saúde Financeira
             </span>
             <span className="text-xs text-slate-400">Tempo real</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F3864] tracking-tight">
-            Dashboard Executivo
+          <h2 className="text-xl sm:text-2xl font-black text-[#1F3864] tracking-tight">
+            Painel de Indicadores Financeiros
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
-            Painel consolidado dos principais indicadores financeiros para tomada de decisão em{' '}
-            <strong className="text-slate-700">{currentOption.label}</strong>.
+            Visão geral executiva com os números principais, liquidez, inadimplência e projeção de
+            fluxo para <strong className="text-slate-700">{currentOption.label}</strong>.
           </p>
         </div>
 
@@ -414,9 +636,19 @@ export default function DashboardExecutivo() {
             variant="outline"
             className="bg-[#0F4C81]/5 text-[#0F4C81] border-[#0F4C81]/20 font-semibold px-3 py-1.5 text-xs shadow-2xs"
           >
-            <CalendarDays className="w-3.5 h-3.5 mr-1.5" />
+            <CalendarDays className="w-3.5 h-3.5 mr-1.5 text-[#0F4C81]" />
             Período: {currentOption.label}
           </Badge>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => carregarDados(true)}
+            disabled={recarregando}
+            className="h-8 text-xs text-slate-600 border-slate-200 hover:bg-slate-50"
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', recarregando && 'animate-spin')} />
+            Atualizar
+          </Button>
           <Link to="/relatorios">
             <Button
               variant="outline"
@@ -424,744 +656,543 @@ export default function DashboardExecutivo() {
               className="text-xs h-8 text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5" />
-              Relatórios Detalhados
+              Relatórios DRE
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* 1. TOP CARDS DE RESUMO DO PERÍODO ATUAL (5 CARDS) */}
+      {/* OS 5 CARDS PRINCIPAIS DE INDICADORES */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Indicadores Consolidados do Período
+            Principais Indicadores Financeiros
           </h3>
           <span className="text-[11px] text-slate-400">
-            Base: lançamentos de {currentOption.label}
+            Valores atualizados em tempo real a partir dos cadastros financeiros
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {/* Card 1: Total de Receitas */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white">
+          {/* Card 1: Total a Receber em Aberto */}
+          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between">
             <div className="absolute top-0 left-0 right-0 h-1 bg-[#16A34A]" />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
                 <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">
-                  Total Receitas
+                  Total a Receber
                 </p>
                 <CardTitle className="text-xl sm:text-2xl font-black text-emerald-600 tracking-tight">
-                  {formatarMoeda(totalReceitas)}
+                  {formatarMoeda(indicadores.totalReceberAberto)}
                 </CardTitle>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs">
                 <ArrowUpCircle className="h-5 w-5" />
               </div>
             </CardHeader>
-            <CardContent className="px-4 pb-3 pt-0">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                <span className="text-slate-600 font-medium">
-                  {contasReceberDoMes.length}{' '}
-                  {contasReceberDoMes.length === 1 ? 'receita' : 'receitas'}
+            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
+              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+                <span className="font-medium text-slate-600">
+                  {indicadores.qtdReceberAberto}{' '}
+                  {indicadores.qtdReceberAberto === 1 ? 'título em aberto' : 'títulos em aberto'}
                 </span>
-                <span className="text-emerald-700 font-semibold">
-                  Recebido: {formatarMoeda(totalRecebidoMes)}
-                </span>
+                <Link
+                  to="/contas-receber"
+                  className="text-[11px] text-[#0F4C81] hover:underline font-semibold"
+                >
+                  Ver todos
+                </Link>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                {renderComparativoBadge(indicadores.variacaoReceberAberto, 'positivo_se_sobe')}
               </div>
             </CardContent>
           </Card>
 
-          {/* Card 2: Total de Despesas */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white">
+          {/* Card 2: Total a Pagar em Aberto */}
+          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between">
             <div className="absolute top-0 left-0 right-0 h-1 bg-[#DC2626]" />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
                 <p className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">
-                  Total Despesas
+                  Total a Pagar
                 </p>
                 <CardTitle className="text-xl sm:text-2xl font-black text-rose-600 tracking-tight">
-                  {formatarMoeda(totalDespesas)}
+                  {formatarMoeda(indicadores.totalPagarAberto)}
                 </CardTitle>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 shadow-2xs">
                 <ArrowDownCircle className="h-5 w-5" />
               </div>
             </CardHeader>
-            <CardContent className="px-4 pb-3 pt-0">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                <span className="text-slate-600 font-medium">
-                  {contasPagarDoMes.length} {contasPagarDoMes.length === 1 ? 'despesa' : 'despesas'}
+            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
+              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+                <span className="font-medium text-slate-600">
+                  {indicadores.qtdPagarAberto}{' '}
+                  {indicadores.qtdPagarAberto === 1 ? 'conta em aberto' : 'contas em aberto'}
                 </span>
-                <span className="text-rose-700 font-semibold">
-                  Pago: {formatarMoeda(totalPagoMes)}
-                </span>
+                <Link
+                  to="/contas-pagar"
+                  className="text-[11px] text-rose-600 hover:underline font-semibold"
+                >
+                  Ver todas
+                </Link>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                {renderComparativoBadge(indicadores.variacaoPagarAberto, 'negativo_se_sobe')}
               </div>
             </CardContent>
           </Card>
 
-          {/* Card 3: Resultado (Receita - Despesa) */}
+          {/* Card 3: Saldo do Período (Entradas menos Saídas) */}
           <Card
             className={cn(
-              'border shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white',
-              resultadoLiquido >= 0 ? 'border-emerald-200' : 'border-rose-200',
+              'border shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between',
+              indicadores.saldoPeriodo >= 0 ? 'border-emerald-200' : 'border-rose-200',
             )}
           >
             <div
               className={cn(
                 'absolute top-0 left-0 right-0 h-1',
-                resultadoLiquido >= 0 ? 'bg-emerald-500' : 'bg-rose-500',
+                indicadores.saldoPeriodo >= 0 ? 'bg-emerald-500' : 'bg-rose-500',
               )}
             />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  Resultado Líquido
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                    Saldo do Período
+                  </p>
+                  <Badge
+                    variant="outline"
+                    className="text-[9px] px-1 py-0 h-4 border-slate-200 text-slate-500 font-medium"
+                  >
+                    {currentOption.label}
+                  </Badge>
+                </div>
                 <CardTitle
                   className={cn(
                     'text-xl sm:text-2xl font-black tracking-tight',
-                    resultadoLiquido >= 0 ? 'text-emerald-700' : 'text-rose-700',
+                    indicadores.saldoPeriodo >= 0 ? 'text-emerald-700' : 'text-rose-700',
                   )}
                 >
-                  {formatarMoeda(resultadoLiquido)}
+                  {formatarMoeda(indicadores.saldoPeriodo)}
                 </CardTitle>
               </div>
               <div
                 className={cn(
-                  'h-10 w-10 rounded-xl flex items-center justify-center shrink-0',
-                  resultadoLiquido >= 0
+                  'h-10 w-10 rounded-xl flex items-center justify-center shrink-0 shadow-2xs',
+                  indicadores.saldoPeriodo >= 0
                     ? 'bg-emerald-50 text-emerald-600'
                     : 'bg-rose-50 text-rose-600',
                 )}
               >
-                {resultadoLiquido >= 0 ? (
+                {indicadores.saldoPeriodo >= 0 ? (
                   <TrendingUp className="h-5 w-5" />
                 ) : (
                   <TrendingDown className="h-5 w-5" />
                 )}
               </div>
             </CardHeader>
-            <CardContent className="px-4 pb-3 pt-0">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                <span className="font-medium text-slate-600">Receitas − Despesas</span>
-                <span
-                  className={cn(
-                    'font-bold text-[10px] px-1.5 py-0.5 rounded',
-                    resultadoLiquido >= 0
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-rose-100 text-rose-800',
-                  )}
-                >
-                  {resultadoLiquido >= 0 ? 'Superávit' : 'Déficit'}
+            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                <span className="text-emerald-700 font-semibold">
+                  +{formatarMoeda(indicadores.entradasPeriodo)}
                 </span>
+                <span className="text-slate-400">&minus;</span>
+                <span className="text-rose-700 font-semibold">
+                  -{formatarMoeda(indicadores.saidasPeriodo)}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                {renderComparativoBadge(indicadores.variacaoSaldoPeriodo, 'positivo_se_sobe')}
               </div>
             </CardContent>
           </Card>
 
-          {/* Card 4: Vales Pendentes de Desconto */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white">
+          {/* Card 4: Valor Total em Atraso (Inadimplência) e Quantidade de Devedores */}
+          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between border-l-4 border-l-amber-500">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500" />
+            <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">
+                  Valor em Atraso
+                </p>
+                <CardTitle className="text-xl sm:text-2xl font-black text-amber-600 tracking-tight">
+                  {formatarMoeda(indicadores.valorTotalAtraso)}
+                </CardTitle>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
+              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+                <span className="flex items-center gap-1 font-semibold text-amber-800">
+                  <Users2 className="h-3.5 w-3.5 text-amber-600" />
+                  <strong>{indicadores.qtdDevedoresAtraso}</strong>{' '}
+                  {indicadores.qtdDevedoresAtraso === 1 ? 'devedor' : 'devedores'}
+                </span>
+                <Link
+                  to="/devedores"
+                  className="text-[11px] text-amber-700 hover:underline font-semibold"
+                >
+                  Cobranças
+                </Link>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                {renderComparativoBadge(indicadores.variacaoValorAtraso, 'negativo_se_sobe')}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 5: Contas a Vencer nos Próximos 30 Dias */}
+          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between border-l-4 border-l-[#0F4C81]">
             <div className="absolute top-0 left-0 right-0 h-1 bg-[#0F4C81]" />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
                 <p className="text-[11px] font-bold text-[#0F4C81] uppercase tracking-wider">
-                  Vales Pendentes
+                  A Vencer (30 Dias)
                 </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
-                  {formatarMoeda(totalValesPendentes)}
+                <CardTitle className="text-xl sm:text-2xl font-black text-[#1F3864] tracking-tight">
+                  {formatarMoeda(indicadores.aVencer30Total)}
                 </CardTitle>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
-                <Wallet className="h-5 w-5" />
+              <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0 shadow-2xs">
+                <Clock className="h-5 w-5" />
               </div>
             </CardHeader>
-            <CardContent className="px-4 pb-3 pt-0">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                <span className="text-slate-600 font-medium">
-                  {valesPendentes.length} {valesPendentes.length === 1 ? 'pendente' : 'pendentes'}
+            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
+              <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600 pt-1">
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-emerald-700 font-bold uppercase">
+                    A Receber ({indicadores.qtdVencer30Receber})
+                  </span>
+                  <span className="font-extrabold text-emerald-600 truncate">
+                    {formatarMoeda(indicadores.aVencer30Receber)}
+                  </span>
+                </div>
+                <div className="flex flex-col border-l border-slate-100 pl-2">
+                  <span className="text-[10px] text-rose-700 font-bold uppercase">
+                    A Pagar ({indicadores.qtdVencer30Pagar})
+                  </span>
+                  <span className="font-extrabold text-rose-600 truncate">
+                    {formatarMoeda(indicadores.aVencer30Pagar)}
+                  </span>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span className="text-slate-500 font-medium">Horizonte próximo</span>
+                <span className="font-semibold text-slate-700">
+                  {indicadores.qtdVencer30Total} títulos
                 </span>
-                <Link
-                  to="/vales"
-                  className="text-[#0F4C81] hover:underline font-semibold flex items-center gap-0.5"
-                >
-                  Ver vales
-                  <ChevronRight className="h-3 w-3" />
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Card 5: Comissões a Pagar / Pendentes */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#7C3AED]" />
-            <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
-              <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-[#7C3AED] uppercase tracking-wider">
-                  Comissões a Pagar
-                </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-[#7C3AED] tracking-tight">
-                  {formatarMoeda(totalComissoesPendentes)}
-                </CardTitle>
-              </div>
-              <div className="h-10 w-10 rounded-xl bg-[#7C3AED]/10 text-[#7C3AED] flex items-center justify-center shrink-0">
-                <Percent className="h-5 w-5" />
-              </div>
-            </CardHeader>
-            <CardContent className="px-4 pb-3 pt-0">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                <span className="text-slate-600 font-medium">
-                  {comissoesPendentes.length}{' '}
-                  {comissoesPendentes.length === 1 ? 'a quitar' : 'a quitar'}
-                </span>
-                <Link
-                  to="/comissoes"
-                  className="text-[#7C3AED] hover:underline font-semibold flex items-center gap-0.5"
-                >
-                  Ver comissões
-                  <ChevronRight className="h-3 w-3" />
-                </Link>
               </div>
             </CardContent>
           </Card>
         </div>
       </section>
 
-      {/* 2. ALERTAS DE VENCIMENTO EM DESTAQUE (URGÊNCIA COM CORES) */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <AlertTriangle className="h-4 w-4" />
+      {/* DETALHAMENTO DAS CONTAS A VENCER NOS PRÓXIMOS 30 DIAS */}
+      <section className="bg-white rounded-xl border border-[#E5E9F0] p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+              <CalendarClock className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Alertas de Vencimento
+              <h3 className="text-base font-bold text-slate-800">
+                Detalhamento dos Próximos 30 Dias (Projeção de Caixa)
               </h3>
               <p className="text-xs text-slate-500">
-                Contas a receber e a pagar que requerem atenção prioritária por data de vencimento
+                Fluxo de liquidez previsto para os próximos 30 dias corridos a partir de hoje
               </p>
             </div>
           </div>
-          <div className="hidden sm:flex items-center gap-2 text-xs">
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-red-500" /> Vencida
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-amber-500" /> Vence hoje
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-amber-400" /> Até 7 dias
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Alertas: Contas a Receber (Vencidas ou Próximas) */}
-          <Card className="border-[#E5E9F0] shadow-sm bg-white">
-            <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ArrowUpCircle className="h-4 w-4 text-emerald-600" />
-                <div>
-                  <CardTitle className="text-sm font-bold text-slate-800">
-                    Contas a Receber — Atenção Prioritária
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
-                    Cobranças pendentes ordenadas por vencimento
-                  </CardDescription>
-                </div>
-              </div>
-              <Link to="/contas-receber">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs text-[#0F4C81] hover:bg-[#0F4C81]/5 h-7"
-                >
-                  Ver todas
-                  <ArrowRight className="h-3 w-3 ml-1" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="p-0 divide-y divide-slate-100">
-              {alertasReceber.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-                  <CheckCircle2 className="h-6 w-6 text-emerald-500" />
-                  <p>Nenhuma conta a receber pendente no momento. Cobranças em dia!</p>
-                </div>
-              ) : (
-                alertasReceber.map((item) => (
-                  <div
-                    key={item.id}
-                    className={cn(
-                      'p-3.5 transition-colors flex items-center justify-between gap-3',
-                      item.urgencia.corClass,
-                    )}
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-xs text-slate-800 truncate">
-                          {item.descricao}
-                        </span>
-                        <StatusContaBadge
-                          status={item.status}
-                          dataVencimento={item.data_vencimento}
-                          tipo="receber"
-                        />
-                        <Badge
-                          className={cn(
-                            'text-[10px] px-2 py-0.2 rounded',
-                            item.urgencia.badgeClass,
-                          )}
-                        >
-                          {item.urgencia.textoBadge}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                        <span>Vencimento: {formatarData(item.data_vencimento)}</span>
-                        <span>&bull;</span>
-                        <span
-                          className="font-medium inline-block px-1.5 py-0.2 rounded"
-                          style={{
-                            backgroundColor: `${SETORES[item.setor]?.cor}15`,
-                            color: SETORES[item.setor]?.cor || '#0F4C81',
-                          }}
-                        >
-                          {SETORES[item.setor]?.nome || item.setor}
-                        </span>
-                        {item.origem && <span className="text-slate-400">({item.origem})</span>}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="font-black text-sm text-emerald-600 block">
-                        {formatarMoeda(item.valor)}
-                      </span>
-                      <Link to="/contas-receber">
-                        <span className="text-[10px] text-[#0F4C81] hover:underline font-semibold cursor-pointer">
-                          Receber
-                        </span>
-                      </Link>
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Alertas: Contas a Pagar (Vencidas ou Próximas) */}
-          <Card className="border-[#E5E9F0] shadow-sm bg-white">
-            <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ArrowDownCircle className="h-4 w-4 text-rose-600" />
-                <div>
-                  <CardTitle className="text-sm font-bold text-slate-800">
-                    Contas a Pagar — Atenção Prioritária
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
-                    Compromissos pendentes ordenados por vencimento
-                  </CardDescription>
-                </div>
-              </div>
-              <Link to="/contas-pagar">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs text-[#0F4C81] hover:bg-[#0F4C81]/5 h-7"
-                >
-                  Ver todas
-                  <ArrowRight className="h-3 w-3 ml-1" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="p-0 divide-y divide-slate-100">
-              {alertasPagar.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-                  <CheckCircle2 className="h-6 w-6 text-emerald-500" />
-                  <p>Nenhuma conta a pagar pendente no momento. Obrigações em dia!</p>
-                </div>
-              ) : (
-                alertasPagar.map((item) => (
-                  <div
-                    key={item.id}
-                    className={cn(
-                      'p-3.5 transition-colors flex items-center justify-between gap-3',
-                      item.urgencia.corClass,
-                    )}
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-xs text-slate-800 truncate">
-                          {item.descricao}
-                        </span>
-                        <StatusContaBadge
-                          status={item.status}
-                          dataVencimento={item.data_vencimento}
-                          tipo="pagar"
-                        />
-                        <Badge
-                          className={cn(
-                            'text-[10px] px-2 py-0.2 rounded',
-                            item.urgencia.badgeClass,
-                          )}
-                        >
-                          {item.urgencia.textoBadge}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                        <span>Vencimento: {formatarData(item.data_vencimento)}</span>
-                        <span>&bull;</span>
-                        <span
-                          className="font-medium inline-block px-1.5 py-0.2 rounded"
-                          style={{
-                            backgroundColor: `${SETORES[item.setor]?.cor}15`,
-                            color: SETORES[item.setor]?.cor || '#0F4C81',
-                          }}
-                        >
-                          {SETORES[item.setor]?.nome || item.setor}
-                        </span>
-                        {item.expand?.fornecedor?.nome && (
-                          <span className="text-slate-400">({item.expand.fornecedor.nome})</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="font-black text-sm text-rose-600 block">
-                        {formatarMoeda(item.valor)}
-                      </span>
-                      <Link to="/contas-pagar">
-                        <span className="text-[10px] text-rose-600 hover:underline font-semibold cursor-pointer">
-                          Pagar
-                        </span>
-                      </Link>
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      {/* 3. FLUXO DE CAIXA: ENTRADAS E SAÍDAS RECENTES */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-[#00A3A1]/10 text-[#00A3A1] flex items-center justify-center">
-              <Banknote className="h-4 w-4 text-[#00A3A1]" />
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Fluxo de Caixa — Entradas & Saídas Recentes
-              </h3>
-              <p className="text-xs text-slate-500">
-                Movimentações efetivadas recentemente no caixa e contas bancárias da Infolegis
-              </p>
-            </div>
-          </div>
-          <Link to="/contas">
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-xs text-[#0F4C81] border-[#0F4C81]/20 hover:bg-[#0F4C81]/5 h-8"
-            >
-              Ver Caixa Completo
-              <ChevronRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Entradas Recentes (Recebidas) */}
-          <Card className="border-[#E5E9F0] shadow-sm bg-white">
-            <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
-                  <ArrowUpCircle className="h-4 w-4 text-emerald-600" />
-                  Últimas Entradas Realizadas
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500">
-                  Recebimentos baixados no caixa
-                </CardDescription>
-              </div>
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                +{formatarMoeda(entradasRecentes.reduce((s, i) => s + Number(i.valor || 0), 0))}
-              </span>
-            </CardHeader>
-            <CardContent className="p-0">
-              {entradasRecentes.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">
-                  Nenhuma entrada confirmada recente.
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {entradasRecentes.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-3.5 hover:bg-slate-50/70 transition-colors flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <p className="font-semibold text-slate-800 truncate">{item.descricao}</p>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                          <span>{formatarData(item.data_recebimento || item.data_vencimento)}</span>
-                          <span>&bull;</span>
-                          <span
-                            className="font-medium"
-                            style={{ color: SETORES[item.setor]?.cor || '#0F4C81' }}
-                          >
-                            {SETORES[item.setor]?.nome || item.setor}
-                          </span>
-                          {item.tipo_pagamento && (
-                            <span className="text-slate-400 uppercase text-[10px]">
-                              ({item.tipo_pagamento})
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="font-extrabold text-emerald-600 block">
-                          +{formatarMoeda(item.valor)}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-medium">
-                          <CheckCircle2 className="h-3 w-3" /> Recebido
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Saídas Recentes (Pagas) */}
-          <Card className="border-[#E5E9F0] shadow-sm bg-white">
-            <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-sm font-bold text-rose-700 flex items-center gap-1.5">
-                  <ArrowDownCircle className="h-4 w-4 text-rose-600" />
-                  Últimas Saídas Pagas
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500">
-                  Despesas quitadas no caixa
-                </CardDescription>
-              </div>
-              <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                -{formatarMoeda(saidasRecentes.reduce((s, i) => s + Number(i.valor || 0), 0))}
-              </span>
-            </CardHeader>
-            <CardContent className="p-0">
-              {saidasRecentes.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">
-                  Nenhuma saída paga recente.
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {saidasRecentes.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-3.5 hover:bg-slate-50/70 transition-colors flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <p className="font-semibold text-slate-800 truncate">{item.descricao}</p>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                          <span>{formatarData(item.data_pagamento || item.data_vencimento)}</span>
-                          <span>&bull;</span>
-                          <span
-                            className="font-medium"
-                            style={{ color: SETORES[item.setor]?.cor || '#0F4C81' }}
-                          >
-                            {SETORES[item.setor]?.nome || item.setor}
-                          </span>
-                          {item.expand?.fornecedor?.nome && (
-                            <span className="text-slate-400 truncate max-w-[120px]">
-                              ({item.expand.fornecedor.nome})
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="font-extrabold text-rose-600 block">
-                          -{formatarMoeda(item.valor)}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 font-medium">
-                          <CheckCircle2 className="h-3 w-3 text-slate-400" /> Quitado
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      {/* 4. RESUMO POR SETOR (Contábil, Marketing, Cursos e Treinamentos, Certificado Digital) */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
-              <Building2 className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Desempenho por Setor da Empresa
-              </h3>
-              <p className="text-xs text-slate-500">
-                Receitas, despesas e resultado de cada área de negócio da Infolegis em{' '}
-                {currentOption.label}
-              </p>
-            </div>
-          </div>
-          <Link to="/painel">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs text-[#0F4C81] hover:bg-[#0F4C81]/5"
-            >
-              Ver Subdivisões no Painel
-              <ChevronRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {setoresResumo.map((setor) => {
-            const ehSuperavit = setor.resultado >= 0
-            return (
-              <Card
-                key={setor.key}
-                className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 bg-white flex flex-col justify-between"
+            <Link to="/contas-receber">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs h-8 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
               >
-                <CardHeader className="pb-3 border-b border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="h-9 w-9 rounded-lg flex items-center justify-center"
-                        style={{ backgroundColor: `${setor.info.cor}15` }}
-                      >
-                        {renderIconSetor(setor.key)}
-                      </div>
-                      <div>
-                        <CardTitle className="text-sm font-bold text-slate-800">
-                          {setor.info.nome}
-                        </CardTitle>
-                        <CardDescription className="text-[11px] text-slate-400">
-                          {setor.qtdReceitas} {setor.qtdReceitas === 1 ? 'receita' : 'receitas'}{' '}
-                          &bull; {setor.qtdDespesas}{' '}
-                          {setor.qtdDespesas === 1 ? 'despesa' : 'despesas'}
-                        </CardDescription>
-                      </div>
-                    </div>
-                  </div>
+                + Receber Títulos
+              </Button>
+            </Link>
+            <Link to="/contas-pagar">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs h-8 text-rose-700 border-rose-200 hover:bg-rose-50"
+              >
+                Pagar Compromissos
+              </Button>
+            </Link>
+          </div>
+        </div>
 
-                  {/* Resultado do Setor em destaque */}
-                  <div className="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Resultado Líquido</span>
-                      <span
-                        className={cn(
-                          'text-[10px] font-bold px-1.5 py-0.2 rounded',
-                          ehSuperavit
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800',
-                        )}
-                      >
-                        {ehSuperavit ? 'Lucro' : 'Prejuízo'}
-                      </span>
-                    </div>
-                    <p
-                      className={cn(
-                        'text-lg font-black mt-0.5 tracking-tight',
-                        ehSuperavit ? 'text-emerald-700' : 'text-rose-700',
-                      )}
-                    >
-                      {formatarMoeda(setor.resultado)}
-                    </p>
-                  </div>
-                </CardHeader>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+          <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                <ArrowUpCircle className="h-4 w-4 text-emerald-600" />
+                Previsão de Entradas
+              </span>
+              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold">
+                {indicadores.qtdVencer30Receber} títulos
+              </Badge>
+            </div>
+            <p className="text-2xl font-black text-emerald-700 mt-2">
+              {formatarMoeda(indicadores.aVencer30Receber)}
+            </p>
+            <p className="text-[11px] text-emerald-700/80 mt-1">
+              Mensalidades, honorários e serviços previstos para quitação nos próximos 30 dias
+            </p>
+          </div>
 
-                <CardContent className="pt-3 pb-4 space-y-2.5 flex-1 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    {/* Linha Receitas */}
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        Receitas
-                      </span>
-                      <span className="font-bold text-emerald-600">
-                        {formatarMoeda(setor.receitas)}
-                      </span>
-                    </div>
+          <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200/80">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-bold text-rose-800 uppercase tracking-wider flex items-center gap-1.5">
+                <ArrowDownCircle className="h-4 w-4 text-rose-600" />
+                Previsão de Saídas
+              </span>
+              <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-bold">
+                {indicadores.qtdVencer30Pagar} compromissos
+              </Badge>
+            </div>
+            <p className="text-2xl font-black text-rose-700 mt-2">
+              {formatarMoeda(indicadores.aVencer30Pagar)}
+            </p>
+            <p className="text-[11px] text-rose-700/80 mt-1">
+              Fornecedores, custos operacionais e obrigações com vencimento programado
+            </p>
+          </div>
 
-                    {/* Linha Despesas */}
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-rose-500" />
-                        Despesas
-                      </span>
-                      <span className="font-bold text-rose-600">
-                        {formatarMoeda(setor.despesas)}
-                      </span>
-                    </div>
-
-                    {/* Barra de Proporção Receita vs Despesa */}
-                    <div className="pt-1">
-                      <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
-                        <div
-                          className="bg-emerald-500 h-full"
-                          style={{
-                            width: `${
-                              setor.receitas + setor.despesas > 0
-                                ? Math.min(
-                                    100,
-                                    (setor.receitas / (setor.receitas + setor.despesas)) * 100,
-                                  )
-                                : 50
-                            }%`,
-                          }}
-                        />
-                        <div
-                          className="bg-rose-500 h-full"
-                          style={{
-                            width: `${
-                              setor.receitas + setor.despesas > 0
-                                ? Math.min(
-                                    100,
-                                    (setor.despesas / (setor.receitas + setor.despesas)) * 100,
-                                  )
-                                : 50
-                            }%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>Margem Operacional</span>
-                    <span
-                      className={cn(
-                        'font-bold',
-                        setor.margem >= 0 ? 'text-emerald-700' : 'text-rose-700',
-                      )}
-                    >
-                      {setor.receitas > 0 ? `${setor.margem.toFixed(1)}%` : '0%'}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
+          <div
+            className={cn(
+              'p-4 rounded-xl border flex flex-col justify-between',
+              indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
+                ? 'bg-blue-50/60 border-blue-200/80 text-blue-900'
+                : 'bg-amber-50/60 border-amber-200/80 text-amber-900',
+            )}
+          >
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <Scale className="h-4 w-4 text-[#0F4C81]" />
+                  Balanço Projetado
+                </span>
+                <Badge
+                  className={cn(
+                    'text-[10px] font-bold',
+                    indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
+                      ? 'bg-blue-100 text-blue-800 border-blue-300'
+                      : 'bg-amber-100 text-amber-800 border-amber-300',
+                  )}
+                >
+                  {indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
+                    ? 'Superávit Previsto'
+                    : 'Atenção ao Caixa'}
+                </Badge>
+              </div>
+              <p
+                className={cn(
+                  'text-2xl font-black mt-2',
+                  indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
+                    ? 'text-[#0F4C81]'
+                    : 'text-amber-800',
+                )}
+              >
+                {formatarMoeda(indicadores.aVencer30Receber - indicadores.aVencer30Pagar)}
+              </p>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-2">
+              Diferença entre entradas e saídas previstas para os próximos 30 dias corridos
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* 5. AÇÕES RÁPIDAS & LINKS DO SISTEMA */}
+      {/* LISTA DOS ÚLTIMOS TÍTULOS A RECEBER E A PAGAR REGISTRADOS */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                Últimos Títulos Registrados no Sistema
+              </h3>
+              <Badge
+                variant="outline"
+                className="text-xs font-semibold text-slate-500 border-slate-200"
+              >
+                {ultimosTitulosUnificados.length} recentes
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-500">
+              Lançamentos a receber e a pagar mais recentes, com descrição, cliente/fornecedor,
+              vencimento e status derivado
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Tabs value={abaTitulos} onValueChange={(v) => setAbaTitulos(v as any)}>
+              <TabsList className="bg-slate-100 p-0.5 h-8">
+                <TabsTrigger value="todos" className="text-xs h-7 px-3 font-semibold">
+                  Todos
+                </TabsTrigger>
+                <TabsTrigger
+                  value="receber"
+                  className="text-xs h-7 px-3 font-semibold text-emerald-700"
+                >
+                  A Receber
+                </TabsTrigger>
+                <TabsTrigger value="pagar" className="text-xs h-7 px-3 font-semibold text-rose-700">
+                  A Pagar
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        </div>
+
+        <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200">
+                <tr>
+                  <th className="py-3 px-4 text-left">Tipo</th>
+                  <th className="py-3 px-4 text-left">Descrição do Título</th>
+                  <th className="py-3 px-4 text-left">Cliente / Fornecedor</th>
+                  <th className="py-3 px-4 text-left">Setor</th>
+                  <th className="py-3 px-4 text-left">Vencimento</th>
+                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-right">Valor</th>
+                  <th className="py-3 px-3 text-center">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {ultimosTitulosUnificados.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-slate-400">
+                      Nenhum título financeiro encontrado.
+                    </td>
+                  </tr>
+                ) : (
+                  ultimosTitulosUnificados.map((titulo) => {
+                    const ehReceber = titulo.tipo === 'receber'
+                    const corSetor = obterCorSetor(titulo.setor)
+                    const nomeSetor = obterNomeSetor(titulo.setor)
+
+                    return (
+                      <tr key={titulo.id} className="hover:bg-slate-50/70 transition-colors">
+                        {/* Tipo */}
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          {ehReceber ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              <ArrowUpCircle className="h-3 w-3 text-emerald-600" />
+                              Receber
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                              <ArrowDownCircle className="h-3 w-3 text-rose-600" />
+                              Pagar
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Descrição */}
+                        <td className="py-3 px-4">
+                          <span className="font-semibold text-slate-800 block truncate max-w-[240px]">
+                            {titulo.descricao}
+                          </span>
+                          {titulo.formaQuitacao && (
+                            <span className="text-[10px] text-slate-400">
+                              Quitado via: {titulo.formaQuitacao}
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Cliente / Fornecedor */}
+                        <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                          <span
+                            className="font-medium truncate max-w-[180px] block"
+                            title={titulo.entidadeNome}
+                          >
+                            {titulo.entidadeNome}
+                          </span>
+                        </td>
+
+                        {/* Setor */}
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                            style={{
+                              backgroundColor: corSetor.corBg,
+                              color: corSetor.cor,
+                            }}
+                          >
+                            {nomeSetor}
+                          </span>
+                        </td>
+
+                        {/* Vencimento */}
+                        <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                          {formatarData(titulo.dataVencimento)}
+                        </td>
+
+                        {/* Badge de Status (derivação exata de vencimento e quitação) */}
+                        <td className="py-3 px-4 text-center whitespace-nowrap">
+                          <StatusContaBadge
+                            status={titulo.status}
+                            dataVencimento={titulo.dataVencimento}
+                            tipo={titulo.tipo}
+                          />
+                        </td>
+
+                        {/* Valor */}
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <span
+                            className={cn(
+                              'font-bold text-xs',
+                              ehReceber ? 'text-emerald-600' : 'text-rose-600',
+                            )}
+                          >
+                            {ehReceber ? '+' : '-'}
+                            {formatarMoeda(titulo.valor)}
+                          </span>
+                        </td>
+
+                        {/* Ação rápida para abrir a tela de origem */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <Link to={ehReceber ? '/contas-receber' : '/contas-pagar'}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-[11px] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-medium"
+                            >
+                              Abrir
+                              <ArrowRight className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </section>
+
+      {/* BANNER INFORMATIVO & ATALHOS EXECUTIVOS */}
       <div className="bg-gradient-to-r from-[#0F4C81] to-[#1F3864] p-5 sm:p-6 rounded-xl text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center md:text-left">
           <h4 className="text-base sm:text-lg font-bold flex items-center justify-center md:justify-start gap-2">
-            <Receipt className="h-5 w-5 text-[#00A3A1]" />
-            Acesso Rápido aos Módulos Financeiros
+            <Building2 className="h-5 w-5 text-[#00A3A1]" />
+            Gestão Estratégica Infolegis
           </h4>
           <p className="text-xs sm:text-sm text-slate-200">
-            Navegue pelos módulos para lançar novas receitas, contas a pagar, comissões ou gerar
-            recibos.
+            Acompanhe indicadores detalhados nos outros módulos ou exporte relatórios consolidados
+            para prestação de contas.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1182,13 +1213,22 @@ export default function DashboardExecutivo() {
               + Nova Despesa
             </Button>
           </Link>
+          <Link to="/devedores">
+            <Button
+              size="sm"
+              variant="outline"
+              className="bg-transparent border-white/60 text-white hover:bg-white/10 text-xs font-medium"
+            >
+              Régua & Inadimplentes
+            </Button>
+          </Link>
           <Link to="/painel">
             <Button
               size="sm"
               variant="outline"
-              className="bg-transparent border-white/50 text-white hover:bg-white/10 text-xs font-medium"
+              className="bg-transparent border-white/40 text-white hover:bg-white/10 text-xs font-medium"
             >
-              Painel Financeiro Geral
+              Painel Financeiro
             </Button>
           </Link>
         </div>

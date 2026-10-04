@@ -58,7 +58,8 @@ const App = () => (
               {/* Rotas Protegidas dentro do Layout Corporativo */}
               <Route element={<ProtectedRoute />}>
                 <Route element={<Layout />}>
-                  <Route element={<ProtectedRoute requiredArea="dashboard" />}>
+                  {/* Rota inicial /: restrita exclusivamente ao perfil de administrador */}
+                  <Route element={<ProtectedRoute adminOnly requiredArea="dashboard" />}>
                     <Route path="/" element={<DashboardExecutivo />} />
                   </Route>
                   <Route element={<ProtectedRoute requiredArea="painel" />}>
