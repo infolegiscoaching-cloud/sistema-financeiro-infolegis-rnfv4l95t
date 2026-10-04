@@ -106,6 +106,12 @@ const navItems: NavItemDef[] = [
   {
     name: 'Régua de Cobrança',
     path: '/regua-cobranca',
+    icon: Megaphone,
+    areaId: 'devedores',
+  },
+  {
+    name: 'Régua de Cobrança',
+    path: '/regua-cobranca',
     icon: Zap,
     areaId: 'devedores',
   },
