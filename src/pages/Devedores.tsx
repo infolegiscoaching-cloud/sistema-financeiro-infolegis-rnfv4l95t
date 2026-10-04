@@ -193,6 +193,7 @@ export default function DevedoresECobrancas() {
   const [formCpfCnpj, setFormCpfCnpj] = useState('')
   const [formTelefone, setFormTelefone] = useState('')
   const [formWhatsapp, setFormWhatsapp] = useState('')
+  const [formConsentimentoWhatsapp, setFormConsentimentoWhatsapp] = useState(false)
   const [formEmail, setFormEmail] = useState('')
   const [formSetor, setFormSetor] = useState<SetorDevedor>('Contábil')
   const [formCentroCusto, setFormCentroCusto] = useState('')
@@ -978,6 +979,7 @@ export default function DevedoresECobrancas() {
     setFormCpfCnpj('')
     setFormTelefone('')
     setFormWhatsapp('')
+    setFormConsentimentoWhatsapp(false)
     setFormEmail('')
     setFormSetor('Contábil')
     setFormCentroCusto('')
@@ -1006,6 +1008,7 @@ export default function DevedoresECobrancas() {
     setFormCpfCnpj(item.cpf_cnpj || '')
     setFormTelefone(item.telefone || '')
     setFormWhatsapp(item.whatsapp || '')
+    setFormConsentimentoWhatsapp(Boolean(item.consentimento_whatsapp))
     setFormEmail(item.email || '')
     setFormSetor(item.setor)
     setFormCentroCusto(item.centro_custo || '')
@@ -1050,6 +1053,7 @@ export default function DevedoresECobrancas() {
         cpf_cnpj: formCpfCnpj.trim() || undefined,
         telefone: formTelefone.trim() || undefined,
         whatsapp: formWhatsapp.trim() || undefined,
+        consentimento_whatsapp: formConsentimentoWhatsapp,
         email: formEmail.trim() || undefined,
         setor: formSetor,
         centro_custo: formCentroCusto.trim() || undefined,
@@ -2661,6 +2665,21 @@ export default function DevedoresECobrancas() {
                   onChange={(e) => setFormWhatsapp(formatarTelefone(e.target.value))}
                   className="mt-1 h-9 text-xs"
                 />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="flex items-start gap-2 mt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={formConsentimentoWhatsapp}
+                    onChange={(e) => setFormConsentimentoWhatsapp(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                  />
+                  <span className="text-xs text-slate-600 leading-snug">
+                    <strong>Consentimento LGPD</strong> — autorizo o contato de cobrança por
+                    WhatsApp. Necessário para disparos automáticos da régua de cobrança.
+                  </span>
+                </label>
               </div>
 
               <div className="sm:col-span-2">

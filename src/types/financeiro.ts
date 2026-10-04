@@ -479,6 +479,7 @@ export interface Devedor extends RecordModel {
   observacao?: string
   origem_referencia_id?: string
   origem_tipo?: string
+  consentimento_whatsapp?: boolean
 }
 
 export interface ConfiguracoesEmitente extends RecordModel {

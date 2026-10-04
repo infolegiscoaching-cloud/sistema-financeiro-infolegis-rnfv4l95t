@@ -8,6 +8,7 @@ export interface DevedorInput {
   cpf_cnpj?: string
   telefone?: string
   whatsapp?: string
+  consentimento_whatsapp?: boolean
   email?: string
   setor: SetorDevedor
   centro_custo?: string

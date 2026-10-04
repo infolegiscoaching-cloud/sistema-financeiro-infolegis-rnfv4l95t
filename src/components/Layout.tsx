@@ -32,6 +32,7 @@ import {
   ArrowRight,
   UploadCloud,
   Award,
+  Zap,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -100,6 +101,12 @@ const navItems: NavItemDef[] = [
     name: 'Devedores e Cobranças',
     path: '/devedores',
     icon: Users,
+    areaId: 'devedores',
+  },
+  {
+    name: 'Régua de Cobrança',
+    path: '/regua-cobranca',
+    icon: Zap,
     areaId: 'devedores',
   },
   {

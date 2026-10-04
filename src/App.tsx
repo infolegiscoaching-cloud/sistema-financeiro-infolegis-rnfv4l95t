@@ -28,6 +28,7 @@ import Relatorios from '@/pages/Relatorios'
 import Conciliacao from '@/pages/Conciliacao'
 import Configuracoes from '@/pages/Configuracoes'
 import Devedores from '@/pages/Devedores'
+import ReguaCobranca from '@/pages/ReguaCobranca'
 import Renegociacoes from '@/pages/Renegociacoes'
 import ImportarDados from '@/pages/ImportarDados'
 import PrestacaoContas from '@/pages/PrestacaoContas'
@@ -71,6 +72,7 @@ const App = () => (
                   </Route>
                   <Route element={<ProtectedRoute requiredArea="devedores" />}>
                     <Route path="/devedores" element={<Devedores />} />
+                    <Route path="/regua-cobranca" element={<ReguaCobranca />} />
                     <Route
                       path="/cobrancas"
                       element={<Navigate to="/devedores?tab=faixas" replace />}
