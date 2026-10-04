@@ -531,6 +531,7 @@ export default function DevedoresECobrancas() {
     data_vencimento?: string
     dias_atraso: number
     status: StatusDevedor
+    consentimento_whatsapp?: boolean
     devedorOriginal?: Devedor
     clienteOriginal?: Cliente
     totalContasVinculadas: number
@@ -576,6 +577,7 @@ export default function DevedoresECobrancas() {
         valor_total: Number(d.valor_total || d.valor_em_aberto || 0),
         valor_em_aberto: Number(d.valor_em_aberto || 0),
         parcelas_em_aberto: Math.max(1, Number(d.parcelas_em_aberto || 1)),
+        consentimento_whatsapp: d.consentimento_whatsapp,
         data_vencimento: d.data_vencimento,
         dias_atraso: diasAtraso,
         status: stFinal,

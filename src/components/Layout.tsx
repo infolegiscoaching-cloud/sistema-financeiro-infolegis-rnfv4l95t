@@ -33,6 +33,7 @@ import {
   UploadCloud,
   Award,
   Zap,
+  Megaphone,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -107,12 +108,6 @@ const navItems: NavItemDef[] = [
     name: 'Régua de Cobrança',
     path: '/regua-cobranca',
     icon: Megaphone,
-    areaId: 'devedores',
-  },
-  {
-    name: 'Régua de Cobrança',
-    path: '/regua-cobranca',
-    icon: Zap,
     areaId: 'devedores',
   },
   {
