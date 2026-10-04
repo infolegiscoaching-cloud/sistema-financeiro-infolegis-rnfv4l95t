@@ -37,6 +37,7 @@ import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { AreaAlertasAdministrador } from '@/components/AreaAlertasAdministrador'
 import { ProjecaoFluxoCaixa } from '@/components/ProjecaoFluxoCaixa'
+import { RankingInadimplencia } from '@/components/RankingInadimplencia'
 import { calcularTodosAlertas } from '@/utils/alertasFinanceiros'
 import { calcularProjecaoFluxoCaixa } from '@/utils/projecaoFluxoCaixa'
 import {
@@ -928,6 +929,12 @@ export default function DashboardExecutivo() {
       <ProjecaoFluxoCaixa
         projecao={projecaoFluxoCaixa}
         saldoAtualReal={indicadores.saldoPeriodo}
+        onAtualizar={() => carregarDados(true)}
+      />
+
+      {/* ANÁLISE DE INADIMPLÊNCIA & RANKING DE DEVEDORES (ADMINISTRADOR) */}
+      <RankingInadimplencia
+        contasReceber={contasReceberTodas}
         onAtualizar={() => carregarDados(true)}
       />
 

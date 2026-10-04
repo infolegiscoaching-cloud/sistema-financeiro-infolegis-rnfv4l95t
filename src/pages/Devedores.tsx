@@ -168,7 +168,15 @@ export default function DevedoresECobrancas() {
   }
 
   // Filtros da aba DEVEDORES (único por pessoa)
-  const [buscaDevedor, setBuscaDevedor] = useState('')
+  const buscaParam = searchParams.get('busca') || searchParams.get('cliente') || ''
+  const [buscaDevedor, setBuscaDevedor] = useState(buscaParam)
+
+  // Sincroniza buscaDevedor caso a URL mude com ?busca=...
+  useEffect(() => {
+    if (buscaParam && buscaParam !== buscaDevedor) {
+      setBuscaDevedor(buscaParam)
+    }
+  }, [buscaParam])
   const [filtroTipoDevedor, setFiltroTipoDevedor] = useState<string>('todos')
   const [filtroSetorDevedor, setFiltroSetorDevedor] = useState<string>('todos')
   const [filtroStatusDevedor, setFiltroStatusDevedor] = useState<string>('todos')
