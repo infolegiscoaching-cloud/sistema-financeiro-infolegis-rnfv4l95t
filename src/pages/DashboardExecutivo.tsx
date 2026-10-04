@@ -36,7 +36,9 @@ import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { AreaAlertasAdministrador } from '@/components/AreaAlertasAdministrador'
+import { ProjecaoFluxoCaixa } from '@/components/ProjecaoFluxoCaixa'
 import { calcularTodosAlertas } from '@/utils/alertasFinanceiros'
+import { calcularProjecaoFluxoCaixa } from '@/utils/projecaoFluxoCaixa'
 import {
   formatarMoeda,
   formatarData,
@@ -472,6 +474,15 @@ export default function DashboardExecutivo() {
       saldoAtualPeriodo: indicadores.saldoPeriodo,
     })
   }, [contasReceberTodas, contasPagarTodas, valorMinimoCaixa, indicadores.saldoPeriodo])
+
+  // Cálculo consolidado da PROJEÇÃO DE FLUXO DE CAIXA (30 e 60 dias)
+  const projecaoFluxoCaixa = useMemo(() => {
+    return calcularProjecaoFluxoCaixa({
+      contasReceber: contasReceberTodas,
+      contasPagar: contasPagarTodas,
+      saldoAtual: indicadores.saldoPeriodo,
+    })
+  }, [contasReceberTodas, contasPagarTodas, indicadores.saldoPeriodo])
 
   // Lista unificada dos últimos títulos registrados
   const ultimosTitulosUnificados = useMemo(() => {
@@ -910,6 +921,13 @@ export default function DashboardExecutivo() {
       {/* ÁREA DE ALERTAS AUTOMÁTICOS DO ADMINISTRADOR */}
       <AreaAlertasAdministrador
         alertas={alertasAdministrador}
+        onAtualizar={() => carregarDados(true)}
+      />
+
+      {/* PROJEÇÃO DE FLUXO DE CAIXA (30 E 60 DIAS) COM EVOLUÇÃO SEMANAL */}
+      <ProjecaoFluxoCaixa
+        projecao={projecaoFluxoCaixa}
+        saldoAtualReal={indicadores.saldoPeriodo}
         onAtualizar={() => carregarDados(true)}
       />
 
