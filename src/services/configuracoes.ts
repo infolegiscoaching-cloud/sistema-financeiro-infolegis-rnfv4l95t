@@ -12,6 +12,7 @@ export interface ConfiguracoesEmitenteInput {
   cidade_uf?: string
   cep?: string
   nomenclaturas_boletos_cursos?: string
+  valor_minimo_caixa?: number | null
 }
 
 export const DADOS_EMITENTE_PADRAO: ConfiguracoesEmitenteInput = {
@@ -24,6 +25,7 @@ export const DADOS_EMITENTE_PADRAO: ConfiguracoesEmitenteInput = {
   email: 'infolegis.contabil@gmail.com',
   cidade_uf: 'Sidrolândia - MS',
   cep: '79.170-000',
+  valor_minimo_caixa: 0,
   nomenclaturas_boletos_cursos: JSON.stringify({
     'Curso de Inglês': 'INGLES',
     'Curso de Informática': 'INFO',

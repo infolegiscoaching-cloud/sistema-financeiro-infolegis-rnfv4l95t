@@ -35,6 +35,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
+import { AreaAlertasAdministrador } from '@/components/AreaAlertasAdministrador'
+import { calcularTodosAlertas } from '@/utils/alertasFinanceiros'
 import {
   formatarMoeda,
   formatarData,
@@ -122,7 +124,7 @@ function extrairMesAno(dataStr?: string | null): string {
 export default function DashboardExecutivo() {
   const { isAdmin, role } = useAuth()
   const { selectedMonth, currentOption } = useMonthFilter()
-  const { obterNomeSetor, obterCorSetor } = useConfiguracoes()
+  const { obterNomeSetor, obterCorSetor, valorMinimoCaixa } = useConfiguracoes()
 
   const [loading, setLoading] = useState(true)
   const [recarregando, setRecarregando] = useState(false)
@@ -457,6 +459,19 @@ export default function DashboardExecutivo() {
 
     return { indicadores: ind, mesAnteriorLabel: mesAnteriorNome }
   }, [contasReceberTodas, contasPagarTodas, selectedMonth])
+
+  // Cálculo consolidado dos alertas do Administrador
+  const alertasAdministrador = useMemo(() => {
+    const crPendentes = contasReceberTodas.filter((c) => (c.status || 'pendente') === 'pendente')
+    const cpPendentes = contasPagarTodas.filter((c) => (c.status || 'pendente') === 'pendente')
+
+    return calcularTodosAlertas({
+      contasReceberPendentes: crPendentes,
+      contasPagarPendentes: cpPendentes,
+      valorMinimoCaixa,
+      saldoAtualPeriodo: indicadores.saldoPeriodo,
+    })
+  }, [contasReceberTodas, contasPagarTodas, valorMinimoCaixa, indicadores.saldoPeriodo])
 
   // Lista unificada dos últimos títulos registrados
   const ultimosTitulosUnificados = useMemo(() => {
@@ -891,6 +906,12 @@ export default function DashboardExecutivo() {
           </Card>
         </div>
       </section>
+
+      {/* ÁREA DE ALERTAS AUTOMÁTICOS DO ADMINISTRADOR */}
+      <AreaAlertasAdministrador
+        alertas={alertasAdministrador}
+        onAtualizar={() => carregarDados(true)}
+      />
 
       {/* DETALHAMENTO DAS CONTAS A VENCER NOS PRÓXIMOS 30 DIAS */}
       <section className="bg-white rounded-xl border border-[#E5E9F0] p-5 shadow-xs">

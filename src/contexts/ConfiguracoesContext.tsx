@@ -27,6 +27,7 @@ interface ConfiguracoesContextType {
   recarregar: () => Promise<void>
   nomenclaturasBoletos: Record<string, string>
   nomenclaturasMultiBoletos: Record<string, string[]>
+  valorMinimoCaixa: number
   salvarEmitente: (dados: {
     nome_fantasia: string
     razao_social: string
@@ -38,6 +39,7 @@ interface ConfiguracoesContextType {
     cidade_uf?: string
     cep?: string
     nomenclaturas_boletos_cursos?: string
+    valor_minimo_caixa?: number | null
   }) => Promise<ConfiguracoesEmitente>
   // Setores e subdivisões dinâmicos com fallback
   setores: Record<string, SetorInfo>
@@ -165,6 +167,7 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     cidade_uf?: string
     cep?: string
     nomenclaturas_boletos_cursos?: string
+    valor_minimo_caixa?: number | null
   }) => {
     const salvo = await configuracoesService.salvar(dados, rawConfig?.id)
     setRawConfig(salvo)
@@ -172,6 +175,10 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
   }
 
   const emitente = formatarDados(rawConfig)
+  const valorMinimoCaixa =
+    typeof rawConfig?.valor_minimo_caixa === 'number'
+      ? rawConfig.valor_minimo_caixa
+      : (DADOS_EMITENTE_PADRAO.valor_minimo_caixa ?? 0)
   const nomenclaturasBoletos = parseNomenclaturasConfig(rawConfig?.nomenclaturas_boletos_cursos)
   const nomenclaturasMultiBoletos = parseNomenclaturasMultiConfig(
     rawConfig?.nomenclaturas_boletos_cursos,
@@ -277,6 +284,7 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
       value={{
         emitente,
         rawConfig,
+        valorMinimoCaixa,
         nomenclaturasBoletos,
         nomenclaturasMultiBoletos,
         loading,
@@ -312,6 +320,7 @@ export function useConfiguracoes(): ConfiguracoesContextType {
     return {
       emitente: EMITENTE_FALLBACK,
       rawConfig: null,
+      valorMinimoCaixa: 0,
       nomenclaturasBoletos: parseNomenclaturasConfig(null),
       nomenclaturasMultiBoletos: parseNomenclaturasMultiConfig(null),
       loading: false,

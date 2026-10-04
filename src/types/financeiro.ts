@@ -493,6 +493,7 @@ export interface ConfiguracoesEmitente extends RecordModel {
   cidade_uf?: string
   cep?: string
   nomenclaturas_boletos_cursos?: string
+  valor_minimo_caixa?: number | null
 }
 
 // -------------------------------------------------------------

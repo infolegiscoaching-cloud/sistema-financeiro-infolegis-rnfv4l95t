@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-04T19:45:17.165Z",
+  "generatedAt": "2026-10-04T21:57:19.553Z",
   "collections": [
     {
       "name": "users",
@@ -1411,6 +1411,12 @@
         {
           "name": "nomenclaturas_boletos_cursos",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_minimo_caixa",
+          "type": "number",
           "required": false,
           "system": false
         }

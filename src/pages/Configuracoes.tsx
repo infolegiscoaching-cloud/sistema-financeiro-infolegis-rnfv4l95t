@@ -12,6 +12,7 @@ import {
   Loader2,
   ShieldCheck,
   AlertCircle,
+  AlertTriangle,
   Eye,
   Users,
   FileClock,
@@ -122,6 +123,7 @@ export default function Configuracoes() {
   const [telefone, setTelefone] = useState('')
   const [telefone2, setTelefone2] = useState('')
   const [email, setEmail] = useState('')
+  const [valorMinimoCaixaInput, setValorMinimoCaixaInput] = useState('0,00')
 
   // Nomenclatura dos Boletos por Curso (armazenado como array de siglas por curso)
   const [nomenclaturas, setNomenclaturas] = useState<Record<string, string[]>>(() =>
@@ -224,6 +226,13 @@ export default function Configuracoes() {
       setTelefone(rawConfig.telefone || '')
       setTelefone2(rawConfig.telefone2 || '')
       setEmail(rawConfig.email || '')
+      const vMin =
+        typeof rawConfig.valor_minimo_caixa === 'number' ? rawConfig.valor_minimo_caixa : 0
+      setValorMinimoCaixaInput(
+        vMin > 0
+          ? vMin.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : '0,00',
+      )
       if (rawConfig.nomenclaturas_boletos_cursos) {
         setNomenclaturas(parseNomenclaturasMultiConfig(rawConfig.nomenclaturas_boletos_cursos))
       }
@@ -237,6 +246,7 @@ export default function Configuracoes() {
       setTelefone(emitente.telefone1)
       setTelefone2(emitente.telefone2)
       setEmail(emitente.email)
+      setValorMinimoCaixaInput('0,00')
       if (nomenclaturasBoletos && Object.keys(nomenclaturasBoletos).length > 0) {
         setNomenclaturas(parseNomenclaturasMultiConfig(nomenclaturasBoletos))
       }
@@ -307,6 +317,7 @@ export default function Configuracoes() {
     setTelefone(DADOS_EMITENTE_PADRAO.telefone || '')
     setTelefone2(DADOS_EMITENTE_PADRAO.telefone2 || '')
     setEmail(DADOS_EMITENTE_PADRAO.email || '')
+    setValorMinimoCaixaInput('0,00')
     setNomenclaturas(parseNomenclaturasMultiConfig(null))
     setAlterado(true)
     toast({
@@ -616,6 +627,14 @@ export default function Configuracoes() {
         }
       }
 
+      // Converte valor mínimo de caixa (ex: "5.000,00" -> 5000)
+      const numValorMinimo = parseFloat(
+        valorMinimoCaixaInput
+          .replace(/\./g, '')
+          .replace(',', '.')
+          .replace(/[^\d.-]/g, '') || '0',
+      )
+
       await salvarEmitente({
         nome_fantasia: nomeFantasia.trim(),
         razao_social: razaoSocial.trim(),
@@ -626,6 +645,7 @@ export default function Configuracoes() {
         telefone: telefone.trim(),
         telefone2: telefone2.trim(),
         email: email.trim(),
+        valor_minimo_caixa: isNaN(numValorMinimo) || numValorMinimo <= 0 ? 0 : numValorMinimo,
         nomenclaturas_boletos_cursos: JSON.stringify(payloadLimpo),
       })
 
@@ -1132,6 +1152,60 @@ export default function Configuracoes() {
                           placeholder="79170-000"
                           className="text-xs bg-slate-50/50 border-[#E5E9F0]"
                         />
+                      </div>
+                    </div>
+
+                    {/* SEÇÃO: Configurações de Alertas Financeiros */}
+                    <div className="pt-4 border-t border-slate-200 space-y-3">
+                      <div>
+                        <h4 className="text-xs font-bold text-[#1F3864] uppercase tracking-wider flex items-center gap-1.5">
+                          <AlertTriangle className="h-4 w-4 text-amber-600" />
+                          Configurações de Alertas Financeiros
+                        </h4>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Parâmetros automáticos para avisos da rotina executiva no painel de
+                          indicadores.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5 bg-amber-50/50 border border-amber-200/80 rounded-lg p-3">
+                        <Label
+                          htmlFor="valorMinimoCaixa"
+                          className="text-xs font-semibold text-amber-950 flex items-center justify-between"
+                        >
+                          <span>Valor mínimo de caixa para alerta (R$)</span>
+                          <span className="text-[10px] font-normal text-amber-800">
+                            Projeção dos próximos 7 dias
+                          </span>
+                        </Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                            R$
+                          </span>
+                          <Input
+                            id="valorMinimoCaixa"
+                            value={valorMinimoCaixaInput}
+                            onChange={(e) => {
+                              const raw = e.target.value.replace(/\D/g, '')
+                              const num = parseFloat(raw || '0') / 100
+                              setValorMinimoCaixaInput(
+                                num.toLocaleString('pt-BR', {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                }),
+                              )
+                              setAlterado(true)
+                            }}
+                            placeholder="0,00"
+                            className="text-xs font-semibold pl-9 bg-white border-amber-200"
+                          />
+                        </div>
+                        <p className="text-[11px] text-amber-900/80 leading-relaxed">
+                          Quando o saldo projetado para os próximos 7 dias (entradas previstas −
+                          saídas previstas) ficar abaixo deste valor, o sistema emitirá um aviso
+                          automático de <strong>Caixa Baixo</strong> para o administrador. Informe{' '}
+                          <strong>0,00</strong> para manter o alerta desativado.
+                        </p>
                       </div>
                     </div>
 
