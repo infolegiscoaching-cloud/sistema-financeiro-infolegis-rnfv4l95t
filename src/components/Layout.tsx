@@ -34,7 +34,6 @@ import {
   Award,
   Zap,
   Megaphone,
-  Smartphone,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -111,14 +110,6 @@ const navItems: NavItemDef[] = [
     path: '/regua-cobranca',
     icon: Megaphone,
     areaId: 'devedores',
-  },
-  {
-    name: 'Instâncias WhatsApp',
-    path: '/instancias-whatsapp',
-    // Ícone de dispositivo celular para gerenciamento de conexões WhatsApp / Evolution API
-    icon: Smartphone,
-    areaId: 'configuracoes',
-    adminOnly: true,
   },
   {
     name: 'Renegociações',
@@ -261,6 +252,7 @@ export default function Layout() {
 
   // Título da página atual
   const getPageTitle = () => {
+    if (location.pathname === '/instancias-whatsapp') return 'Instâncias WhatsApp'
     const current = navItems.find((item) => item.path === location.pathname)
     return current ? current.name : 'Painel Financeiro'
   }

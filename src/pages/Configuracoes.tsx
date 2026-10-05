@@ -56,7 +56,8 @@ import {
 import { GestaoUsuariosTab } from '@/components/GestaoUsuariosTab'
 import { AuditoriaTab } from '@/components/AuditoriaTab'
 import { SetoresSubdivisoesTab } from '@/components/SetoresSubdivisoesTab'
-import { FolderTree } from 'lucide-react'
+import { InstanciasWhatsAppTab } from '@/components/InstanciasWhatsAppTab'
+import { FolderTree, Smartphone } from 'lucide-react'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 
 export default function Configuracoes() {
@@ -68,7 +69,8 @@ export default function Configuracoes() {
     tabParam === 'setores' ||
     tabParam === 'usuarios' ||
     tabParam === 'auditoria' ||
-    tabParam === 'emitente'
+    tabParam === 'emitente' ||
+    tabParam === 'whatsapp'
       ? tabParam
       : 'usuarios'
   const [activeTab, setActiveTab] = useState(abaValida)
@@ -78,7 +80,10 @@ export default function Configuracoes() {
   const [modalDescarteAbaAberto, setModalDescarteAbaAberto] = useState(false)
 
   useEffect(() => {
-    if (tabParam && ['setores', 'usuarios', 'auditoria', 'emitente'].includes(tabParam)) {
+    if (
+      tabParam &&
+      ['setores', 'usuarios', 'auditoria', 'emitente', 'whatsapp'].includes(tabParam)
+    ) {
       setActiveTab(tabParam)
     }
   }, [tabParam])
@@ -903,6 +908,15 @@ export default function Configuracoes() {
             <Building2 className="h-4 w-4" />
             Dados do Emitente & Recibos
           </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger
+              value="whatsapp"
+              className="data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white text-xs font-semibold px-4 py-2 rounded-lg gap-2"
+            >
+              <Smartphone className="h-4 w-4" />
+              Instâncias WhatsApp
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {/* ABA: Setores e Subdivisões */}
@@ -919,6 +933,13 @@ export default function Configuracoes() {
         <TabsContent value="auditoria" className="focus-visible:outline-hidden space-y-6">
           <AuditoriaTab />
         </TabsContent>
+
+        {/* ABA: Instâncias WhatsApp (Admin apenas) */}
+        {isAdmin && (
+          <TabsContent value="whatsapp" className="focus-visible:outline-hidden space-y-6">
+            <InstanciasWhatsAppTab />
+          </TabsContent>
+        )}
 
         {/* ABA 3: Dados do Emitente & Boletos */}
         <TabsContent value="emitente" className="focus-visible:outline-hidden space-y-6">

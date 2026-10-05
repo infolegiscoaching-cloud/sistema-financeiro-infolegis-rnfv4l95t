@@ -13,7 +13,9 @@ import {
   Clock,
   ShieldCheck,
   Zap,
+  Smartphone,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -174,6 +176,15 @@ export default function ReguaCobrancaPage() {
             <RefreshCw className={cn('h-4 w-4 mr-1', carregando && 'animate-spin')} />
             Atualizar
           </Button>
+          <Link to="/configuracoes?tab=whatsapp">
+            <Button
+              variant="outline"
+              className="text-xs h-9 border-[#E5E9F0] text-slate-700 hover:bg-slate-100 flex items-center gap-1.5"
+            >
+              <Smartphone className="h-4 w-4 text-[#0F4C81]" />
+              <span>Instâncias WhatsApp</span>
+            </Button>
+          </Link>
         </div>
       </div>
 
