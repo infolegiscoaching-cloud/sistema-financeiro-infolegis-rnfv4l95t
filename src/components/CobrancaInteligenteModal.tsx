@@ -91,6 +91,10 @@ export function CobrancaInteligenteModal({
   // Canal selecionado para o disparo/registro
   const [canalSelecionado, setCanalSelecionado] = useState<CanalCobranca>('WhatsApp')
 
+  // Texto editável da mensagem (inicializado com o tom selecionado e editável pelo usuário)
+  const [textoEditado, setTextoEditado] = useState<string>('')
+  const [editadoManualmente, setEditadoManualmente] = useState(false)
+
   // Estado para copiar texto
   const [copiado, setCopiado] = useState(false)
   const [gerandoPdf, setGerandoPdf] = useState(false)
@@ -164,11 +168,30 @@ export function CobrancaInteligenteModal({
     })
   }, [devedor, emitente])
 
-  const mensagemAtual = useMemo(() => {
+  const mensagemGerada = useMemo(() => {
     if (tomSelecionado === 'leve') return mensagensProntas.leveAmigavel
     if (tomSelecionado === 'formal') return mensagensProntas.formalDireto
     return mensagensProntas.firme
   }, [tomSelecionado, mensagensProntas])
+
+  // Atualiza o texto pronto quando muda o tom ou quando abre, mantendo edições se o tom não mudar
+  useEffect(() => {
+    if (!editadoManualmente) {
+      setTextoEditado(mensagemGerada)
+    }
+  }, [mensagemGerada, editadoManualmente])
+
+  // Se o usuário clicar explicitamente em outro tom, recarrega o modelo do tom selecionado
+  const handleSelecionarTom = (tom: TomOpcao) => {
+    setTomSelecionado(tom)
+    setEditadoManualmente(false)
+    if (tom === 'leve') setTextoEditado(mensagensProntas.leveAmigavel)
+    else if (tom === 'formal') setTextoEditado(mensagensProntas.formalDireto)
+    else setTextoEditado(mensagensProntas.firme)
+  }
+
+  // Texto efetivo a ser enviado/copiado (sempre o que está no campo, com fallback)
+  const mensagemAtual = textoEditado !== '' ? textoEditado : mensagemGerada
 
   const tomLabelMap: Record<TomOpcao, TomCobranca> = {
     leve: 'Leve e Amigável',
@@ -207,35 +230,67 @@ export function CobrancaInteligenteModal({
   }
 
   // Envio DIRETO pela instância WhatsApp conectada (Evolution API) — mensagem sai na hora,
-  // sem abrir o WhatsApp do celular do operador. Os botões manuais (wa.me) continuam iguais.
+  // pela instância marcada como padrão de cobrança ("infolegis").
+  // Utiliza o texto exato do campo "Texto Pronto para Enviar" (incluindo edições manuais).
   const [enviandoApi, setEnviandoApi] = useState(false)
   const handleEnviarWhatsAppApi = async () => {
     if (!devedor) return
     const tel = (devedor.whatsapp || devedor.telefone || '').replace(/\D/g, '')
     if (!tel) {
-      toast({ title: 'Devedor sem telefone', variant: 'destructive' })
+      toast({
+        title: 'Devedor sem telefone',
+        description: 'Cadastre o número de telefone/WhatsApp do devedor antes de disparar.',
+        variant: 'destructive',
+      })
       return
     }
+
+    const textoDisparo = (textoEditado !== '' ? textoEditado : mensagemAtual).trim()
+    if (!textoDisparo) {
+      toast({
+        title: 'Mensagem vazia',
+        description: 'Digite um texto para enviar na mensagem.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     setEnviandoApi(true)
     try {
       const res = await instanciasWhatsAppService.enviarDireto({
         numero: tel,
-        texto: mensagemAtual,
+        texto: textoDisparo,
       })
       if (res.success) {
         toast({
-          title: '✅ Enviado pela instância ' + (res.instancia || ''),
-          description: 'Mensagem entregue ao WhatsApp do devedor.',
+          title: '✅ Enviado via WhatsApp (API)',
+          description: `Mensagem entregue ao devedor pela instância ${res.instancia ? `"${res.instancia}"` : 'padrão'}.`,
         })
-        await registrarContatoAutomatico('WhatsApp')
+        // Registra o envio com o texto exato disparado
+        await registrarContatoAutomatico('WhatsApp', textoDisparo)
       } else {
-        toast({ title: 'Falha no envio', description: res.error, variant: 'destructive' })
+        const erroMsg =
+          res.error ||
+          'Instância WhatsApp não conectada — conecte em Configurações → Instâncias WhatsApp.'
+        toast({
+          title: 'Falha no envio via WhatsApp',
+          description: erroMsg,
+          variant: 'destructive',
+        })
       }
     } catch (err: unknown) {
-      const e2 = err as { response?: { message?: string }; message?: string }
+      const e2 = err as {
+        response?: { message?: string; data?: { error?: string } }
+        message?: string
+      }
+      const desc =
+        e2?.response?.data?.error ||
+        e2?.response?.message ||
+        e2?.message ||
+        'Instância WhatsApp não conectada — conecte em Configurações → Instâncias WhatsApp.'
       toast({
-        title: 'Falha no envio',
-        description: e2?.response?.message || e2?.message || String(err),
+        title: 'Falha no envio via WhatsApp',
+        description: desc,
         variant: 'destructive',
       })
     } finally {
@@ -300,7 +355,7 @@ export function CobrancaInteligenteModal({
   }
 
   // Registro automático leve ao disparar canal
-  const registrarContatoAutomatico = async (canal: CanalCobranca) => {
+  const registrarContatoAutomatico = async (canal: CanalCobranca, textoEspecifico?: string) => {
     if (!devedor) return
     try {
       await cobrancasHistoricoService.criar({
@@ -309,7 +364,7 @@ export function CobrancaInteligenteModal({
         canal,
         data_hora: new Date().toISOString(),
         tom: tomLabelMap[tomSelecionado],
-        teor_mensagem: mensagemAtual,
+        teor_mensagem: textoEspecifico || mensagemAtual,
         resultado: 'sem_resposta',
         proximos_passos: 'Aguardando retorno do devedor ou comprovante.',
         valor_cobrado: Number(devedor.valor_em_aberto),
@@ -562,7 +617,7 @@ export function CobrancaInteligenteModal({
               {/* Tom 1 */}
               <button
                 type="button"
-                onClick={() => setTomSelecionado('leve')}
+                onClick={() => handleSelecionarTom('leve')}
                 className={`p-3 rounded-lg border text-left transition-all ${
                   tomSelecionado === 'leve'
                     ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500 shadow-xs'
@@ -587,7 +642,7 @@ export function CobrancaInteligenteModal({
               {/* Tom 2 */}
               <button
                 type="button"
-                onClick={() => setTomSelecionado('formal')}
+                onClick={() => handleSelecionarTom('formal')}
                 className={`p-3 rounded-lg border text-left transition-all ${
                   tomSelecionado === 'formal'
                     ? 'border-[#0F4C81] bg-blue-50/60 ring-1 ring-[#0F4C81] shadow-xs'
@@ -611,7 +666,7 @@ export function CobrancaInteligenteModal({
               {/* Tom 3 */}
               <button
                 type="button"
-                onClick={() => setTomSelecionado('firme')}
+                onClick={() => handleSelecionarTom('firme')}
                 className={`p-3 rounded-lg border text-left transition-all ${
                   tomSelecionado === 'firme'
                     ? 'border-rose-500 bg-rose-50/60 ring-1 ring-rose-500 shadow-xs'
@@ -634,13 +689,31 @@ export function CobrancaInteligenteModal({
             </div>
           </div>
 
-          {/* VISUALIZAÇÃO E CÓPIA DA MENSAGEM */}
+          {/* VISUALIZAÇÃO E EDIÇÃO DA MENSAGEM */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-semibold text-slate-700">
                 Texto Pronto para Enviar:
+                <span className="text-[11px] font-normal text-slate-500 ml-1.5">
+                  (editável — você pode personalizar antes de disparar)
+                </span>
               </Label>
               <div className="flex items-center gap-1.5">
+                {editadoManualmente && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditadoManualmente(false)
+                      setTextoEditado(mensagemGerada)
+                    }}
+                    className="h-7 text-xs text-slate-500 hover:text-slate-700 px-2 font-normal"
+                    title="Restaura o texto original sugerido para o tom selecionado"
+                  >
+                    Restaurar padrão
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
@@ -664,10 +737,14 @@ export function CobrancaInteligenteModal({
             </div>
 
             <Textarea
-              value={mensagemAtual}
-              readOnly
+              value={textoEditado}
+              onChange={(e) => {
+                setTextoEditado(e.target.value)
+                setEditadoManualmente(true)
+              }}
               rows={8}
-              className="text-xs font-sans bg-slate-50/70 border-[#E5E9F0] resize-none leading-relaxed text-slate-800"
+              className="text-xs font-sans bg-white border-[#E5E9F0] resize-y leading-relaxed text-slate-800 focus-visible:ring-1 focus-visible:ring-[#0F4C81]"
+              placeholder="Digite ou personalize o texto a ser enviado..."
             />
           </div>
 
@@ -676,12 +753,13 @@ export function CobrancaInteligenteModal({
             <div className="flex items-center gap-2">
               <span className="font-semibold text-slate-700 text-xs">Disparar agora via:</span>
               <div className="flex items-center gap-1.5">
+                {/* BOTÃO PRINCIPAL DE WHATSAPP: Envio direto via API (Evolution API na VPS) */}
                 <Button
                   type="button"
                   size="sm"
                   disabled={enviandoApi}
                   onClick={handleEnviarWhatsAppApi}
-                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
                   title="Envia direto pela instância WhatsApp conectada (Evolution API)"
                 >
                   {enviandoApi ? (
@@ -689,18 +767,19 @@ export function CobrancaInteligenteModal({
                   ) : (
                     <Send className="h-3.5 w-3.5 mr-1.5" />
                   )}
-                  Enviar via WhatsApp (API)
+                  WhatsApp
                 </Button>
 
+                {/* BOTÃO SECUNDÁRIO: WhatsApp Web manual */}
                 <Button
                   type="button"
                   size="sm"
                   onClick={handleEnviarWhatsApp}
-                  className="h-8 text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                  title="Abre o WhatsApp Web/app do seu celular com a mensagem pronta (manual)"
+                  className="h-8 text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-white"
+                  title="Abre o WhatsApp Web no navegador com a mensagem pronta (revisão manual)"
                 >
                   <Share2 className="h-3.5 w-3.5 mr-1.5" />
-                  WhatsApp (manual)
+                  WhatsApp Web (manual)
                 </Button>
 
                 <Button
@@ -708,7 +787,7 @@ export function CobrancaInteligenteModal({
                   size="sm"
                   variant="outline"
                   onClick={handleEnviarEmail}
-                  className="h-8 text-xs border-slate-300 text-slate-700 hover:bg-slate-100"
+                  className="h-8 text-xs border-slate-300 text-slate-700 hover:bg-slate-100 bg-white"
                 >
                   <Mail className="h-3.5 w-3.5 mr-1.5 text-blue-600" />
                   E-mail
@@ -720,7 +799,7 @@ export function CobrancaInteligenteModal({
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs border-slate-300 text-slate-700 hover:bg-slate-100"
+                      className="h-8 text-xs border-slate-300 text-slate-700 hover:bg-slate-100 bg-white"
                     >
                       <PhoneCall className="h-3.5 w-3.5 mr-1.5 text-amber-600" />
                       Ligar ({devedor.telefone})
@@ -735,7 +814,7 @@ export function CobrancaInteligenteModal({
               variant="outline"
               size="sm"
               onClick={handleCopiar}
-              className="h-8 text-xs border-[#0F4C81] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-semibold"
+              className="h-8 text-xs border-[#0F4C81] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-semibold bg-white"
             >
               <Copy className="h-3.5 w-3.5 mr-1.5" />
               Copiar para Área de Transferência
@@ -1003,12 +1082,14 @@ export function CobrancaInteligenteModal({
               <FileDown className="h-3.5 w-3.5 mr-1 text-rose-600" />
               Notificação Extrajudicial (PDF)
             </Button>
+            {/* BOTÃO PRINCIPAL DE ENVIO NO RODAPÉ: Enviar via WhatsApp (API) */}
             <Button
               type="button"
               size="sm"
               disabled={enviandoApi}
               onClick={handleEnviarWhatsAppApi}
-              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+              title="Envia direto pela instância WhatsApp conectada (Evolution API)"
             >
               {enviandoApi ? (
                 <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
@@ -1017,14 +1098,16 @@ export function CobrancaInteligenteModal({
               )}
               Enviar via WhatsApp (API)
             </Button>
+            {/* OPÇÃO SECUNDÁRIA: Abrir WhatsApp Web manual */}
             <Button
               type="button"
               size="sm"
               onClick={handleEnviarWhatsApp}
-              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-white"
+              title="Abre o WhatsApp Web no navegador (revisão manual)"
             >
               <Share2 className="h-3.5 w-3.5 mr-1" />
-              Abrir WhatsApp
+              WhatsApp Web
             </Button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   MessageSquare,
   Copy,
@@ -131,6 +131,10 @@ export function AvisoCobrancaModal({
   const [modoAgrupado, setModoAgrupado] = useState<boolean>(false)
   const [copiado, setCopiado] = useState(false)
 
+  // Texto editável da mensagem (editável antes de disparar)
+  const [textoEditado, setTextoEditado] = useState<string>('')
+  const [editadoManualmente, setEditadoManualmente] = useState(false)
+
   // Lista de pendências a incluir: apenas a conta selecionada ou todas as do cliente
   const pendenciasConsideradas = useMemo(() => {
     if (!contaPrincipal) return []
@@ -252,9 +256,17 @@ export function AvisoCobrancaModal({
     }
   }, [tom, nomeDestinatario, pendenciasConsideradas, contaPrincipal, valorTotal, emitente])
 
+  useEffect(() => {
+    if (!editadoManualmente) {
+      setTextoEditado(mensagemGerada)
+    }
+  }, [mensagemGerada, editadoManualmente])
+
+  const textoFinalDisparo = textoEditado !== '' ? textoEditado : mensagemGerada
+
   const handleCopiarMensagem = async () => {
     try {
-      await navigator.clipboard.writeText(mensagemGerada)
+      await navigator.clipboard.writeText(textoFinalDisparo)
       setCopiado(true)
       toast({
         title: 'Mensagem copiada!',
@@ -277,11 +289,17 @@ export function AvisoCobrancaModal({
       toast({ title: 'Cliente sem telefone', variant: 'destructive' })
       return
     }
+    const textoParaEnviar = textoFinalDisparo.trim()
+    if (!textoParaEnviar) {
+      toast({ title: 'Mensagem vazia', variant: 'destructive' })
+      return
+    }
+
     setEnviandoApi(true)
     try {
       const res = await instanciasWhatsAppService.enviarDireto({
         numero: telefoneDestinatario,
-        texto: mensagemGerada,
+        texto: textoParaEnviar,
       })
       if (res.success) {
         toast({
@@ -289,13 +307,26 @@ export function AvisoCobrancaModal({
           description: 'Mensagem entregue ao WhatsApp do cliente.',
         })
       } else {
-        toast({ title: 'Falha no envio', description: res.error, variant: 'destructive' })
+        toast({
+          title: 'Falha no envio',
+          description:
+            res.error ||
+            'Instância WhatsApp não conectada — conecte em Configurações → Instâncias WhatsApp.',
+          variant: 'destructive',
+        })
       }
     } catch (err: unknown) {
-      const e2 = err as { response?: { message?: string }; message?: string }
+      const e2 = err as {
+        response?: { message?: string; data?: { error?: string } }
+        message?: string
+      }
       toast({
         title: 'Falha no envio',
-        description: e2?.response?.message || e2?.message || String(err),
+        description:
+          e2?.response?.data?.error ||
+          e2?.response?.message ||
+          e2?.message ||
+          'Instância WhatsApp não conectada — conecte em Configurações → Instâncias WhatsApp.',
         variant: 'destructive',
       })
     } finally {
@@ -304,7 +335,7 @@ export function AvisoCobrancaModal({
   }
 
   const handleEnviarWhatsApp = () => {
-    const encoded = encodeURIComponent(mensagemGerada)
+    const encoded = encodeURIComponent(textoFinalDisparo)
     const url = telefoneDestinatario
       ? `https://wa.me/55${telefoneDestinatario}?text=${encoded}`
       : `https://wa.me/?text=${encoded}`
@@ -315,7 +346,7 @@ export function AvisoCobrancaModal({
     const assunto = encodeURIComponent(
       `Aviso de Cobrança — ${emitente.nomeFantasia || 'INFOLEGIS'}`,
     )
-    const corpo = encodeURIComponent(mensagemGerada.replace(/\*/g, ''))
+    const corpo = encodeURIComponent(textoFinalDisparo.replace(/\*/g, ''))
     const mailto = emailDestinatario
       ? `mailto:${emailDestinatario}?subject=${assunto}&body=${corpo}`
       : `mailto:?subject=${assunto}&body=${corpo}`
@@ -477,33 +508,54 @@ export function AvisoCobrancaModal({
               <Label htmlFor="preview-mensagem" className="text-xs font-bold text-slate-700">
                 Mensagem Pronta para Envio
               </Label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleCopiarMensagem}
-                className="h-7 text-xs text-[#0F4C81] hover:bg-[#0F4C81]/10 px-2"
-              >
-                {copiado ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                    Copiado!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 mr-1" />
-                    Copiar texto
-                  </>
+              <div className="flex items-center gap-1.5">
+                {editadoManualmente && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditadoManualmente(false)
+                      setTextoEditado(mensagemGerada)
+                    }}
+                    className="h-7 text-xs text-slate-500 hover:text-slate-700 px-2 font-normal"
+                    title="Restaura o texto original sugerido"
+                  >
+                    Restaurar padrão
+                  </Button>
                 )}
-              </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopiarMensagem}
+                  className="h-7 text-xs text-[#0F4C81] hover:bg-[#0F4C81]/10 px-2 font-semibold"
+                >
+                  {copiado ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                      Copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 mr-1" />
+                      Copiar texto
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
 
             <Textarea
               id="preview-mensagem"
-              value={mensagemGerada}
-              readOnly
+              value={textoEditado}
+              onChange={(e) => {
+                setTextoEditado(e.target.value)
+                setEditadoManualmente(true)
+              }}
               rows={11}
-              className="font-sans text-xs bg-slate-50/80 border-[#E5E9F0] resize-none leading-relaxed text-slate-800"
+              className="font-sans text-xs bg-white border-[#E5E9F0] resize-y leading-relaxed text-slate-800 focus-visible:ring-1 focus-visible:ring-[#0F4C81]"
+              placeholder="Digite ou personalize o texto a ser enviado..."
             />
           </div>
 
@@ -549,7 +601,6 @@ export function AvisoCobrancaModal({
                 </>
               )}
             </Button>
-
             {emailDestinatario && (
               <Button
                 type="button"
@@ -563,7 +614,6 @@ export function AvisoCobrancaModal({
                 E-mail
               </Button>
             )}
-
             <Button
               type="button"
               size="sm"
@@ -579,17 +629,16 @@ export function AvisoCobrancaModal({
               )}
               Enviar via WhatsApp (API)
             </Button>
-
             <Button
               type="button"
               size="sm"
               onClick={handleEnviarWhatsApp}
-              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 shadow-xs"
+              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 shadow-xs bg-white"
               title="Abrir no WhatsApp Web / App (manual)"
             >
-              <Share2 className="h-3.5 w-3.5 mr-1.5" />
-              Abrir no WhatsApp
-            </Button>
+              <Share2 className="h-3.5 w-3.5 mr-1" />
+              WhatsApp Web
+            </Button>{' '}
           </div>
         </div>
       </DialogContent>

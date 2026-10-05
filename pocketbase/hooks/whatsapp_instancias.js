@@ -549,6 +549,23 @@ routerAdd('POST', '/backend/v1/whatsapp/enviar', (e) => {
     }
     if (!nomeInstancia) {
       try {
+        var padraoCadastrada = $app.findFirstRecordByFilter(
+          'whatsapp_instancias',
+          'padrao_cobranca = true',
+        )
+        if (padraoCadastrada && padraoCadastrada.getString('status') !== 'conectada') {
+          return e.json(409, {
+            success: false,
+            error:
+              'Instância WhatsApp padrão de cobrança ("' +
+              padraoCadastrada.getString('nome') +
+              '") não conectada — conecte em Configurações → Instâncias WhatsApp.',
+          })
+        }
+      } catch (_) {}
+    }
+    if (!nomeInstancia) {
+      try {
         var qualquer = $app.findFirstRecordByFilter('whatsapp_instancias', 'status = "conectada"')
         if (qualquer) nomeInstancia = qualquer.getString('nome')
       } catch (_) {}
@@ -560,7 +577,7 @@ routerAdd('POST', '/backend/v1/whatsapp/enviar', (e) => {
     if (!nomeInstancia) {
       return e.json(400, {
         success: false,
-        error: 'Nenhuma instância WhatsApp conectada. Conecte uma em Instâncias WhatsApp.',
+        error: 'Instância WhatsApp não conectada — conecte em Configurações → Instâncias WhatsApp.',
       })
     }
 

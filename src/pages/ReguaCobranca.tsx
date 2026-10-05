@@ -266,8 +266,8 @@ export default function ReguaCobrancaPage() {
             </div>
           ) : filtrados.length === 0 ? (
             <div className="text-center py-12 text-sm text-slate-400">
-              Nenhum devedor na régua. Execute a sincronização de devedores ou aguarde o cron
-              diário.
+              Nenhum devedor na régua. Clique no botão &quot;Executar agora&quot; para processar os
+              devedores.
             </div>
           ) : (
             <div className="overflow-x-auto">
