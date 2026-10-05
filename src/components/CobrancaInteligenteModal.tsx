@@ -58,6 +58,7 @@ import {
   type SugestaoCobrancaIA,
 } from '@/services/iaCobranca'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
+import { instanciasWhatsAppService } from '@/services/instanciasWhatsApp'
 import { baixarPdfNotificacaoExtrajudicial } from '@/lib/pdfNotificacaoExtrajudicial'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 
@@ -203,6 +204,43 @@ export function CobrancaInteligenteModal({
 
     // Pré-registra no histórico o envio via WhatsApp
     await registrarContatoAutomatico('WhatsApp')
+  }
+
+  // Envio DIRETO pela instância WhatsApp conectada (Evolution API) — mensagem sai na hora,
+  // sem abrir o WhatsApp do celular do operador. Os botões manuais (wa.me) continuam iguais.
+  const [enviandoApi, setEnviandoApi] = useState(false)
+  const handleEnviarWhatsAppApi = async () => {
+    if (!devedor) return
+    const tel = (devedor.whatsapp || devedor.telefone || '').replace(/\D/g, '')
+    if (!tel) {
+      toast({ title: 'Devedor sem telefone', variant: 'destructive' })
+      return
+    }
+    setEnviandoApi(true)
+    try {
+      const res = await instanciasWhatsAppService.enviarDireto({
+        numero: tel,
+        texto: mensagemAtual,
+      })
+      if (res.success) {
+        toast({
+          title: '✅ Enviado pela instância ' + (res.instancia || ''),
+          description: 'Mensagem entregue ao WhatsApp do devedor.',
+        })
+        await registrarContatoAutomatico('WhatsApp')
+      } else {
+        toast({ title: 'Falha no envio', description: res.error, variant: 'destructive' })
+      }
+    } catch (err: unknown) {
+      const e2 = err as { response?: { message?: string }; message?: string }
+      toast({
+        title: 'Falha no envio',
+        description: e2?.response?.message || e2?.message || String(err),
+        variant: 'destructive',
+      })
+    } finally {
+      setEnviandoApi(false)
+    }
   }
 
   const handleEnviarEmail = async () => {
@@ -641,11 +679,28 @@ export function CobrancaInteligenteModal({
                 <Button
                   type="button"
                   size="sm"
-                  onClick={handleEnviarWhatsApp}
+                  disabled={enviandoApi}
+                  onClick={handleEnviarWhatsAppApi}
                   className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                  title="Envia direto pela instância WhatsApp conectada (Evolution API)"
+                >
+                  {enviandoApi ? (
+                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5 mr-1.5" />
+                  )}
+                  Enviar via WhatsApp (API)
+                </Button>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleEnviarWhatsApp}
+                  className="h-8 text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                  title="Abre o WhatsApp Web/app do seu celular com a mensagem pronta (manual)"
                 >
                   <Share2 className="h-3.5 w-3.5 mr-1.5" />
-                  WhatsApp
+                  WhatsApp (manual)
                 </Button>
 
                 <Button
@@ -951,8 +1006,22 @@ export function CobrancaInteligenteModal({
             <Button
               type="button"
               size="sm"
-              onClick={handleEnviarWhatsApp}
+              disabled={enviandoApi}
+              onClick={handleEnviarWhatsAppApi}
               className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+            >
+              {enviandoApi ? (
+                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5 mr-1" />
+              )}
+              Enviar via WhatsApp (API)
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleEnviarWhatsApp}
+              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
             >
               <Share2 className="h-3.5 w-3.5 mr-1" />
               Abrir WhatsApp

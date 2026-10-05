@@ -26,8 +26,11 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
+import { useState as useStateExtra } from 'react'
+import { Loader2, Send } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { useToast } from '@/hooks/use-toast'
+import { instanciasWhatsAppService } from '@/services/instanciasWhatsApp'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { formatarMoeda, formatarData, type ContaReceber, type Cliente } from '@/types/financeiro'
 
@@ -264,6 +267,39 @@ export function AvisoCobrancaModal({
         description: 'Selecione o texto manualmente para copiar.',
         variant: 'destructive',
       })
+    }
+  }
+
+  // Envio DIRETO pela instância WhatsApp conectada (Evolution API). O manual (wa.me) continua igual.
+  const [enviandoApi, setEnviandoApi] = useState(false)
+  const handleEnviarWhatsAppApi = async () => {
+    if (!telefoneDestinatario) {
+      toast({ title: 'Cliente sem telefone', variant: 'destructive' })
+      return
+    }
+    setEnviandoApi(true)
+    try {
+      const res = await instanciasWhatsAppService.enviarDireto({
+        numero: telefoneDestinatario,
+        texto: mensagemGerada,
+      })
+      if (res.success) {
+        toast({
+          title: '✅ Enviado pela instância ' + (res.instancia || ''),
+          description: 'Mensagem entregue ao WhatsApp do cliente.',
+        })
+      } else {
+        toast({ title: 'Falha no envio', description: res.error, variant: 'destructive' })
+      }
+    } catch (err: unknown) {
+      const e2 = err as { response?: { message?: string }; message?: string }
+      toast({
+        title: 'Falha no envio',
+        description: e2?.response?.message || e2?.message || String(err),
+        variant: 'destructive',
+      })
+    } finally {
+      setEnviandoApi(false)
     }
   }
 
@@ -531,9 +567,25 @@ export function AvisoCobrancaModal({
             <Button
               type="button"
               size="sm"
-              onClick={handleEnviarWhatsApp}
+              disabled={enviandoApi}
+              onClick={handleEnviarWhatsAppApi}
               className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
-              title="Abrir no WhatsApp Web / App"
+              title="Envia direto pela instância WhatsApp conectada (Evolution API)"
+            >
+              {enviandoApi ? (
+                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5 mr-1.5" />
+              )}
+              Enviar via WhatsApp (API)
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleEnviarWhatsApp}
+              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 shadow-xs"
+              title="Abrir no WhatsApp Web / App (manual)"
             >
               <Share2 className="h-3.5 w-3.5 mr-1.5" />
               Abrir no WhatsApp

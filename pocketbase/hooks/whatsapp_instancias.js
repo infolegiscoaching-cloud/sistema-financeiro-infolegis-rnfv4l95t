@@ -475,6 +475,124 @@ routerAdd('DELETE', '/backend/v1/whatsapp/instancias/{id}', (e) => {
   }
 })
 
+// ============================================================
+// POST /backend/v1/whatsapp/enviar — envio direto por instância (usado pelos
+// botões "Enviar via WhatsApp (API)" das modais de cobrança)
+// Body: { instancia?: nome, numero: destino, texto: mensagem }
+// Sem instancia informada, usa a padrão de cobrança conectada.
+// ============================================================
+routerAdd('POST', '/backend/v1/whatsapp/enviar', (e) => {
+  function waBaseUrl() {
+    var base = $os.getenv('EVOLUTION_API_URL') || $os.getenv('EVOLUTION_SERVER_URL') || ''
+    if (base.endsWith('/')) base = base.slice(0, -1)
+    return base
+  }
+  function waApiKey() {
+    return $os.getenv('EVOLUTION_APIKEY') || $os.getenv('EVOLUTION_API_KEY') || ''
+  }
+  function waChamada(metodo, path, body) {
+    var base = waBaseUrl()
+    var key = waApiKey()
+    if (!base || !key) return { ok: false, status: 0, erro: 'Evolution API não configurada.' }
+    try {
+      var opts = {
+        url: base + path,
+        method: metodo,
+        headers: { 'Content-Type': 'application/json', apikey: key },
+        timeout: 25,
+      }
+      if (body !== undefined && body !== null) opts.body = JSON.stringify(body)
+      var res = $http.send(opts)
+      var parsed = {}
+      try {
+        parsed = res.json || {}
+      } catch (_) {}
+      return {
+        ok: res.statusCode >= 200 && res.statusCode < 300,
+        status: res.statusCode,
+        data: parsed,
+      }
+    } catch (err) {
+      return { ok: false, status: 0, erro: String(err && err.message ? err.message : err) }
+    }
+  }
+  function registrarAuditoria(detalhe) {
+    try {
+      var col = $app.findCollectionByNameOrId('audit_log')
+      var rec = new Record(col)
+      rec.set('acao', 'Envio WhatsApp direto')
+      rec.set('area', 'Cobrança')
+      rec.set('detalhe', detalhe)
+      $app.save(rec)
+    } catch (_) {}
+  }
+
+  try {
+    var dados = e.requestInfo().body || {}
+    var destino = String(dados.numero || '').replace(/\D/g, '')
+    var texto = String(dados.texto || '')
+    var nomeInstancia = String(dados.instancia || '')
+
+    if (!destino) return e.json(400, { success: false, error: 'Informe o número de destino.' })
+    if (!texto) return e.json(400, { success: false, error: 'Informe o texto da mensagem.' })
+    if (destino.length === 10 || destino.length === 11) destino = '55' + destino
+
+    // Resolve a instância: explícita > padrão de cobrança conectada > primeira conectada > env
+    if (!nomeInstancia) {
+      try {
+        var padrao = $app.findFirstRecordByFilter(
+          'whatsapp_instancias',
+          'padrao_cobranca = true && status = "conectada"',
+        )
+        if (padrao) nomeInstancia = padrao.getString('nome')
+      } catch (_) {}
+    }
+    if (!nomeInstancia) {
+      try {
+        var qualquer = $app.findFirstRecordByFilter('whatsapp_instancias', 'status = "conectada"')
+        if (qualquer) nomeInstancia = qualquer.getString('nome')
+      } catch (_) {}
+    }
+    if (!nomeInstancia) {
+      var envInst = $os.getenv('EVOLUTION_INSTANCE_NAME') || ''
+      if (envInst) nomeInstancia = envInst
+    }
+    if (!nomeInstancia) {
+      return e.json(400, {
+        success: false,
+        error: 'Nenhuma instância WhatsApp conectada. Conecte uma em Instâncias WhatsApp.',
+      })
+    }
+
+    var res = waChamada('POST', '/message/sendText/' + encodeURIComponent(nomeInstancia), {
+      number: destino,
+      text: texto,
+      delay: 500,
+      linkPreview: false,
+    })
+
+    registrarAuditoria(
+      'Envio direto via ' + nomeInstancia + ' para ' + destino + ': ' + (res.ok ? 'OK' : 'FALHA'),
+    )
+    if (res.ok) {
+      return e.json(200, {
+        success: true,
+        instancia: nomeInstancia,
+        message: 'Mensagem enviada para ' + destino + '.',
+      })
+    }
+    return e.json(502, {
+      success: false,
+      error:
+        (res.data && res.data.response && res.data.response.message) ||
+        res.erro ||
+        'Falha no envio pela instância ' + nomeInstancia,
+    })
+  } catch (err) {
+    return e.json(500, { success: false, error: String(err) })
+  }
+})
+
 routerAdd('POST', '/backend/v1/whatsapp/instancias/{id}/teste', (e) => {
   function waBaseUrl() {
     var base = $os.getenv('EVOLUTION_API_URL') || $os.getenv('EVOLUTION_SERVER_URL') || ''

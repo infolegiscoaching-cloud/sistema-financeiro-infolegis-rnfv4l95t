@@ -87,6 +87,14 @@ export const instanciasWhatsAppService = {
     return await pb.send(`/backend/v1/whatsapp/instancias/${id}`, { method: 'DELETE' })
   },
 
+  async enviarDireto(data: {
+    numero: string
+    texto: string
+    instancia?: string
+  }): Promise<{ success: boolean; instancia?: string; message?: string; error?: string }> {
+    return await pb.send('/backend/v1/whatsapp/enviar', { method: 'POST', body: data })
+  },
+
   async enviarTeste(
     id: string,
     numero: string,
