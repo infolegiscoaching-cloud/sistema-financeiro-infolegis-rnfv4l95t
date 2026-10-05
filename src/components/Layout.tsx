@@ -115,6 +115,7 @@ const navItems: NavItemDef[] = [
   {
     name: 'Instâncias WhatsApp',
     path: '/instancias-whatsapp',
+    // Ícone de dispositivo celular para gerenciamento de conexões WhatsApp / Evolution API
     icon: Smartphone,
     areaId: 'configuracoes',
     adminOnly: true,
