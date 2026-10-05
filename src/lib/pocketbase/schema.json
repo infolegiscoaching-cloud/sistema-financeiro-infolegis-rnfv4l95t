@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-05T14:35:46.933Z",
+  "generatedAt": "2026-10-05T16:08:01.008Z",
   "collections": [
     {
       "name": "users",
@@ -2983,6 +2983,69 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_wa_inst_nome ON whatsapp_instancias (nome)",
         "CREATE INDEX idx_wa_inst_status ON whatsapp_instancias (status)"
+      ]
+    },
+    {
+      "name": "cursos_treinamentos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.auth.role = 'Administrador'",
+        "update": "@request.auth.id != '' && @request.auth.role = 'Administrador'",
+        "delete": "@request.auth.id != '' && @request.auth.role = 'Administrador'"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["Curso", "Treinamento"]
+        },
+        {
+          "name": "valor_padrao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_cursos_treinamentos_nome ON cursos_treinamentos (nome)",
+        "CREATE INDEX idx_cursos_treinamentos_tipo ON cursos_treinamentos (tipo)",
+        "CREATE INDEX idx_cursos_treinamentos_ativo ON cursos_treinamentos (ativo)"
       ]
     }
   ]

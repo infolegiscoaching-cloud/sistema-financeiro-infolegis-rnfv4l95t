@@ -63,13 +63,32 @@ import {
   type AlunoInput,
 } from '@/services/alunos'
 import { turmasService } from '@/services/turmas'
+import { cursosTreinamentosService } from '@/services/cursosTreinamentos'
 import { MatriculaLoteModal } from '@/components/MatriculaLoteModal'
 import { DocumentosMatriculaModal } from '@/components/DocumentosMatriculaModal'
 import { PainelAssinaturasModal } from '@/components/PainelAssinaturasModal'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
-import { FileText, Download, PenTool } from 'lucide-react'
-import type { Aluno, Turma, FormaPagamentoAluno, MeioPagamentoAluno } from '@/types/financeiro'
+import { FileText, Download, PenTool, BookMarked } from 'lucide-react'
+import type {
+  Aluno,
+  Turma,
+  FormaPagamentoAluno,
+  MeioPagamentoAluno,
+  CursoTreinamentoCatalogo,
+} from '@/types/financeiro'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
+
+export interface CursoAdicionalSelecionado {
+  cursoId: string
+  nome: string
+  tipo: 'Curso' | 'Treinamento'
+  valor: string
+  formaPagamento: FormaPagamentoAluno
+  meioPagamento: MeioPagamentoAluno
+  numeroParcelas: string
+  dataVencimento: string
+  dataPrimeiraParcela: string
+}
 
 // Lista de parcelas sequenciais de 2x até 48x (2, 3, 4, ..., 48)
 const OPCOES_PARCELAS = Array.from({ length: 47 }, (_, i) => i + 2)
@@ -99,7 +118,11 @@ export default function Alunos() {
 
   const [alunos, setAlunos] = useState<Aluno[]>([])
   const [turmas, setTurmas] = useState<Turma[]>([])
+  const [catalogoCursos, setCatalogoCursos] = useState<CursoTreinamentoCatalogo[]>([])
   const [loading, setLoading] = useState(true)
+
+  // Cursos adicionais selecionados no cadastro de NOVO aluno
+  const [cursosAdicionais, setCursosAdicionais] = useState<CursoAdicionalSelecionado[]>([])
 
   // Filtros
   const [busca, setBusca] = useState('')
@@ -170,14 +193,16 @@ export default function Alunos() {
 
   const carregarDados = useCallback(async () => {
     try {
-      const [listaAlunos, listaTurmas] = await Promise.all([
+      const [listaAlunos, listaTurmas, listaCatalogo] = await Promise.all([
         alunosService.listar(),
         turmasService.listar(),
+        cursosTreinamentosService.listar({ apenasAtivos: true }),
       ])
       setAlunos(listaAlunos)
       setTurmas(listaTurmas)
+      setCatalogoCursos(listaCatalogo)
     } catch (err) {
-      console.error('Erro ao carregar alunos e turmas:', err)
+      console.error('Erro ao carregar alunos, turmas ou catálogo:', err)
       toast({
         title: 'Erro ao carregar',
         description: 'Não foi possível carregar os alunos.',
@@ -196,6 +221,9 @@ export default function Alunos() {
     carregarDados()
   })
   useRealtime<Turma>('turmas', () => {
+    carregarDados()
+  })
+  useRealtime<CursoTreinamentoCatalogo>('cursos_treinamentos', () => {
     carregarDados()
   })
 
@@ -356,6 +384,101 @@ export default function Alunos() {
     }
   }
 
+  // Adicionar ou remover curso adicional da lista de matrículas adicionais
+  const handleToggleCursoAdicional = (itemCatalogo: CursoTreinamentoCatalogo) => {
+    const today = new Date().toISOString().slice(0, 10)
+    const jaSelecionado = cursosAdicionais.some((c) => c.cursoId === itemCatalogo.id)
+
+    if (jaSelecionado) {
+      setCursosAdicionais((prev) => prev.filter((c) => c.cursoId !== itemCatalogo.id))
+      return
+    }
+
+    // Verificar se já existe matrícula deste aluno (ou na turma principal selecionada) para este curso
+    const turmaPrincipalAtual = turmas.find((t) => t.id === turmaId)
+    const norm = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+    const cursoCatNorm = norm(itemCatalogo.nome)
+
+    if (turmaPrincipalAtual) {
+      const cursoPrincipalNorm = norm(turmaPrincipalAtual.curso || '')
+      if (
+        cursoPrincipalNorm === cursoCatNorm ||
+        cursoPrincipalNorm.includes(cursoCatNorm) ||
+        cursoCatNorm.includes(cursoPrincipalNorm)
+      ) {
+        toast({
+          title: 'Curso já selecionado na turma principal',
+          description: `O curso "${itemCatalogo.nome}" já corresponde à turma principal selecionada para este aluno.`,
+          variant: 'destructive',
+        })
+        return
+      }
+    }
+
+    // Verificar se pelo CPF ou nome o aluno já tem matrícula neste curso
+    const cpfLimpo = cpf.replace(/\D/g, '')
+    const matriculaExistente = alunos.find((a) => {
+      const aCpfLimpo = (a.cpf || '').replace(/\D/g, '')
+      const mesmoCpf = cpfLimpo && aCpfLimpo && cpfLimpo === aCpfLimpo
+      const mesmoNome =
+        nome.trim() && a.nome && a.nome.trim().toLowerCase() === nome.trim().toLowerCase()
+      if (!mesmoCpf && !mesmoNome) return false
+
+      const t = turmas.find((turma) => turma.id === a.turma)
+      if (!t) return false
+      const tNorm = norm(t.curso || '')
+      return tNorm === cursoCatNorm || tNorm.includes(cursoCatNorm) || cursoCatNorm.includes(tNorm)
+    })
+
+    if (matriculaExistente) {
+      toast({
+        title: 'Matrícula existente',
+        description: `O aluno ${nome || 'informado'} já possui uma matrícula registrada para "${itemCatalogo.nome}".`,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const valorSugerido =
+      itemCatalogo.valor_padrao !== undefined && itemCatalogo.valor_padrao > 0
+        ? String(itemCatalogo.valor_padrao)
+        : '0'
+
+    const novoItem: CursoAdicionalSelecionado = {
+      cursoId: itemCatalogo.id,
+      nome: itemCatalogo.nome,
+      tipo: itemCatalogo.tipo || 'Curso',
+      valor: valorSugerido,
+      formaPagamento: 'a_vista',
+      meioPagamento: 'pix',
+      numeroParcelas: '2',
+      dataVencimento: today,
+      dataPrimeiraParcela: today,
+    }
+    setCursosAdicionais((prev) => [...prev, novoItem])
+  }
+
+  const handleAtualizarCursoAdicional = (
+    cursoId: string,
+    campo: keyof CursoAdicionalSelecionado,
+    valorCampo: unknown,
+  ) => {
+    setCursosAdicionais((prev) =>
+      prev.map((item) => {
+        if (item.cursoId !== cursoId) return item
+        return {
+          ...item,
+          [campo]: valorCampo,
+        }
+      }),
+    )
+  }
+
   // Abrir modal novo aluno
   const handleNovo = () => {
     const today = new Date().toISOString().slice(0, 10)
@@ -387,6 +510,7 @@ export default function Alunos() {
     setDataVencimento(today)
     setNumeroParcelas('2')
     setDataPrimeiraParcela(today)
+    setCursosAdicionais([])
     setModalAberto(true)
   }
 
@@ -426,6 +550,7 @@ export default function Alunos() {
     setDataVencimento(a.data_vencimento ? a.data_vencimento.slice(0, 10) : today)
     setNumeroParcelas(a.numero_parcelas ? String(a.numero_parcelas) : '2')
     setDataPrimeiraParcela(a.data_primeira_parcela ? a.data_primeira_parcela.slice(0, 10) : today)
+    setCursosAdicionais([])
     setModalAberto(true)
   }
 
@@ -520,11 +645,61 @@ export default function Alunos() {
       }
     }
 
+    // Validar dados dos cursos adicionais (se houver)
+    if (!alunoEmEdicao && cursosAdicionais.length > 0) {
+      for (const cad of cursosAdicionais) {
+        const vNum = parseFloat(cad.valor.replace(',', '.'))
+        if (isNaN(vNum) || vNum < 0) {
+          toast({
+            title: `Valor inválido em ${cad.nome}`,
+            description: 'Informe um valor numérico válido para o curso adicional.',
+            variant: 'destructive',
+          })
+          return
+        }
+        if (cad.formaPagamento === 'parcelado') {
+          const numP = parseInt(cad.numeroParcelas, 10)
+          if (isNaN(numP) || numP < 1) {
+            toast({
+              title: `Parcelas inválidas em ${cad.nome}`,
+              description: 'Informe o número de parcelas para o curso adicional.',
+              variant: 'destructive',
+            })
+            return
+          }
+          if (!cad.dataPrimeiraParcela) {
+            toast({
+              title: `Data da primeira parcela obrigatória em ${cad.nome}`,
+              description: 'Informe a data da primeira parcela do curso adicional.',
+              variant: 'destructive',
+            })
+            return
+          }
+        } else if (cad.formaPagamento === 'a_vista' && !cad.dataVencimento) {
+          toast({
+            title: `Data de vencimento obrigatória em ${cad.nome}`,
+            description: 'Informe a data de vencimento à vista do curso adicional.',
+            variant: 'destructive',
+          })
+          return
+        }
+      }
+    }
+
     setSalvando(true)
     try {
       const valMatriculaNum = temTaxaMatricula ? parseFloat(valorMatricula.replace(',', '.')) : 0
 
-      const payload: AlunoInput = {
+      const payloadBase: Omit<
+        AlunoInput,
+        | 'turma'
+        | 'forma_pagamento'
+        | 'meio_pagamento'
+        | 'valor'
+        | 'numero_parcelas'
+        | 'data_vencimento'
+        | 'data_primeira_parcela'
+      > = {
         nome: nome.trim(),
         cpf: cpf.trim() || undefined,
         email: email.trim() || undefined,
@@ -552,6 +727,10 @@ export default function Alunos() {
             ? numeroInicialBoleto.trim()
             : undefined,
         data_ingresso: dataIngresso ? `${dataIngresso} 12:00:00.000Z` : undefined,
+      }
+
+      const payloadPrincipal: AlunoInput = {
+        ...payloadBase,
         turma: turmaId,
         forma_pagamento: formaPagamento,
         meio_pagamento: meioPagamento,
@@ -562,20 +741,64 @@ export default function Alunos() {
       }
 
       if (alunoEmEdicao) {
-        await alunosService.atualizar(alunoEmEdicao.id, payload)
+        await alunosService.atualizar(alunoEmEdicao.id, payloadPrincipal)
         toast({
           title: 'Aluno atualizado',
           description: 'Os dados do aluno foram salvos com sucesso.',
         })
       } else {
-        await alunosService.criar(payload)
-        toast({
-          title: 'Aluno cadastrado como pendente',
-          description:
-            'Matrícula salva como pendente. Clique em "Confirmar Matrícula" para gerar as contas.',
-        })
+        // 1. Criar a matrícula principal
+        await alunosService.criar(payloadPrincipal)
+
+        // 2. Criar cada matrícula adicional vinculada ao mesmo aluno (dados cadastrais idênticos, turma e financeiro próprios)
+        let totalAdicionaisCriadas = 0
+        if (cursosAdicionais.length > 0) {
+          for (const cad of cursosAdicionais) {
+            const valCadNum = parseFloat(cad.valor.replace(',', '.')) || 0
+            const tipoTurmaParaCad = cad.tipo === 'Treinamento' ? 'treinamento' : 'curso'
+            const turmaDoCurso = await alunosService.obterOuCriarTurmaParaCurso(
+              cad.nome,
+              tipoTurmaParaCad,
+            )
+
+            const payloadAdicional: AlunoInput = {
+              ...payloadBase,
+              // Taxa de matrícula cobra apenas no principal, nos adicionais não repete taxa se não for o caso
+              valor_matricula: undefined,
+              meio_pagamento_matricula: undefined,
+              data_pagamento_matricula: undefined,
+              matricula_paga: undefined,
+              turma: turmaDoCurso.id,
+              forma_pagamento: cad.formaPagamento,
+              meio_pagamento: cad.meioPagamento,
+              valor: valCadNum,
+              numero_parcelas:
+                cad.formaPagamento === 'parcelado' ? parseInt(cad.numeroParcelas, 10) : 1,
+              data_vencimento: cad.formaPagamento === 'a_vista' ? cad.dataVencimento : undefined,
+              data_primeira_parcela:
+                cad.formaPagamento === 'parcelado' ? cad.dataPrimeiraParcela : undefined,
+            }
+
+            await alunosService.criar(payloadAdicional)
+            totalAdicionaisCriadas++
+          }
+        }
+
+        if (totalAdicionaisCriadas > 0) {
+          toast({
+            title: 'Matrículas cadastradas com sucesso!',
+            description: `1 matrícula principal + ${totalAdicionaisCriadas} matrícula(s) adicional(is) criadas para ${nome.trim()}. Cada curso possui suas próprias parcelas e turmas.`,
+          })
+        } else {
+          toast({
+            title: 'Aluno cadastrado como pendente',
+            description:
+              'Matrícula salva como pendente. Clique em "Confirmar Matrícula" para gerar as contas.',
+          })
+        }
       }
 
+      setCursosAdicionais([])
       setModalAberto(false)
       await carregarDados()
     } catch (err: unknown) {
@@ -1411,9 +1634,28 @@ export default function Alunos() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="turma" className="text-xs font-semibold text-slate-700">
-                      Vincular à Turma *
+                      Vincular à Turma Principal *
                     </Label>
-                    <Select value={turmaId} onValueChange={setTurmaId}>
+                    <Select
+                      value={turmaId}
+                      onValueChange={(novaTurmaId) => {
+                        setTurmaId(novaTurmaId)
+                        // Preenche automaticamente o valor padrão se o curso tiver no catálogo
+                        const tSel = turmas.find((t) => t.id === novaTurmaId)
+                        if (tSel && !valor.trim()) {
+                          const tNomeNorm = (tSel.curso || '').toLowerCase().trim()
+                          const cCat = catalogoCursos.find(
+                            (c) =>
+                              c.nome.toLowerCase().trim() === tNomeNorm ||
+                              c.nome.toLowerCase().includes(tNomeNorm) ||
+                              tNomeNorm.includes(c.nome.toLowerCase()),
+                          )
+                          if (cCat && cCat.valor_padrao) {
+                            setValor(String(cCat.valor_padrao))
+                          }
+                        }
+                      }}
+                    >
                       <SelectTrigger id="turma" className="bg-slate-50 border-[#E5E9F0]">
                         <SelectValue placeholder="Selecione a turma correspondente" />
                       </SelectTrigger>
@@ -1560,10 +1802,301 @@ export default function Alunos() {
                 )}
               </div>
 
+              {/* Bloco Solicitado: Matricular também em outros cursos/treinamentos (Catálogo) */}
+              {!alunoEmEdicao && (
+                <div className="space-y-3 pt-2 border-t border-slate-200">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-semibold text-[#EA580C] uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                        <BookMarked className="h-4 w-4 text-[#EA580C]" />
+                        Matricular também em outros cursos/treinamentos
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Selecione outros cursos do catálogo para gerar matrículas e contas a receber
+                        independentes para o mesmo aluno.
+                      </p>
+                    </div>
+                    {cursosAdicionais.length > 0 && (
+                      <Badge className="bg-orange-100 text-[#EA580C] border-orange-200 text-[11px] font-bold">
+                        {cursosAdicionais.length} selecionado(s)
+                      </Badge>
+                    )}
+                  </div>
+
+                  {catalogoCursos.length === 0 ? (
+                    <div className="p-3 bg-slate-50 rounded-lg border text-[11px] text-slate-500 text-center">
+                      Nenhum outro curso ou treinamento ativo no catálogo no momento.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {catalogoCursos.map((item) => {
+                          const selecionado = cursosAdicionais.some((c) => c.cursoId === item.id)
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={() => handleToggleCursoAdicional(item)}
+                              className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
+                                selecionado
+                                  ? 'border-[#EA580C] bg-orange-50/50 shadow-2xs ring-1 ring-[#EA580C]'
+                                  : 'border-[#E5E9F0] bg-white hover:bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <div
+                                className={`h-4 w-4 mt-0.5 rounded flex items-center justify-center shrink-0 border ${
+                                  selecionado
+                                    ? 'bg-[#EA580C] border-[#EA580C] text-white'
+                                    : 'border-slate-300 bg-white'
+                                }`}
+                              >
+                                {selecionado && <Check className="h-3 w-3 stroke-[3]" />}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="font-semibold text-slate-900 truncate">
+                                    {item.nome}
+                                  </span>
+                                  <Badge
+                                    variant="outline"
+                                    className={`text-[9px] py-0 px-1 shrink-0 ${
+                                      item.tipo === 'Treinamento'
+                                        ? 'border-purple-300 text-purple-700 bg-purple-50'
+                                        : 'border-blue-300 text-blue-700 bg-blue-50'
+                                    }`}
+                                  >
+                                    {item.tipo}
+                                  </Badge>
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                  Valor sugerido:{' '}
+                                  <strong className="text-slate-800">
+                                    {formatarMoeda(item.valor_padrao || 0)}
+                                  </strong>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+
+                      {/* Configuração financeira individual para cada curso adicional selecionado */}
+                      {cursosAdicionais.length > 0 && (
+                        <div className="space-y-3 mt-3 pt-2">
+                          <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">
+                            Configuração Financeira dos Cursos Adicionais:
+                          </p>
+                          {cursosAdicionais.map((cad) => (
+                            <div
+                              key={cad.cursoId}
+                              className="p-3 bg-white rounded-lg border border-orange-200 shadow-2xs space-y-3 text-xs"
+                            >
+                              <div className="flex items-center justify-between border-b pb-2">
+                                <span className="font-bold text-[#EA580C] flex items-center gap-1.5">
+                                  🎓 {cad.nome}
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[9px] py-0 px-1 border-orange-200 text-orange-700"
+                                  >
+                                    {cad.tipo}
+                                  </Badge>
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setCursosAdicionais((prev) =>
+                                      prev.filter((c) => c.cursoId !== cad.cursoId),
+                                    )
+                                  }}
+                                  className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 h-6 px-2"
+                                >
+                                  Remover
+                                </Button>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div>
+                                  <Label className="text-[11px] font-semibold text-slate-700">
+                                    Valor deste Curso (R$) *
+                                  </Label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={cad.valor}
+                                    onChange={(e) =>
+                                      handleAtualizarCursoAdicional(
+                                        cad.cursoId,
+                                        'valor',
+                                        e.target.value,
+                                      )
+                                    }
+                                    className="h-8 text-xs bg-slate-50 border-[#E5E9F0]"
+                                    placeholder="0,00"
+                                    required
+                                  />
+                                </div>
+
+                                <div>
+                                  <Label className="text-[11px] font-semibold text-slate-700">
+                                    Forma de Pagto *
+                                  </Label>
+                                  <Select
+                                    value={cad.formaPagamento}
+                                    onValueChange={(val: FormaPagamentoAluno) =>
+                                      handleAtualizarCursoAdicional(
+                                        cad.cursoId,
+                                        'formaPagamento',
+                                        val,
+                                      )
+                                    }
+                                  >
+                                    <SelectTrigger className="h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-white">
+                                      <SelectItem value="a_vista" className="text-xs">
+                                        À Vista
+                                      </SelectItem>
+                                      <SelectItem value="parcelado" className="text-xs">
+                                        Parcelado
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+
+                                <div>
+                                  <Label className="text-[11px] font-semibold text-slate-700">
+                                    Meio de Pagto *
+                                  </Label>
+                                  <Select
+                                    value={cad.meioPagamento}
+                                    onValueChange={(val: MeioPagamentoAluno) =>
+                                      handleAtualizarCursoAdicional(
+                                        cad.cursoId,
+                                        'meioPagamento',
+                                        val,
+                                      )
+                                    }
+                                  >
+                                    <SelectTrigger className="h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-white">
+                                      {cad.formaPagamento === 'a_vista' ? (
+                                        <>
+                                          <SelectItem value="pix" className="text-xs">
+                                            PIX
+                                          </SelectItem>
+                                          <SelectItem value="debito" className="text-xs">
+                                            Cartão de Débito
+                                          </SelectItem>
+                                          <SelectItem value="dinheiro" className="text-xs">
+                                            Dinheiro
+                                          </SelectItem>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <SelectItem value="cartao" className="text-xs">
+                                            Cartão de Crédito
+                                          </SelectItem>
+                                          <SelectItem value="boleto" className="text-xs">
+                                            Boleto Bancário
+                                          </SelectItem>
+                                        </>
+                                      )}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {cad.formaPagamento === 'a_vista' ? (
+                                  <div>
+                                    <Label className="text-[11px] font-semibold text-slate-700">
+                                      Data de Vencimento *
+                                    </Label>
+                                    <Input
+                                      type="date"
+                                      value={cad.dataVencimento}
+                                      onChange={(e) =>
+                                        handleAtualizarCursoAdicional(
+                                          cad.cursoId,
+                                          'dataVencimento',
+                                          e.target.value,
+                                        )
+                                      }
+                                      className="h-8 text-xs bg-slate-50 border-[#E5E9F0]"
+                                      required
+                                    />
+                                  </div>
+                                ) : (
+                                  <>
+                                    <div>
+                                      <Label className="text-[11px] font-semibold text-slate-700">
+                                        Número de Parcelas *
+                                      </Label>
+                                      <Select
+                                        value={cad.numeroParcelas}
+                                        onValueChange={(val) =>
+                                          handleAtualizarCursoAdicional(
+                                            cad.cursoId,
+                                            'numeroParcelas',
+                                            val,
+                                          )
+                                        }
+                                      >
+                                        <SelectTrigger className="h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent className="bg-white max-h-56">
+                                          {OPCOES_PARCELAS.map((num) => (
+                                            <SelectItem
+                                              key={num}
+                                              value={String(num)}
+                                              className="text-xs"
+                                            >
+                                              {num}x parcelas
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div>
+                                      <Label className="text-[11px] font-semibold text-slate-700">
+                                        Data 1ª Parcela *
+                                      </Label>
+                                      <Input
+                                        type="date"
+                                        value={cad.dataPrimeiraParcela}
+                                        onChange={(e) =>
+                                          handleAtualizarCursoAdicional(
+                                            cad.cursoId,
+                                            'dataPrimeiraParcela',
+                                            e.target.value,
+                                          )
+                                        }
+                                        className="h-8 text-xs bg-slate-50 border-[#E5E9F0]"
+                                        required
+                                      />
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Seção 4: Parcelamento do Curso (Mensalidades) */}
               <div className="space-y-3 pt-2">
                 <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] border-b pb-1">
-                  4. Parcelamento do Curso / Mensalidades
+                  4. Parcelamento do Curso Principal / Mensalidades
                 </p>
 
                 {/* Forma de Pagamento (À vista ou Parcelado) */}

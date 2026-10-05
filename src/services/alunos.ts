@@ -241,7 +241,7 @@ export const alunosService = {
   async criar(data: AlunoInput): Promise<Aluno> {
     const payload = {
       ...data,
-      status: 'pendente' as StatusAluno,
+      status: (data.status || 'pendente') as StatusAluno,
       numero_parcelas: data.forma_pagamento === 'parcelado' ? Number(data.numero_parcelas || 1) : 1,
       data_vencimento:
         data.forma_pagamento === 'a_vista' && data.data_vencimento
@@ -263,6 +263,35 @@ export const alunosService = {
       detalhe: `Aluno(a) "${alunoCriado.nome}" cadastrado(a) com sucesso.`,
     })
     return alunoCriado
+  },
+
+  /**
+   * Helper para localizar ou criar turma padrão para um curso do catálogo
+   */
+  async obterOuCriarTurmaParaCurso(
+    cursoNome: string,
+    tipo: 'curso' | 'treinamento',
+  ): Promise<Turma> {
+    const nomeNorm = cursoNome.trim()
+    try {
+      const encontrada = await pb
+        .collection('turmas')
+        .getFirstListItem<Turma>(
+          `curso = "${nomeNorm.replace(/"/g, '\\"')}" || nome = "${nomeNorm.replace(/"/g, '\\"')}"`,
+        )
+      if (encontrada) return encontrada
+    } catch {
+      /* não achou, cria */
+    }
+
+    // Criar turma para o curso do catálogo
+    const nova = await pb.collection('turmas').create<Turma>({
+      nome: `Turma ${nomeNorm}`,
+      tipo: tipo,
+      curso: nomeNorm,
+      ativa: true,
+    })
+    return nova
   },
 
   async atualizar(id: string, data: Partial<AlunoInput>): Promise<Aluno> {

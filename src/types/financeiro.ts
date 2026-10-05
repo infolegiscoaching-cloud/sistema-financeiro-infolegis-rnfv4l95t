@@ -500,6 +500,16 @@ export interface ConfiguracoesEmitente extends RecordModel {
 // Turmas e Alunos (Cursos e Treinamentos)
 // -------------------------------------------------------------
 export type TipoTurma = 'curso' | 'treinamento'
+export type TipoItemCatalogo = 'Curso' | 'Treinamento'
+
+export interface CursoTreinamentoCatalogo extends RecordModel {
+  nome: string
+  tipo: TipoItemCatalogo
+  valor_padrao?: number
+  ativo?: boolean
+  descricao?: string
+}
+
 export type FormaPagamentoAluno = 'a_vista' | 'parcelado'
 export type MeioPagamentoAluno = 'debito' | 'pix' | 'dinheiro' | 'cartao' | 'boleto'
 export type StatusAluno = 'pendente' | 'matriculado'
