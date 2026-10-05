@@ -136,7 +136,7 @@ routerAdd('POST', '/backend/v1/whatsapp/instancias', (e) => {
   }
 
   try {
-    var dados = e.request.body() || {}
+    var dados = e.requestInfo().body || {}
     var nome = String(dados.nome || '')
       .trim()
       .toLowerCase()
@@ -643,8 +643,15 @@ routerAdd('POST', '/backend/v1/whatsapp/instancias/{id}/teste', (e) => {
     var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_instancias', id)
     var nome = rec.getString('nome')
-    var dados = e.request.body() || {}
+    var dados = e.requestInfo().body || {}
     var destino = String(dados.numero || '').replace(/\D/g, '')
+    if (rec.getString('status') !== 'conectada') {
+      return e.json(409, {
+        success: false,
+        error:
+          'Instância não conectada — gere o QR primeiro (botão Conectar na tela de Instâncias WhatsApp).',
+      })
+    }
     if (!destino) {
       return e.json(400, { success: false, error: 'Informe o número de destino do teste.' })
     }
