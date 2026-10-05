@@ -38,6 +38,7 @@ import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { AreaAlertasAdministrador } from '@/components/AreaAlertasAdministrador'
 import { ProjecaoFluxoCaixa } from '@/components/ProjecaoFluxoCaixa'
 import { RankingInadimplencia } from '@/components/RankingInadimplencia'
+import { AreaPerguntasRespostasAdmin } from '@/components/AreaPerguntasRespostasAdmin'
 import { calcularTodosAlertas } from '@/utils/alertasFinanceiros'
 import { calcularProjecaoFluxoCaixa } from '@/utils/projecaoFluxoCaixa'
 import {
@@ -937,6 +938,9 @@ export default function DashboardExecutivo() {
         contasReceber={contasReceberTodas}
         onAtualizar={() => carregarDados(true)}
       />
+
+      {/* ÁREA DE PERGUNTAS E RESPOSTAS EM LINGUAGEM NATURAL (EXCLUSIVO ADMINISTRADOR) */}
+      <AreaPerguntasRespostasAdmin onAtualizarDados={() => carregarDados(true)} />
 
       {/* DETALHAMENTO DAS CONTAS A VENCER NOS PRÓXIMOS 30 DIAS */}
       <section className="bg-white rounded-xl border border-[#E5E9F0] p-5 shadow-xs">

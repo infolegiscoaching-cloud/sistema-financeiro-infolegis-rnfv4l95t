@@ -4,16 +4,25 @@ routerAdd(
   (e) => {
     try {
       const body = e.requestInfo().body || {}
-      const userId = e.auth?.id
+      const authUser = e.auth
+      const userId = authUser?.id
       if (!userId) return e.unauthorizedError('Autenticação necessária')
       if (!body.message || !body.message.trim()) {
         return e.badRequestError('A mensagem é obrigatória')
       }
 
+      // Se for uma requisição específica do administrador ou se o chamador pedir validação de perfil de admin
+      if (body.adminOnly) {
+        const userRole = authUser.getString('role')
+        if (userRole !== 'Administrador') {
+          return e.forbiddenError('Acesso restrito ao perfil de Administrador')
+        }
+      }
+
       const conv = $ai.agent('assistente-infolegis').getOrCreateConversation({
         user_id: userId,
         id: body.conversation_id || null,
-        title: body.title || 'Conversa Financeira',
+        title: body.title || 'Consultas Financeiras - Administrador',
       })
 
       const iter = $ai.agent('assistente-infolegis').chat({
@@ -57,10 +66,18 @@ routerAdd(
   (e) => {
     try {
       const body = e.requestInfo().body || {}
-      const userId = e.auth?.id
+      const authUser = e.auth
+      const userId = authUser?.id
       if (!userId) return e.unauthorizedError('Autenticação necessária')
       if (!body.message || !body.message.trim()) {
         return e.badRequestError('A mensagem é obrigatória')
+      }
+
+      if (body.adminOnly) {
+        const userRole = authUser.getString('role')
+        if (userRole !== 'Administrador') {
+          return e.forbiddenError('Acesso restrito ao perfil de Administrador')
+        }
       }
 
       const result = $ai.agent('assistente-infolegis').chat({

@@ -26,6 +26,7 @@ export const agentChatService = {
     message: string,
     conversationId: string | null,
     handlers: StreamAgentChatHandlers,
+    options?: { adminOnly?: boolean },
   ): Promise<StreamAgentChatResult> {
     const token = pb.authStore.token
     const res = await fetch(`${BASE_URL}/backend/v1/agent/chat-stream`, {
@@ -37,6 +38,7 @@ export const agentChatService = {
       body: JSON.stringify({
         message,
         conversation_id: conversationId,
+        adminOnly: options?.adminOnly,
       }),
       signal: handlers.signal,
     })
@@ -47,7 +49,11 @@ export const agentChatService = {
   /**
    * Fallback de envio síncrono caso streaming falhe ou não seja suportado
    */
-  async sendMessageSync(message: string, conversationId: string | null): Promise<AgentChatResult> {
+  async sendMessageSync(
+    message: string,
+    conversationId: string | null,
+    options?: { adminOnly?: boolean },
+  ): Promise<AgentChatResult> {
     const token = pb.authStore.token
     const res = await fetch(`${BASE_URL}/backend/v1/agent/chat`, {
       method: 'POST',
@@ -58,6 +64,7 @@ export const agentChatService = {
       body: JSON.stringify({
         message,
         conversation_id: conversationId,
+        adminOnly: options?.adminOnly,
       }),
     })
 
