@@ -248,7 +248,7 @@ routerAdd('GET', '/backend/v1/whatsapp/instancias/{id}/qr', (e) => {
   }
 
   try {
-    var id = e.request.pathParam('id')
+    var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_instancias', id)
     var nome = rec.getString('nome')
     var numero = rec.getString('numero').replace(/\D/g, '')
@@ -331,7 +331,7 @@ routerAdd('GET', '/backend/v1/whatsapp/instancias/{id}/status', (e) => {
   }
 
   try {
-    var id = e.request.pathParam('id')
+    var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_instancias', id)
     var nome = rec.getString('nome')
     var st = waChamada('GET', '/instance/connectionState/' + encodeURIComponent(nome))
@@ -392,7 +392,7 @@ routerAdd('POST', '/backend/v1/whatsapp/instancias/{id}/conectar', (e) => {
   }
 
   try {
-    var id = e.request.pathParam('id')
+    var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_instancias', id)
     var nome = rec.getString('nome')
     var numero = rec.getString('numero').replace(/\D/g, '')
@@ -461,7 +461,7 @@ routerAdd('DELETE', '/backend/v1/whatsapp/instancias/{id}', (e) => {
   }
 
   try {
-    var id = e.request.pathParam('id')
+    var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_instancias', id)
     var nome = rec.getString('nome')
 
@@ -522,7 +522,7 @@ routerAdd('POST', '/backend/v1/whatsapp/instancias/{id}/teste', (e) => {
   }
 
   try {
-    var id = e.request.pathParam('id')
+    var id = e.request.pathValue('id')
     var rec = $app.findRecordById('whatsapp_instancias', id)
     var nome = rec.getString('nome')
     var dados = e.request.body() || {}

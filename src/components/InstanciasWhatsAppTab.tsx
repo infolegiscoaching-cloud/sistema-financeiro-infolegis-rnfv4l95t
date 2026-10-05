@@ -168,8 +168,10 @@ export function InstanciasWhatsAppTab({
           /* ignora erros de polling */
         }
       }, 5000)
-    } catch (err) {
-      toast({ title: 'Erro ao obter QR', description: String(err), variant: 'destructive' })
+    } catch (err: unknown) {
+      const e = err as { response?: { message?: string }; message?: string }
+      const detalhe = e?.response?.message || e?.message || String(err)
+      toast({ title: 'Erro ao obter QR', description: detalhe, variant: 'destructive' })
     } finally {
       setQrCarregando(false)
     }
