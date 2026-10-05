@@ -34,6 +34,7 @@ import {
   Award,
   Zap,
   Megaphone,
+  Smartphone,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -110,6 +111,13 @@ const navItems: NavItemDef[] = [
     path: '/regua-cobranca',
     icon: Megaphone,
     areaId: 'devedores',
+  },
+  {
+    name: 'Instâncias WhatsApp',
+    path: '/instancias-whatsapp',
+    icon: Smartphone,
+    areaId: 'configuracoes',
+    adminOnly: true,
   },
   {
     name: 'Renegociações',

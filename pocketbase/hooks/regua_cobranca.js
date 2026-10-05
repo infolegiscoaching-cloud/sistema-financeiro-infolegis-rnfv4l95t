@@ -214,6 +214,16 @@ cronAdd('regua_cobranca_diaria', '0 6 * * *', function () {
       $os.getenv('EVOLUTION_API_URL') || $os.getenv('EVOLUTION_SERVER_URL') || ''
     var evolutionApiKey = $os.getenv('EVOLUTION_APIKEY') || $os.getenv('EVOLUTION_API_KEY') || ''
     var evolutionInstance = $os.getenv('EVOLUTION_INSTANCE_NAME') || ''
+    // Instância padrão cadastrada na tela de Instâncias WhatsApp tem prioridade sobre a env
+    if (!evolutionInstance) {
+      try {
+        var padrao = $app.findFirstRecordByFilter(
+          'whatsapp_instancias',
+          'padrao_cobranca = true && status = "conectada"',
+        )
+        if (padrao) evolutionInstance = padrao.getString('nome')
+      } catch (_) {}
+    }
     var phoneNumberId = $os.getenv('META_PHONE_NUMBER_ID') || ''
     var accessToken = $os.getenv('META_ACCESS_TOKEN') || ''
 
@@ -720,6 +730,16 @@ routerAdd(
         var evolutionApiKey =
           $os.getenv('EVOLUTION_APIKEY') || $os.getenv('EVOLUTION_API_KEY') || ''
         var evolutionInstance = $os.getenv('EVOLUTION_INSTANCE_NAME') || ''
+        // Instância padrão cadastrada na tela de Instâncias WhatsApp tem prioridade sobre a env
+        if (!evolutionInstance) {
+          try {
+            var padrao = $app.findFirstRecordByFilter(
+              'whatsapp_instancias',
+              'padrao_cobranca = true && status = "conectada"',
+            )
+            if (padrao) evolutionInstance = padrao.getString('nome')
+          } catch (_) {}
+        }
         var phoneNumberId = $os.getenv('META_PHONE_NUMBER_ID') || ''
         var accessToken = $os.getenv('META_ACCESS_TOKEN') || ''
 

@@ -29,6 +29,7 @@ import Conciliacao from '@/pages/Conciliacao'
 import Configuracoes from '@/pages/Configuracoes'
 import Devedores from '@/pages/Devedores'
 import ReguaCobranca from '@/pages/ReguaCobranca'
+import InstanciasWhatsApp from '@/pages/InstanciasWhatsApp'
 import Renegociacoes from '@/pages/Renegociacoes'
 import ImportarDados from '@/pages/ImportarDados'
 import PrestacaoContas from '@/pages/PrestacaoContas'
@@ -142,6 +143,7 @@ const App = () => (
                   {/* Configurações: restrito a administradores */}
                   <Route element={<ProtectedRoute adminOnly requiredArea="configuracoes" />}>
                     <Route path="/configuracoes" element={<Configuracoes />} />
+                    <Route path="/instancias-whatsapp" element={<InstanciasWhatsApp />} />
                     <Route
                       path="/setores-subdivisoes"
                       element={<Navigate to="/configuracoes?tab=setores" replace />}
