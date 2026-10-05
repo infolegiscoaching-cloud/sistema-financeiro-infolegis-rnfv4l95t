@@ -51,6 +51,8 @@ export interface ResultadoExecucaoRegua {
     canal: string
     ok: boolean
     erro?: string
+    motivo?: string
+    pausadoAte?: string
   }[]
 }
 

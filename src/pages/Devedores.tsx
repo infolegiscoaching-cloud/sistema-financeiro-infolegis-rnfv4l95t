@@ -543,11 +543,43 @@ export default function DevedoresECobrancas() {
     devedorOriginal?: Devedor
     clienteOriginal?: Cliente
     totalContasVinculadas: number
+    pausadoAte?: string
+    motivoPausa?: string
   }
 
   const devedoresConsolidados = useMemo(() => {
     const hojeIso = obterHojeLocalIso()
     const map = new Map<string, DevedorConsolidado>()
+
+    // Mapeamento de promessas de pagamento com data_proximo_contato no futuro
+    const promessasMap = new Map<
+      string,
+      { dataIso: string; dataFormatada: string; motivo: string }
+    >()
+    for (const h of historicoGlobal) {
+      if (!h.devedor || !h.data_proximo_contato) continue
+      const dIso = h.data_proximo_contato.slice(0, 10)
+      if (
+        dIso > hojeIso &&
+        (h.resultado === 'prometeu_pagar' ||
+          h.resultado === 'pediu_prazo' ||
+          h.resultado === 'contato_agendado' ||
+          h.resultado === 'em_negociacao')
+      ) {
+        if (!promessasMap.has(h.devedor) || promessasMap.get(h.devedor)!.dataIso < dIso) {
+          promessasMap.set(h.devedor, {
+            dataIso: dIso,
+            dataFormatada: formatarData(dIso),
+            motivo:
+              h.resultado === 'prometeu_pagar'
+                ? 'Promessa de pagamento'
+                : h.resultado === 'pediu_prazo'
+                  ? 'Prazo solicitado'
+                  : 'Próximo contato agendado',
+          })
+        }
+      }
+    }
 
     // Chave única para evitar qualquer duplicata: CPF/CNPJ limpo OU ID de cliente OU nome normalizado
     const obterChave = (nome: string, doc?: string, clienteId?: string) => {
@@ -571,6 +603,8 @@ export default function DevedoresECobrancas() {
         stFinal = 'Em atraso'
       }
 
+      const prom = promessasMap.get(d.id)
+
       map.set(key, {
         id: d.id,
         nome: d.nome,
@@ -591,6 +625,8 @@ export default function DevedoresECobrancas() {
         status: stFinal,
         devedorOriginal: d,
         totalContasVinculadas: 0,
+        pausadoAte: prom?.dataFormatada,
+        motivoPausa: prom?.motivo,
       })
     })
 
@@ -691,6 +727,7 @@ export default function DevedoresECobrancas() {
   }, [
     devedores,
     contasReceber,
+    historicoGlobal,
     modoPeriodoDevedor,
     apenasMesDevedor,
     dataInicioDevedor,
@@ -1766,6 +1803,14 @@ export default function DevedoresECobrancas() {
                                 </button>
                               )
                             })()}
+                            {d.pausadoAte && (
+                              <div className="mt-1">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  <Clock className="h-2.5 w-2.5 text-indigo-500" />
+                                  Pausado na régua até {d.pausadoAte}
+                                </span>
+                              </div>
+                            )}
                             {d.descricao_divida && (
                               <span className="text-[10px] font-normal text-slate-400 block truncate max-w-[240px] uppercase mt-0.5">
                                 {d.descricao_divida}

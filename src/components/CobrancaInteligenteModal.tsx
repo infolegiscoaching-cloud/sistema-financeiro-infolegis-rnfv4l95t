@@ -59,6 +59,7 @@ import {
 } from '@/services/iaCobranca'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import { instanciasWhatsAppService } from '@/services/instanciasWhatsApp'
+import { reguaCobrancaService } from '@/services/reguaCobranca'
 import { baixarPdfNotificacaoExtrajudicial } from '@/lib/pdfNotificacaoExtrajudicial'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 
@@ -133,6 +134,38 @@ export function CobrancaInteligenteModal({
     }
   }, [open, devedor?.id])
 
+  // Status de Pausa na Régua por Promessa de Pagamento / Data Futura
+  const statusPausaRegua = useMemo(() => {
+    if (!historicoDevedor || historicoDevedor.length === 0) return null
+    const hojeIso = new Date().toISOString().slice(0, 10)
+    for (const item of historicoDevedor) {
+      if (item.data_proximo_contato) {
+        const dataIso = item.data_proximo_contato.slice(0, 10)
+        if (
+          dataIso > hojeIso &&
+          (item.resultado === 'prometeu_pagar' ||
+            item.resultado === 'pediu_prazo' ||
+            item.resultado === 'contato_agendado' ||
+            item.resultado === 'em_negociacao')
+        ) {
+          return {
+            pausado: true,
+            dataIso,
+            dataFormatada: formatarData(dataIso),
+            resultado: item.resultado,
+            motivo:
+              item.resultado === 'prometeu_pagar'
+                ? 'promessa de pagamento'
+                : item.resultado === 'pediu_prazo'
+                  ? 'novo prazo solicitado'
+                  : 'próximo contato agendado',
+          }
+        }
+      }
+    }
+    return null
+  }, [historicoDevedor])
+
   // IA: Análise inteligente do devedor e sugestão de próximo passo
   const analiseIA: SugestaoCobrancaIA | null = useMemo(() => {
     if (!devedor) return null
@@ -205,10 +238,16 @@ export function CobrancaInteligenteModal({
       await navigator.clipboard.writeText(mensagemAtual)
       setCopiado(true)
       toast({
-        title: 'Mensagem copiada!',
-        description: 'Texto pronto copiado com dados de valor, nome e vencimento.',
+        title: 'Mensagem copiada e registrada!',
+        description: 'Texto copiado e tentativa de cobrança anotada na linha do tempo.',
       })
       setTimeout(() => setCopiado(false), 2500)
+      // Registra no histórico como tentativa de cobrança (cópia de mensagem)
+      await registrarContatoAutomatico(
+        'WhatsApp',
+        mensagemAtual,
+        'Tentativa de cobrança — texto copiado para área de transferência para envio manual.',
+      )
     } catch {
       toast({
         title: 'Erro ao copiar',
@@ -225,8 +264,12 @@ export function CobrancaInteligenteModal({
     const url = tel ? `https://wa.me/55${tel}?text=${encoded}` : `https://wa.me/?text=${encoded}`
     window.open(url, '_blank')
 
-    // Pré-registra no histórico o envio via WhatsApp
-    await registrarContatoAutomatico('WhatsApp')
+    // Registra imediatamente no histórico a tentativa de cobrança via WhatsApp Web manual
+    await registrarContatoAutomatico(
+      'WhatsApp',
+      mensagemAtual,
+      'Tentativa de cobrança via WhatsApp Web (manual). Mensagem aberta no navegador.',
+    )
   }
 
   // Envio DIRETO pela instância WhatsApp conectada (Evolution API) — mensagem sai na hora,
@@ -266,8 +309,13 @@ export function CobrancaInteligenteModal({
           title: '✅ Enviado via WhatsApp (API)',
           description: `Mensagem entregue ao devedor pela instância ${res.instancia ? `"${res.instancia}"` : 'padrão'}.`,
         })
-        // Registra o envio com o texto exato disparado
-        await registrarContatoAutomatico('WhatsApp', textoDisparo)
+        // Registra o envio com o texto exato disparado na linha do tempo
+        await registrarContatoAutomatico(
+          'WhatsApp',
+          textoDisparo,
+          `Disparo via WhatsApp API (instância: ${res.instancia || 'padrão'}). Aguardando retorno.`,
+          true,
+        )
       } else {
         const erroMsg =
           res.error ||
@@ -277,6 +325,13 @@ export function CobrancaInteligenteModal({
           description: erroMsg,
           variant: 'destructive',
         })
+        // Registra falha de tentativa no histórico para rastreabilidade
+        await registrarContatoAutomatico(
+          'WhatsApp',
+          textoDisparo,
+          `Falha no disparo via API: ${erroMsg}`,
+          false,
+        )
       }
     } catch (err: unknown) {
       const e2 = err as {
@@ -293,6 +348,12 @@ export function CobrancaInteligenteModal({
         description: desc,
         variant: 'destructive',
       })
+      await registrarContatoAutomatico(
+        'WhatsApp',
+        textoDisparo,
+        `Falha de conexão no disparo via API: ${desc}`,
+        false,
+      )
     } finally {
       setEnviandoApi(false)
     }
@@ -311,7 +372,11 @@ export function CobrancaInteligenteModal({
     window.location.href = mailto
 
     // Pré-registra no histórico o envio via E-mail
-    await registrarContatoAutomatico('E-mail')
+    await registrarContatoAutomatico(
+      'E-mail',
+      mensagemAtual,
+      'Aviso de cobrança enviado por e-mail.',
+    )
   }
 
   const handleGerarNotificacaoPdf = async () => {
@@ -354,8 +419,13 @@ export function CobrancaInteligenteModal({
     }
   }
 
-  // Registro automático leve ao disparar canal
-  const registrarContatoAutomatico = async (canal: CanalCobranca, textoEspecifico?: string) => {
+  // Registro automático leve ao disparar canal ou copiar mensagem
+  const registrarContatoAutomatico = async (
+    canal: CanalCobranca,
+    textoEspecifico?: string,
+    proximosPassosCustom?: string,
+    sucessoEnvio?: boolean,
+  ) => {
     if (!devedor) return
     try {
       await cobrancasHistoricoService.criar({
@@ -366,21 +436,28 @@ export function CobrancaInteligenteModal({
         tom: tomLabelMap[tomSelecionado],
         teor_mensagem: textoEspecifico || mensagemAtual,
         resultado: 'sem_resposta',
-        proximos_passos: 'Aguardando retorno do devedor ou comprovante.',
-        valor_cobrado: Number(devedor.valor_em_aberto),
+        proximos_passos: proximosPassosCustom || 'Aguardando retorno do devedor ou comprovante.',
+        valor_cobrado: Number(devedor.valor_em_aberto || devedor.valor_total || 0),
+        sucesso: sucessoEnvio !== undefined ? sucessoEnvio : true,
       })
       await recarregarHistorico()
-      if (onHistoricoAtualizado) onHistoricoAtualizado()
+      if (onHistoricoAtualizado) {
+        onHistoricoAtualizado()
+      }
     } catch (e) {
-      console.warn('Registro automático em background:', e)
+      console.warn('Registro automático de cobrança:', e)
     }
   }
 
   // Recarregar histórico
   const recarregarHistorico = async () => {
     if (!devedor?.id) return
-    const itens = await cobrancasHistoricoService.listarPorDevedor(devedor.id)
-    setHistoricoDevedor(itens)
+    try {
+      const itens = await cobrancasHistoricoService.listarPorDevedor(devedor.id)
+      setHistoricoDevedor(itens)
+    } catch (e) {
+      console.warn('Erro ao recarregar histórico do devedor:', e)
+    }
   }
 
   // Salvar registro manual de resposta da equipe
@@ -409,9 +486,37 @@ export function CobrancaInteligenteModal({
         sucesso: sucessoFlag,
       })
 
+      // Se o devedor prometeu pagar com data futura ou informou previsão futura,
+      // sincroniza a régua de cobrança para ficar pausada até a data prometida
+      const dataIso = dataProximoContato ? dataProximoContato.slice(0, 10) : ''
+      const hojeIso = new Date().toISOString().slice(0, 10)
+      const isFuturo = dataIso > hojeIso
+
+      if (
+        isFuturo &&
+        (resultadoContato === 'prometeu_pagar' || resultadoContato === 'pediu_prazo')
+      ) {
+        try {
+          // Busca registro na régua e atualiza
+          const regs = await reguaCobrancaService.listar({ filter: `devedor = "${devedor.id}"` })
+          if (regs.length > 0) {
+            await reguaCobrancaService.atualizar(regs[0].id, {
+              etapa: 'pausada',
+              proxima_data: `${dataIso} 12:00:00.000Z`,
+              observacao: `Pausado até ${formatarData(dataIso)} por promessa de pagamento / próximo contato agendado.`,
+            })
+          }
+        } catch (errRegua) {
+          console.warn('Aviso ao sincronizar pausa na régua:', errRegua)
+        }
+      }
+
       toast({
         title: 'Contato registrado no histórico!',
-        description: 'As anotações e a resposta do devedor foram salvas na ficha com sucesso.',
+        description:
+          isFuturo && resultadoContato === 'prometeu_pagar'
+            ? `Resposta salva e devedor pausado na Régua de Cobrança até ${formatarData(dataIso)}.`
+            : 'As anotações e a resposta do devedor foram salvas na ficha com sucesso.',
       })
 
       setRespostaDevedor('')
@@ -484,6 +589,24 @@ export function CobrancaInteligenteModal({
             </DialogDescription>
           </DialogHeader>
         </div>
+
+        {/* ALERTA DE PAUSA NA RÉGUA POR PROMESSA DE PAGAMENTO */}
+        {statusPausaRegua?.pausado && (
+          <div className="mx-4 sm:mx-5 mt-3 p-3 rounded-lg border border-indigo-200 bg-indigo-50/90 text-indigo-900 flex items-start gap-2.5 shadow-2xs">
+            <Clock className="h-4 w-4 text-indigo-600 mt-0.5 shrink-0" />
+            <div className="text-xs leading-relaxed">
+              <span className="font-bold text-indigo-950">
+                ⏸ Devedor pausado na Régua de Cobrança até {statusPausaRegua.dataFormatada}
+              </span>{' '}
+              ({statusPausaRegua.motivo}).
+              <p className="text-[11px] text-indigo-700 mt-0.5">
+                Nenhuma mensagem automática é enviada durante esse período. Caso não tenha quitado o
+                débito até a data prometida, o devedor retornará automaticamente à fila normal da
+                régua.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* CORPO ROLÁVEL */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
@@ -1036,17 +1159,23 @@ export function CobrancaInteligenteModal({
                         </span>
                       </div>
 
+                      {item.teor_mensagem && (
+                        <p className="text-slate-700 text-xs bg-slate-50/80 p-2 rounded border border-slate-100 italic line-clamp-3 hover:line-clamp-none transition-all">
+                          &ldquo;{item.teor_mensagem}&rdquo;
+                        </p>
+                      )}
+
                       {item.resposta_devedor && (
-                        <p className="text-slate-800 text-xs bg-slate-50 p-2 rounded border border-slate-100">
+                        <p className="text-slate-800 text-xs bg-amber-50/60 p-2 rounded border border-amber-200">
                           <strong>Resposta do Devedor:</strong> {item.resposta_devedor}
                         </p>
                       )}
 
                       {item.proximos_passos && (
                         <p className="text-[11px] text-slate-600">
-                          <strong>Próximos passos:</strong> {item.proximos_passos}
+                          <strong>Observação / Próximos passos:</strong> {item.proximos_passos}
                           {item.data_proximo_contato
-                            ? ` (previsto para ${formatarData(item.data_proximo_contato)})`
+                            ? ` (Previsão próximo contato: ${formatarData(item.data_proximo_contato)})`
                             : ''}
                         </p>
                       )}

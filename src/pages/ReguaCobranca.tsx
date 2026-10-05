@@ -29,6 +29,7 @@ import {
   type ReguaCobranca,
   type ResultadoExecucaoRegua,
 } from '@/services/reguaCobranca'
+import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import { formatarMoeda, formatarData } from '@/types/financeiro'
 import { cn } from '@/lib/utils'
 
@@ -43,6 +44,9 @@ export default function ReguaCobrancaPage() {
   const { toast } = useToast()
   const { obterNomeSetor, obterCorSetor } = useConfiguracoes()
   const [registros, setRegistros] = useState<ReguaCobranca[]>([])
+  const [promessasAtivas, setPromessasAtivas] = useState<
+    Record<string, { dataFormatada: string; dataIso: string; motivo: string }>
+  >({})
   const [carregando, setCarregando] = useState(true)
   const [buscando, setBuscando] = useState('')
   const [executando, setExecutando] = useState(false)
@@ -51,8 +55,45 @@ export default function ReguaCobrancaPage() {
   const carregar = useCallback(async () => {
     setCarregando(true)
     try {
-      const lista = await reguaCobrancaService.listar({ sort: '-created' })
+      const [lista, historicos] = await Promise.all([
+        reguaCobrancaService.listar({ sort: '-created' }),
+        cobrancasHistoricoService.listar({ limit: 500 }),
+      ])
       setRegistros(lista)
+
+      // Mapeia promessas de pagamento / previsões futuras por devedor
+      const hojeIso = new Date().toISOString().slice(0, 10)
+      const mapaPromessas: Record<
+        string,
+        { dataFormatada: string; dataIso: string; motivo: string }
+      > = {}
+
+      for (const h of historicos) {
+        if (!h.devedor || !h.data_proximo_contato) continue
+        const dIso = h.data_proximo_contato.slice(0, 10)
+        if (
+          dIso > hojeIso &&
+          (h.resultado === 'prometeu_pagar' ||
+            h.resultado === 'pediu_prazo' ||
+            h.resultado === 'contato_agendado' ||
+            h.resultado === 'em_negociacao')
+        ) {
+          // Se ainda não anotou ou a data for mais recente
+          if (!mapaPromessas[h.devedor] || mapaPromessas[h.devedor].dataIso < dIso) {
+            mapaPromessas[h.devedor] = {
+              dataIso: dIso,
+              dataFormatada: formatarData(dIso),
+              motivo:
+                h.resultado === 'prometeu_pagar'
+                  ? 'promessa de pagamento'
+                  : h.resultado === 'pediu_prazo'
+                    ? 'novo prazo solicitado'
+                    : 'contato agendado',
+            }
+          }
+        }
+      }
+      setPromessasAtivas(mapaPromessas)
     } catch {
       toast({ title: 'Erro ao carregar régua', variant: 'destructive' })
     } finally {
@@ -225,17 +266,50 @@ export default function ReguaCobrancaPage() {
       {/* Resultado da última execução */}
       {resultado && (
         <Card className="border-emerald-200 bg-emerald-50/50">
-          <CardContent className="pt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <span className="flex items-center gap-1 text-emerald-700 font-medium">
-              <Zap className="h-4 w-4" /> Execução concluída
-            </span>
-            <span className="text-slate-600">
-              {resultado.totalDevedores} analisados · {resultado.enviados} enviados
-            </span>
-            <span className="text-slate-600">{resultado.semConsentimento} sem consentimento</span>
-            <span className="text-slate-600">{resultado.concluidos} concluídos</span>
-            {resultado.erros > 0 && (
-              <span className="text-rose-600 font-medium">{resultado.erros} erros</span>
+          <CardContent className="pt-4 space-y-3">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <span className="flex items-center gap-1 text-emerald-700 font-medium">
+                <Zap className="h-4 w-4" /> Execução concluída
+              </span>
+              <span className="text-slate-600">
+                {resultado.totalDevedores} analisados · {resultado.enviados} enviados
+              </span>
+              {resultado.pausados > 0 && (
+                <span className="inline-flex items-center gap-1 text-indigo-700 font-medium">
+                  <Clock className="h-3.5 w-3.5" /> {resultado.pausados} pausados (promessa de
+                  pagamento)
+                </span>
+              )}
+              <span className="text-slate-600">{resultado.semConsentimento} sem consentimento</span>
+              <span className="text-slate-600">{resultado.concluidos} concluídos</span>
+              {resultado.erros > 0 && (
+                <span className="text-rose-600 font-medium">{resultado.erros} erros</span>
+              )}
+            </div>
+
+            {resultado.detalhes && resultado.detalhes.length > 0 && (
+              <div className="max-h-48 overflow-y-auto space-y-1 text-xs border rounded p-2 bg-white">
+                {resultado.detalhes.map((det, i) => (
+                  <div
+                    key={i}
+                    className={cn(
+                      'flex items-center justify-between py-1 px-2 rounded',
+                      det.motivo === 'pausado_promessa_pagamento'
+                        ? 'bg-indigo-50/80 text-indigo-800'
+                        : det.ok
+                          ? 'bg-slate-50'
+                          : 'bg-red-50 text-red-700',
+                    )}
+                  >
+                    <span className="font-medium">{det.devedor}</span>
+                    <span className="text-slate-500">
+                      {det.motivo === 'pausado_promessa_pagamento'
+                        ? `Pausado até ${det.pausadoAte ? formatarData(det.pausadoAte) : 'data prometida'} (promessa de pagamento)`
+                        : `${det.etapa} • ${det.canal}${det.erro ? ` (${det.erro})` : ''}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
           </CardContent>
         </Card>
@@ -290,13 +364,31 @@ export default function ReguaCobrancaPage() {
                     const dev = reg.expand?.devedor
                     const etapa = etapaInfo(reg.etapa)
                     const consentimento = dev?.consentimento_whatsapp
-                    const semConsent = reg.canal === 'WhatsApp' && !consentimento && reg.ativo
+                    const promessa = dev?.id ? promessasAtivas[dev.id] : null
+                    const estaPausadoPromessa = Boolean(
+                      promessa ||
+                      (reg.etapa === 'pausada' &&
+                        reg.proxima_data &&
+                        reg.proxima_data.slice(0, 10) > new Date().toISOString().slice(0, 10)),
+                    )
+                    const dataPausaExibicao =
+                      promessa?.dataFormatada ||
+                      (reg.proxima_data ? formatarData(reg.proxima_data) : '')
                     return (
                       <tr key={reg.id} className="border-b hover:bg-slate-50/60">
                         <td className="px-4 py-2.5">
                           <div className="font-medium text-slate-800">{dev?.nome || '—'}</div>
                           {dev?.setor && (
                             <span className="text-xs text-slate-400">{dev.setor}</span>
+                          )}
+                          {estaPausadoPromessa && (
+                            <div className="mt-1">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                <Clock className="h-3 w-3 text-indigo-500" />
+                                Pausado até {dataPausaExibicao} (
+                                {promessa?.motivo || 'promessa de pagamento'})
+                              </span>
+                            </div>
                           )}
                         </td>
                         <td className="px-4 py-2.5 font-semibold text-slate-700">
@@ -306,8 +398,15 @@ export default function ReguaCobrancaPage() {
                           {dev?.data_vencimento ? formatarData(dev.data_vencimento) : '—'}
                         </td>
                         <td className="px-4 py-2.5">
-                          <Badge className={cn('text-[11px] font-medium', etapa.cor)}>
-                            {etapa.label}
+                          <Badge
+                            className={cn(
+                              'text-[11px] font-medium',
+                              estaPausadoPromessa
+                                ? 'bg-indigo-100 text-indigo-800 border-indigo-300'
+                                : etapa.cor,
+                            )}
+                          >
+                            {estaPausadoPromessa ? 'Pausada (promessa)' : etapa.label}
                           </Badge>
                         </td>
                         <td className="px-4 py-2.5">

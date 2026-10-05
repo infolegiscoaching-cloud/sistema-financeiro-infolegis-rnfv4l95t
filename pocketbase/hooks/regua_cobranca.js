@@ -400,6 +400,94 @@ routerAdd(
           continue
         }
 
+        // ============================================================
+        // REGRA DE PAUSA POR PROMESSA DE PAGAMENTO / PREVISÃO DE PRÓXIMO CONTATO NO FUTURO:
+        // Antes de enviar qualquer mensagem, verificar se existe promessa de pagamento
+        // ou próximo contato agendado para data FUTURA no histórico ou no registro da régua.
+        // Se a data prometida for > hoje: pular o devedor completamente (nenhuma mensagem,
+        // nem avanço de etapa).
+        // Se a data já passou (<= hoje) e continua em aberto: volta automaticamente ao fluxo normal.
+        // ============================================================
+        var dataPrometidaIso = ''
+        var motivoPausa = ''
+        try {
+          var historicoPromessas = $app.findRecordsByFilter(
+            'cobrancas_historico',
+            'devedor = "' + devedorId + '" && data_proximo_contato != ""',
+            '-data_proximo_contato,-created',
+            5,
+            0,
+          )
+          for (var hp = 0; hp < historicoPromessas.length; hp++) {
+            var itemH = historicoPromessas[hp]
+            var dpc = itemH.getString('data_proximo_contato')
+            var dpcIso = dpc ? dpc.slice(0, 10) : ''
+            var resH = itemH.getString('resultado')
+            // Se for promessa/prazo/agendado
+            if (
+              dpcIso > hojeIso &&
+              (resH === 'prometeu_pagar' ||
+                resH === 'pediu_prazo' ||
+                resH === 'contato_agendado' ||
+                resH === 'em_negociacao')
+            ) {
+              dataPrometidaIso = dpcIso
+              motivoPausa =
+                resH === 'prometeu_pagar'
+                  ? 'Promessa de pagamento'
+                  : resH === 'pediu_prazo'
+                    ? 'Novo prazo solicitado'
+                    : 'Próximo contato agendado'
+              break
+            }
+          }
+        } catch (_) {}
+
+        // Fallback: se o próprio registro da régua estiver marcado como pausado com proxima_data futura
+        if (!dataPrometidaIso && reg.getString('etapa') === 'pausada') {
+          var regProx = reg.getString('proxima_data')
+          var regProxIso = regProx ? regProx.slice(0, 10) : ''
+          if (regProxIso > hojeIso) {
+            dataPrometidaIso = regProxIso
+            motivoPausa = 'Pausado na régua'
+          }
+        }
+
+        // Se devedor está com data prometida no FUTURO:
+        if (dataPrometidaIso && dataPrometidaIso > hojeIso) {
+          reg.set('etapa', 'pausada')
+          reg.set(
+            'observacao',
+            'Pausado até ' +
+              formatarData(dataPrometidaIso) +
+              ' (' +
+              motivoPausa +
+              '). Nada é enviado até a data.',
+          )
+          $app.save(reg)
+          relatorio.pausados++
+          relatorio.detalhes.push({
+            devedor: devedor.getString('nome'),
+            etapa: 'pausada',
+            canal: reg.getString('canal') || 'WhatsApp',
+            ok: true,
+            motivo: 'pausado_promessa_pagamento',
+            pausadoAte: dataPrometidaIso,
+          })
+          continue
+        }
+
+        // Se a data prometida já passou ou não há promessa ativa no futuro,
+        // mas a etapa estava como "pausada", despausa automaticamente e reavalia a etapa
+        if (reg.getString('etapa') === 'pausada') {
+          reg.set(
+            'observacao',
+            'Prazo prometido encerrado em ' +
+              formatarData(dataPrometidaIso || hojeIso) +
+              '; devedor retornou à fila normal da régua.',
+          )
+        }
+
         var vencStr = devedor.getString('data_vencimento')
         var vencIso = vencStr ? vencStr.slice(0, 10) : ''
         var etapaAtual = reg.getString('etapa') || 'pre_vencimento'

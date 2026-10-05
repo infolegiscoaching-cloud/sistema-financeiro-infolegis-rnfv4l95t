@@ -31,6 +31,7 @@ import { Loader2, Send } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { useToast } from '@/hooks/use-toast'
 import { instanciasWhatsAppService } from '@/services/instanciasWhatsApp'
+import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { formatarMoeda, formatarData, type ContaReceber, type Cliente } from '@/types/financeiro'
 
@@ -264,15 +265,45 @@ export function AvisoCobrancaModal({
 
   const textoFinalDisparo = textoEditado !== '' ? textoEditado : mensagemGerada
 
+  const tomParaHistorico = useMemo(() => {
+    if (tom === 'amigavel') return 'Leve e Amigável'
+    if (tom === 'firme') return 'Firme'
+    if (tom === 'urgente') return 'Notificação Extrajudicial'
+    return 'Formal e Direto'
+  }, [tom])
+
+  const registrarHistoricoAviso = async (
+    canal: 'WhatsApp' | 'E-mail',
+    textoDisparado: string,
+    sucessoFlag = true,
+  ) => {
+    try {
+      await cobrancasHistoricoService.criar({
+        nome_contato: nomeDestinatario,
+        canal,
+        data_hora: new Date().toISOString(),
+        tom: tomParaHistorico,
+        teor_mensagem: textoDisparado,
+        resultado: 'sem_resposta',
+        proximos_passos: `Aviso gerado via modal de cobrança (${canal}). Aguardando retorno.`,
+        valor_cobrado: Number(valorTotal || 0),
+        sucesso: sucessoFlag,
+      })
+    } catch (err) {
+      console.warn('Registro de aviso no histórico:', err)
+    }
+  }
+
   const handleCopiarMensagem = async () => {
     try {
       await navigator.clipboard.writeText(textoFinalDisparo)
       setCopiado(true)
       toast({
-        title: 'Mensagem copiada!',
-        description: 'Texto do aviso de cobrança pronto para colar no WhatsApp ou e-mail.',
+        title: 'Mensagem copiada e registrada!',
+        description: 'Texto pronto copiado e tentativa anotada no histórico.',
       })
       setTimeout(() => setCopiado(false), 2500)
+      await registrarHistoricoAviso('WhatsApp', textoFinalDisparo, true)
     } catch {
       toast({
         title: 'Erro ao copiar',
@@ -306,6 +337,7 @@ export function AvisoCobrancaModal({
           title: '✅ Enviado pela instância ' + (res.instancia || ''),
           description: 'Mensagem entregue ao WhatsApp do cliente.',
         })
+        await registrarHistoricoAviso('WhatsApp', textoParaEnviar, true)
       } else {
         toast({
           title: 'Falha no envio',
@@ -314,6 +346,7 @@ export function AvisoCobrancaModal({
             'Instância WhatsApp não conectada — conecte em Configurações → Instâncias WhatsApp.',
           variant: 'destructive',
         })
+        await registrarHistoricoAviso('WhatsApp', textoParaEnviar, false)
       }
     } catch (err: unknown) {
       const e2 = err as {
@@ -329,20 +362,22 @@ export function AvisoCobrancaModal({
           'Instância WhatsApp não conectada — conecte em Configurações → Instâncias WhatsApp.',
         variant: 'destructive',
       })
+      await registrarHistoricoAviso('WhatsApp', textoParaEnviar, false)
     } finally {
       setEnviandoApi(false)
     }
   }
 
-  const handleEnviarWhatsApp = () => {
+  const handleEnviarWhatsApp = async () => {
     const encoded = encodeURIComponent(textoFinalDisparo)
     const url = telefoneDestinatario
       ? `https://wa.me/55${telefoneDestinatario}?text=${encoded}`
       : `https://wa.me/?text=${encoded}`
     window.open(url, '_blank')
+    await registrarHistoricoAviso('WhatsApp', textoFinalDisparo, true)
   }
 
-  const handleEnviarEmail = () => {
+  const handleEnviarEmail = async () => {
     const assunto = encodeURIComponent(
       `Aviso de Cobrança — ${emitente.nomeFantasia || 'INFOLEGIS'}`,
     )
@@ -351,6 +386,7 @@ export function AvisoCobrancaModal({
       ? `mailto:${emailDestinatario}?subject=${assunto}&body=${corpo}`
       : `mailto:?subject=${assunto}&body=${corpo}`
     window.location.href = mailto
+    await registrarHistoricoAviso('E-mail', textoFinalDisparo, true)
   }
 
   if (!contaPrincipal && pendenciasConsideradas.length === 0) return null
