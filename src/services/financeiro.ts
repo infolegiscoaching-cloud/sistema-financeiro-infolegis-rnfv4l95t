@@ -86,6 +86,7 @@ export const contasPagarService = {
     valor: number
     data_vencimento: string
     status?: string
+    tipo_pessoa?: 'pj' | 'pf'
     fornecedor?: string
     tipo_saida?: string
     data_pagamento?: string
@@ -128,6 +129,7 @@ export const contasPagarService = {
       valor: number
       data_vencimento: string
       status: string
+      tipo_pessoa: 'pj' | 'pf'
       fornecedor: string | null
       tipo_saida: string | null
       data_pagamento: string | null
@@ -432,6 +434,7 @@ export const contasReceberService = {
     origem: string
     valor: number
     data_vencimento: string
+    tipo_pessoa?: 'pj' | 'pf'
     cliente?: string
     curso?: string
     tipo_pagamento?: string
@@ -488,6 +491,7 @@ export const contasReceberService = {
       origem: string
       valor: number
       data_vencimento: string
+      tipo_pessoa: 'pj' | 'pf'
       cliente: string | null
       curso: string | null
       tipo_pagamento: string | null

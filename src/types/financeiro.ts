@@ -25,6 +25,8 @@ export interface Fornecedor extends RecordModel {
   observacao?: string
 }
 
+export type TipoPessoaConta = 'pj' | 'pf'
+
 export interface ContaPagar extends RecordModel {
   descricao: string
   setor: Setor
@@ -33,6 +35,7 @@ export interface ContaPagar extends RecordModel {
   valor: number
   data_vencimento: string
   status: StatusConta
+  tipo_pessoa?: TipoPessoaConta
   fornecedor?: string
   tipo_saida?: TipoSaida
   data_pagamento?: string
@@ -270,6 +273,7 @@ export interface ContaReceberInput {
   origem: string
   valor: number
   data_vencimento: string
+  tipo_pessoa?: TipoPessoaConta
   cliente?: string | null
   curso?: string | null
   tipo_pagamento?: string | null
@@ -307,6 +311,7 @@ export interface ContaReceber extends RecordModel {
   origem: string
   valor: number
   data_vencimento: string
+  tipo_pessoa?: TipoPessoaConta
   cliente?: string
   curso?: CursoEspecifico | string
   tipo_pagamento?: TipoPagamentoReceber
@@ -361,6 +366,50 @@ export interface SetorConfigRecord extends RecordModel {
   cor_bg?: string
   cor_badge?: string
   ativo?: boolean
+}
+
+// -------------------------------------------------------------
+// Transferências entre Caixas (PJ e PF)
+// -------------------------------------------------------------
+export interface TransferenciaCaixa extends RecordModel {
+  origem: TipoPessoaConta // 'pj' | 'pf'
+  destino: TipoPessoaConta // 'pj' | 'pf'
+  valor: number
+  data: string
+  observacao?: string
+  responsavel?: string
+  responsavel_nome?: string
+}
+
+export interface TransferenciaCaixaInput {
+  origem: TipoPessoaConta
+  destino: TipoPessoaConta
+  valor: number
+  data: string
+  observacao?: string
+  responsavel?: string
+  responsavel_nome?: string
+}
+
+export interface SaldoCaixasResumo {
+  // Caixa PJ
+  entradasPJ: number
+  saidasPJ: number
+  transferenciasRecebidasPJ: number // PF -> PJ
+  transferenciasEnviadasPJ: number // PJ -> PF
+  saldoPJ: number
+
+  // Caixa PF
+  entradasPF: number
+  saidasPF: number
+  transferenciasRecebidasPF: number // PJ -> PF
+  transferenciasEnviadasPF: number // PF -> PJ
+  saldoPF: number
+
+  // Consolidado Geral (as transferências internas somam e subtraem exatamente o mesmo valor)
+  saldoGeral: number
+  totalEntradas: number
+  totalSaidas: number
 }
 
 export const SETORES: Record<SetorPadrao, SetorInfo> & Record<string, SetorInfo> = {

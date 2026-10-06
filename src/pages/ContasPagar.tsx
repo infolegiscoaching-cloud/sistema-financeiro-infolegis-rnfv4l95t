@@ -100,6 +100,7 @@ export default function ContasPagar() {
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
+  const [filtroTipoPessoa, setFiltroTipoPessoa] = useState<string>('todos')
   const [filtroSetor, setFiltroSetor] = useState<string>('todos')
   const [filtroFornecedor, setFiltroFornecedor] = useState<string>('todos')
   const [modoPeriodo, setModoPeriodo] = useState<'mes' | 'intervalo'>('mes')
@@ -147,6 +148,7 @@ export default function ContasPagar() {
 
   // Formulário Principal
   const [descricao, setDescricao] = useState('')
+  const [tipoPessoa, setTipoPessoa] = useState<'pj' | 'pf'>('pj')
   const [setor, setSetor] = useState<Setor>('contabil')
   const [curso, setCurso] = useState<CursoEspecifico>('Curso de Inglês')
   const [origem, setOrigem] = useState<string>('')
@@ -216,6 +218,7 @@ export default function ContasPagar() {
 
       return Boolean(
         descricao.trim() ||
+        tipoPessoa !== 'pj' ||
         valor.trim() ||
         setor !== 'contabil' ||
         origem !== defaultOrigem ||
@@ -232,9 +235,11 @@ export default function ContasPagar() {
     const dpOriginal = itemEmEdicao.data_pagamento
       ? itemEmEdicao.data_pagamento.slice(0, 10)
       : today
+    const tpOriginal = itemEmEdicao.tipo_pessoa || 'pj'
 
     return (
       descricao.trim() !== (itemEmEdicao.descricao || '').trim() ||
+      tipoPessoa !== tpOriginal ||
       valor.trim() !== String(itemEmEdicao.valor ?? '').trim() ||
       setor !== itemEmEdicao.setor ||
       origem !== (itemEmEdicao.origem || '') ||
@@ -251,6 +256,7 @@ export default function ContasPagar() {
     selectedMonth,
     obterSubdivisoesDoSetor,
     descricao,
+    tipoPessoa,
     valor,
     setor,
     origem,
@@ -376,6 +382,7 @@ export default function ContasPagar() {
     setItemEmEdicao(null)
     resetarSugestao()
     setDescricao('')
+    setTipoPessoa('pj') // Pessoa Jurídica como padrão
     setSetor('contabil')
     setCurso('Curso de Inglês')
     const subsContabil = obterSubdivisoesDoSetor('contabil')
@@ -397,6 +404,7 @@ export default function ContasPagar() {
     setItemEmEdicao(conta)
     resetarSugestao()
     setDescricao(conta.descricao)
+    setTipoPessoa(conta.tipo_pessoa || 'pj')
     const setorDerivado = derivarSetorContas({
       setor: conta.setor,
       origem: conta.origem,
@@ -466,6 +474,7 @@ export default function ContasPagar() {
         valor: valorNum,
         data_vencimento: `${dataVencimento} 12:00:00.000Z`,
         status,
+        tipo_pessoa: tipoPessoa,
         fornecedor: fornecedorId !== 'nenhum' ? fornecedorId : null,
         tipo_saida: status === 'pago' ? tipoSaida : null,
         data_pagamento:
@@ -756,6 +765,11 @@ export default function ContasPagar() {
           return false
         }
       }
+      // Filtro tipo_pessoa (PJ / PF)
+      if (filtroTipoPessoa !== 'todos') {
+        const tipoConta = c.tipo_pessoa || 'pj'
+        if (tipoConta !== filtroTipoPessoa) return false
+      }
       // Filtro status (derivado com base em vencimento)
       if (filtroStatus !== 'todos') {
         const statusDerivado = obterStatusConta({
@@ -799,6 +813,7 @@ export default function ContasPagar() {
     dataInicioPeriodo,
     dataFimPeriodo,
     filtroStatus,
+    filtroTipoPessoa,
     filtroSetor,
     filtroFornecedor,
     busca,
@@ -1413,6 +1428,24 @@ export default function ContasPagar() {
                 </SelectContent>
               </Select>
 
+              {/* Filtro Tipo PJ / PF */}
+              <Select value={filtroTipoPessoa} onValueChange={setFiltroTipoPessoa}>
+                <SelectTrigger className="w-[130px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Tipo (PJ/PF)" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="todos" className="text-xs">
+                    Todos Tipos (PJ/PF)
+                  </SelectItem>
+                  <SelectItem value="pj" className="text-xs">
+                    Pessoa Jurídica (PJ)
+                  </SelectItem>
+                  <SelectItem value="pf" className="text-xs">
+                    Pessoa Física (PF)
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
               <Select value={filtroSetor} onValueChange={setFiltroSetor}>
                 <SelectTrigger className="w-[160px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
                   <SelectValue placeholder="Setor" />
@@ -1527,6 +1560,7 @@ export default function ContasPagar() {
                 <th className="py-2.5 px-3 text-left min-w-[180px]">Descrição da Conta</th>
                 <th className="py-2.5 px-3 text-left min-w-[130px] max-w-[180px]">Fornecedor</th>
                 <th className="py-2.5 px-3 text-left w-36">Setor / Origem</th>
+                <th className="py-2.5 px-3 text-center w-20">Tipo</th>
                 <th className="py-2.5 px-3 text-center w-28">Status / Quitação</th>
                 <th className="py-2.5 px-3 text-right w-28 whitespace-nowrap">Valor (R$)</th>
                 <th className="py-2.5 px-3 text-center w-40">Ações</th>
@@ -1535,7 +1569,7 @@ export default function ContasPagar() {
             <tbody className="divide-y divide-slate-100">
               {contasFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Nenhuma conta a pagar encontrada com os filtros atuais.
                   </td>
                 </tr>
@@ -1545,6 +1579,7 @@ export default function ContasPagar() {
                   const nomeSetor = obterNomeSetor(conta.setor)
                   const isPago = conta.status === 'pago'
                   const fornecedorNome = conta.expand?.fornecedor?.nome
+                  const isPf = conta.tipo_pessoa === 'pf'
                   const isCursos = conta.setor === 'cursos_treinamentos'
                   const elegivel = isContaElegivelPagar(conta)
                   const isChecked = selecionadasIds.includes(conta.id)
@@ -1635,6 +1670,19 @@ export default function ContasPagar() {
                             </span>
                           )}
                         </div>
+                      </td>
+
+                      {/* Tipo Pessoa (PJ / PF) */}
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border ${
+                            isPf
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-blue-50 text-[#0F4C81] border-blue-200'
+                          }`}
+                        >
+                          {isPf ? 'PF' : 'PJ'}
+                        </span>
                       </td>
 
                       {/* Status / Detalhes de Quitação */}
@@ -1832,8 +1880,47 @@ export default function ContasPagar() {
                 />
               )}
 
+              {/* Tipo de Conta / Caixa: Pessoa Jurídica vs Pessoa Física */}
+              <div className="space-y-1.5 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold text-slate-800">
+                    Tipo de Conta (Caixa Vinculado) *
+                  </Label>
+                  <span className="text-[10px] text-slate-500 font-medium">
+                    Padrão: Pessoa Jurídica
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setTipoPessoa('pj')}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
+                      tipoPessoa === 'pj'
+                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-blue-300 inline-block" />
+                    Pessoa Jurídica (PJ)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTipoPessoa('pf')}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
+                      tipoPessoa === 'pf'
+                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+                    Pessoa Física (PF)
+                  </button>
+                </div>
+              </div>
+
               {/* Setor e Subdivisão / Curso Específico */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {' '}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="setor" className="text-xs font-semibold text-slate-700">
@@ -1871,7 +1958,6 @@ export default function ContasPagar() {
                     </SelectContent>
                   </Select>
                 </div>
-
                 {/* Subdivisão (quando não for cursos) OU aviso */}
                 {setor !== 'cursos_treinamentos' ? (
                   <div className="space-y-1.5">
