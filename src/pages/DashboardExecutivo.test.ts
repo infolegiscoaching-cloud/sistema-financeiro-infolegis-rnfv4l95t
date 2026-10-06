@@ -70,4 +70,46 @@ describe('Cálculos de Indicadores do Painel do Administrador', () => {
     const saldo = entradas - saidas
     expect(saldo).toBe(18000)
   })
+
+  it('valida regras do modal de transferência entre caixas', () => {
+    function validarTransferencia(
+      origem: string,
+      destino: string,
+      valorStr: string,
+      dataStr: string,
+    ) {
+      if (origem === destino) {
+        return { valido: false, erro: 'A caixa de origem e a de destino devem ser diferentes.' }
+      }
+      const limpo = valorStr.replace(/\./g, '').replace(',', '.').trim()
+      const v = parseFloat(limpo)
+      if (isNaN(v) || v <= 0) {
+        return { valido: false, erro: 'Informe um valor de transferência válido maior que zero.' }
+      }
+      if (!dataStr) {
+        return { valido: false, erro: 'A data da transferência é obrigatória.' }
+      }
+      return { valido: true, valor: v }
+    }
+
+    expect(validarTransferencia('pj', 'pj', '100', '2025-05-10')).toEqual({
+      valido: false,
+      erro: 'A caixa de origem e a de destino devem ser diferentes.',
+    })
+
+    expect(validarTransferencia('pj', 'pf', '0', '2025-05-10')).toEqual({
+      valido: false,
+      erro: 'Informe um valor de transferência válido maior que zero.',
+    })
+
+    expect(validarTransferencia('pj', 'pf', '-50', '2025-05-10')).toEqual({
+      valido: false,
+      erro: 'Informe um valor de transferência válido maior que zero.',
+    })
+
+    expect(validarTransferencia('pj', 'pf', '1.250,50', '2025-05-10')).toEqual({
+      valido: true,
+      valor: 1250.5,
+    })
+  })
 })

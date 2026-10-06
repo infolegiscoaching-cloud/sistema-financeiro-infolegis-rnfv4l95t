@@ -48,7 +48,31 @@ import {
   type ContaReceber,
   type Cliente,
   type Fornecedor,
+  type TransferenciaCaixa,
+  type SaldoCaixasResumo,
 } from '@/types/financeiro'
+import { transferenciasCaixaService } from '@/services/transferenciasCaixa'
+import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select as SelectUi,
+  SelectContent as SelectContentUi,
+  SelectItem as SelectItemUi,
+  SelectTrigger as SelectTriggerUi,
+  SelectValue as SelectValueUi,
+} from '@/components/ui/select'
+import { toast } from '@/hooks/use-toast'
+import { ArrowLeftRight, Check, Loader2 } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
 import {
   obterHojeLocalIso,
@@ -138,6 +162,17 @@ export default function DashboardExecutivo() {
   const [contasPagarTodas, setContasPagarTodas] = useState<ContaPagar[]>([])
   const [ultimosReceber, setUltimosReceber] = useState<ContaReceber[]>([])
   const [ultimosPagar, setUltimosPagar] = useState<ContaPagar[]>([])
+  const [transferenciasTodas, setTransferenciasTodas] = useState<TransferenciaCaixa[]>([])
+
+  // Estado do Modal de Transferência entre Caixas (PJ <-> PF)
+  const [modalTransferenciaAberto, setModalTransferenciaAberto] = useState(false)
+  const [transfOrigem, setTransfOrigem] = useState<'pj' | 'pf'>('pj')
+  const [transfDestino, setTransfDestino] = useState<'pj' | 'pf'>('pf')
+  const [transfValor, setTransfValor] = useState('')
+  const [transfData, setTransfData] = useState(() => obterHojeLocalIso())
+  const [transfObservacao, setTransfObservacao] = useState('')
+  const [salvandoTransferencia, setSalvandoTransferencia] = useState(false)
+  const [erroTransferencia, setErroTransferencia] = useState<string | null>(null)
 
   // Filtro de visualização da lista de títulos recentes
   const [abaTitulos, setAbaTitulos] = useState<'todos' | 'receber' | 'pagar'>('todos')
@@ -159,6 +194,7 @@ export default function DashboardExecutivo() {
         pagarBaixados,
         recentesReceberList,
         recentesPagarList,
+        transferenciasList,
       ] = await Promise.all([
         // 1. Contas a receber pendentes (todas para aberto, atraso e próximos 30 dias)
         pb.collection('contas_receber').getFullList<ContaReceber>({
@@ -177,14 +213,14 @@ export default function DashboardExecutivo() {
           filter: "status = 'recebido'",
           sort: '-data_recebimento',
           fields:
-            'id,valor,valor_recebido,status,data_recebimento,data_vencimento,origem_vale,tipo_lancamento',
+            'id,valor,valor_recebido,status,tipo_pessoa,data_recebimento,data_vencimento,origem_vale,tipo_lancamento',
         }),
         // 4. Contas a pagar já quitadas
         pb.collection('contas_pagar').getFullList<ContaPagar>({
           filter: "status = 'pago'",
           sort: '-data_pagamento',
           fields:
-            'id,valor,valor_pago,status,data_pagamento,data_vencimento,origem_vale,tipo_lancamento,tipo_saida',
+            'id,valor,valor_pago,status,tipo_pessoa,data_pagamento,data_vencimento,origem_vale,tipo_lancamento,tipo_saida',
         }),
         // 5. Últimos títulos a receber registrados no sistema
         pb.collection('contas_receber').getList<ContaReceber>(1, 8, {
@@ -195,6 +231,11 @@ export default function DashboardExecutivo() {
         pb.collection('contas_pagar').getList<ContaPagar>(1, 8, {
           sort: '-created',
           expand: 'fornecedor',
+        }),
+        // 7. Todas as transferências entre caixas PJ e PF
+        transferenciasCaixaService.listar().catch((err) => {
+          console.warn('Não foi possível listar transferências:', err)
+          return [] as TransferenciaCaixa[]
         }),
       ])
 
@@ -225,6 +266,7 @@ export default function DashboardExecutivo() {
       setContasPagarTodas([...cpPendentesLimpos, ...cpBaixadosLimpos])
       setUltimosReceber(recentesReceberList.items)
       setUltimosPagar(recentesPagarList.items)
+      setTransferenciasTodas(transferenciasList || [])
     } catch (err) {
       console.error('Erro ao carregar dados do painel executivo:', err)
     } finally {
@@ -249,11 +291,13 @@ export default function DashboardExecutivo() {
 
     const unsubPagar = pb.collection('contas_pagar').subscribe('*', scheduleRefresh)
     const unsubReceber = pb.collection('contas_receber').subscribe('*', scheduleRefresh)
+    const unsubTransf = pb.collection('transferencias_caixa').subscribe('*', scheduleRefresh)
 
     return () => {
       if (timer) clearTimeout(timer)
       unsubPagar.then((fn) => fn()).catch(() => {})
       unsubReceber.then((fn) => fn()).catch(() => {})
+      unsubTransf.then((fn) => fn()).catch(() => {})
     }
   }, [carregarDados])
 
@@ -463,6 +507,83 @@ export default function DashboardExecutivo() {
 
     return { indicadores: ind, mesAnteriorLabel: mesAnteriorNome }
   }, [contasReceberTodas, contasPagarTodas, selectedMonth])
+
+  // Saldos dos Caixas PJ e PF (derivados de baixas efetivadas + transferências de caixa)
+  const saldosCaixas = useMemo(() => {
+    const crBaixadas = contasReceberTodas.filter((c) => c.status === 'recebido')
+    const cpBaixadas = contasPagarTodas.filter((c) => c.status === 'pago')
+
+    const base = transferenciasCaixaService.calcularSaldosCaixas({
+      contasReceberBaixadas: crBaixadas,
+      contasPagarBaixadas: cpBaixadas,
+      transferencias: transferenciasTodas,
+    })
+
+    const transferenciasLiquidasPJ = base.transferenciasRecebidasPJ - base.transferenciasEnviadasPJ
+    const transferenciasLiquidasPF = base.transferenciasRecebidasPF - base.transferenciasEnviadasPF
+
+    return {
+      ...base,
+      transferenciasLiquidasPJ,
+      transferenciasLiquidasPF,
+    }
+  }, [contasReceberTodas, contasPagarTodas, transferenciasTodas])
+
+  // Submissão do Modal de Transferência entre Caixas
+  const handleConfirmarTransferencia = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErroTransferencia(null)
+
+    if (transfOrigem === transfDestino) {
+      setErroTransferencia('A caixa de origem e a de destino devem ser diferentes.')
+      return
+    }
+
+    const valorLimpo = transfValor.replace(/\./g, '').replace(',', '.').trim()
+    const valorNum = parseFloat(valorLimpo)
+
+    if (isNaN(valorNum) || valorNum <= 0) {
+      setErroTransferencia('Informe um valor de transferência válido maior que zero.')
+      return
+    }
+
+    if (!transfData) {
+      setErroTransferencia('A data da transferência é obrigatória.')
+      return
+    }
+
+    try {
+      setSalvandoTransferencia(true)
+      await transferenciasCaixaService.criar({
+        origem: transfOrigem,
+        destino: transfDestino,
+        valor: valorNum,
+        data: transfData,
+        observacao: transfObservacao.trim() || undefined,
+      })
+
+      toast({
+        title: 'Transferência concluída',
+        description: `Transferência de ${formatarMoeda(valorNum)} de Caixa ${transfOrigem.toUpperCase()} para Caixa ${transfDestino.toUpperCase()} realizada com sucesso.`,
+      })
+
+      setModalTransferenciaAberto(false)
+      setTransfValor('')
+      setTransfObservacao('')
+      setTransfData(obterHojeLocalIso())
+      await carregarDados(true)
+    } catch (err) {
+      const msg = formatarMensagemErroPt(err, 'realizar transferência entre caixas')
+      setErroTransferencia(msg)
+    } finally {
+      setSalvandoTransferencia(false)
+    }
+  }
+
+  const handleInverterCaixasTransferencia = () => {
+    setTransfOrigem((prev) => (prev === 'pj' ? 'pf' : 'pj'))
+    setTransfDestino((prev) => (prev === 'pj' ? 'pf' : 'pj'))
+  }
 
   // Cálculo consolidado dos alertas do Administrador
   const alertasAdministrador = useMemo(() => {
@@ -677,6 +798,22 @@ export default function DashboardExecutivo() {
             <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', recarregando && 'animate-spin')} />
             Atualizar
           </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              setErroTransferencia(null)
+              setTransfOrigem('pj')
+              setTransfDestino('pf')
+              setTransfValor('')
+              setTransfData(obterHojeLocalIso())
+              setTransfObservacao('')
+              setModalTransferenciaAberto(true)
+            }}
+            className="h-8 text-xs bg-[#0F4C81] text-white hover:bg-[#0F4C81]/90 shadow-2xs font-semibold"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
+            Transferir entre Caixas
+          </Button>
           <Link to="/relatorios">
             <Button
               variant="outline"
@@ -689,6 +826,194 @@ export default function DashboardExecutivo() {
           </Link>
         </div>
       </div>
+
+      {/* BLOCO EXECUTIVO DE SALDOS DE CAIXA: CAIXA PJ, CAIXA PF E SALDO GERAL */}
+      <section className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+              <Wallet className="h-4 w-4 text-[#0F4C81]" />
+              Saldos em Caixa (Pessoa Jurídica vs Pessoa Física)
+            </h3>
+            <p className="text-[11px] text-slate-400">
+              Controle segregado de disponibilidades com neutralidade em transferências internas
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setErroTransferencia(null)
+              setTransfOrigem('pj')
+              setTransfDestino('pf')
+              setTransfValor('')
+              setTransfData(obterHojeLocalIso())
+              setTransfObservacao('')
+              setModalTransferenciaAberto(true)
+            }}
+            className="h-7 text-[11px] border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/5 font-semibold"
+          >
+            <ArrowLeftRight className="w-3 h-3 mr-1" />
+            Nova Transferência
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Caixa PJ */}
+          <Card className="border-[#0F4C81]/25 bg-gradient-to-br from-blue-50/40 via-white to-white shadow-xs relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#0F4C81]" />
+            <CardHeader className="pb-2 pt-4 px-4 flex flex-row items-center justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-[#0F4C81]">
+                  Pessoa Jurídica
+                </span>
+                <CardTitle className="text-sm font-bold text-slate-700 mt-1">Caixa PJ</CardTitle>
+              </div>
+              <div className="h-9 w-9 rounded-xl bg-blue-100 text-[#0F4C81] flex items-center justify-center font-black text-xs shadow-2xs">
+                PJ
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 pt-1 space-y-2">
+              <p
+                className={cn(
+                  'text-2xl font-black tracking-tight',
+                  saldosCaixas.saldoPJ >= 0 ? 'text-[#0F4C81]' : 'text-rose-600',
+                )}
+              >
+                {formatarMoeda(saldosCaixas.saldoPJ)}
+              </p>
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span>Entradas PJ:</span>
+                  <strong className="text-emerald-700">
+                    +{formatarMoeda(saldosCaixas.entradasPJ)}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Saídas PJ:</span>
+                  <strong className="text-rose-700">-{formatarMoeda(saldosCaixas.saidasPJ)}</strong>
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-100/60">
+                  <span>Transf. líquidas:</span>
+                  <span
+                    className={cn(
+                      'font-medium',
+                      saldosCaixas.transferenciasLiquidasPJ > 0
+                        ? 'text-emerald-600'
+                        : saldosCaixas.transferenciasLiquidasPJ < 0
+                          ? 'text-rose-600'
+                          : 'text-slate-400',
+                    )}
+                  >
+                    {saldosCaixas.transferenciasLiquidasPJ > 0 ? '+' : ''}
+                    {formatarMoeda(saldosCaixas.transferenciasLiquidasPJ)}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Caixa PF */}
+          <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/40 via-white to-white shadow-xs relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-500" />
+            <CardHeader className="pb-2 pt-4 px-4 flex flex-row items-center justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                  Pessoa Física
+                </span>
+                <CardTitle className="text-sm font-bold text-slate-700 mt-1">Caixa PF</CardTitle>
+              </div>
+              <div className="h-9 w-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-xs shadow-2xs">
+                PF
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 pt-1 space-y-2">
+              <p
+                className={cn(
+                  'text-2xl font-black tracking-tight',
+                  saldosCaixas.saldoPF >= 0 ? 'text-emerald-700' : 'text-rose-600',
+                )}
+              >
+                {formatarMoeda(saldosCaixas.saldoPF)}
+              </p>
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span>Entradas PF:</span>
+                  <strong className="text-emerald-700">
+                    +{formatarMoeda(saldosCaixas.entradasPF)}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Saídas PF:</span>
+                  <strong className="text-rose-700">-{formatarMoeda(saldosCaixas.saidasPF)}</strong>
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-100/60">
+                  <span>Transf. líquidas:</span>
+                  <span
+                    className={cn(
+                      'font-medium',
+                      saldosCaixas.transferenciasLiquidasPF > 0
+                        ? 'text-emerald-600'
+                        : saldosCaixas.transferenciasLiquidasPF < 0
+                          ? 'text-rose-600'
+                          : 'text-slate-400',
+                    )}
+                  >
+                    {saldosCaixas.transferenciasLiquidasPF > 0 ? '+' : ''}
+                    {formatarMoeda(saldosCaixas.transferenciasLiquidasPF)}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Saldo Geral Consolidado (PJ + PF) */}
+          <Card className="border-slate-300 bg-gradient-to-br from-slate-50 via-white to-slate-50/50 shadow-xs relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#1F3864]" />
+            <CardHeader className="pb-2 pt-4 px-4 flex flex-row items-center justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-800">
+                  Consolidado Total
+                </span>
+                <CardTitle className="text-sm font-bold text-slate-700 mt-1">
+                  Saldo Geral (PJ + PF)
+                </CardTitle>
+              </div>
+              <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-black text-xs shadow-2xs">
+                TOTAL
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 pt-1 space-y-2">
+              <p
+                className={cn(
+                  'text-2xl font-black tracking-tight',
+                  saldosCaixas.saldoGeral >= 0 ? 'text-[#1F3864]' : 'text-rose-600',
+                )}
+              >
+                {formatarMoeda(saldosCaixas.saldoGeral)}
+              </p>
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span>Total de Entradas:</span>
+                  <strong className="text-emerald-700">
+                    +{formatarMoeda(saldosCaixas.totalEntradas)}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Total de Saídas:</span>
+                  <strong className="text-rose-700">
+                    -{formatarMoeda(saldosCaixas.totalSaidas)}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-100/60">
+                  <span>Impacto de Transferências:</span>
+                  <span className="font-semibold text-slate-500">R$ 0,00 (Neutro)</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
 
       {/* OS 5 CARDS PRINCIPAIS DE INDICADORES */}
       <section className="space-y-3">
@@ -1232,6 +1557,194 @@ export default function DashboardExecutivo() {
           </div>
         </Card>
       </section>
+
+      {/* MODAL: TRANSFERIR ENTRE CAIXAS (PJ <-> PF) */}
+      <Dialog open={modalTransferenciaAberto} onOpenChange={setModalTransferenciaAberto}>
+        <DialogContent className="sm:max-w-md bg-white">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <ArrowLeftRight className="h-5 w-5 text-[#0F4C81]" />
+              Transferir entre Caixas
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Movimente recursos entre o Caixa PJ e o Caixa PF sem afetar receitas ou despesas da
+              empresa.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleConfirmarTransferencia} className="space-y-4 pt-2">
+            {erroTransferencia && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span className="flex-1">{erroTransferencia}</span>
+              </div>
+            )}
+
+            {/* Origem e Destino com botão de inversão */}
+            <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                {/* Caixa de Origem */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">Caixa de Origem *</Label>
+                  <SelectUi
+                    value={transfOrigem}
+                    onValueChange={(val: 'pj' | 'pf') => {
+                      setTransfOrigem(val)
+                      setErroTransferencia(null)
+                    }}
+                  >
+                    <SelectTriggerUi className="bg-white border-slate-200 h-9 text-xs">
+                      <SelectValueUi />
+                    </SelectTriggerUi>
+                    <SelectContentUi className="bg-white">
+                      <SelectItemUi value="pj" className="text-xs">
+                        Caixa PJ (Pessoa Jurídica)
+                      </SelectItemUi>
+                      <SelectItemUi value="pf" className="text-xs">
+                        Caixa PF (Pessoa Física)
+                      </SelectItemUi>
+                    </SelectContentUi>
+                  </SelectUi>
+                  <span className="text-[10px] text-slate-400 block">
+                    Saldo atual:{' '}
+                    {formatarMoeda(
+                      transfOrigem === 'pj' ? saldosCaixas.saldoPJ : saldosCaixas.saldoPF,
+                    )}
+                  </span>
+                </div>
+
+                {/* Caixa de Destino */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">Caixa de Destino *</Label>
+                  <SelectUi
+                    value={transfDestino}
+                    onValueChange={(val: 'pj' | 'pf') => {
+                      setTransfDestino(val)
+                      setErroTransferencia(null)
+                    }}
+                  >
+                    <SelectTriggerUi className="bg-white border-slate-200 h-9 text-xs">
+                      <SelectValueUi />
+                    </SelectTriggerUi>
+                    <SelectContentUi className="bg-white">
+                      <SelectItemUi value="pj" className="text-xs">
+                        Caixa PJ (Pessoa Jurídica)
+                      </SelectItemUi>
+                      <SelectItemUi value="pf" className="text-xs">
+                        Caixa PF (Pessoa Física)
+                      </SelectItemUi>
+                    </SelectContentUi>
+                  </SelectUi>
+                  <span className="text-[10px] text-slate-400 block">
+                    Saldo atual:{' '}
+                    {formatarMoeda(
+                      transfDestino === 'pj' ? saldosCaixas.saldoPJ : saldosCaixas.saldoPF,
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex justify-center pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleInverterCaixasTransferencia}
+                  className="h-7 text-[11px] text-slate-600 border-slate-200 hover:bg-white"
+                >
+                  <ArrowLeftRight className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                  Inverter Origem / Destino
+                </Button>
+              </div>
+            </div>
+
+            {/* Valor e Data */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="transfValor" className="text-xs font-semibold text-slate-700">
+                  Valor (R$) *
+                </Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">R$</span>
+                  <Input
+                    id="transfValor"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={transfValor}
+                    onChange={(e) => {
+                      setTransfValor(e.target.value)
+                      setErroTransferencia(null)
+                    }}
+                    className="pl-9 h-9 text-xs bg-slate-50 border-[#E5E9F0] font-semibold"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="transfData" className="text-xs font-semibold text-slate-700">
+                  Data da Transferência *
+                </Label>
+                <Input
+                  id="transfData"
+                  type="date"
+                  value={transfData}
+                  onChange={(e) => setTransfData(e.target.value)}
+                  className="h-9 text-xs bg-slate-50 border-[#E5E9F0]"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Observação Opcional */}
+            <div className="space-y-1.5">
+              <Label htmlFor="transfObs" className="text-xs font-semibold text-slate-700">
+                Observação (opcional)
+              </Label>
+              <Textarea
+                id="transfObs"
+                rows={2}
+                placeholder="Ex.: Aporte de capital de giro, retirada autorizada, acerto entre contas..."
+                value={transfObservacao}
+                onChange={(e) => setTransfObservacao(e.target.value)}
+                className="text-xs bg-slate-50 border-[#E5E9F0] resize-none"
+              />
+            </div>
+
+            <DialogFooter className="pt-2 gap-2 sm:gap-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModalTransferenciaAberto(false)}
+                disabled={salvandoTransferencia}
+                className="text-xs"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={salvandoTransferencia}
+                className="text-xs bg-[#0F4C81] text-white hover:bg-[#0F4C81]/90"
+              >
+                {salvandoTransferencia ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                    Processando...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-3.5 h-3.5 mr-1.5" />
+                    Confirmar Transferência
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* BANNER INFORMATIVO & ATALHOS EXECUTIVOS */}
       <div className="bg-gradient-to-r from-[#0F4C81] to-[#1F3864] p-5 sm:p-6 rounded-xl text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-4">

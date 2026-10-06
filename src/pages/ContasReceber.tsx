@@ -112,6 +112,7 @@ import type {
   SetorInfo,
   StatusRecebimento,
   TipoPagamentoReceber,
+  TipoPessoaConta,
   CursoEspecifico,
   Recibo,
 } from '@/types/financeiro'
@@ -193,6 +194,7 @@ export default function ContasReceber() {
   }, [clientes])
 
   const [busca, setBusca] = useState('')
+  const [filtroTipoPessoa, setFiltroTipoPessoa] = useState<string>('todos')
   const [filtroSetor, setFiltroSetor] = useState<string>('todos')
   const [filtroCliente, setFiltroCliente] = useState<string>('todos')
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
@@ -295,6 +297,7 @@ export default function ContasReceber() {
 
   // Formulário de Cadastro / Edição
   const [descricao, setDescricao] = useState('')
+  const [tipoPessoa, setTipoPessoa] = useState<TipoPessoaConta>('pj')
   const [setor, setSetor] = useState<Setor>('contabil')
   const [curso, setCurso] = useState<CursoEspecifico>('Curso de Inglês')
   const [clienteId, setClienteId] = useState<string>('nenhum')
@@ -392,6 +395,7 @@ export default function ContasReceber() {
       return Boolean(
         modalidadeReceita !== 'unica' ||
         descricao.trim() ||
+        tipoPessoa !== 'pj' ||
         valor.trim() ||
         setor !== 'contabil' ||
         origem !== defaultOrigem ||
@@ -412,9 +416,11 @@ export default function ContasReceber() {
       : ''
     const docOriginal = itemEmEdicao.numero_documento || itemEmEdicao.identificador_titulo || ''
     const { numero: numDocOrig } = decomporNumeroDocumento(docOriginal, opcoesNomenclaturas)
+    const tpOriginal = itemEmEdicao.tipo_pessoa || 'pj'
 
     return (
       descricao.trim() !== (itemEmEdicao.descricao || '').trim() ||
+      tipoPessoa !== tpOriginal ||
       valor.trim() !== String(itemEmEdicao.valor ?? '').trim() ||
       setor !== itemEmEdicao.setor ||
       origem !== (itemEmEdicao.origem || '') ||
@@ -434,6 +440,7 @@ export default function ContasReceber() {
     contas,
     obterSubdivisoesDoSetor,
     descricao,
+    tipoPessoa,
     valor,
     setor,
     origem,
@@ -687,6 +694,7 @@ export default function ContasReceber() {
     setIntervaloDiasRecorrencia('30')
     setQuantidadeRecorrencias('3')
     setDescricao('')
+    setTipoPessoa('pj') // Pessoa Jurídica como padrão
     setSetor('contabil')
     setCurso('Curso de Inglês')
     setClienteId('nenhum')
@@ -719,6 +727,7 @@ export default function ContasReceber() {
     resetarSugestao()
     setModalidadeReceita('unica')
     setDescricao(item.descricao)
+    setTipoPessoa(item.tipo_pessoa || 'pj')
     const setorDerivado = derivarSetorContas({
       setor: item.setor,
       origem: item.origem,
@@ -884,6 +893,7 @@ export default function ContasReceber() {
           curso: setor === 'cursos_treinamentos' ? curso : null,
           tipo_pagamento: tipoPagamento,
           status,
+          tipo_pessoa: tipoPessoa,
           numero_documento: numeroDocFinalModal || null,
           data_recebimento:
             status === 'recebido'
@@ -928,6 +938,7 @@ export default function ContasReceber() {
             tipo_pagamento: tipoPagamento,
             conta: contaId !== 'nenhuma' ? contaId : undefined,
             status: 'pendente',
+            tipo_pessoa: tipoPessoa,
             numero_documento: numDocParcela || undefined,
             parcelamento_id: parcelamentoId,
             parcela_numero: itemP.numero,
@@ -972,6 +983,7 @@ export default function ContasReceber() {
             tipo_pagamento: tipoPagamento,
             conta: contaId !== 'nenhuma' ? contaId : undefined,
             status: 'pendente',
+            tipo_pessoa: tipoPessoa,
             numero_documento: numeroDocFinalModal || undefined,
             parcelamento_id: recorrenciaId,
             parcela_numero: itemR.numero,
@@ -1007,6 +1019,7 @@ export default function ContasReceber() {
           tipo_pagamento: tipoPagamento,
           conta: contaId !== 'nenhuma' ? contaId : undefined,
           status,
+          tipo_pessoa: tipoPessoa,
           numero_documento: numeroDocFinalModal || undefined,
           data_recebimento:
             status === 'recebido'
@@ -1601,6 +1614,11 @@ export default function ContasReceber() {
           return false
         }
       }
+      // Filtro tipo_pessoa (PJ / PF)
+      if (filtroTipoPessoa !== 'todos') {
+        const tipoConta = r.tipo_pessoa || 'pj'
+        if (tipoConta !== filtroTipoPessoa) return false
+      }
       if (filtroSetor !== 'todos' && r.setor !== filtroSetor) {
         return false
       }
@@ -1667,6 +1685,7 @@ export default function ContasReceber() {
     dataInicioPeriodo,
     dataFimPeriodo,
     filtroSetor,
+    filtroTipoPessoa,
     filtroStatus,
     filtroConta,
     filtroCliente,
@@ -2475,6 +2494,24 @@ export default function ContasReceber() {
                 </SelectContent>
               </Select>
 
+              {/* Filtro Tipo PJ / PF */}
+              <Select value={filtroTipoPessoa} onValueChange={setFiltroTipoPessoa}>
+                <SelectTrigger className="w-[135px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectValue placeholder="Tipo (PJ/PF)" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="todos" className="text-xs">
+                    Todos Tipos (PJ/PF)
+                  </SelectItem>
+                  <SelectItem value="pj" className="text-xs">
+                    Pessoa Jurídica (PJ)
+                  </SelectItem>
+                  <SelectItem value="pf" className="text-xs">
+                    Pessoa Física (PF)
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
               {/* Filtro Setor */}
               <Select value={filtroSetor} onValueChange={setFiltroSetor}>
                 <SelectTrigger className="w-[145px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
@@ -2702,6 +2739,9 @@ export default function ContasReceber() {
                   </div>
                 </th>
 
+                {/* Coluna Tipo */}
+                <th className="py-2.5 px-3 text-center w-20">Tipo</th>
+
                 {/* Coluna Forma / Conta */}
                 <th
                   onClick={() => handleAlternarOrdenacao('forma_conta')}
@@ -2768,7 +2808,7 @@ export default function ContasReceber() {
             <tbody className="divide-y divide-slate-100">
               {receitasOrdenadas.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={10} className="py-12 text-center text-slate-400">
                     Nenhuma conta a receber encontrada para os filtros selecionados.
                   </td>
                 </tr>
@@ -2782,6 +2822,7 @@ export default function ContasReceber() {
                     (r.conta ? contas.find((c) => c.id === r.conta) : undefined) || r.expand?.conta
                   const isRecebido = r.status === 'recebido'
                   const isRenegociada = r.status === 'renegociada'
+                  const isPf = r.tipo_pessoa === 'pf'
                   const isCursos = r.setor === 'cursos_treinamentos'
                   const elegivelSelecao = isContaElegivelSelecao(r)
                   const isChecked = selecionadasIds.includes(r.id)
@@ -2904,6 +2945,19 @@ export default function ContasReceber() {
                             </span>
                           )}
                         </div>
+                      </td>
+
+                      {/* Tipo Pessoa (PJ / PF) */}
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border ${
+                            isPf
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-blue-50 text-[#0F4C81] border-blue-200'
+                          }`}
+                        >
+                          {isPf ? 'PF' : 'PJ'}
+                        </span>
                       </td>
 
                       {/* Tipo Pagamento & Linha Secundária (Boleto com número ou Conta de Entrada) */}
@@ -3333,6 +3387,44 @@ export default function ContasReceber() {
                   sugestaoAtiva={true}
                 />
               )}
+
+              {/* Tipo de Conta / Caixa: Pessoa Jurídica vs Pessoa Física */}
+              <div className="space-y-1.5 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold text-slate-800">
+                    Tipo de Conta (Caixa Vinculado) *
+                  </Label>
+                  <span className="text-[10px] text-slate-500 font-medium">
+                    Padrão: Pessoa Jurídica
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setTipoPessoa('pj')}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
+                      tipoPessoa === 'pj'
+                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-blue-300 inline-block" />
+                    Pessoa Jurídica (PJ)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTipoPessoa('pf')}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
+                      tipoPessoa === 'pf'
+                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+                    Pessoa Física (PF)
+                  </button>
+                </div>
+              </div>
 
               {/* Cliente ou Empresa vinculada */}
               <div className="space-y-1.5">
