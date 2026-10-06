@@ -20,137 +20,91 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-const NOMES_CAMPOS_PT: Record<string, string> = {
+const DICIONARIO_CAMPOS_PT: Record<string, string> = {
   descricao: 'Descrição',
   valor: 'Valor',
   data_vencimento: 'Data de Vencimento',
-  data_recebimento: 'Data de Recebimento',
   data_pagamento: 'Data de Pagamento',
+  data_recebimento: 'Data de Recebimento',
   cliente: 'Cliente',
   fornecedor: 'Fornecedor',
-  setor: 'Setor',
-  origem: 'Origem',
-  status: 'Status',
-  tipo_pessoa: 'Tipo de Pessoa (PJ/PF)',
-  numero_documento: 'Número do Documento',
-  banco: 'Banco',
   conta: 'Conta Bancária',
+  tipo_pagamento: 'Forma de Pagamento',
   forma_pagamento: 'Forma de Pagamento',
-  valor_pago: 'Valor Pago',
-  valor_recebido: 'Valor Recebido',
-  saldo_restante: 'Saldo Restante',
-  destino: 'Destino',
-  data: 'Data',
-  responsavel: 'Responsável',
+  origem: 'Origem',
+  setor: 'Setor',
+  tipo_pessoa: 'Tipo de Pessoa (PJ / PF)',
+  status: 'Status',
+  nome: 'Nome',
+  email: 'E-mail',
+  cpf_cnpj: 'CPF/CNPJ',
+  telefone: 'Telefone',
 }
 
-const TRADUCAO_MENSAGENS_COMUNS: Record<string, string> = {
+const TRADUCOES_MENSAGENS_COMUNS: Record<string, string> = {
   'cannot be blank.': 'não pode ficar em branco.',
   'cannot be blank': 'não pode ficar em branco.',
-  'value must be positive.': 'o valor precisa ser positivo.',
-  'value must be positive': 'o valor precisa ser positivo.',
+  'value must be positive.': 'deve ser positivo.',
   'failed to update record.': 'Não foi possível atualizar o registro.',
-  'failed to update record': 'Não foi possível atualizar o registro.',
   'failed to create record.': 'Não foi possível criar o registro.',
-  'failed to create record': 'Não foi possível criar o registro.',
   'failed to delete record.': 'Não foi possível excluir o registro.',
-  'failed to delete record': 'Não foi possível excluir o registro.',
   'something went wrong while processing your request.':
     'Ocorreu um erro ao processar sua solicitação.',
 }
 
-function traduzirMensagemIngles(msg: string): string {
-  const normalizada = msg.trim().toLowerCase()
-  if (TRADUCAO_MENSAGENS_COMUNS[normalizada]) {
-    return TRADUCAO_MENSAGENS_COMUNS[normalizada]
-  }
-  return msg
-}
-
 export function formatarMensagemErroPt(error: unknown, acaoContexto?: string): string {
-  const acao = acaoContexto ? acaoContexto.trim() : ''
+  const prefixoPadrao = acaoContexto ? `Não foi possível ${acaoContexto}.` : 'Ocorreu um erro.'
 
   if (error instanceof ClientResponseError) {
-    const fieldErrors = extractFieldErrors(error)
-    const fieldKeys = Object.keys(fieldErrors)
-
-    if (fieldKeys.length > 0) {
-      const detalhes = fieldKeys
-        .map((campo) => {
-          const nomePt = NOMES_CAMPOS_PT[campo] || campo
-          const msgPt = traduzirMensagemIngles(fieldErrors[campo])
-          return `${nomePt}: ${msgPt}`
-        })
-        .join('; ')
-
-      if (acao) {
-        return `Não foi possível ${acao}. ${detalhes}`
-      }
-      return detalhes
-    }
-
     const rawMsg = error.response?.message || error.message || ''
-    const rawLower = rawMsg.toLowerCase()
-    if (rawLower.includes('failed to update record')) {
-      return acao ? `Não foi possível ${acao}.` : 'Não foi possível atualizar o registro.'
-    }
-    if (rawLower.includes('failed to create record')) {
-      return acao ? `Não foi possível ${acao}.` : 'Não foi possível criar o registro.'
-    }
-    if (rawLower.includes('failed to delete record')) {
-      return acao ? `Não foi possível ${acao}.` : 'Não foi possível excluir o registro.'
-    }
-    if (rawMsg) {
-      return acao
-        ? `Não foi possível ${acao}: ${traduzirMensagemIngles(rawMsg)}`
-        : traduzirMensagemIngles(rawMsg)
+    const fieldMap = extractFieldErrors(error)
+    const fieldEntries = Object.entries(fieldMap)
+
+    if (fieldEntries.length > 0) {
+      const detalhes = fieldEntries.map(([campo, msg]) => {
+        const campoFormatado = DICIONARIO_CAMPOS_PT[campo] || campo
+        const msgFormatada = TRADUCOES_MENSAGENS_COMUNS[msg.toLowerCase()] || msg
+        return `${campoFormatado}: ${msgFormatada}`
+      })
+      return `${prefixoPadrao} ${detalhes.join(' ')}`
     }
 
-    return acao
-      ? `Não foi possível ${acao}. Ocorreu um erro inesperado.`
-      : 'Ocorreu um erro inesperado.'
+    const traduzida = TRADUCOES_MENSAGENS_COMUNS[rawMsg.trim().toLowerCase()]
+    if (traduzida) {
+      return traduzida
+    }
+
+    if (rawMsg && !rawMsg.toLowerCase().includes('failed to')) {
+      return `${prefixoPadrao} ${rawMsg}`
+    }
+
+    return prefixoPadrao
   }
 
   if (error instanceof Error) {
-    const rawLower = error.message.toLowerCase()
-    if (rawLower.includes('failed to update record')) {
-      return acao ? `Não foi possível ${acao}.` : 'Não foi possível atualizar o registro.'
+    const msg = error.message.trim()
+    const traduzida = TRADUCOES_MENSAGENS_COMUNS[msg.toLowerCase()]
+    if (traduzida) {
+      return traduzida
     }
-    if (rawLower.includes('failed to create record')) {
-      return acao ? `Não foi possível ${acao}.` : 'Não foi possível criar o registro.'
-    }
-    if (rawLower.includes('failed to delete record')) {
-      return acao ? `Não foi possível ${acao}.` : 'Não foi possível excluir o registro.'
-    }
-    return error.message
+    return msg || prefixoPadrao
   }
 
-  return acao
-    ? `Não foi possível ${acao}. Ocorreu um erro inesperado.`
-    : 'Ocorreu um erro inesperado.'
+  return prefixoPadrao
 }
 
 export function getErrorMessage(error: unknown): string {
   if (!(error instanceof ClientResponseError)) {
     if (error instanceof Error) {
-      const rawLower = error.message.toLowerCase()
-      if (rawLower.includes('failed to update record')) {
-        return 'Não foi possível atualizar o registro.'
-      }
-      if (rawLower.includes('failed to create record')) {
-        return 'Não foi possível criar o registro.'
-      }
-      if (rawLower.includes('failed to delete record')) {
-        return 'Não foi possível excluir o registro.'
-      }
-      return error.message
+      const msg = error.message.trim()
+      const traduzida = TRADUCOES_MENSAGENS_COMUNS[msg.toLowerCase()]
+      return traduzida || msg
     }
     return 'Ocorreu um erro inesperado.'
   }
   const msgs = Object.values(extractFieldErrors(error))
-  if (msgs.length > 0) {
-    return msgs.map(traduzirMensagemIngles).join(' ')
-  }
-  const raw = error.message || 'Ocorreu um erro inesperado.'
-  return traduzirMensagemIngles(raw)
+  if (msgs.length > 0) return msgs.join(' ')
+  const rawMsg = error.message || ''
+  const traduzida = TRADUCOES_MENSAGENS_COMUNS[rawMsg.trim().toLowerCase()]
+  return traduzida || rawMsg || 'Ocorreu um erro inesperado.'
 }
