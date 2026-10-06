@@ -22,6 +22,8 @@ import {
   X,
   CheckSquare,
   Edit3,
+  Landmark,
+  Coins,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
@@ -84,7 +86,7 @@ import {
 } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
-import { contasService } from '@/services/contas'
+import { contasService, obterIdContaPadraoSicredi } from '@/services/contas'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { obterStatusConta } from '@/utils/statusConta'
 import { derivarSetorContas } from '@/utils/derivacaoSetor'
@@ -123,6 +125,7 @@ export default function ContasPagar() {
   const [valorPagoModal, setValorPagoModal] = useState<string>('')
   const [numeroDocumentoModal, setNumeroDocumentoModal] = useState<string>('')
   const [dataPagamentoModal, setDataPagamentoModal] = useState<string>('')
+  const [contaModalId, setContaModalId] = useState<string>('nenhuma')
   const [salvandoPagamento, setSalvandoPagamento] = useState(false)
   const [gerarReciboAoPagar, setGerarReciboAoPagar] = useState(false)
   const [confirmarDescartePagamentoAberto, setConfirmarDescartePagamentoAberto] = useState(false)
@@ -158,6 +161,7 @@ export default function ContasPagar() {
   const [status, setStatus] = useState<StatusConta>('pendente')
   const [tipoSaida, setTipoSaida] = useState<TipoSaida>('pagamento')
   const [dataPagamento, setDataPagamento] = useState<string>('')
+  const [contaId, setContaId] = useState<string>('nenhuma')
 
   // Ao alterar o setor no modal, sincroniza subdivisão e curso dependentes (espelho de Contas a Receber)
   const handleSetorChange = (novoSetor: Setor) => {
@@ -215,6 +219,7 @@ export default function ContasPagar() {
       const defaultData = today.startsWith(selectedMonth) ? today : `${selectedMonth}-10`
       const subsContabil = obterSubdivisoesDoSetor('contabil')
       const defaultOrigem = subsContabil[0] || 'Honorários'
+      const defaultContaId = obterIdContaPadraoSicredi(contasBancarias, 'nenhuma')
 
       return Boolean(
         descricao.trim() ||
@@ -224,6 +229,7 @@ export default function ContasPagar() {
         origem !== defaultOrigem ||
         curso !== 'Curso de Inglês' ||
         fornecedorId !== 'nenhum' ||
+        contaId !== defaultContaId ||
         dataVencimento !== defaultData ||
         status !== 'pendente' ||
         tipoSaida !== 'pagamento' ||
@@ -245,6 +251,7 @@ export default function ContasPagar() {
       origem !== (itemEmEdicao.origem || '') ||
       curso !== ((itemEmEdicao.curso as CursoEspecifico) || 'Curso de Inglês') ||
       fornecedorId !== (itemEmEdicao.fornecedor || 'nenhum') ||
+      contaId !== (itemEmEdicao.conta || 'nenhuma') ||
       dataVencimento !== dvOriginal ||
       status !== (itemEmEdicao.status || 'pendente') ||
       (status === 'pago' && tipoSaida !== (itemEmEdicao.tipo_saida || 'pagamento')) ||
@@ -255,6 +262,7 @@ export default function ContasPagar() {
     itemEmEdicao,
     selectedMonth,
     obterSubdivisoesDoSetor,
+    contasBancarias,
     descricao,
     tipoPessoa,
     valor,
@@ -262,6 +270,7 @@ export default function ContasPagar() {
     origem,
     curso,
     fornecedorId,
+    contaId,
     dataVencimento,
     status,
     tipoSaida,
@@ -286,6 +295,8 @@ export default function ContasPagar() {
       : contaParaMarcarPago.data_vencimento
         ? contaParaMarcarPago.data_vencimento.slice(0, 10)
         : today
+    const contaInicial =
+      contaParaMarcarPago.conta || obterIdContaPadraoSicredi(contasBancarias, 'nenhuma')
 
     return (
       tipoSaidaModal !== tipoSaidaInicial ||
@@ -293,16 +304,19 @@ export default function ContasPagar() {
       valorPagoModal.trim() !== valorInicial.trim() ||
       numeroDocumentoModal.trim() !== docInicial.trim() ||
       dataPagamentoModal !== dataInicial ||
+      contaModalId !== contaInicial ||
       gerarReciboAoPagar
     )
   }, [
     modalMarcarPagoAberto,
     contaParaMarcarPago,
+    contasBancarias,
     tipoSaidaModal,
     formaPagamentoModal,
     valorPagoModal,
     numeroDocumentoModal,
     dataPagamentoModal,
+    contaModalId,
     gerarReciboAoPagar,
   ])
 
@@ -388,6 +402,7 @@ export default function ContasPagar() {
     const subsContabil = obterSubdivisoesDoSetor('contabil')
     setOrigem(subsContabil[0] || 'Honorários')
     setFornecedorId('nenhum')
+    setContaId(obterIdContaPadraoSicredi(contasBancarias, 'nenhuma'))
     setValor('')
     // Data default no mês selecionado
     const today = new Date().toISOString().slice(0, 10)
@@ -417,6 +432,7 @@ export default function ContasPagar() {
     const subsSetorEdicao = obterSubdivisoesDoSetor(setorDerivado)
     setOrigem(conta.origem || subsSetorEdicao[0] || '')
     setFornecedorId(conta.fornecedor || 'nenhum')
+    setContaId(conta.conta || 'nenhuma')
     setValor(String(conta.valor))
     const d = conta.data_vencimento ? conta.data_vencimento.slice(0, 10) : ''
     setDataVencimento(d)
@@ -476,6 +492,7 @@ export default function ContasPagar() {
         status,
         tipo_pessoa: tipoPessoa,
         fornecedor: fornecedorId !== 'nenhum' ? fornecedorId : null,
+        conta: contaId !== 'nenhuma' ? contaId : null,
         tipo_saida: status === 'pago' ? tipoSaida : null,
         data_pagamento:
           status === 'pago' && dataPagamento ? `${dataPagamento} 12:00:00.000Z` : null,
@@ -533,6 +550,7 @@ export default function ContasPagar() {
         ? conta.data_vencimento.slice(0, 10)
         : today
     setDataPagamentoModal(dataInicial)
+    setContaModalId(conta.conta || obterIdContaPadraoSicredi(contasBancarias, 'nenhuma'))
     setModalMarcarPagoAberto(true)
   }
 
@@ -627,6 +645,7 @@ export default function ContasPagar() {
         forma_pagamento: formaPagamentoModal,
         valor_pago: valorPagoNum,
         numero_documento: numeroDocLimpo || null,
+        conta: contaModalId !== 'nenhuma' ? contaModalId : null,
         data_pagamento: dataPagamentoIso,
         setor: setorSeguro,
       })
@@ -1633,6 +1652,26 @@ export default function ContasPagar() {
                                 Doc: {conta.numero_documento}
                               </span>
                             )}
+                            {conta.expand?.conta && (
+                              <span
+                                className="inline-flex items-center gap-1 text-[10px] text-slate-600 bg-blue-50/70 border border-blue-200/80 px-1.5 py-0.2 rounded font-medium"
+                                title={`Conta Bancária: ${conta.expand.conta.nome} (${conta.expand.conta.instituicao})`}
+                              >
+                                <Landmark className="h-3 w-3 text-[#0F4C81] shrink-0" />
+                                <span>Pago via: {conta.expand.conta.nome}</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {!isPago && conta.expand?.conta && (
+                          <div className="flex items-center gap-1 mt-0.5">
+                            <span
+                              className="inline-flex items-center gap-1 text-[10px] text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded font-medium"
+                              title={`Conta Prevista: ${conta.expand.conta.nome} (${conta.expand.conta.instituicao})`}
+                            >
+                              <Landmark className="h-3 w-3 text-slate-500 shrink-0" />
+                              <span>Conta: {conta.expand.conta.nome}</span>
+                            </span>
                           </div>
                         )}
                       </td>
@@ -2032,26 +2071,49 @@ export default function ContasPagar() {
                 )}
               </div>
 
-              {/* Fornecedor */}
-              <div className="space-y-1.5">
-                <Label htmlFor="fornecedor" className="text-xs font-semibold text-slate-700">
-                  Fornecedor
-                </Label>
-                <Select value={fornecedorId} onValueChange={setFornecedorId}>
-                  <SelectTrigger id="fornecedor" className="bg-slate-50 border-[#E5E9F0]">
-                    <SelectValue placeholder="Selecione o fornecedor" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    <SelectItem value="nenhum" className="text-xs text-slate-400">
-                      Nenhum (Sem vínculo)
-                    </SelectItem>
-                    {fornecedores.map((f) => (
-                      <SelectItem key={f.id} value={f.id} className="text-xs">
-                        {f.nome} {f.tipo === 'pj' ? '(PJ)' : '(PF)'}
+              {/* Fornecedor e Conta Bancária Vinculada */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="fornecedor" className="text-xs font-semibold text-slate-700">
+                    Fornecedor
+                  </Label>
+                  <Select value={fornecedorId} onValueChange={setFornecedorId}>
+                    <SelectTrigger id="fornecedor" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione o fornecedor" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="nenhum" className="text-xs text-slate-400">
+                        Nenhum (Sem vínculo)
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      {fornecedores.map((f) => (
+                        <SelectItem key={f.id} value={f.id} className="text-xs">
+                          {f.nome} {f.tipo === 'pj' ? '(PJ)' : '(PF)'}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="contaId" className="text-xs font-semibold text-slate-700">
+                    Conta Bancária
+                  </Label>
+                  <Select value={contaId} onValueChange={setContaId}>
+                    <SelectTrigger id="contaId" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione a conta bancária" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="nenhuma" className="text-xs text-slate-400">
+                        Nenhuma conta vinculada
+                      </SelectItem>
+                      {contasBancarias.map((c) => (
+                        <SelectItem key={c.id} value={c.id} className="text-xs">
+                          {c.nome} &bull; {c.tipo === 'caixa' ? 'Caixa da Empresa' : c.instituicao}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               {/* Valor e Vencimento */}
@@ -2350,23 +2412,46 @@ export default function ContasPagar() {
                 )}
               </div>
 
-              {/* Data em que foi pago */}
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="dataPagamentoModal"
-                  className="text-xs font-semibold text-slate-700"
-                >
-                  Data em que foi pago *
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="dataPagamentoModal"
-                    type="date"
-                    value={dataPagamentoModal}
-                    onChange={(e) => setDataPagamentoModal(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
-                    required
-                  />
+              {/* Conta Bancária Utilizada e Data em que foi pago */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="contaModalId" className="text-xs font-semibold text-slate-700">
+                    Conta Bancária Utilizada
+                  </Label>
+                  <Select value={contaModalId} onValueChange={setContaModalId}>
+                    <SelectTrigger id="contaModalId" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Selecione a conta" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="nenhuma" className="text-xs text-slate-400">
+                        Nenhuma conta vinculada
+                      </SelectItem>
+                      {contasBancarias.map((c) => (
+                        <SelectItem key={c.id} value={c.id} className="text-xs">
+                          {c.nome} ({c.tipo === 'caixa' ? 'Caixa' : c.instituicao})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="dataPagamentoModal"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    Data em que foi pago *
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="dataPagamentoModal"
+                      type="date"
+                      value={dataPagamentoModal}
+                      onChange={(e) => setDataPagamentoModal(e.target.value)}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
                 </div>
               </div>
 
