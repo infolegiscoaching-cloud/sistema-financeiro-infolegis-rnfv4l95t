@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-06T15:31:59.429Z",
+  "generatedAt": "2026-10-06T18:35:14.612Z",
   "collections": [
     {
       "name": "users",
@@ -1433,6 +1433,18 @@
         {
           "name": "valor_minimo_caixa",
           "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone_atendimento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone_financeiro",
+          "type": "text",
           "required": false,
           "system": false
         }

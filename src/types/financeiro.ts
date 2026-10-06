@@ -538,6 +538,8 @@ export interface ConfiguracoesEmitente extends RecordModel {
   endereco?: string
   telefone?: string
   telefone2?: string
+  telefone_atendimento?: string
+  telefone_financeiro?: string
   email?: string
   cidade_uf?: string
   cep?: string

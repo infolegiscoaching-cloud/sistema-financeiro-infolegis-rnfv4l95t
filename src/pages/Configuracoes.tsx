@@ -57,6 +57,7 @@ import { GestaoUsuariosTab } from '@/components/GestaoUsuariosTab'
 import { AuditoriaTab } from '@/components/AuditoriaTab'
 import { SetoresSubdivisoesTab } from '@/components/SetoresSubdivisoesTab'
 import { InstanciasWhatsAppTab } from '@/components/InstanciasWhatsAppTab'
+import { TelefonesTab } from '@/components/TelefonesTab'
 import { FolderTree, Smartphone } from 'lucide-react'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 
@@ -70,6 +71,7 @@ export default function Configuracoes() {
     tabParam === 'usuarios' ||
     tabParam === 'auditoria' ||
     tabParam === 'emitente' ||
+    tabParam === 'telefones' ||
     tabParam === 'whatsapp'
       ? tabParam
       : 'usuarios'
@@ -82,7 +84,7 @@ export default function Configuracoes() {
   useEffect(() => {
     if (
       tabParam &&
-      ['setores', 'usuarios', 'auditoria', 'emitente', 'whatsapp'].includes(tabParam)
+      ['setores', 'usuarios', 'auditoria', 'emitente', 'telefones', 'whatsapp'].includes(tabParam)
     ) {
       setActiveTab(tabParam)
     }
@@ -228,8 +230,10 @@ export default function Configuracoes() {
       setEndereco(rawConfig.endereco || '')
       setCidadeUf(rawConfig.cidade_uf || '')
       setCep(rawConfig.cep || '')
-      setTelefone(rawConfig.telefone || '')
-      setTelefone2(rawConfig.telefone2 || '')
+      const telFin = rawConfig.telefone_financeiro || rawConfig.telefone || ''
+      const telAten = rawConfig.telefone_atendimento || rawConfig.telefone2 || ''
+      setTelefone(formatPhone(telFin))
+      setTelefone2(formatPhone(telAten))
       setEmail(rawConfig.email || '')
       const vMin =
         typeof rawConfig.valor_minimo_caixa === 'number' ? rawConfig.valor_minimo_caixa : 0
@@ -276,14 +280,17 @@ export default function Configuracoes() {
     setAlterado(true)
   }
 
-  // Formatação de telefone
+  // Formatação de telefone (suporta 10 dígitos com 8 dígitos pós-DDD e 11 dígitos com 9 pós-DDD)
   const formatPhone = (val: string) => {
     const raw = val.replace(/\D/g, '').slice(0, 11)
-    if (raw.length > 10) {
+    if (raw.length === 11) {
       return raw.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3')
     }
+    if (raw.length === 10) {
+      return raw.replace(/^(\d{2})(\d{4})(\d{4})$/, '($1) $2-$3')
+    }
     if (raw.length > 6) {
-      return raw.replace(/^(\d{2})(\d{4})(\d{0,4})$/, '($1) $2-$3')
+      return raw.replace(/^(\d{2})(\d{4,5})(\d{0,4})$/, '($1) $2-$3')
     }
     if (raw.length > 2) {
       return raw.replace(/^(\d{2})(\d{0,5})$/, '($1) $2')
@@ -319,8 +326,8 @@ export default function Configuracoes() {
     setEndereco(DADOS_EMITENTE_PADRAO.endereco || '')
     setCidadeUf(DADOS_EMITENTE_PADRAO.cidade_uf || '')
     setCep(DADOS_EMITENTE_PADRAO.cep || '')
-    setTelefone(DADOS_EMITENTE_PADRAO.telefone || '')
-    setTelefone2(DADOS_EMITENTE_PADRAO.telefone2 || '')
+    setTelefone(formatPhone(DADOS_EMITENTE_PADRAO.telefone_financeiro || '67999329516'))
+    setTelefone2(formatPhone(DADOS_EMITENTE_PADRAO.telefone_atendimento || '6798554802'))
     setEmail(DADOS_EMITENTE_PADRAO.email || '')
     setValorMinimoCaixaInput('0,00')
     setNomenclaturas(parseNomenclaturasMultiConfig(null))
@@ -649,6 +656,8 @@ export default function Configuracoes() {
         cep: cep.trim(),
         telefone: telefone.trim(),
         telefone2: telefone2.trim(),
+        telefone_financeiro: telefone.trim(),
+        telefone_atendimento: telefone2.trim(),
         email: email.trim(),
         valor_minimo_caixa: isNaN(numValorMinimo) || numValorMinimo <= 0 ? 0 : numValorMinimo,
         nomenclaturas_boletos_cursos: JSON.stringify(payloadLimpo),
@@ -908,6 +917,13 @@ export default function Configuracoes() {
             <Building2 className="h-4 w-4" />
             Dados do Emitente & Recibos
           </TabsTrigger>
+          <TabsTrigger
+            value="telefones"
+            className="data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white text-xs font-semibold px-4 py-2 rounded-lg gap-2"
+          >
+            <Phone className="h-4 w-4" />
+            Telefones
+          </TabsTrigger>
           {isAdmin && (
             <TabsTrigger
               value="whatsapp"
@@ -932,6 +948,11 @@ export default function Configuracoes() {
         {/* ABA 2: Histórico de Auditoria */}
         <TabsContent value="auditoria" className="focus-visible:outline-hidden space-y-6">
           <AuditoriaTab />
+        </TabsContent>
+
+        {/* ABA: Telefones Centralizados */}
+        <TabsContent value="telefones" className="focus-visible:outline-hidden space-y-6">
+          <TelefonesTab />
         </TabsContent>
 
         {/* ABA: Instâncias WhatsApp (Admin apenas) */}
@@ -1094,31 +1115,30 @@ export default function Configuracoes() {
                       </div>
                     </div>
 
-                    {/* Telefones (Telefone 1 e Telefone 2) */}
+                    {/* Telefones (Telefone Principal / Financeiro e Secundário / Atendimento) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
-                          Telefone Principal
+                          Telefone Financeiro / Cobrança
                         </Label>
                         <Input
                           id="telefone"
                           value={telefone}
                           onChange={handleTelefoneChange}
-                          placeholder="(67) 3272-5750"
+                          placeholder="(67) 99932-9516"
                           className="text-xs bg-slate-50/50 border-[#E5E9F0]"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <Label htmlFor="telefone2" className="text-xs font-semibold text-slate-700">
-                          Telefone Secundário / Celular / WhatsApp{' '}
-                          <span className="text-slate-400 font-normal">(Opcional)</span>
+                          Telefone Atendimento & Vendas
                         </Label>
                         <Input
                           id="telefone2"
                           value={telefone2}
                           onChange={handleTelefone2Change}
-                          placeholder="(67) 9951-8883"
+                          placeholder="(67) 9855-4802"
                           className="text-xs bg-slate-50/50 border-[#E5E9F0]"
                         />
                       </div>

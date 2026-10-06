@@ -29,6 +29,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useState as useStateExtra } from 'react'
 import { Loader2, Send } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { useTelefones } from '@/hooks/useTelefones'
 import { useToast } from '@/hooks/use-toast'
 import { instanciasWhatsAppService } from '@/services/instanciasWhatsApp'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
@@ -126,6 +127,7 @@ export function AvisoCobrancaModal({
   cliente,
 }: AvisoCobrancaModalProps) {
   const { emitente } = useConfiguracoes()
+  const { financeiroFormatado } = useTelefones()
   const { toast } = useToast()
 
   const [tom, setTom] = useState<TomMensagem>('profissional')
@@ -170,7 +172,8 @@ export function AvisoCobrancaModal({
 
     const emitenteNome = emitente.nomeFantasia || 'INFOLEGIS'
     const contatos = []
-    if (emitente.telefones) contatos.push(`Tel/WhatsApp: ${emitente.telefones}`)
+    const telFinanceiro = financeiroFormatado || emitente.telefones
+    if (telFinanceiro) contatos.push(`Tel/WhatsApp: ${telFinanceiro}`)
     if (emitente.email) contatos.push(`E-mail: ${emitente.email}`)
     const rodapeContatos =
       contatos.length > 0
@@ -255,7 +258,15 @@ export function AvisoCobrancaModal({
         return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
       }
     }
-  }, [tom, nomeDestinatario, pendenciasConsideradas, contaPrincipal, valorTotal, emitente])
+  }, [
+    tom,
+    nomeDestinatario,
+    pendenciasConsideradas,
+    contaPrincipal,
+    valorTotal,
+    emitente,
+    financeiroFormatado,
+  ])
 
   useEffect(() => {
     if (!editadoManualmente) {

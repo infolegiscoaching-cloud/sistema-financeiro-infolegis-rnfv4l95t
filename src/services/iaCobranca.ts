@@ -61,7 +61,7 @@ export function gerarMensagensProntas3Tons(params: {
     parcelasEmAberto = 1,
     descricaoDivida,
     nomeEmitente = 'INFOLEGIS',
-    telefoneEmitente,
+    telefoneEmitente = '(67) 99932-9516',
     emailEmitente,
   } = params
 

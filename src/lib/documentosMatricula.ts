@@ -264,7 +264,7 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
     .trim()
   const cidadeEmitenteLinha = emitente.cidadeUf || 'Sidrolândia – MS'
   const cepEmitenteLinha = emitente.cep ? `CEP ${emitente.cep}` : 'CEP 79.170-000'
-  const telEmitenteLinha = emitente.telefones || '67 99951-8883'
+  const telEmitenteLinha = emitente.telefones || '(67) 9855-4802'
   const emailEmitenteLinha = emitente.email || 'infolegis.cursos@gmail.com'
 
   // Dados consolidados do aluno com fallback aos dadosComplementares
@@ -838,7 +838,7 @@ export async function gerarHtmlContratoAssistente(
   const nacAluno =
     aluno.naturalidade || dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
   const endAluno = aluno.endereco || 'Rua Sergipe, 919 – Centro, Sidrolândia – MS, CEP 79170-000'
-  const contatoAluno = aluno.telefone || '(67) 99951-8883'
+  const contatoAluno = aluno.telefone || '(67) 9855-4802'
 
   const estiloPaginaBase = `
     box-sizing: border-box;

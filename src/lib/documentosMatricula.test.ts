@@ -64,9 +64,11 @@ const baseEmitente = {
   bairro: 'Porto Seguro',
   cidadeUf: 'Sidrolândia – MS',
   cep: '79170-000',
-  telefones: '(67) 99951-8883',
-  telefone1: '(67) 99951-8883',
+  telefones: '(67) 9855-4802',
+  telefone1: '(67) 9855-4802',
   telefone2: '',
+  telefoneAtendimento: '6798554802',
+  telefoneFinanceiro: '67999329516',
   email: 'infolegis.cursos@gmail.com',
 }
 

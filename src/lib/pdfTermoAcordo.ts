@@ -29,7 +29,7 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
   const nomeFantasiaEmitente = emitente.nomeFantasia || 'INFOLEGIS'
   const cnpjEmitente = emitente.cnpj || '38.070.760/0001-20'
   const enderecoEmitente = emitente.endereco || 'Rua Mato Grosso, 199 – Porto Seguro'
-  const telefonesEmitente = emitente.telefones || '(67) 99951-8883'
+  const telefonesEmitente = emitente.telefones || '(67) 99932-9516'
   const emailEmitente = emitente.email || 'infolegis.cursos@gmail.com'
 
   const nomeDevedor = acordo.devedor_nome || 'Devedor'

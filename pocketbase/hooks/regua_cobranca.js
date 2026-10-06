@@ -57,19 +57,48 @@ routerAdd(
         return limpo
       }
 
+      function formatarTelefoneExibicao(tel) {
+        if (!tel) return ''
+        var digits = String(tel).replace(/\D/g, '')
+        if (digits.length === 11) {
+          return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 7) + '-' + digits.slice(7)
+        }
+        if (digits.length === 10) {
+          return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 6) + '-' + digits.slice(6)
+        }
+        return tel
+      }
+
       function obterEmitente() {
         try {
           var recs = $app.findRecordsByFilter('configuracoes_emitente', '', '', 1, 0)
           if (recs && recs.length > 0) {
+            var rawFin =
+              recs[0].getString('telefone_financeiro') ||
+              recs[0].getString('telefone') ||
+              '67999329516'
+            var rawAten =
+              recs[0].getString('telefone_atendimento') ||
+              recs[0].getString('telefone2') ||
+              '6798554802'
             return {
               nome: recs[0].getString('nome_fantasia') || 'INFOLEGIS',
-              telefone: recs[0].getString('telefone') || '',
-              telefone2: recs[0].getString('telefone2') || '',
+              telefoneFinanceiro: formatarTelefoneExibicao(rawFin),
+              telefoneAtendimento: formatarTelefoneExibicao(rawAten),
+              telefoneFinanceiroRaw: rawFin,
+              telefoneAtendimentoRaw: rawAten,
               email: recs[0].getString('email') || '',
             }
           }
         } catch (_) {}
-        return { nome: 'INFOLEGIS', telefone: '', telefone2: '', email: '' }
+        return {
+          nome: 'INFOLEGIS',
+          telefoneFinanceiro: '(67) 99932-9516',
+          telefoneAtendimento: '(67) 9855-4802',
+          telefoneFinanceiroRaw: '67999329516',
+          telefoneAtendimentoRaw: '6798554802',
+          email: '',
+        }
       }
 
       function gerarMensagem(etapa, devedor, emitente) {
@@ -80,9 +109,12 @@ routerAdd(
         var descTxt = descricao ? ' referente a ' + descricao : ''
         var parc = devedor.getInt('parcelas_em_aberto') || 1
         var parcTxt = parc > 1 ? ' (' + parc + ' parcelas)' : ''
+        var telFinanceiroExibicao = emitente.telefoneFinanceiro || '(67) 99932-9516'
         var rodape =
           '\n\nEm caso de dúvidas ou envio do comprovante:\n' +
-          (emitente.telefone ? 'Tel/WhatsApp: ' + emitente.telefone + '\n' : '') +
+          'Tel/WhatsApp: ' +
+          telFinanceiroExibicao +
+          '\n' +
           (emitente.email ? 'E-mail: ' + emitente.email + '\n' : '') +
           '\nAtenciosamente,\n*Setor Financeiro — ' +
           emitente.nome +
@@ -172,7 +204,7 @@ routerAdd(
           'com parcelamento e possíveis descontos.\n\n' +
           'Responda *"QUERO ACORDAR"* para receber a proposta personalizada ou ' +
           'fale com nosso financeiro pelo telefone ' +
-          (emitente.telefone || emitente.telefone2 || '') +
+          telFinanceiroExibicao +
           '.\n\n' +
           'Aguardamos seu retorno para evitar o envio do processo para cobrança extrajudicial.' +
           rodape

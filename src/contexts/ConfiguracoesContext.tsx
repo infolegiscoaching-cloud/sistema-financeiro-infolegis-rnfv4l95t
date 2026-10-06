@@ -16,6 +16,8 @@ export interface DadosEmitenteFormatados {
   cep: string
   telefone1: string
   telefone2: string
+  telefoneAtendimento: string
+  telefoneFinanceiro: string
   telefones: string
   email: string
 }
@@ -35,6 +37,8 @@ interface ConfiguracoesContextType {
     endereco?: string
     telefone?: string
     telefone2?: string
+    telefone_atendimento?: string
+    telefone_financeiro?: string
     email?: string
     cidade_uf?: string
     cep?: string
@@ -74,22 +78,48 @@ export const EMITENTE_FALLBACK: DadosEmitenteFormatados = {
   endereco: DADOS_EMITENTE_PADRAO.endereco || '',
   cidadeUf: DADOS_EMITENTE_PADRAO.cidade_uf || 'Sidrolândia - MS',
   cep: DADOS_EMITENTE_PADRAO.cep || '79.170-000',
-  telefone1: DADOS_EMITENTE_PADRAO.telefone || '',
-  telefone2: DADOS_EMITENTE_PADRAO.telefone2 || '',
-  telefones: `${DADOS_EMITENTE_PADRAO.telefone}${DADOS_EMITENTE_PADRAO.telefone2 ? ` e ${DADOS_EMITENTE_PADRAO.telefone2}` : ''}`,
+  telefone1: DADOS_EMITENTE_PADRAO.telefone_financeiro || '67999329516',
+  telefone2: DADOS_EMITENTE_PADRAO.telefone_atendimento || '6798554802',
+  telefoneAtendimento: DADOS_EMITENTE_PADRAO.telefone_atendimento || '6798554802',
+  telefoneFinanceiro: DADOS_EMITENTE_PADRAO.telefone_financeiro || '67999329516',
+  telefones: `(67) 99932-9516 e (67) 9855-4802`,
   email: DADOS_EMITENTE_PADRAO.email || '',
+}
+
+function formatarTelefoneLocal(val?: string): string {
+  if (!val) return ''
+  const digits = val.replace(/\D/g, '')
+  if (digits.length === 11) {
+    return digits.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3')
+  }
+  if (digits.length === 10) {
+    return digits.replace(/^(\d{2})(\d{4})(\d{4})$/, '($1) $2-$3')
+  }
+  return val
 }
 
 function formatarDados(config: ConfiguracoesEmitente | null): DadosEmitenteFormatados {
   if (!config) return EMITENTE_FALLBACK
 
-  const tel1 = config.telefone || ''
-  const tel2 = config.telefone2 || ''
-  let tels = tel1
-  if (tel1 && tel2) {
-    tels = `${tel1} e ${tel2}`
-  } else if (tel2) {
-    tels = tel2
+  const telFin =
+    config.telefone_financeiro ||
+    config.telefone ||
+    DADOS_EMITENTE_PADRAO.telefone_financeiro ||
+    '67999329516'
+  const telAten =
+    config.telefone_atendimento ||
+    config.telefone2 ||
+    DADOS_EMITENTE_PADRAO.telefone_atendimento ||
+    '6798554802'
+
+  const fmtFin = formatarTelefoneLocal(telFin)
+  const fmtAten = formatarTelefoneLocal(telAten)
+
+  let tels = fmtFin
+  if (fmtFin && fmtAten && fmtFin !== fmtAten) {
+    tels = `${fmtFin} e ${fmtAten}`
+  } else if (fmtAten) {
+    tels = fmtAten
   }
 
   return {
@@ -99,8 +129,10 @@ function formatarDados(config: ConfiguracoesEmitente | null): DadosEmitenteForma
     endereco: config.endereco || EMITENTE_FALLBACK.endereco,
     cidadeUf: config.cidade_uf || EMITENTE_FALLBACK.cidadeUf,
     cep: config.cep || EMITENTE_FALLBACK.cep,
-    telefone1: tel1,
-    telefone2: tel2,
+    telefone1: fmtFin,
+    telefone2: fmtAten,
+    telefoneAtendimento: telAten,
+    telefoneFinanceiro: telFin,
     telefones: tels || EMITENTE_FALLBACK.telefones,
     email: config.email || EMITENTE_FALLBACK.email,
   }
@@ -163,6 +195,8 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     endereco?: string
     telefone?: string
     telefone2?: string
+    telefone_atendimento?: string
+    telefone_financeiro?: string
     email?: string
     cidade_uf?: string
     cep?: string

@@ -41,6 +41,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { useTelefones } from '@/hooks/useTelefones'
 import { useToast } from '@/hooks/use-toast'
 import {
   formatarMoeda,
@@ -71,6 +72,7 @@ export interface CobrancaInteligenteModalProps {
   devedor: Devedor | null
   historicoGlobal?: CobrancaHistoricoItem[]
   onHistoricoAtualizado?: () => void
+  aoAtualizarDevedor?: () => void
 }
 
 export function CobrancaInteligenteModal({
@@ -79,10 +81,11 @@ export function CobrancaInteligenteModal({
   devedor,
   historicoGlobal = [],
   onHistoricoAtualizado,
+  aoAtualizarDevedor,
 }: CobrancaInteligenteModalProps) {
   const { emitente } = useConfiguracoes()
+  const { financeiroFormatado } = useTelefones()
   const { toast } = useToast()
-
   // Histórico específico do devedor selecionado
   const [historicoDevedor, setHistoricoDevedor] = useState<CobrancaHistoricoItem[]>([])
   const [carregandoHistorico, setCarregandoHistorico] = useState(false)
@@ -191,16 +194,15 @@ export function CobrancaInteligenteModal({
     if (!devedor) return { leveAmigavel: '', formalDireto: '', firme: '' }
     return gerarMensagensProntas3Tons({
       nomeDevedor: devedor.nome,
-      valorEmAberto: Number(devedor.valor_em_aberto || devedor.valor_total || 0),
+      valorEmAberto: Number(devedor.valor_em_aberto || 0),
       dataVencimento: devedor.data_vencimento,
-      parcelasEmAberto: devedor.parcelas_em_aberto,
+      parcelasEmAberto: devedor.parcelas_em_aberto || 1,
       descricaoDivida: devedor.descricao_divida,
       nomeEmitente: emitente.nomeFantasia || 'INFOLEGIS',
-      telefoneEmitente: emitente.telefones,
+      telefoneEmitente: financeiroFormatado,
       emailEmitente: emitente.email,
     })
-  }, [devedor, emitente])
-
+  }, [devedor, emitente, financeiroFormatado])
   const mensagemGerada = useMemo(() => {
     if (tomSelecionado === 'leve') return mensagensProntas.leveAmigavel
     if (tomSelecionado === 'formal') return mensagensProntas.formalDireto

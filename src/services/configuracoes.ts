@@ -1,6 +1,9 @@
 import pb from '@/lib/pocketbase/client'
 import type { ConfiguracoesEmitente } from '@/types/financeiro'
 
+export const TELEFONE_PADRAO_ATENDIMENTO = '6798554802'
+export const TELEFONE_PADRAO_FINANCEIRO = '67999329516'
+
 export interface ConfiguracoesEmitenteInput {
   nome_fantasia: string
   razao_social: string
@@ -8,6 +11,8 @@ export interface ConfiguracoesEmitenteInput {
   endereco?: string
   telefone?: string
   telefone2?: string
+  telefone_atendimento?: string
+  telefone_financeiro?: string
   email?: string
   cidade_uf?: string
   cep?: string
@@ -20,8 +25,10 @@ export const DADOS_EMITENTE_PADRAO: ConfiguracoesEmitenteInput = {
   razao_social: 'Cleiton da Silva Frutuoso',
   cnpj: '22.587.394/0001-69',
   endereco: 'Rua Mato Grosso, 199, Loteamento Porto Seguro, Sidrolândia - MS, CEP 79.170-000',
-  telefone: '67 3272-5750',
-  telefone2: '67 9951-8883',
+  telefone: '67999329516',
+  telefone2: '6798554802',
+  telefone_atendimento: TELEFONE_PADRAO_ATENDIMENTO,
+  telefone_financeiro: TELEFONE_PADRAO_FINANCEIRO,
   email: 'infolegis.contabil@gmail.com',
   cidade_uf: 'Sidrolândia - MS',
   cep: '79.170-000',
