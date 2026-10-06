@@ -13,6 +13,37 @@ const CACHE_TTL_MS = 3 * 60 * 1000
 let cacheContas: ContaBancaria[] | null = null
 let cacheTimestamp = 0
 
+/** ID fixo do registro da Conta Sicredi no banco de dados PocketBase */
+export const ID_CONTA_SICREDI_PADRAO = '45oclxo59xa0ol8'
+
+/**
+ * Retorna o ID da conta bancária padrão (Sicredi como prioridade absoluta).
+ * Procura primeiro pelo ID fixo da Sicredi (45oclxo59xa0ol8),
+ * em seguida por qualquer conta cuja instituição contenha "Sicredi",
+ * com fallback para a primeira conta da lista se existir, ou o fallback fornecido.
+ */
+export function obterIdContaPadraoSicredi(
+  contas: ContaBancaria[],
+  fallback: string = 'nenhuma',
+): string {
+  if (!contas || contas.length === 0) return fallback
+
+  // 1. Prioridade máxima: ID conhecido da Conta Sicredi
+  const porId = contas.find((c) => c.id === ID_CONTA_SICREDI_PADRAO)
+  if (porId) return porId.id
+
+  // 2. Procura por instituição contendo "Sicredi"
+  const porInstituicao = contas.find((c) => (c.instituicao || '').toLowerCase().includes('sicred'))
+  if (porInstituicao) return porInstituicao.id
+
+  // 3. Procura por nome contendo "Sicredi"
+  const porNome = contas.find((c) => (c.nome || '').toLowerCase().includes('sicred'))
+  if (porNome) return porNome.id
+
+  // 4. Fallback: primeira conta cadastrada na lista
+  return contas[0].id
+}
+
 export const contasService = {
   /** Invalida manualmente o cache em memória (ex.: via eventos de Realtime ou após mutações) */
   invalidarCache(): void {

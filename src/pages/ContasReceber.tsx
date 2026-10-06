@@ -75,7 +75,7 @@ import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
-import { contasService } from '@/services/contas'
+import { contasService, obterIdContaPadraoSicredi } from '@/services/contas'
 import { recibosService } from '@/services/recibos'
 import { calcularValorReciboContaReceber } from '@/services/recibosRegras'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
@@ -388,7 +388,7 @@ export default function ContasReceber() {
     if (!itemEmEdicao) {
       const today = new Date().toISOString().slice(0, 10)
       const defaultData = today.startsWith(selectedMonth) ? today : `${selectedMonth}-10`
-      const defaultContaId = contas.length > 0 ? contas[0].id : 'nenhuma'
+      const defaultContaId = obterIdContaPadraoSicredi(contas, 'nenhuma')
       const subsContabil = obterSubdivisoesDoSetor('contabil')
       const defaultOrigem = subsContabil[0] || 'Honorários'
 
@@ -481,7 +481,7 @@ export default function ContasReceber() {
     const dataInicial = itemParaReceber.data_vencimento
       ? itemParaReceber.data_vencimento.slice(0, 10)
       : today
-    const contaInicial = itemParaReceber.conta || (contas.length > 0 ? contas[0].id : 'nenhuma')
+    const contaInicial = itemParaReceber.conta || obterIdContaPadraoSicredi(contas, 'nenhuma')
     const tipoPagInicial = itemParaReceber.tipo_pagamento || 'pix'
 
     return (
@@ -708,8 +708,8 @@ export default function ContasReceber() {
     setDataPrimeiraParcela(defaultData)
     setDataInicioRecorrencia(defaultData)
     setTipoPagamento('pix')
-    // Padrão: primeira conta bancária ou 'nenhuma'
-    setContaId(contas.length > 0 ? contas[0].id : 'nenhuma')
+    // Padrão: Conta Sicredi (ou primeira da lista se não encontrar)
+    setContaId(obterIdContaPadraoSicredi(contas, 'nenhuma'))
     setStatus('pendente')
     setDataRecebimento('')
 
@@ -1246,7 +1246,7 @@ export default function ContasReceber() {
     const today = new Date().toISOString().slice(0, 10)
     const venc = item.data_vencimento ? item.data_vencimento.slice(0, 10) : today
     setDataRecebimentoModal(venc)
-    setContaModalId(item.conta || (contas.length > 0 ? contas[0].id : 'nenhuma'))
+    setContaModalId(item.conta || obterIdContaPadraoSicredi(contas, 'nenhuma'))
     setTipoPagamentoModal(item.tipo_pagamento || 'pix')
     setModalMarcarRecebidoAberto(true)
   }
@@ -1785,7 +1785,7 @@ export default function ContasReceber() {
     if (selecionadasIds.length === 0) return
     setDataRecebimentoLote(new Date().toISOString().slice(0, 10))
     setTipoPagamentoLote('pix')
-    setContaLoteId(contas.length > 0 ? contas[0].id : 'nenhuma')
+    setContaLoteId(obterIdContaPadraoSicredi(contas, 'nenhuma'))
     setObservacaoLote('')
     setModalLoteAberto(true)
   }
