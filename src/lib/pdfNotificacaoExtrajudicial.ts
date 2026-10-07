@@ -35,8 +35,8 @@ export async function gerarHtmlNotificacaoExtrajudicial(
   const nomeFantasiaEmitente = emitente.nomeFantasia || 'INFOLEGIS'
   const cnpjEmitente = emitente.cnpj || '38.070.760/0001-20'
   const enderecoEmitente = emitente.endereco || 'Rua Mato Grosso, 199 – Porto Seguro'
-  const telefonesEmitente = emitente.telefones || '(67) 99932-9516'
-  const emailEmitente = emitente.email || 'infolegis.cursos@gmail.com'
+  const telefonesEmitente = '(67) 3272-5750 e (67) 99932-9516'
+  const emailEmitente = emitente.email || 'infolegis.contabil@gmail.com'
 
   const nomeDevedor = devedor.nome || 'Prezado(a)'
   const docDevedor = devedor.cpf_cnpj || 'Não informado'

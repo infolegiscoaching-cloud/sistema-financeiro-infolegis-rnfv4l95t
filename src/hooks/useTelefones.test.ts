@@ -4,7 +4,11 @@ import {
   formatarTelefoneExibicao,
   formatarTelefoneWhatsAppLink,
 } from './useTelefones'
-import { TELEFONE_PADRAO_ATENDIMENTO, TELEFONE_PADRAO_FINANCEIRO } from '@/services/configuracoes'
+import {
+  TELEFONE_PADRAO_ATENDIMENTO,
+  TELEFONE_PADRAO_FINANCEIRO,
+  TELEFONE_PADRAO_FINANCEIRO_FIXO,
+} from '@/services/configuracoes'
 
 describe('useTelefones helpers', () => {
   it('limpa dígitos corretamente', () => {
@@ -24,6 +28,11 @@ describe('useTelefones helpers', () => {
     // 67999329516 -> (67) 99932-9516
     expect(formatarTelefoneExibicao('67999329516')).toBe('(67) 99932-9516')
     expect(formatarTelefoneExibicao(TELEFONE_PADRAO_FINANCEIRO)).toBe('(67) 99932-9516')
+  })
+
+  it('formata número fixo do financeiro (67) 3272-5750 (10 dígitos totais)', () => {
+    expect(formatarTelefoneExibicao('6732725750')).toBe('(67) 3272-5750')
+    expect(formatarTelefoneExibicao(TELEFONE_PADRAO_FINANCEIRO_FIXO)).toBe('(67) 3272-5750')
   })
 
   it('formata links para wa.me com DDI 55', () => {

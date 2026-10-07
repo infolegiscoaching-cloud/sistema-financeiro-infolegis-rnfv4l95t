@@ -78,12 +78,12 @@ export const EMITENTE_FALLBACK: DadosEmitenteFormatados = {
   endereco: DADOS_EMITENTE_PADRAO.endereco || '',
   cidadeUf: DADOS_EMITENTE_PADRAO.cidade_uf || 'Sidrolândia - MS',
   cep: DADOS_EMITENTE_PADRAO.cep || '79.170-000',
-  telefone1: DADOS_EMITENTE_PADRAO.telefone_financeiro || '67999329516',
-  telefone2: DADOS_EMITENTE_PADRAO.telefone_atendimento || '6798554802',
+  telefone1: '(67) 3272-5750',
+  telefone2: '(67) 99932-9516',
   telefoneAtendimento: DADOS_EMITENTE_PADRAO.telefone_atendimento || '6798554802',
   telefoneFinanceiro: DADOS_EMITENTE_PADRAO.telefone_financeiro || '67999329516',
-  telefones: `(67) 99932-9516 e (67) 9855-4802`,
-  email: DADOS_EMITENTE_PADRAO.email || '',
+  telefones: `(67) 3272-5750 e (67) 99932-9516`,
+  email: DADOS_EMITENTE_PADRAO.email || 'infolegis.contabil@gmail.com',
 }
 
 function formatarTelefoneLocal(val?: string): string {

@@ -171,15 +171,15 @@ export function AvisoCobrancaModal({
     if (!contaPrincipal && pendenciasConsideradas.length === 0) return ''
 
     const emitenteNome = emitente.nomeFantasia || 'INFOLEGIS'
-    const contatos = []
-    const telFinanceiro = financeiroFormatado || emitente.telefones
-    if (telFinanceiro) contatos.push(`Tel/WhatsApp: ${telFinanceiro}`)
-    if (emitente.email) contatos.push(`E-mail: ${emitente.email}`)
+    const telFinanceiro = financeiroFormatado || '(67) 3272-5750 e (67) 99932-9516'
+    const emailFinanceiro = emitente.email || 'infolegis.contabil@gmail.com'
     const rodapeContatos =
-      contatos.length > 0
-        ? `\n\nEm caso de dúvidas ou envio do comprovante, fale conosco:\n${contatos.join('\n')}`
-        : ''
-    const assinatura = `\n\nAtenciosamente,\n*Setor Financeiro — ${emitenteNome}*`
+      `\n\nEm caso de dúvidas ou envio do comprovante:\n` +
+      `Tel/WhatsApp: ${telFinanceiro}\n` +
+      `E-mail: ${emailFinanceiro}\n` +
+      `Atenciosamente,\n` +
+      `*Setor Financeiro — ${emitenteNome}*`
+    const assinatura = ''
 
     // Detalhamento das pendências
     const ehMultiplo = pendenciasConsideradas.length > 1

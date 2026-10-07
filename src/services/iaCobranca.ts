@@ -70,16 +70,21 @@ export function gerarMensagensProntas3Tons(params: {
   const parcTxt = parcelasEmAberto > 1 ? ` (${parcelasEmAberto} parcelas)` : ''
   const descTxt = descricaoDivida ? ` referente a ${descricaoDivida}` : ''
 
-  const contatosRodape = [
-    telefoneEmitente ? `Tel/WhatsApp: ${telefoneEmitente}` : '',
-    emailEmitente ? `E-mail: ${emailEmitente}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const contatosRodapeLinhas: string[] = []
+  if (telefoneEmitente) {
+    contatosRodapeLinhas.push(`Tel/WhatsApp: ${telefoneEmitente}`)
+  } else {
+    contatosRodapeLinhas.push('Tel/WhatsApp: (67) 3272-5750 e (67) 99932-9516')
+  }
+  contatosRodapeLinhas.push(`E-mail: ${emailEmitente || 'infolegis.contabil@gmail.com'}`)
 
-  const rodape = contatosRodape
-    ? `\n\nEm caso de dúvidas ou envio do comprovante:\n${contatosRodape}\n\nAtenciosamente,\n*Setor Financeiro — ${nomeEmitente}*`
-    : `\n\nAtenciosamente,\n*Setor Financeiro — ${nomeEmitente}*`
+  const contatosRodape = contatosRodapeLinhas.join('\n')
+
+  const rodape =
+    `\n\nEm caso de dúvidas ou envio do comprovante:\n` +
+    `${contatosRodape}\n` +
+    `Atenciosamente,\n` +
+    `*Setor Financeiro — ${nomeEmitente}*`
 
   // 1. TOM LEVE E AMIGÁVEL — PRIMEIRO CONTATO
   const leveAmigavel =

@@ -5,7 +5,6 @@ import {
   Check,
   Share2,
   Mail,
-  PhoneCall,
   Sparkles,
   FileDown,
   Clock,
@@ -16,7 +15,6 @@ import {
   Calendar,
   Layers,
   ChevronRight,
-  ShieldAlert,
   Loader2,
 } from 'lucide-react'
 import {
@@ -564,22 +562,6 @@ export function CobrancaInteligenteModal({
                   </Badge>
                 )}
               </div>
-
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={gerandoPdf}
-                onClick={handleGerarNotificacaoPdf}
-                className="h-7 text-xs border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold"
-                title="Gera a Notificação Extrajudicial impressa em PDF com a logo oficial"
-              >
-                {gerandoPdf ? (
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                ) : (
-                  <ShieldAlert className="h-3.5 w-3.5 mr-1.5 text-rose-600" />
-                )}
-                Gerar Notificação Extrajudicial (PDF)
-              </Button>
             </div>
 
             <DialogTitle className="text-xl font-bold text-[#1F3864]">
@@ -652,7 +634,7 @@ export function CobrancaInteligenteModal({
                     ) : analiseIA.canalSugerido === 'E-mail' ? (
                       <Mail className="h-3.5 w-3.5 text-blue-600" />
                     ) : (
-                      <PhoneCall className="h-3.5 w-3.5 text-amber-600" />
+                      <MessageSquare className="h-3.5 w-3.5 text-amber-600" />
                     )}
                     {analiseIA.canalSugerido}
                   </p>
@@ -917,20 +899,6 @@ export function CobrancaInteligenteModal({
                   <Mail className="h-3.5 w-3.5 mr-1.5 text-blue-600" />
                   E-mail
                 </Button>
-
-                {devedor.telefone && (
-                  <a href={`tel:${devedor.telefone.replace(/\D/g, '')}`}>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs border-slate-300 text-slate-700 hover:bg-slate-100 bg-white"
-                    >
-                      <PhoneCall className="h-3.5 w-3.5 mr-1.5 text-amber-600" />
-                      Ligar ({devedor.telefone})
-                    </Button>
-                  </a>
-                )}
               </div>
             </div>
 
@@ -1208,26 +1176,10 @@ export function CobrancaInteligenteModal({
               size="sm"
               disabled={gerandoPdf}
               onClick={handleGerarNotificacaoPdf}
-              className="text-xs border-rose-200 text-rose-700 hover:bg-rose-50"
+              className="text-xs border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold"
             >
               <FileDown className="h-3.5 w-3.5 mr-1 text-rose-600" />
               Notificação Extrajudicial (PDF)
-            </Button>
-            {/* BOTÃO PRINCIPAL DE ENVIO NO RODAPÉ: Enviar via WhatsApp (API) */}
-            <Button
-              type="button"
-              size="sm"
-              disabled={enviandoApi}
-              onClick={handleEnviarWhatsAppApi}
-              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
-              title="Envia direto pela instância WhatsApp conectada (Evolution API)"
-            >
-              {enviandoApi ? (
-                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5 mr-1" />
-              )}
-              Enviar via WhatsApp (API)
             </Button>
             {/* OPÇÃO SECUNDÁRIA: Abrir WhatsApp Web manual */}
             <Button

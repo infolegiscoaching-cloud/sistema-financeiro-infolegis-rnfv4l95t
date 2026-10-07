@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
-import { TELEFONE_PADRAO_ATENDIMENTO, TELEFONE_PADRAO_FINANCEIRO } from '@/services/configuracoes'
+import {
+  TELEFONE_PADRAO_ATENDIMENTO,
+  TELEFONE_PADRAO_FINANCEIRO,
+  TELEFONE_PADRAO_FINANCEIRO_FIXO,
+} from '@/services/configuracoes'
 
 export type ContextoTelefone = 'financeiro' | 'atendimento' | 'vendas' | 'geral'
 
@@ -65,8 +69,10 @@ export function formatarTelefoneWhatsAppLink(tel?: string | null): string {
 export interface TelefonesSistema {
   atendimentoRaw: string
   financeiroRaw: string
+  financeiroFixoRaw: string
   atendimentoFormatado: string
   financeiroFormatado: string
+  financeiroFixoFormatado: string
   atendimentoWhatsApp: string
   financeiroWhatsApp: string
   obterTelefone: (contexto: ContextoTelefone) => {
@@ -91,9 +97,14 @@ export function useTelefones(): TelefonesSistema {
       limparDigitosTelefone(emitente.telefoneAtendimento) || TELEFONE_PADRAO_ATENDIMENTO
     const rawFinanceiro =
       limparDigitosTelefone(emitente.telefoneFinanceiro) || TELEFONE_PADRAO_FINANCEIRO
+    const rawFinanceiroFixo = TELEFONE_PADRAO_FINANCEIRO_FIXO
 
     const formatadoAtendimento = formatarTelefoneExibicao(rawAtendimento)
-    const formatadoFinanceiro = formatarTelefoneExibicao(rawFinanceiro)
+    const formatadoFinanceiroMovel = formatarTelefoneExibicao(rawFinanceiro)
+    const formatadoFinanceiroFixo = formatarTelefoneExibicao(rawFinanceiroFixo)
+
+    // Formatação combinada centralizada para o contexto financeiro: fixo + WhatsApp celular
+    const formatadoFinanceiro = `${formatadoFinanceiroFixo} e ${formatadoFinanceiroMovel}`
 
     const waAtendimento = formatarTelefoneWhatsAppLink(rawAtendimento)
     const waFinanceiro = formatarTelefoneWhatsAppLink(rawFinanceiro)
@@ -120,8 +131,10 @@ export function useTelefones(): TelefonesSistema {
     return {
       atendimentoRaw: rawAtendimento,
       financeiroRaw: rawFinanceiro,
+      financeiroFixoRaw: rawFinanceiroFixo,
       atendimentoFormatado: formatadoAtendimento,
       financeiroFormatado: formatadoFinanceiro,
+      financeiroFixoFormatado: formatadoFinanceiroFixo,
       atendimentoWhatsApp: waAtendimento,
       financeiroWhatsApp: waFinanceiro,
       obterTelefone,

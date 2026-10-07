@@ -3,6 +3,7 @@ import type { ConfiguracoesEmitente } from '@/types/financeiro'
 
 export const TELEFONE_PADRAO_ATENDIMENTO = '6798554802'
 export const TELEFONE_PADRAO_FINANCEIRO = '67999329516'
+export const TELEFONE_PADRAO_FINANCEIRO_FIXO = '6732725750'
 
 export interface ConfiguracoesEmitenteInput {
   nome_fantasia: string

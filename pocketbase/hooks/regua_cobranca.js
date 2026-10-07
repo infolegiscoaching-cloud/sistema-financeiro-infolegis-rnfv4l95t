@@ -109,14 +109,17 @@ routerAdd(
         var descTxt = descricao ? ' referente a ' + descricao : ''
         var parc = devedor.getInt('parcelas_em_aberto') || 1
         var parcTxt = parc > 1 ? ' (' + parc + ' parcelas)' : ''
-        var telFinanceiroExibicao = emitente.telefoneFinanceiro || '(67) 99932-9516'
+        var telFinanceiroExibicao = '(67) 3272-5750 e (67) 99932-9516'
+        var emailEmitenteExibicao = emitente.email || 'infolegis.contabil@gmail.com'
         var rodape =
           '\n\nEm caso de dúvidas ou envio do comprovante:\n' +
           'Tel/WhatsApp: ' +
           telFinanceiroExibicao +
           '\n' +
-          (emitente.email ? 'E-mail: ' + emitente.email + '\n' : '') +
-          '\nAtenciosamente,\n*Setor Financeiro — ' +
+          'E-mail: ' +
+          emailEmitenteExibicao +
+          '\n' +
+          'Atenciosamente,\n*Setor Financeiro — ' +
           emitente.nome +
           '*'
 
@@ -203,7 +206,7 @@ routerAdd(
           'Para facilitar a regularização, preparamos condições especiais de acordo ' +
           'com parcelamento e possíveis descontos.\n\n' +
           'Responda *"QUERO ACORDAR"* para receber a proposta personalizada ou ' +
-          'fale com nosso financeiro pelo telefone ' +
+          'fale com nosso financeiro pelos telefones ' +
           telFinanceiroExibicao +
           '.\n\n' +
           'Aguardamos seu retorno para evitar o envio do processo para cobrança extrajudicial.' +
