@@ -303,6 +303,7 @@ export interface ContaReceberInput {
   forma_quitacao?: string | null
   observacao?: string | null
   acordo_renegociacao?: string | null
+  percentuais_parceiros?: Record<string, number> | null
 }
 
 export interface ContaReceber extends RecordModel {
@@ -341,6 +342,7 @@ export interface ContaReceber extends RecordModel {
   forma_quitacao?: string | null
   observacao?: string
   acordo_renegociacao?: string
+  percentuais_parceiros?: Record<string, number>
   expand?: {
     cliente?: Cliente
     conta?: ContaBancaria
@@ -793,6 +795,16 @@ export interface DetalhamentoParceiroCalculado {
   quantidadeReceitas: number
   quantidadeDespesas: number
   contaPagarGeradaId?: string
+  percentualPorReceitaUtilizado?: boolean
+  itensDetalhados?: {
+    contaId: string
+    descricao: string
+    setor: string
+    origem: string
+    valor: number
+    percentualAplicado: number
+    valorRepasseCalculado: number
+  }[]
 }
 
 export interface FechamentoPrestacaoContas extends RecordModel {

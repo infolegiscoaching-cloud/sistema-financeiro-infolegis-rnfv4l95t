@@ -2739,9 +2739,6 @@ export default function ContasReceber() {
                   </div>
                 </th>
 
-                {/* Coluna Tipo */}
-                <th className="py-2.5 px-3 text-center w-20">Tipo</th>
-
                 {/* Coluna Forma / Conta */}
                 <th
                   onClick={() => handleAlternarOrdenacao('forma_conta')}
@@ -2808,7 +2805,7 @@ export default function ContasReceber() {
             <tbody className="divide-y divide-slate-100">
               {receitasOrdenadas.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Nenhuma conta a receber encontrada para os filtros selecionados.
                   </td>
                 </tr>
@@ -2947,19 +2944,6 @@ export default function ContasReceber() {
                         </div>
                       </td>
 
-                      {/* Tipo Pessoa (PJ / PF) */}
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border ${
-                            isPf
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-blue-50 text-[#0F4C81] border-blue-200'
-                          }`}
-                        >
-                          {isPf ? 'PF' : 'PJ'}
-                        </span>
-                      </td>
-
                       {/* Tipo Pagamento & Linha Secundária (Boleto com número ou Conta de Entrada) */}
                       <td className="py-2.5 px-3">
                         <div className="flex flex-col gap-0.5">
@@ -3057,12 +3041,28 @@ export default function ContasReceber() {
                           const valorExibido =
                             isRecebido && numRecebido > 0 ? numRecebido : valorOriginal
 
+                          const chipTipo = (
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold tracking-tight uppercase border shrink-0 ${
+                                isPf
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-blue-50 text-[#0F4C81] border-blue-200'
+                              }`}
+                              title={isPf ? 'Pessoa Física (PF)' : 'Pessoa Jurídica (PJ)'}
+                            >
+                              {isPf ? 'PF' : 'PJ'}
+                            </span>
+                          )
+
                           if (isRecebido) {
                             return (
                               <div className="flex flex-col items-end">
-                                <span className="font-bold text-emerald-600">
-                                  {formatarMoeda(valorExibido)}
-                                </span>
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  {chipTipo}
+                                  <span className="font-bold text-emerald-600">
+                                    {formatarMoeda(valorExibido)}
+                                  </span>
+                                </div>
                                 <span className="text-[10px] text-slate-400 font-normal">
                                   Original: {formatarMoeda(valorOriginal)}
                                 </span>
@@ -3070,9 +3070,12 @@ export default function ContasReceber() {
                             )
                           }
                           return (
-                            <span className="font-bold text-emerald-600">
-                              {formatarMoeda(valorExibido)}
-                            </span>
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              {chipTipo}
+                              <span className="font-bold text-emerald-600">
+                                {formatarMoeda(valorExibido)}
+                              </span>
+                            </div>
                           )
                         })()}
                       </td>

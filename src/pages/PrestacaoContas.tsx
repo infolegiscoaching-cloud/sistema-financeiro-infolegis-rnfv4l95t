@@ -25,7 +25,15 @@ import {
   Ban,
   ArrowRight,
   ShieldAlert,
+  Percent,
+  CheckSquare,
+  Square,
+  FileDown,
+  Printer,
+  Sparkle,
 } from 'lucide-react'
+import { exportarRelatorioTabularPdf } from '@/lib/pdfRelatoriosTabulares'
+import * as XLSX from 'xlsx'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -160,8 +168,45 @@ export default function PrestacaoContas() {
   useRealtime<ContaReceber>('contas_receber', () => carregarDados())
   useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
 
-  const { setores, setoresLista, obterSubdivisoesDoSetor, obterNomeSetor, obterCorSetor } =
-    useConfiguracoes()
+  const {
+    dadosEmitenteFormatados,
+    setores,
+    setoresLista,
+    obterSubdivisoesDoSetor,
+    obterNomeSetor,
+    obterCorSetor,
+  } = useConfiguracoes()
+
+  // === ESTADOS PARA PARTE 2: SELEÇÃO, PERCENTUAIS E RELATÓRIOS ===
+  const [parceiroSelecionadoId, setParceiroSelecionadoId] = useState<string>('todos')
+  const [filtroOrigemReceita, setFiltroOrigemReceita] = useState<string>('todas')
+  const [receitasSelecionadasIds, setReceitasSelecionadasIds] = useState<string[]>([])
+  const [percentualLoteInput, setPercentualLoteInput] = useState<string>('')
+  const [salvandoPercentuais, setSalvandoPercentuais] = useState<boolean>(false)
+  const [percentuaisLocais, setPercentuaisLocais] = useState<Record<string, number>>({})
+
+  // Identificar parceiro selecionado ativo
+  const parceiroSelecionado = useMemo(() => {
+    if (parceiroSelecionadoId === 'todos') return null
+    return parceiros.find((p) => p.id === parceiroSelecionadoId) || null
+  }, [parceiros, parceiroSelecionadoId])
+
+  const ehJael = useMemo(() => {
+    if (!parceiroSelecionado) return false
+    return (
+      parceiroSelecionado.nome.toLowerCase().includes('jael') ||
+      (parceiroSelecionado.chave_identificador || '').toLowerCase().includes('jael')
+    )
+  }, [parceiroSelecionado])
+
+  const ehAdao = useMemo(() => {
+    if (!parceiroSelecionado) return false
+    return (
+      parceiroSelecionado.nome.toLowerCase().includes('adão') ||
+      parceiroSelecionado.nome.toLowerCase().includes('adao') ||
+      (parceiroSelecionado.chave_identificador || '').toLowerCase().includes('adao')
+    )
+  }, [parceiroSelecionado])
 
   // Origens/subsetores extras encontrados nos lançamentos deste mês para compor o seletor
   const origensLançamentosExtras = useMemo(() => {
@@ -249,6 +294,242 @@ export default function PrestacaoContas() {
   const resumoSetoresExibicao: ResumoSetorCalculado[] = useMemo(() => {
     return apuracaoAoVivoFiltrada.resumoSetores
   }, [apuracaoAoVivoFiltrada.resumoSetores])
+
+  // Receitas elegíveis para o parceiro selecionado no mês
+  const receitasElegiveisParceiro = useMemo(() => {
+    if (!parceiroSelecionado) return []
+    const setoresP = (parceiroSelecionado.setores || []) as Setor[]
+    const subsetoresP = (parceiroSelecionado.subsetores || []) as string[]
+
+    return contasReceber.filter((r) => {
+      // Ignorar vales e renegociadas
+      if (
+        r.origem_vale ||
+        r.tipo_lancamento === 'vale_adiantamento' ||
+        r.status === 'renegociada'
+      ) {
+        return false
+      }
+      const sub = extrairSubsetorReceita(r)
+
+      // Regra da Jael: receitas do setor Cursos e Treinamentos restrito a Curso de Inglês (matrículas e mensalidades)
+      if (ehJael) {
+        const ehIngles =
+          String(r.setor).toLowerCase().trim() === 'cursos_treinamentos' &&
+          ((r.curso && r.curso.toLowerCase().includes('ingl')) ||
+            (r.origem && r.origem.toLowerCase().includes('ingl')) ||
+            (r.descricao && r.descricao.toLowerCase().includes('ingl')))
+        if (!ehIngles) return false
+
+        // Filtro de subdivisão/origem (Todas, Matrículas, Mensalidades)
+        const descLower = (r.descricao || '').toLowerCase()
+        const origLower = (r.origem || '').toLowerCase()
+        if (filtroOrigemReceita === 'matriculas') {
+          const ehMat = descLower.includes('matr') || origLower.includes('matr')
+          if (!ehMat) return false
+        } else if (filtroOrigemReceita === 'mensalidades') {
+          const ehMat = descLower.includes('matr') || origLower.includes('matr')
+          if (ehMat) return false
+        }
+        return true
+      }
+
+      // Regra de Adão ou outros parceiros:
+      // Se filtro de origem estiver preenchido com algo diferente de 'todas'
+      if (filtroOrigemReceita !== 'todas') {
+        const descLower = (r.descricao || '').toLowerCase()
+        const origLower = (r.origem || '').toLowerCase()
+        const subLower = sub.toLowerCase()
+
+        if (filtroOrigemReceita === 'contabil') {
+          if (String(r.setor).toLowerCase() !== 'contabil') return false
+        } else if (filtroOrigemReceita === 'certificado') {
+          if (
+            String(r.setor).toLowerCase() !== 'certificado_digital' &&
+            !descLower.includes('certificado') &&
+            !origLower.includes('certificado')
+          )
+            return false
+        } else if (filtroOrigemReceita === 'honorarios') {
+          if (!descLower.includes('hono') && !origLower.includes('hono')) return false
+        } else if (filtroOrigemReceita === 'consultoria') {
+          if (!descLower.includes('consult') && !origLower.includes('consult')) return false
+        } else if (filtroOrigemReceita === 'servicos_contabeis') {
+          if (
+            !descLower.includes('serviço') &&
+            !descLower.includes('servico') &&
+            !origLower.includes('serviço') &&
+            !origLower.includes('servico')
+          )
+            return false
+        }
+      }
+
+      // Regra de pertencimento padrão do parceiro
+      return lancamentoPertenceAoParceiro(r.setor, sub, setoresP, subsetoresP)
+    })
+  }, [contasReceber, parceiroSelecionado, ehJael, filtroOrigemReceita])
+
+  // Inicializar seleção de receitas quando mudar de parceiro ou carregar receitas
+  useEffect(() => {
+    if (parceiroSelecionado) {
+      setReceitasSelecionadasIds(receitasElegiveisParceiro.map((r) => r.id))
+    } else {
+      setReceitasSelecionadasIds([])
+    }
+  }, [parceiroSelecionadoId, receitasElegiveisParceiro.length])
+
+  // Obter o percentual de uma conta para o parceiro selecionado
+  const obterPercentualConta = useCallback(
+    (conta: ContaReceber): number => {
+      if (!parceiroSelecionado) return 0
+      // 1. Edição local não salva ainda
+      if (percentuaisLocais[conta.id] !== undefined) {
+        return percentuaisLocais[conta.id]
+      }
+      // 2. Gravado na conta a receber
+      const pMap = (conta.percentuais_parceiros || {}) as Record<string, number>
+      const chaveId = parceiroSelecionado.id
+      const chaveNome = (parceiroSelecionado.chave_identificador || parceiroSelecionado.nome)
+        .toLowerCase()
+        .trim()
+
+      if (pMap[chaveId] !== undefined) return Number(pMap[chaveId])
+      if (pMap[chaveNome] !== undefined) return Number(pMap[chaveNome])
+
+      // 3. Padrão do parceiro
+      return Number(parceiroSelecionado.percentual || 0)
+    },
+    [parceiroSelecionado, percentuaisLocais],
+  )
+
+  // Salvar percentual individual diretamente
+  const handleSalvarPercentualIndividual = async (contaId: string, novoPercentual: number) => {
+    if (!parceiroSelecionado) return
+    const chaveParceiro = (
+      parceiroSelecionado.chave_identificador || parceiroSelecionado.nome
+    ).toLowerCase()
+    try {
+      await prestacaoContasService.salvarPercentualContaReceber(
+        contaId,
+        chaveParceiro,
+        novoPercentual,
+      )
+      // Atualizar também com ID do parceiro para redundância
+      await prestacaoContasService.salvarPercentualContaReceber(
+        contaId,
+        parceiroSelecionado.id,
+        novoPercentual,
+      )
+
+      setPercentuaisLocais((prev) => {
+        const copy = { ...prev }
+        delete copy[contaId]
+        return copy
+      })
+
+      toast({
+        title: 'Percentual atualizado',
+        description: `Percentual de ${novoPercentual}% salvo para ${parceiroSelecionado.nome}.`,
+      })
+      await carregarDados()
+    } catch (err) {
+      console.error(err)
+      toast({
+        title: 'Erro ao salvar percentual',
+        description: 'Não foi possível salvar a alteração.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Aplicar percentual em lote
+  const handleAplicarPercentualEmLote = async () => {
+    if (!parceiroSelecionado) {
+      toast({
+        title: 'Selecione um parceiro',
+        description: 'Escolha Adão ou Jael para aplicar percentual em lote.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const pct = parseFloat(percentualLoteInput.replace(',', '.'))
+    if (isNaN(pct) || pct < 0 || pct > 100) {
+      toast({
+        title: 'Percentual inválido',
+        description: 'Informe um percentual válido entre 0% e 100%.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (receitasSelecionadasIds.length === 0) {
+      toast({
+        title: 'Nenhuma receita selecionada',
+        description: 'Selecione ao menos uma receita para aplicar em lote.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setSalvandoPercentuais(true)
+    const chaveParceiro = (
+      parceiroSelecionado.chave_identificador || parceiroSelecionado.nome
+    ).toLowerCase()
+    try {
+      await prestacaoContasService.salvarPercentualEmLote(
+        receitasSelecionadasIds,
+        chaveParceiro,
+        pct,
+      )
+      // Salvar também com o id
+      await prestacaoContasService.salvarPercentualEmLote(
+        receitasSelecionadasIds,
+        parceiroSelecionado.id,
+        pct,
+      )
+
+      toast({
+        title: 'Percentual em lote aplicado!',
+        description: `${pct}% aplicado em ${receitasSelecionadasIds.length} receita(s) para ${parceiroSelecionado.nome}.`,
+      })
+      setPercentualLoteInput('')
+      setPercentuaisLocais({})
+      await carregarDados()
+    } catch (err) {
+      console.error(err)
+      toast({
+        title: 'Erro ao aplicar em lote',
+        description: 'Ocorreu um erro ao gravar os percentuais.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoPercentuais(false)
+    }
+  }
+
+  // Cálculo ao vivo do parceiro selecionado com base nas receitas marcadas e percentuais individuais
+  const calculoParceiroSelecionado = useMemo(() => {
+    if (!parceiroSelecionado) return null
+
+    // Montar mapa de percentuais para esta apuração
+    const percentuaisMap: Record<string, number> = {}
+    receitasElegiveisParceiro.forEach((r) => {
+      percentuaisMap[r.id] = obterPercentualConta(r)
+    })
+
+    return calcularRepasseParceiro(parceiroSelecionado, receitasElegiveisParceiro, contasPagar, {
+      receitasSelecionadasIds,
+      percentuaisCustomizados: percentuaisMap,
+    })
+  }, [
+    parceiroSelecionado,
+    receitasElegiveisParceiro,
+    contasPagar,
+    receitasSelecionadasIds,
+    obterPercentualConta,
+  ])
 
   // Helpers de setor
   const getNomeSetor = (setor: string) => obterNomeSetor(setor)

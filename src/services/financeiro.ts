@@ -518,6 +518,7 @@ export const contasReceberService = {
       forma_pagamento: string | null
       forma_quitacao: string | null
       observacao: string | null
+      percentuais_parceiros?: Record<string, number> | null
     }>,
   ): Promise<ContaReceber> {
     const payload = { ...data }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-08T14:57:21.192Z",
+  "generatedAt": "2026-10-08T19:19:59.598Z",
   "collections": [
     {
       "name": "users",
@@ -513,6 +513,12 @@
           "required": false,
           "system": false,
           "selectValues": ["pj", "pf"]
+        },
+        {
+          "name": "percentuais_parceiros",
+          "type": "json",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

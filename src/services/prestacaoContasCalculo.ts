@@ -134,6 +134,9 @@ export interface ResumoSetorCalculado {
 export interface OpcoesCalculoFechamento {
   filtroSetores?: (Setor | string)[]
   filtroSubsetores?: string[]
+  receitasSelecionadasIds?: string[]
+  subdivisaoFiltro?: string
+  percentuaisCustomizados?: Record<string, number>
 }
 
 export function calcularRepasseParceiro(
@@ -167,6 +170,22 @@ export function calcularRepasseParceiro(
     // Segundo verifica se atende ao filtro de visualização da tela
     if (!lancamentoAtendeFiltro(r.setor, sub, filtroSetores, filtroSubsetores)) {
       return false
+    }
+    // Se foram especificadas receitas selecionadas para este cálculo
+    if (opcoes?.receitasSelecionadasIds && !opcoes.receitasSelecionadasIds.includes(r.id)) {
+      return false
+    }
+    // Se foi aplicado filtro de subdivisão/origem (ex: matrículas, mensalidades)
+    if (opcoes?.subdivisaoFiltro && opcoes.subdivisaoFiltro !== 'todas') {
+      const descNorm = (r.descricao || '').toLowerCase()
+      const origNorm = (r.origem || '').toLowerCase()
+      if (opcoes.subdivisaoFiltro === 'matriculas') {
+        const ehMatricula = descNorm.includes('matr') || origNorm.includes('matr')
+        if (!ehMatricula) return false
+      } else if (opcoes.subdivisaoFiltro === 'mensalidades') {
+        const ehMatricula = descNorm.includes('matr') || origNorm.includes('matr')
+        if (ehMatricula) return false
+      }
     }
     return true
   })
@@ -204,6 +223,37 @@ export function calcularRepasseParceiro(
   let valorRepasse = 0
   let lucroNegativo = false
 
+  const chaveParceiro = (parceiro.nome || '').toLowerCase().trim()
+  const parceiroId = parceiro.id || ''
+
+  // Verificar se há percentuais individuais por receita (via percentuais_parceiros ou opcoes.percentuaisCustomizados)
+  const itensDetalhados = receitasFiltradas.map((r) => {
+    const val = Number(r.valor || 0)
+    // Busca percentual específico: 1) em opcoes.percentuaisCustomizados; 2) no r.percentuais_parceiros
+    let pct = percentual
+    const percsConta = (r.percentuais_parceiros || {}) as Record<string, number>
+    if (opcoes?.percentuaisCustomizados && opcoes.percentuaisCustomizados[r.id] !== undefined) {
+      pct = Number(opcoes.percentuaisCustomizados[r.id])
+    } else if (percsConta[parceiroId] !== undefined) {
+      pct = Number(percsConta[parceiroId])
+    } else if (percsConta[chaveParceiro] !== undefined) {
+      pct = Number(percsConta[chaveParceiro])
+    }
+
+    const valorRep = Math.round(((val * pct) / 100 + Number.EPSILON) * 100) / 100
+    return {
+      contaId: r.id,
+      descricao: r.descricao || '',
+      setor: r.setor || '',
+      origem: extrairSubsetorReceita(r),
+      valor: val,
+      percentualAplicado: pct,
+      valorRepasseCalculado: valorRep,
+    }
+  })
+
+  const haPercentualIndividual = itensDetalhados.some((it) => it.percentualAplicado !== percentual)
+
   if (baseCalculo === 'lucro') {
     baseAplicada = lucroCalculado
     if (lucroCalculado <= 0) {
@@ -213,9 +263,13 @@ export function calcularRepasseParceiro(
       valorRepasse = (lucroCalculado * percentual) / 100
     }
   } else {
-    // Base RECEITA: despesas não entram no cálculo do repasse
+    // Base RECEITA: soma individual se houver percentuais individuais ou cálculo direto
     baseAplicada = receitasTotal
-    valorRepasse = (receitasTotal * percentual) / 100
+    if (haPercentualIndividual) {
+      valorRepasse = itensDetalhados.reduce((acc, it) => acc + it.valorRepasseCalculado, 0)
+    } else {
+      valorRepasse = (receitasTotal * percentual) / 100
+    }
   }
 
   // Arredondamento padrão para 2 casas decimais
@@ -236,6 +290,8 @@ export function calcularRepasseParceiro(
     lucroNegativo,
     quantidadeReceitas: receitasFiltradas.length,
     quantidadeDespesas: despesasFiltradas.length,
+    percentualPorReceitaUtilizado: haPercentualIndividual,
+    itensDetalhados,
   }
 }
 

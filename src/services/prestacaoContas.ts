@@ -77,6 +77,52 @@ export const parceirosService = {
     return updated
   },
 
+  /**
+   * Salva o percentual de uma conta a receber para um parceiro específico.
+   * Guarda no campo JSON percentuais_parceiros da conta a receber.
+   */
+  async salvarPercentualContaReceber(
+    contaId: string,
+    parceiroIdentificador: string,
+    percentual: number,
+  ): Promise<ContaReceber> {
+    const conta = await pb.collection('contas_receber').getOne<ContaReceber>(contaId)
+    const percsExistentes = (conta.percentuais_parceiros || {}) as Record<string, number>
+    const novosPercs = {
+      ...percsExistentes,
+      [parceiroIdentificador]: Number(percentual),
+    }
+    return await pb.collection('contas_receber').update<ContaReceber>(contaId, {
+      percentuais_parceiros: novosPercs,
+    })
+  },
+
+  /**
+   * Aplica em lote o percentual em várias contas a receber de uma só vez para um parceiro.
+   */
+  async salvarPercentualEmLote(
+    contasIds: string[],
+    parceiroIdentificador: string,
+    percentual: number,
+  ): Promise<void> {
+    const promises = contasIds.map(async (id) => {
+      try {
+        const conta = await pb.collection('contas_receber').getOne<ContaReceber>(id)
+        const percsExistentes = (conta.percentuais_parceiros || {}) as Record<string, number>
+        const novosPercs = {
+          ...percsExistentes,
+          [parceiroIdentificador]: Number(percentual),
+        }
+        await pb.collection('contas_receber').update(id, {
+          percentuais_parceiros: novosPercs,
+        })
+      } catch (err) {
+        console.error(`Erro ao atualizar percentual na conta ${id}:`, err)
+      }
+    })
+    await Promise.all(promises)
+  },
+
   async excluir(id: string, nome?: string): Promise<boolean> {
     const result = await pb.collection('prestacao_contas_parceiros').delete(id)
     auditService.registrar({

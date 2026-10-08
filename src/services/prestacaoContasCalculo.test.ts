@@ -515,6 +515,89 @@ describe('Motor de Cálculo de Prestação de Contas', () => {
       expect(fechamento.totalRepasse).toBe(11250)
     })
 
+    it('suporta seleção de receitas e percentuais individuais por receita', () => {
+      const recA = criarReceita({
+        id: 'r_cont1',
+        setor: 'contabil',
+        origem: 'Serviços Contábeis',
+        valor: 1000,
+        percentuais_parceiros: { adao: 30 },
+      })
+      const recB = criarReceita({
+        id: 'r_cont2',
+        setor: 'contabil',
+        origem: 'Serviços Contábeis',
+        valor: 2000,
+        percentuais_parceiros: { adao: 25 },
+      })
+      const adaoBaseReceita: ParceiroPrestacaoContas = {
+        id: 'p_adao',
+        nome: 'Adão',
+        percentual: 50,
+        base_calculo: 'receita',
+        setores: ['contabil'],
+        subsetores: [],
+        ativo: true,
+        collectionId: 'cp',
+        collectionName: 'prestacao_contas_parceiros',
+      }
+
+      // Com seleção de ambas as receitas e percentuais individuais
+      const resultado = calcularRepasseParceiro(adaoBaseReceita, [recA, recB], [], {
+        receitasSelecionadasIds: ['r_cont1', 'r_cont2'],
+      })
+
+      expect(resultado.receitasTotal).toBe(3000)
+      // recA: 1000 * 30% = 300; recB: 2000 * 25% = 500. Total = 800
+      expect(resultado.valorRepasse).toBe(800)
+      expect(resultado.percentualPorReceitaUtilizado).toBe(true)
+      expect(resultado.itensDetalhados).toHaveLength(2)
+      expect(resultado.itensDetalhados?.[0].percentualAplicado).toBe(30)
+      expect(resultado.itensDetalhados?.[1].percentualAplicado).toBe(25)
+    })
+
+    it('filtra por subdivisão matrículas vs mensalidades para a Jael', () => {
+      const recMatricula = criarReceita({
+        id: 'r_mat',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        descricao: 'MATRÍCULA CURSO DE INGLÊS',
+        valor: 200,
+      })
+      const recMensalidade = criarReceita({
+        id: 'r_mens',
+        setor: 'cursos_treinamentos',
+        curso: 'Curso de Inglês',
+        descricao: 'PARCELA CURSO DE INGLÊS 01/12',
+        valor: 350,
+      })
+      const jael: ParceiroPrestacaoContas = {
+        id: 'p_jael',
+        nome: 'Jael',
+        percentual: 30,
+        base_calculo: 'receita',
+        setores: ['cursos_treinamentos'],
+        subsetores: ['Curso de Inglês'],
+        ativo: true,
+        collectionId: 'cp',
+        collectionName: 'prestacao_contas_parceiros',
+      }
+
+      // Filtro só matrículas
+      const resMat = calcularRepasseParceiro(jael, [recMatricula, recMensalidade], [], {
+        subdivisaoFiltro: 'matriculas',
+      })
+      expect(resMat.receitasTotal).toBe(200)
+      expect(resMat.valorRepasse).toBe(60)
+
+      // Filtro só mensalidades
+      const resMens = calcularRepasseParceiro(jael, [recMatricula, recMensalidade], [], {
+        subdivisaoFiltro: 'mensalidades',
+      })
+      expect(resMens.receitasTotal).toBe(350)
+      expect(resMens.valorRepasse).toBe(105)
+    })
+
     it('testa a função auxiliar lancamentoAtendeFiltro diretamente', () => {
       expect(lancamentoAtendeFiltro('contabil', 'Honorários')).toBe(true)
       expect(lancamentoAtendeFiltro('contabil', 'Honorários', ['marketing'])).toBe(false)
