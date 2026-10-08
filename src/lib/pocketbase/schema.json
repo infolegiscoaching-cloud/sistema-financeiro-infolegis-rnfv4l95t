@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-08T19:19:59.598Z",
+  "generatedAt": "2026-10-08T20:51:30.870Z",
   "collections": [
     {
       "name": "users",
@@ -3157,6 +3157,88 @@
         "CREATE INDEX idx_transf_caixa_data ON transferencias_caixa (data)",
         "CREATE INDEX idx_transf_caixa_origem ON transferencias_caixa (origem)",
         "CREATE INDEX idx_transf_caixa_destino ON transferencias_caixa (destino)"
+      ]
+    },
+    {
+      "name": "prestacao_contas_despesas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "parceiro",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "prestacao_contas_parceiros"
+        },
+        {
+          "name": "parceiro_identificador",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "mes_referencia",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "categoria",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["guia", "taxa", "certificado_digital", "outros"]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_pc_despesas_mes ON prestacao_contas_despesas (mes_referencia)",
+        "CREATE INDEX idx_pc_despesas_parceiro ON prestacao_contas_despesas (parceiro)",
+        "CREATE INDEX idx_pc_despesas_categoria ON prestacao_contas_despesas (categoria)"
       ]
     }
   ]

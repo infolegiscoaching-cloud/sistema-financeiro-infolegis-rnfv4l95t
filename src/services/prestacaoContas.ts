@@ -3,11 +3,95 @@ import type {
   ParceiroPrestacaoContas,
   FechamentoPrestacaoContas,
   DetalhamentoParceiroCalculado,
+  DespesaPrestacaoContas,
+  CategoriaDespesaPrestacao,
   ContaReceber,
   Setor,
 } from '@/types/financeiro'
 import { contasPagarService } from '@/services/financeiro'
 import { auditService } from '@/services/audit'
+
+export interface DespesaPrestacaoContasInput {
+  parceiro: string
+  parceiro_identificador?: string
+  mes_referencia: string
+  descricao: string
+  valor: number
+  data: string
+  categoria: CategoriaDespesaPrestacao
+  observacao?: string
+}
+
+export const despesasPrestacaoService = {
+  async listarPorMes(
+    mesReferencia: string,
+    parceiroId?: string,
+  ): Promise<DespesaPrestacaoContas[]> {
+    let filter = `mes_referencia = '${mesReferencia}'`
+    if (parceiroId && parceiroId !== 'todos') {
+      filter += ` && parceiro = '${parceiroId}'`
+    }
+    return await pb.collection('prestacao_contas_despesas').getFullList<DespesaPrestacaoContas>({
+      filter,
+      sort: '-data,created',
+    })
+  },
+
+  async criar(data: DespesaPrestacaoContasInput): Promise<DespesaPrestacaoContas> {
+    const record = await pb.collection('prestacao_contas_despesas').create<DespesaPrestacaoContas>({
+      parceiro: data.parceiro,
+      parceiro_identificador: data.parceiro_identificador || '',
+      mes_referencia: data.mes_referencia,
+      descricao: data.descricao.trim(),
+      valor: Number(data.valor),
+      data: data.data,
+      categoria: data.categoria,
+      observacao: data.observacao || '',
+    })
+
+    auditService.registrar({
+      acao: 'Lançamento de Despesa de Prestação de Contas',
+      area: 'Prestação de Contas',
+      detalhe: `Despesa "${record.descricao}" de R$ ${record.valor.toFixed(2)} (${record.categoria}) lançada no mês ${record.mes_referencia}.`,
+    })
+
+    return record
+  },
+
+  async atualizar(
+    id: string,
+    data: Partial<DespesaPrestacaoContasInput>,
+  ): Promise<DespesaPrestacaoContas> {
+    const payload: Record<string, unknown> = {}
+    if (data.descricao !== undefined) payload.descricao = data.descricao.trim()
+    if (data.valor !== undefined) payload.valor = Number(data.valor)
+    if (data.data !== undefined) payload.data = data.data
+    if (data.categoria !== undefined) payload.categoria = data.categoria
+    if (data.observacao !== undefined) payload.observacao = data.observacao
+
+    const updated = await pb
+      .collection('prestacao_contas_despesas')
+      .update<DespesaPrestacaoContas>(id, payload)
+
+    auditService.registrar({
+      acao: 'Edição de Despesa de Prestação de Contas',
+      area: 'Prestação de Contas',
+      detalhe: `Despesa "${updated.descricao}" atualizada para R$ ${updated.valor.toFixed(2)}.`,
+    })
+
+    return updated
+  },
+
+  async excluir(id: string, descricao?: string): Promise<boolean> {
+    const result = await pb.collection('prestacao_contas_despesas').delete(id)
+    auditService.registrar({
+      acao: 'Exclusão de Despesa de Prestação de Contas',
+      area: 'Prestação de Contas',
+      detalhe: `Despesa ${descricao ? `"${descricao}"` : `ID ${id}`} excluída da prestação de contas.`,
+    })
+    return result
+  },
+}
 
 export interface ParceiroInput {
   nome: string

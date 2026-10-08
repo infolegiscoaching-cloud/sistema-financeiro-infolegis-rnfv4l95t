@@ -8,7 +8,12 @@ import {
   extrairSubsetorReceita,
   extrairSubsetorDespesa,
 } from './prestacaoContasCalculo'
-import type { ContaReceber, ContaPagar, ParceiroPrestacaoContas } from '@/types/financeiro'
+import type {
+  ContaReceber,
+  ContaPagar,
+  ParceiroPrestacaoContas,
+  DespesaPrestacaoContas,
+} from '@/types/financeiro'
 
 describe('Motor de Cálculo de Prestação de Contas', () => {
   const criarReceita = (dados: Partial<ContaReceber>): ContaReceber =>
@@ -608,6 +613,180 @@ describe('Motor de Cálculo de Prestação de Contas', () => {
       expect(lancamentoAtendeFiltro('contabil', 'Honorários', ['contabil'], ['Honorários'])).toBe(
         true,
       )
+    })
+
+    describe('Confronto Receita - Despesas da Prestação = Lucro do Parceiro Adão', () => {
+      const adao: ParceiroPrestacaoContas = {
+        id: 'adao_1',
+        nome: 'Adão',
+        percentual: 50,
+        base_calculo: 'lucro',
+        setores: ['contabil', 'certificado_digital'],
+        subsetores: [],
+        ativo: true,
+        chave_identificador: 'adao',
+        created: '2026-09-01',
+        updated: '2026-09-01',
+        collectionId: 'cp',
+        collectionName: 'prestacao_contas_parceiros',
+      }
+
+      const criarDespesaPrestacao = (
+        dados: Partial<DespesaPrestacaoContas>,
+      ): DespesaPrestacaoContas =>
+        ({
+          id: 'dp_1',
+          parceiro: 'adao_1',
+          parceiro_identificador: 'adao',
+          mes_referencia: '2026-09',
+          descricao: 'Taxa / Guia',
+          valor: 100,
+          data: '2026-09-10',
+          categoria: 'taxa',
+          created: '2026-09-01',
+          updated: '2026-09-01',
+          collectionId: 'cdp',
+          collectionName: 'prestacao_contas_despesas',
+          ...dados,
+        }) as DespesaPrestacaoContas
+
+      it('deduz guias, taxas e certificado digital antes de apurar o lucro do Adão e aplica o percentual sobre o lucro apurado', () => {
+        // Receitas selecionadas do Adão: R$ 10.000 (serviços contábeis) + R$ 2.000 (certificados) = R$ 12.000
+        const receitas = [
+          criarReceita({
+            id: 'r1',
+            setor: 'contabil',
+            valor: 10000,
+            descricao: 'Serviços Contábeis Empresa X',
+          }),
+          criarReceita({
+            id: 'r2',
+            setor: 'certificado_digital',
+            valor: 2000,
+            descricao: 'Emissão Certificado Digital A1',
+          }),
+        ]
+
+        // Despesas vinculadas da prestação de contas:
+        // Guia R$ 500, Taxa R$ 200, Custo Certificado Digital R$ 800, Outros R$ 100 = R$ 1.600
+        const despesasPrestacao = [
+          criarDespesaPrestacao({
+            id: 'dp1',
+            descricao: 'Guia DAE / DAS',
+            valor: 500,
+            categoria: 'guia',
+          }),
+          criarDespesaPrestacao({
+            id: 'dp2',
+            descricao: 'Taxa Junta Comercial',
+            valor: 200,
+            categoria: 'taxa',
+          }),
+          criarDespesaPrestacao({
+            id: 'dp3',
+            descricao: 'Custo Emissão Certificado Digital',
+            valor: 800,
+            categoria: 'certificado_digital',
+          }),
+          criarDespesaPrestacao({
+            id: 'dp4',
+            descricao: 'Taxa de Envio',
+            valor: 100,
+            categoria: 'outros',
+          }),
+        ]
+
+        const resultado = calcularRepasseParceiro(adao, receitas, [], {
+          receitasSelecionadasIds: ['r1', 'r2'],
+          despesasPrestacao,
+        })
+
+        // 1. Total das receitas selecionadas: 12.000
+        expect(resultado.receitasTotal).toBe(12000)
+        // 2. Total das despesas lançadas na prestação: 1.600
+        expect(resultado.despesasTotal).toBe(1600)
+        // 3. Lucro apurado (confronto: 12.000 - 1.600) = 10.400
+        expect(resultado.lucroCalculado).toBe(10400)
+        expect(resultado.baseAplicada).toBe(10400)
+        // 4. Percentual de 50% aplicado sobre o lucro (e NÃO sobre os 12.000 de receita):
+        // 50% de 10.400 = 5.200
+        expect(resultado.valorRepasse).toBe(5200)
+        expect(resultado.lucroNegativo).toBe(false)
+        expect(resultado.despesasLancadas).toHaveLength(4)
+      })
+
+      it('se o total de despesas superar as receitas do Adão, lucro fica negativo e repasse fica zero', () => {
+        const receitas = [criarReceita({ id: 'r1', setor: 'contabil', valor: 1000 })]
+
+        const despesasPrestacao = [
+          criarDespesaPrestacao({
+            id: 'dp1',
+            descricao: 'Guias e Taxas Estaduais',
+            valor: 1500,
+            categoria: 'guia',
+          }),
+        ]
+
+        const resultado = calcularRepasseParceiro(adao, receitas, [], {
+          receitasSelecionadasIds: ['r1'],
+          despesasPrestacao,
+        })
+
+        expect(resultado.receitasTotal).toBe(1000)
+        expect(resultado.despesasTotal).toBe(1500)
+        expect(resultado.lucroCalculado).toBe(-500)
+        expect(resultado.valorRepasse).toBe(0)
+        expect(resultado.lucroNegativo).toBe(true)
+      })
+
+      it('garante que o cálculo da Jael permanece 100% sobre receita e NÃO deduz despesas de prestação', () => {
+        const jael: ParceiroPrestacaoContas = {
+          id: 'jael_1',
+          nome: 'Jael',
+          percentual: 30,
+          base_calculo: 'receita',
+          setores: ['cursos_treinamentos'],
+          subsetores: ['Curso de Inglês'],
+          ativo: true,
+          chave_identificador: 'jael',
+          created: '2026-09-01',
+          updated: '2026-09-01',
+          collectionId: 'cp',
+          collectionName: 'prestacao_contas_parceiros',
+        }
+
+        const receitasJael = [
+          criarReceita({
+            id: 'rj1',
+            setor: 'cursos_treinamentos',
+            curso: 'Curso de Inglês',
+            origem: 'Curso de Inglês',
+            valor: 10000,
+          }),
+        ]
+
+        // Mesmo se houver despesas passadas, para base RECEITA o repasse é direto sobre 10.000
+        const despesasPrestacao = [
+          criarDespesaPrestacao({
+            id: 'dp1',
+            parceiro: 'jael_1',
+            parceiro_identificador: 'jael',
+            descricao: 'Material Didático',
+            valor: 2000,
+            categoria: 'outros',
+          }),
+        ]
+
+        const resultadoJael = calcularRepasseParceiro(jael, receitasJael, [], {
+          receitasSelecionadasIds: ['rj1'],
+          despesasPrestacao,
+        })
+
+        expect(resultadoJael.receitasTotal).toBe(10000)
+        expect(resultadoJael.baseAplicada).toBe(10000)
+        // 30% de 10.000 = 3.000, intocado e sem dedução de despesas
+        expect(resultadoJael.valorRepasse).toBe(3000)
+      })
     })
   })
 })

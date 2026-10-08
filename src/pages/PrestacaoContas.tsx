@@ -31,6 +31,7 @@ import {
   FileDown,
   Printer,
   Sparkle,
+  Coins,
 } from 'lucide-react'
 import { exportarRelatorioTabularPdf } from '@/lib/pdfRelatoriosTabulares'
 import * as XLSX from 'xlsx'
@@ -65,7 +66,9 @@ import { useRealtime } from '@/hooks/use-realtime'
 import {
   parceirosService,
   prestacaoContasService,
+  despesasPrestacaoService,
   type ParceiroInput,
+  type DespesaPrestacaoContasInput,
 } from '@/services/prestacaoContas'
 import {
   calcularFechamentoMensal,
@@ -90,6 +93,8 @@ import {
   type ParceiroPrestacaoContas,
   type FechamentoPrestacaoContas,
   type DetalhamentoParceiroCalculado,
+  type DespesaPrestacaoContas,
+  type CategoriaDespesaPrestacao,
   type ContaReceber,
   type ContaPagar,
 } from '@/types/financeiro'
@@ -105,9 +110,19 @@ export default function PrestacaoContas() {
   // Dados principais
   const [parceiros, setParceiros] = useState<ParceiroPrestacaoContas[]>([])
   const [fechamentos, setFechamentos] = useState<FechamentoPrestacaoContas[]>([])
+  const [despesasPrestacao, setDespesasPrestacao] = useState<DespesaPrestacaoContas[]>([])
   const [contasReceber, setContasReceber] = useState<ContaReceber[]>([])
   const [contasPagar, setContasPagar] = useState<ContaPagar[]>([])
   const [loading, setLoading] = useState(true)
+
+  // Estados do formulário de lançamento de despesa (Adão)
+  const [descricaoDespesa, setDescricaoDespesa] = useState('')
+  const [valorDespesa, setValorDespesa] = useState('')
+  const [dataDespesa, setDataDespesa] = useState('')
+  const [categoriaDespesa, setCategoriaDespesa] = useState<CategoriaDespesaPrestacao>('guia')
+  const [obsDespesa, setObsDespesa] = useState('')
+  const [salvandoDespesa, setSalvandoDespesa] = useState(false)
+  const [despesaEmEdicao, setDespesaEmEdicao] = useState<DespesaPrestacaoContas | null>(null)
 
   // Modais de Parceiro
   const [modalParceiroAberto, setModalParceiroAberto] = useState(false)
@@ -138,14 +153,17 @@ export default function PrestacaoContas() {
   const carregarDados = useCallback(async () => {
     setLoading(true)
     try {
-      const [listParceiros, listFechamentos, listReceber, listPagar] = await Promise.all([
-        parceirosService.listar(),
-        prestacaoContasService.listarFechamentos(),
-        contasReceberService.listarPorMes(selectedMonth),
-        contasPagarService.listarPorMes(selectedMonth),
-      ])
+      const [listParceiros, listFechamentos, listDespesas, listReceber, listPagar] =
+        await Promise.all([
+          parceirosService.listar(),
+          prestacaoContasService.listarFechamentos(),
+          despesasPrestacaoService.listarPorMes(selectedMonth),
+          contasReceberService.listarPorMes(selectedMonth),
+          contasPagarService.listarPorMes(selectedMonth),
+        ])
       setParceiros(listParceiros)
       setFechamentos(listFechamentos)
+      setDespesasPrestacao(listDespesas)
       setContasReceber(listReceber)
       setContasPagar(listPagar)
     } catch (err) {
@@ -167,6 +185,7 @@ export default function PrestacaoContas() {
   // Realtime
   useRealtime<ParceiroPrestacaoContas>('prestacao_contas_parceiros', () => carregarDados())
   useRealtime<FechamentoPrestacaoContas>('prestacao_contas_fechamentos', () => carregarDados())
+  useRealtime<DespesaPrestacaoContas>('prestacao_contas_despesas', () => carregarDados())
   useRealtime<ContaReceber>('contas_receber', () => carregarDados())
   useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
 
@@ -236,10 +255,26 @@ export default function PrestacaoContas() {
   const temFiltroAtivo =
     filtroSetoresSubsetores.setores.length > 0 || filtroSetoresSubsetores.subsetores.length > 0
 
+  // Despesas da prestação vinculadas ao Adão
+  const despesasAdaoMes = useMemo(() => {
+    return despesasPrestacao.filter((d) => {
+      const pId = (d.parceiro || '').toLowerCase()
+      const pIdent = (d.parceiro_identificador || '').toLowerCase()
+      return pIdent === 'adao' || pId.includes('adao') || (!pIdent && !pId)
+    })
+  }, [despesasPrestacao])
+
+  // Total das despesas do Adão lançadas no mês
+  const totalDespesasAdaoMes = useMemo(() => {
+    return despesasAdaoMes.reduce((acc, d) => acc + Number(d.valor || 0), 0)
+  }, [despesasAdaoMes])
+
   // Cálculo ao vivo global (sem filtros) — usado na hora de confirmar o fechamento oficial
   const apuracaoAoVivoCompleta = useMemo(() => {
-    return calcularFechamentoMensal(parceiros, contasReceber, contasPagar)
-  }, [parceiros, contasReceber, contasPagar])
+    return calcularFechamentoMensal(parceiros, contasReceber, contasPagar, {
+      despesasPrestacao,
+    })
+  }, [parceiros, contasReceber, contasPagar, despesasPrestacao])
 
   // Cálculo ao vivo filtrado (respeita setores e subsetores selecionados pelo usuário)
   const apuracaoAoVivoFiltrada = useMemo(() => {
@@ -250,8 +285,9 @@ export default function PrestacaoContas() {
         filtroSetoresSubsetores.subsetores.length > 0
           ? filtroSetoresSubsetores.subsetores
           : undefined,
+      despesasPrestacao,
     })
-  }, [parceiros, contasReceber, contasPagar, filtroSetoresSubsetores])
+  }, [parceiros, contasReceber, contasPagar, filtroSetoresSubsetores, despesasPrestacao])
 
   // Itens para a tabela de detalhamento:
   // Se fechamento confirmado e SEM filtro: exibe snapshot histórico gravado
@@ -516,6 +552,7 @@ export default function PrestacaoContas() {
     return calcularRepasseParceiro(parceiroSelecionado, receitasElegiveisParceiro, contasPagar, {
       receitasSelecionadasIds,
       percentuaisCustomizados: percentuaisMap,
+      despesasPrestacao,
     })
   }, [
     parceiroSelecionado,
@@ -523,10 +560,210 @@ export default function PrestacaoContas() {
     contasPagar,
     receitasSelecionadasIds,
     obterPercentualConta,
+    despesasPrestacao,
   ])
+
+  // Ações de Despesas da Prestação (Adão)
+  const handleSalvarDespesaPrestacao = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!parceiroSelecionado) return
+
+    const valNum = parseFloat(valorDespesa.replace(',', '.'))
+    if (!descricaoDespesa.trim() || isNaN(valNum) || valNum <= 0 || !dataDespesa) {
+      toast({
+        title: 'Dados incompletos',
+        description: 'Informe descrição, data e valor maior que zero.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setSalvandoDespesa(true)
+    try {
+      const payload: DespesaPrestacaoContasInput = {
+        parceiro: parceiroSelecionado.id,
+        parceiro_identificador:
+          parceiroSelecionado.chave_identificador || parceiroSelecionado.nome.toLowerCase().trim(),
+        mes_referencia: selectedMonth,
+        descricao: descricaoDespesa.trim(),
+        valor: valNum,
+        data: dataDespesa,
+        categoria: categoriaDespesa,
+        observacao: obsDespesa.trim(),
+      }
+
+      if (despesaEmEdicao) {
+        await despesasPrestacaoService.atualizar(despesaEmEdicao.id, payload)
+        toast({
+          title: 'Despesa atualizada',
+          description: `Despesa "${payload.descricao}" atualizada com sucesso.`,
+        })
+      } else {
+        await despesasPrestacaoService.criar(payload)
+        toast({
+          title: 'Despesa lançada',
+          description: `Despesa de ${formatarMoeda(valNum)} vinculada à prestação de contas de ${parceiroSelecionado.nome}.`,
+        })
+      }
+
+      setDescricaoDespesa('')
+      setValorDespesa('')
+      setDataDespesa('')
+      setCategoriaDespesa('guia')
+      setObsDespesa('')
+      setDespesaEmEdicao(null)
+      await carregarDados()
+    } catch (err) {
+      console.error(err)
+      toast({
+        title: 'Erro ao salvar despesa',
+        description: 'Não foi possível gravar o lançamento da despesa.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoDespesa(false)
+    }
+  }
+
+  const handleExcluirDespesaPrestacao = async (id: string, desc: string) => {
+    try {
+      await despesasPrestacaoService.excluir(id, desc)
+      toast({
+        title: 'Despesa excluída',
+        description: `Despesa "${desc}" removida da prestação de contas.`,
+      })
+      await carregarDados()
+    } catch (err) {
+      console.error(err)
+      toast({
+        title: 'Erro ao excluir despesa',
+        description: 'Não foi possível remover a despesa.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  const handleIniciarEdicaoDespesa = (d: DespesaPrestacaoContas) => {
+    setDespesaEmEdicao(d)
+    setDescricaoDespesa(d.descricao)
+    setValorDespesa(String(d.valor))
+    setDataDespesa(d.data ? d.data.split('T')[0] : '')
+    setCategoriaDespesa(d.categoria)
+    setObsDespesa(d.observacao || '')
+  }
+
+  const handleCancelarEdicaoDespesa = () => {
+    setDespesaEmEdicao(null)
+    setDescricaoDespesa('')
+    setValorDespesa('')
+    setDataDespesa('')
+    setCategoriaDespesa('guia')
+    setObsDespesa('')
+  }
 
   // Helpers de setor
   const getNomeSetor = (setor: string) => obterNomeSetor(setor)
+
+  // Estados dos Filtros do Relatório de Conferência
+  const [filtroConferenciaParceiro, setFiltroConferenciaParceiro] = useState<string>('todos')
+  const [filtroConferenciaOrigem, setFiltroConferenciaOrigem] = useState<string>('todas')
+
+  // Dados filtrados para o Relatório de Conferência Lado a Lado
+  const conferenciaDadosParceiros = useMemo(() => {
+    return apuracaoAoVivoCompleta.itens.filter((it) => {
+      if (filtroConferenciaParceiro !== 'todos' && it.parceiroId !== filtroConferenciaParceiro) {
+        return false
+      }
+      return true
+    })
+  }, [apuracaoAoVivoCompleta, filtroConferenciaParceiro])
+
+  // Despesas da prestação para o Relatório de Conferência
+  const conferenciaDespesas = useMemo(() => {
+    return despesasPrestacao.filter((d) => {
+      if (filtroConferenciaParceiro !== 'todos') {
+        const pObj = parceiros.find((p) => p.id === filtroConferenciaParceiro)
+        const pNome = pObj?.nome?.toLowerCase() || ''
+        const pIdent = pObj?.chave_identificador?.toLowerCase() || ''
+        const matchId = d.parceiro === filtroConferenciaParceiro
+        const matchIdent =
+          d.parceiro_identificador &&
+          (d.parceiro_identificador.toLowerCase() === pNome ||
+            d.parceiro_identificador.toLowerCase() === pIdent)
+        if (!matchId && !matchIdent) return false
+      }
+      return true
+    })
+  }, [despesasPrestacao, filtroConferenciaParceiro, parceiros])
+
+  // Agrupamento de receitas por origem / subsetor no Relatório de Conferência
+  const agrupamentoOrigensReceitas = useMemo(() => {
+    const grupos: Record<string, { origem: string; setor: string; total: number; qtd: number }> = {}
+
+    conferenciaDadosParceiros.forEach((parc) => {
+      ;(parc.itensDetalhados || []).forEach((it) => {
+        const chave = `${it.setor}__${it.origem || 'Geral'}`
+        if (!grupos[chave]) {
+          grupos[chave] = {
+            origem: it.origem || 'Geral',
+            setor: it.setor,
+            total: 0,
+            qtd: 0,
+          }
+        }
+        grupos[chave].total += it.valor
+        grupos[chave].qtd += 1
+      })
+    })
+
+    return Object.values(grupos).sort((a, b) => b.total - a.total)
+  }, [conferenciaDadosParceiros])
+
+  // Todos os lançamentos individuais de receita das apurações filtradas
+  const lancamentosIndividuaisReceitas = useMemo(() => {
+    const lista: {
+      parceiroNome: string
+      contaId: string
+      descricao: string
+      setor: string
+      origem: string
+      valor: number
+      percentualAplicado: number
+      valorRepasseCalculado: number
+    }[] = []
+
+    conferenciaDadosParceiros.forEach((parc) => {
+      ;(parc.itensDetalhados || []).forEach((it) => {
+        if (
+          filtroConferenciaOrigem === 'todas' ||
+          it.origem === filtroConferenciaOrigem ||
+          it.setor === filtroConferenciaOrigem
+        ) {
+          lista.push({
+            parceiroNome: parc.parceiroNome,
+            ...it,
+          })
+        }
+      })
+    })
+
+    return lista
+  }, [conferenciaDadosParceiros, filtroConferenciaOrigem])
+
+  // Totais do Relatório de Conferência
+  const totaisConferencia = useMemo(() => {
+    const totalReceitas = conferenciaDadosParceiros.reduce((acc, p) => acc + p.receitasTotal, 0)
+    const totalDespesas = conferenciaDespesas.reduce((acc, d) => acc + Number(d.valor || 0), 0)
+    const totalLucro = totalReceitas - totalDespesas
+    const totalRepasse = conferenciaDadosParceiros.reduce((acc, p) => acc + p.valorRepasse, 0)
+
+    return {
+      totalReceitas,
+      totalDespesas,
+      totalLucro,
+      totalRepasse,
+    }
+  }, [conferenciaDadosParceiros, conferenciaDespesas])
 
   // Ações de Parceiro
   const handleNovoParceiro = () => {
@@ -706,6 +943,10 @@ export default function PrestacaoContas() {
           <TabsTrigger value="receitas_parceiro" className="text-xs gap-1.5 font-semibold">
             <Percent className="h-3.5 w-3.5" />
             Seleção & Percentuais por Parceiro
+          </TabsTrigger>
+          <TabsTrigger value="conferencia" className="text-xs gap-1.5 font-semibold">
+            <Scale className="h-3.5 w-3.5" />
+            Relatório de Conferência (Lado a Lado)
           </TabsTrigger>
           <TabsTrigger value="relatorios" className="text-xs gap-1.5 font-semibold">
             <FileText className="h-3.5 w-3.5" />
@@ -1502,16 +1743,38 @@ export default function PrestacaoContas() {
                   <div className="flex items-center gap-4 bg-emerald-50/70 border border-emerald-200 px-3.5 py-2 rounded-xl">
                     <div>
                       <span className="text-[10px] uppercase font-bold text-emerald-800 block">
-                        Base Calculada ({calculoParceiroSelecionado.quantidadeReceitas} receitas)
+                        Receitas ({calculoParceiroSelecionado.quantidadeReceitas})
                       </span>
                       <span className="text-sm font-bold text-emerald-900">
                         {formatarMoeda(calculoParceiroSelecionado.receitasTotal)}
                       </span>
                     </div>
+                    {calculoParceiroSelecionado.baseCalculo === 'lucro' && (
+                      <>
+                        <div className="h-8 w-px bg-emerald-200"></div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-rose-700 block">
+                            Despesas Deduzidas
+                          </span>
+                          <span className="text-sm font-bold text-rose-700">
+                            {formatarMoeda(calculoParceiroSelecionado.despesasTotal)}
+                          </span>
+                        </div>
+                        <div className="h-8 w-px bg-emerald-200"></div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-blue-800 block">
+                            Lucro Apurado
+                          </span>
+                          <span className="text-sm font-bold text-blue-900">
+                            {formatarMoeda(calculoParceiroSelecionado.lucroCalculado)}
+                          </span>
+                        </div>
+                      </>
+                    )}
                     <div className="h-8 w-px bg-emerald-200"></div>
                     <div>
                       <span className="text-[10px] uppercase font-bold text-emerald-800 block">
-                        Repasse Estimado para {parceiroSelecionado.nome}
+                        Repasse Estimado ({parceiroSelecionado.nome})
                       </span>
                       <span className="text-lg font-black text-emerald-700">
                         {formatarMoeda(calculoParceiroSelecionado.valorRepasse)}
@@ -1520,8 +1783,272 @@ export default function PrestacaoContas() {
                   </div>
                 )}
               </div>
+              {/* ÁREA EXCLUSIVA DE LANÇAMENTO DE DESPESAS (ADÃO) */}
+              {ehAdao && (
+                <div className="space-y-4">
+                  {/* Card do Formulário de Lançamento de Despesa */}
+                  <Card className="border border-amber-200/90 shadow-sm bg-gradient-to-r from-amber-50/40 via-white to-white">
+                    <CardHeader className="p-4 pb-2 border-b border-amber-100 flex flex-row items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="p-2 rounded-lg bg-amber-100 text-amber-800">
+                          <TrendingDown className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-sm font-bold text-slate-900">
+                            {despesaEmEdicao
+                              ? 'Editar Despesa'
+                              : 'Lançar Despesa da Prestação de Contas'}{' '}
+                            — Adão
+                          </CardTitle>
+                          <p className="text-xs text-slate-500">
+                            Lance guias, taxas e custos de certificado digital vinculados a este
+                            período. Essas despesas são deduzidas das receitas selecionadas para
+                            apuração do lucro.
+                          </p>
+                        </div>
+                      </div>
+                      {despesaEmEdicao && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleCancelarEdicaoDespesa}
+                          className="text-xs text-slate-500 hover:text-slate-800"
+                        >
+                          Cancelar edição
+                        </Button>
+                      )}
+                    </CardHeader>
+                    <CardContent className="p-4">
+                      <form
+                        onSubmit={handleSalvarDespesaPrestacao}
+                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+                      >
+                        <div className="lg:col-span-2">
+                          <Label className="text-xs font-semibold text-slate-700">
+                            Descrição da Despesa *
+                          </Label>
+                          <Input
+                            type="text"
+                            placeholder="Ex: Guia DAE / Taxa Junta / Certificado A1"
+                            value={descricaoDespesa}
+                            onChange={(e) => setDescricaoDespesa(e.target.value)}
+                            className="h-8 text-xs bg-white mt-1"
+                            required
+                          />
+                        </div>
 
-              {/* Tabela de Receitas Elegíveis com Seleção Individual e Percentual */}
+                        <div>
+                          <Label className="text-xs font-semibold text-slate-700">
+                            Categoria *
+                          </Label>
+                          <Select
+                            value={categoriaDespesa}
+                            onValueChange={(val) =>
+                              setCategoriaDespesa(val as CategoriaDespesaPrestacao)
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs bg-white mt-1">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="guia" className="text-xs font-medium">
+                                Guia
+                              </SelectItem>
+                              <SelectItem value="taxa" className="text-xs font-medium">
+                                Taxa
+                              </SelectItem>
+                              <SelectItem
+                                value="certificado_digital"
+                                className="text-xs font-medium"
+                              >
+                                Certificado Digital
+                              </SelectItem>
+                              <SelectItem value="outros" className="text-xs font-medium">
+                                Outros
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div>
+                          <Label className="text-xs font-semibold text-slate-700">
+                            Valor (R$) *
+                          </Label>
+                          <Input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="0,00"
+                            value={valorDespesa}
+                            onChange={(e) => setValorDespesa(e.target.value)}
+                            className="h-8 text-xs bg-white mt-1 font-bold"
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <Label className="text-xs font-semibold text-slate-700">Data *</Label>
+                          <Input
+                            type="date"
+                            value={dataDespesa}
+                            onChange={(e) => setDataDespesa(e.target.value)}
+                            className="h-8 text-xs bg-white mt-1"
+                            required
+                          />
+                        </div>
+
+                        <div className="lg:col-span-4">
+                          <Label className="text-xs font-semibold text-slate-700">
+                            Observação (Opcional)
+                          </Label>
+                          <Input
+                            type="text"
+                            placeholder="Detalhes adicionais, comprovante ou número da guia"
+                            value={obsDespesa}
+                            onChange={(e) => setObsDespesa(e.target.value)}
+                            className="h-8 text-xs bg-white mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <Button
+                            type="submit"
+                            disabled={salvandoDespesa}
+                            className="w-full h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold gap-1.5 shadow-sm"
+                          >
+                            {despesaEmEdicao ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" />
+                                Salvar Alterações
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="h-3.5 w-3.5" />
+                                Adicionar Despesa
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </form>
+                    </CardContent>
+                  </Card>
+
+                  {/* Tabela de Despesas Lançadas do Adão */}
+                  <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div className="p-3.5 border-b border-slate-100 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">
+                          Despesas Lançadas no Período ({despesasAdaoMes.length})
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] bg-rose-50 text-rose-700 border-rose-200 font-bold"
+                        >
+                          Total: {formatarMoeda(totalDespesasAdaoMes)}
+                        </Badge>
+                      </div>
+                      <span className="text-[11px] text-slate-400 italic">
+                        Vinculadas exclusivamente à prestação de contas do Adão
+                      </span>
+                    </div>
+
+                    {despesasAdaoMes.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-400 italic">
+                        Nenhuma despesa lançada para o Adão neste mês. Utilize o formulário acima
+                        para lançar guias, taxas ou certificados.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs text-left">
+                          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px]">
+                            <tr>
+                              <th className="py-2.5 px-3 font-semibold">Data</th>
+                              <th className="py-2.5 px-3 font-semibold">Descrição</th>
+                              <th className="py-2.5 px-3 font-semibold">Categoria</th>
+                              <th className="py-2.5 px-3 font-semibold">Observação</th>
+                              <th className="py-2.5 px-3 font-semibold text-right">Valor (R$)</th>
+                              <th className="py-2.5 px-3 font-semibold text-center w-20">Ações</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {despesasAdaoMes.map((d) => (
+                              <tr key={d.id} className="hover:bg-slate-50/60 transition-colors">
+                                <td className="py-2 px-3 whitespace-nowrap text-slate-600">
+                                  {d.data ? formatarData(d.data) : '—'}
+                                </td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  {d.descricao}
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap">
+                                  <Badge
+                                    variant="outline"
+                                    className={`text-[10px] uppercase font-bold ${
+                                      d.categoria === 'guia'
+                                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                        : d.categoria === 'taxa'
+                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          : d.categoria === 'certificado_digital'
+                                            ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                                    }`}
+                                  >
+                                    {d.categoria === 'certificado_digital'
+                                      ? 'Certificado Digital'
+                                      : d.categoria}
+                                  </Badge>
+                                </td>
+                                <td className="py-2 px-3 text-slate-500">{d.observacao || '—'}</td>
+                                <td className="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">
+                                  {formatarMoeda(d.valor)}
+                                </td>
+                                <td className="py-2 px-3 text-center whitespace-nowrap">
+                                  <div className="flex items-center justify-center gap-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleIniciarEdicaoDespesa(d)}
+                                      className="h-6 w-6 p-0 text-slate-500 hover:text-slate-800"
+                                      title="Editar despesa"
+                                    >
+                                      <Pencil className="h-3 w-3" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() =>
+                                        handleExcluirDespesaPrestacao(d.id, d.descricao)
+                                      }
+                                      className="h-6 w-6 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                      title="Excluir despesa"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800">
+                            <tr>
+                              <td
+                                colSpan={4}
+                                className="py-2.5 px-3 text-right uppercase text-[11px]"
+                              >
+                                Total de Despesas Lançadas (Adão):
+                              </td>
+                              <td className="py-2.5 px-3 text-right text-rose-600 font-black">
+                                {formatarMoeda(totalDespesasAdaoMes)}
+                              </td>
+                              <td></td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              {/* Tabela de Receitas Elegíveis com Seleção Individual e Percentual */}{' '}
               <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                   <div>
@@ -1772,6 +2299,586 @@ export default function PrestacaoContas() {
               </div>
             </>
           )}
+        </TabsContent>
+
+        {/* ========================================================= */}
+        {/* ABA DE CONFERÊNCIA LADO A LADO: RECEITAS VS DESPESAS */}
+        {/* ========================================================= */}
+        <TabsContent value="conferencia" className="space-y-6">
+          {/* Barra de Filtros e Exportação do Relatório de Conferência */}
+          <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <Scale className="h-5 w-5 text-[#0F4C81]" />
+                <h3 className="text-sm font-bold text-slate-900">
+                  Relatório de Conferência — Receitas vs. Despesas Lado a Lado
+                </h3>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Confronto minucioso entre as receitas selecionadas e as despesas deduzidas do
+                parceiro, com apuração de lucro e repasse.
+              </p>
+            </div>
+
+            {/* Filtros de Período e Parceiro */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-500 font-medium">Parceiro:</span>
+                <Select
+                  value={filtroConferenciaParceiro}
+                  onValueChange={setFiltroConferenciaParceiro}
+                >
+                  <SelectTrigger className="h-8 text-xs bg-slate-50 min-w-[140px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos" className="text-xs font-semibold">
+                      Todos os Parceiros
+                    </SelectItem>
+                    {parceiros.map((p) => (
+                      <SelectItem key={p.id} value={p.id} className="text-xs">
+                        {p.nome} ({p.base_calculo === 'lucro' ? 'Lucro' : 'Receita'})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-500 font-medium">Período:</span>
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <SelectTrigger className="h-8 text-xs bg-slate-50 min-w-[130px] font-bold text-[#0F4C81]">
+                    <Calendar className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {monthOptions.map((m) => (
+                      <SelectItem key={m.value} value={m.value} className="text-xs">
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-500 font-medium">Origem:</span>
+                <Select value={filtroConferenciaOrigem} onValueChange={setFiltroConferenciaOrigem}>
+                  <SelectTrigger className="h-8 text-xs bg-slate-50 min-w-[120px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todas" className="text-xs">
+                      Todas as origens
+                    </SelectItem>
+                    {agrupamentoOrigensReceitas.map((grp, idx) => (
+                      <SelectItem key={idx} value={grp.origem} className="text-xs">
+                        {grp.origem}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Botões de Ação do Relatório */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  try {
+                    const linhasExport: Record<string, unknown>[] = []
+                    // Linhas de Receitas
+                    lancamentosIndividuaisReceitas.forEach((r) => {
+                      linhasExport.push({
+                        Tipo: 'RECEITA',
+                        Parceiro: r.parceiroNome,
+                        Data: '—',
+                        Descrição: r.descricao,
+                        'Setor / Categoria': r.setor,
+                        'Origem / Observação': r.origem,
+                        'Valor (R$)': r.valor,
+                        '% Aplicado': `${r.percentualAplicado}%`,
+                        'Repasse Calculado (R$)': r.valorRepasseCalculado,
+                      })
+                    })
+                    // Linhas de Despesas
+                    conferenciaDespesas.forEach((d) => {
+                      linhasExport.push({
+                        Tipo: 'DESPESA',
+                        Parceiro: d.parceiro_identificador || 'Adão',
+                        Data: d.data ? d.data.split('T')[0] : '—',
+                        Descrição: d.descricao,
+                        'Setor / Categoria': d.categoria,
+                        'Origem / Observação': d.observacao || '—',
+                        'Valor (R$)': -Math.abs(Number(d.valor || 0)),
+                        '% Aplicado': 'Dedução 100%',
+                        'Repasse Calculado (R$)': '—',
+                      })
+                    })
+
+                    const ws = XLSX.utils.json_to_sheet(linhasExport)
+                    const wb = XLSX.utils.book_new()
+                    XLSX.utils.book_append_sheet(wb, ws, 'Conferencia')
+                    XLSX.writeFile(wb, `conferencia_prestacao_${selectedMonth}.xlsx`)
+                    toast({
+                      title: 'Conferência Exportada',
+                      description: 'Planilha de conferência gerada com sucesso.',
+                    })
+                  } catch (err) {
+                    console.error(err)
+                    toast({
+                      title: 'Erro ao exportar',
+                      description: 'Não foi possível gerar a planilha.',
+                      variant: 'destructive',
+                    })
+                  }
+                }}
+                className="h-8 text-xs gap-1.5 text-slate-700"
+              >
+                <FileDown className="h-3.5 w-3.5 text-emerald-600" />
+                Excel
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    await exportarRelatorioTabularPdf({
+                      tituloRelatorio: `Relatório de Conferência de Prestação de Contas — Mês ${mesAtualFormatado}`,
+                      subtitulo: `Confronto Receitas vs Despesas e Lucro Apurado — Emitido em ${new Date().toLocaleDateString('pt-BR')}`,
+                      periodoStr: mesAtualFormatado,
+                      emitente,
+                      tabelaElementId: 'tabela-conferencia-lado-a-lado',
+                      nomeArquivoBase: `conferencia_prestacao_${selectedMonth}`,
+                      orientacao: 'landscape',
+                    })
+                    toast({
+                      title: 'PDF de Conferência Gerado',
+                      description: 'Arquivo gerado para visualização/impressão.',
+                    })
+                  } catch (err) {
+                    console.error(err)
+                    toast({
+                      title: 'Erro ao gerar PDF',
+                      description: 'Não foi possível exportar o PDF.',
+                      variant: 'destructive',
+                    })
+                  }
+                }}
+                className="h-8 text-xs gap-1.5 text-slate-700"
+              >
+                <Printer className="h-3.5 w-3.5 text-blue-600" />
+                PDF
+              </Button>
+            </div>
+          </div>
+
+          {/* Cards com o Cálculo Completo da Conferência */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="border border-slate-200/90 shadow-sm bg-white">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Total de Receitas
+                  </span>
+                  <TrendingUp className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div className="mt-2">
+                  <span className="text-2xl font-black text-emerald-700">
+                    {formatarMoeda(totaisConferencia.totalReceitas)}
+                  </span>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {lancamentosIndividuaisReceitas.length} lançamentos elegíveis
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border border-slate-200/90 shadow-sm bg-white">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Total de Despesas
+                  </span>
+                  <TrendingDown className="h-4 w-4 text-rose-600" />
+                </div>
+                <div className="mt-2">
+                  <span className="text-2xl font-black text-rose-600">
+                    {formatarMoeda(totaisConferencia.totalDespesas)}
+                  </span>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {conferenciaDespesas.length} despesas lançadas no período
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border border-slate-200/90 shadow-sm bg-blue-50/40">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+                    Lucro Apurado (Confronto)
+                  </span>
+                  <Scale className="h-4 w-4 text-blue-600" />
+                </div>
+                <div className="mt-2">
+                  <span className="text-2xl font-black text-blue-900">
+                    {formatarMoeda(totaisConferencia.totalLucro)}
+                  </span>
+                  <p className="text-[11px] text-blue-700 mt-0.5">Receitas menos Despesas</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border border-emerald-300 shadow-sm bg-gradient-to-br from-emerald-500 to-teal-700 text-white">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">
+                    Repasse Final Apurado
+                  </span>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-200" />
+                </div>
+                <div className="mt-2">
+                  <span className="text-2xl font-black text-white">
+                    {formatarMoeda(totaisConferencia.totalRepasse)}
+                  </span>
+                  <p className="text-[11px] text-emerald-100 mt-0.5">
+                    {filtroConferenciaParceiro !== 'todos'
+                      ? 'Após aplicar percentual do parceiro'
+                      : 'Total consolidado de todos os parceiros'}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* VISÃO LADO A LADO: COMPOSIÇÃO DE RECEITA vs DETALHAMENTO DE DESPESAS */}
+          <div
+            id="tabela-conferencia-lado-a-lado"
+            className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+          >
+            {/* COLUNA ESQUERDA: COMPOSIÇÃO DA RECEITA SELECIONADA */}
+            <div className="space-y-4">
+              <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-full">
+                <div className="p-4 border-b border-slate-100 bg-emerald-50/50 flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-md bg-emerald-100 text-emerald-800">
+                        <TrendingUp className="h-4 w-4" />
+                      </div>
+                      <h4 className="text-sm font-bold text-slate-900">
+                        1. Composição da Receita Selecionada
+                      </h4>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Lançamentos individuais e agrupamento por origem/subsetor
+                    </p>
+                  </div>
+                  <Badge className="bg-emerald-600 text-white font-bold text-xs">
+                    {formatarMoeda(totaisConferencia.totalReceitas)}
+                  </Badge>
+                </div>
+
+                <div className="p-4 space-y-4 flex-1">
+                  {/* Agrupamento por Origem / Subsetor */}
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                      Agrupamento por Origem / Serviço
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {agrupamentoOrigensReceitas.map((grp, i) => (
+                        <div
+                          key={i}
+                          className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/60 flex items-center justify-between"
+                        >
+                          <div>
+                            <span className="text-xs font-semibold text-slate-800 block">
+                              {grp.origem}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              {grp.qtd} {grp.qtd === 1 ? 'receita' : 'receitas'} •{' '}
+                              {getNomeSetor(grp.setor)}
+                            </span>
+                          </div>
+                          <span className="text-xs font-bold text-emerald-700">
+                            {formatarMoeda(grp.total)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tabela dos Lançamentos Individuais de Receita */}
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                      Lançamentos Individuais ({lancamentosIndividuaisReceitas.length})
+                    </span>
+                    <div className="overflow-x-auto border border-slate-200/80 rounded-lg max-h-96 overflow-y-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] sticky top-0">
+                          <tr>
+                            <th className="py-2 px-3 font-semibold">Parceiro</th>
+                            <th className="py-2 px-3 font-semibold">Descrição / Origem</th>
+                            <th className="py-2 px-3 text-right font-semibold">Valor</th>
+                            <th className="py-2 px-3 text-right font-semibold">%</th>
+                            <th className="py-2 px-3 text-right font-semibold">Repasse</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {lancamentosIndividuaisReceitas.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="py-6 text-center text-slate-400 italic">
+                                Nenhuma receita localizada para o filtro selecionado.
+                              </td>
+                            </tr>
+                          ) : (
+                            lancamentosIndividuaisReceitas.map((r, i) => (
+                              <tr key={i} className="hover:bg-slate-50/60">
+                                <td className="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">
+                                  {r.parceiroNome}
+                                </td>
+                                <td className="py-2 px-3">
+                                  <div className="font-medium text-slate-900">{r.descricao}</div>
+                                  <div className="text-[10px] text-slate-500">
+                                    {r.origem || getNomeSetor(r.setor)}
+                                  </div>
+                                </td>
+                                <td className="py-2 px-3 text-right font-medium text-emerald-700 whitespace-nowrap">
+                                  {formatarMoeda(r.valor)}
+                                </td>
+                                <td className="py-2 px-3 text-right font-semibold text-slate-700 whitespace-nowrap">
+                                  {r.percentualAplicado}%
+                                </td>
+                                <td className="py-2 px-3 text-right font-black text-emerald-600 whitespace-nowrap">
+                                  {formatarMoeda(r.valorRepasseCalculado)}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                        <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 sticky bottom-0">
+                          <tr>
+                            <td colSpan={2} className="py-2.5 px-3 uppercase text-[10px]">
+                              Total de Receitas:
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-emerald-700">
+                              {formatarMoeda(totaisConferencia.totalReceitas)}
+                            </td>
+                            <td></td>
+                            <td className="py-2.5 px-3 text-right text-emerald-600">
+                              {formatarMoeda(totaisConferencia.totalRepasse)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* COLUNA DIREITA: DETALHAMENTO DAS DESPESAS LANÇADAS */}
+            <div className="space-y-4">
+              <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-full">
+                <div className="p-4 border-b border-slate-100 bg-rose-50/50 flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-md bg-rose-100 text-rose-800">
+                        <TrendingDown className="h-4 w-4" />
+                      </div>
+                      <h4 className="text-sm font-bold text-slate-900">
+                        2. Detalhamento das Despesas Deduzidas
+                      </h4>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Guias, taxas, certificados digitais e outras despesas vinculadas
+                    </p>
+                  </div>
+                  <Badge className="bg-rose-600 text-white font-bold text-xs">
+                    {formatarMoeda(totaisConferencia.totalDespesas)}
+                  </Badge>
+                </div>
+
+                <div className="p-4 space-y-4 flex-1">
+                  {/* Resumo por Categoria de Despesa */}
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                      Agrupamento por Categoria de Despesa
+                    </span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {(
+                        [
+                          'guia',
+                          'taxa',
+                          'certificado_digital',
+                          'outros',
+                        ] as CategoriaDespesaPrestacao[]
+                      ).map((cat) => {
+                        const itensCat = conferenciaDespesas.filter((d) => d.categoria === cat)
+                        const totalCat = itensCat.reduce((acc, d) => acc + Number(d.valor || 0), 0)
+                        const labelCat =
+                          cat === 'certificado_digital'
+                            ? 'Certificado'
+                            : cat === 'guia'
+                              ? 'Guias'
+                              : cat === 'taxa'
+                                ? 'Taxas'
+                                : 'Outros'
+
+                        return (
+                          <div
+                            key={cat}
+                            className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/60"
+                          >
+                            <span className="text-[11px] font-bold text-slate-700 block uppercase">
+                              {labelCat}
+                            </span>
+                            <span className="text-xs font-black text-rose-600 mt-1 block">
+                              {formatarMoeda(totalCat)}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              {itensCat.length} {itensCat.length === 1 ? 'item' : 'itens'}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Tabela dos Lançamentos de Despesa */}
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                      Despesas Lançadas no Período ({conferenciaDespesas.length})
+                    </span>
+                    <div className="overflow-x-auto border border-slate-200/80 rounded-lg max-h-96 overflow-y-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] sticky top-0">
+                          <tr>
+                            <th className="py-2 px-3 font-semibold">Data</th>
+                            <th className="py-2 px-3 font-semibold">Descrição</th>
+                            <th className="py-2 px-3 font-semibold">Categoria</th>
+                            <th className="py-2 px-3 text-right font-semibold">Valor (R$)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {conferenciaDespesas.length === 0 ? (
+                            <tr>
+                              <td colSpan={4} className="py-8 text-center text-slate-400 italic">
+                                Nenhuma despesa deduzida no período selecionado.
+                              </td>
+                            </tr>
+                          ) : (
+                            conferenciaDespesas.map((d) => (
+                              <tr key={d.id} className="hover:bg-slate-50/60">
+                                <td className="py-2 px-3 text-slate-600 whitespace-nowrap">
+                                  {d.data ? formatarData(d.data) : '—'}
+                                </td>
+                                <td className="py-2 px-3">
+                                  <div className="font-semibold text-slate-800">{d.descricao}</div>
+                                  {d.observacao && (
+                                    <div className="text-[10px] text-slate-400">{d.observacao}</div>
+                                  )}
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap">
+                                  <Badge
+                                    variant="outline"
+                                    className={`text-[9px] uppercase font-bold ${
+                                      d.categoria === 'guia'
+                                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                        : d.categoria === 'taxa'
+                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          : d.categoria === 'certificado_digital'
+                                            ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                                    }`}
+                                  >
+                                    {d.categoria === 'certificado_digital'
+                                      ? 'Certificado'
+                                      : d.categoria}
+                                  </Badge>
+                                </td>
+                                <td className="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">
+                                  {formatarMoeda(d.valor)}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                        <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 sticky bottom-0">
+                          <tr>
+                            <td colSpan={3} className="py-2.5 px-3 uppercase text-[10px]">
+                              Total de Despesas Deduzidas:
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-rose-600 font-black">
+                              {formatarMoeda(totaisConferencia.totalDespesas)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* QUADRO DE FECHAMENTO MATEMÁTICO COMPLETO */}
+          <Card className="border border-slate-200/90 shadow-sm bg-gradient-to-r from-slate-50 via-white to-slate-50">
+            <CardHeader className="p-4 pb-2 border-b border-slate-100">
+              <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Coins className="h-4 w-4 text-[#0F4C81]" />
+                Memória de Cálculo Completa: Confronto e Apuração
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center text-center divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                <div className="p-2">
+                  <span className="text-[11px] font-bold uppercase text-slate-400 block">
+                    1. Receitas Selecionadas (+)
+                  </span>
+                  <span className="text-xl font-black text-emerald-600 block mt-1">
+                    {formatarMoeda(totaisConferencia.totalReceitas)}
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    Faturamento elegível do período
+                  </span>
+                </div>
+
+                <div className="p-2">
+                  <span className="text-[11px] font-bold uppercase text-slate-400 block">
+                    2. Despesas Lançadas (-)
+                  </span>
+                  <span className="text-xl font-black text-rose-600 block mt-1">
+                    {formatarMoeda(totaisConferencia.totalDespesas)}
+                  </span>
+                  <span className="text-[10px] text-slate-500">Guias, taxas, certificados</span>
+                </div>
+
+                <div className="p-2">
+                  <span className="text-[11px] font-bold uppercase text-slate-400 block">
+                    3. Lucro Apurado (=)
+                  </span>
+                  <span className="text-xl font-black text-blue-900 block mt-1">
+                    {formatarMoeda(totaisConferencia.totalLucro)}
+                  </span>
+                  <span className="text-[10px] text-slate-500">Base sobre a qual incide o %</span>
+                </div>
+
+                <div className="p-2 bg-emerald-50/50 rounded-lg">
+                  <span className="text-[11px] font-bold uppercase text-emerald-800 block">
+                    4. Repasse Líquido Final
+                  </span>
+                  <span className="text-2xl font-black text-emerald-700 block mt-1">
+                    {formatarMoeda(totaisConferencia.totalRepasse)}
+                  </span>
+                  <span className="text-[10px] text-emerald-600 font-medium">
+                    Valor a creditar ao(s) parceiro(s)
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* ========================================================= */}

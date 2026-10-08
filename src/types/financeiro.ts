@@ -779,6 +779,22 @@ export interface ParceiroPrestacaoContas extends RecordModel {
   chave_identificador?: string
 }
 
+export type CategoriaDespesaPrestacao = 'guia' | 'taxa' | 'certificado_digital' | 'outros'
+
+export interface DespesaPrestacaoContas extends RecordModel {
+  parceiro: string // ID do parceiro
+  parceiro_identificador?: string // ex: "adao"
+  mes_referencia: string // ex: "2026-09"
+  descricao: string
+  valor: number
+  data: string
+  categoria: CategoriaDespesaPrestacao
+  observacao?: string
+  expand?: {
+    parceiro?: ParceiroPrestacaoContas
+  }
+}
+
 export interface DetalhamentoParceiroCalculado {
   parceiroId: string
   parceiroNome: string
@@ -804,6 +820,14 @@ export interface DetalhamentoParceiroCalculado {
     valor: number
     percentualAplicado: number
     valorRepasseCalculado: number
+  }[]
+  despesasLancadas?: {
+    id: string
+    descricao: string
+    valor: number
+    data: string
+    categoria: CategoriaDespesaPrestacao
+    observacao?: string
   }[]
 }
 

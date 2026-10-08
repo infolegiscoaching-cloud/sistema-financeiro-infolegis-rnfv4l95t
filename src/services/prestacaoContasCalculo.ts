@@ -3,6 +3,7 @@ import type {
   ContaPagar,
   ParceiroPrestacaoContas,
   DetalhamentoParceiroCalculado,
+  DespesaPrestacaoContas,
   Setor,
 } from '@/types/financeiro'
 
@@ -137,12 +138,13 @@ export interface OpcoesCalculoFechamento {
   receitasSelecionadasIds?: string[]
   subdivisaoFiltro?: string
   percentuaisCustomizados?: Record<string, number>
+  despesasPrestacao?: DespesaPrestacaoContas[]
 }
 
 export function calcularRepasseParceiro(
   parceiro: Pick<
     ParceiroPrestacaoContas,
-    'id' | 'nome' | 'percentual' | 'base_calculo' | 'setores' | 'subsetores'
+    'id' | 'nome' | 'percentual' | 'base_calculo' | 'setores' | 'subsetores' | 'chave_identificador'
   >,
   receitasMes: ContaReceber[],
   despesasMes: ContaPagar[],
@@ -215,16 +217,42 @@ export function calcularRepasseParceiro(
 
   // 3. Somatórios
   const receitasTotal = receitasFiltradas.reduce((acc, r) => acc + Number(r.valor || 0), 0)
-  const despesasTotal = despesasFiltradas.reduce((acc, d) => acc + Number(d.valor || 0), 0)
+
+  // Despesas lançadas específicas da prestação de contas (ex: guias, taxas, certificado digital)
+  const chaveParceiro = (parceiro.nome || '').toLowerCase().trim()
+  const parceiroId = parceiro.id || ''
+  const chaveIdentificador = (parceiro.chave_identificador || '').toLowerCase().trim()
+
+  const despesasPrestacaoFiltradas = (opcoes?.despesasPrestacao || []).filter((dp) => {
+    if (!dp.parceiro && !dp.parceiro_identificador) return true
+    if (dp.parceiro && (dp.parceiro === parceiroId || dp.parceiro === chaveParceiro)) return true
+    if (
+      dp.parceiro_identificador &&
+      (dp.parceiro_identificador.toLowerCase() === chaveParceiro ||
+        dp.parceiro_identificador.toLowerCase() === chaveIdentificador)
+    ) {
+      return true
+    }
+    return false
+  })
+
+  const totalDespesasPrestacao = despesasPrestacaoFiltradas.reduce(
+    (acc, dp) => acc + Number(dp.valor || 0),
+    0,
+  )
+
+  // Para base LUCRO (ex: Adão): se houver despesas específicas lançadas na prestação de contas,
+  // ou se houver despesas do mês cadastradas no contas_pagar, consolida.
+  // No caso específico do Adão com despesas da prestação (guias, taxas, certificado),
+  // somam-se as despesas da prestação às despesas dos setores.
+  const despesasTotal =
+    despesasFiltradas.reduce((acc, d) => acc + Number(d.valor || 0), 0) + totalDespesasPrestacao
   const lucroCalculado = receitasTotal - despesasTotal
 
   // 4. Aplicação da base de cálculo
   let baseAplicada = 0
   let valorRepasse = 0
   let lucroNegativo = false
-
-  const chaveParceiro = (parceiro.nome || '').toLowerCase().trim()
-  const parceiroId = parceiro.id || ''
 
   // Verificar se há percentuais individuais por receita (via percentuais_parceiros ou opcoes.percentuaisCustomizados)
   const itensDetalhados = receitasFiltradas.map((r) => {
@@ -260,10 +288,23 @@ export function calcularRepasseParceiro(
       lucroNegativo = true
       valorRepasse = 0
     } else {
-      valorRepasse = (lucroCalculado * percentual) / 100
+      // Se houver percentuais individuais por receita em base lucro:
+      // A taxa média ponderada de percentual das receitas é aplicada sobre o lucro apurado,
+      // ou se todas tiverem o mesmo percentual, aplica o percentual padrão sobre o lucro apurado.
+      if (haPercentualIndividual && receitasTotal > 0) {
+        const somaRepassesIndividuais = itensDetalhados.reduce(
+          (acc, it) => acc + it.valorRepasseCalculado,
+          0,
+        )
+        const percentualMedioPonderado = (somaRepassesIndividuais / receitasTotal) * 100
+        valorRepasse = (lucroCalculado * percentualMedioPonderado) / 100
+      } else {
+        valorRepasse = (lucroCalculado * percentual) / 100
+      }
     }
   } else {
-    // Base RECEITA: soma individual se houver percentuais individuais ou cálculo direto
+    // Base RECEITA (ex: Jael): soma individual se houver percentuais individuais ou cálculo direto
+    // Despesas NÃO são deduzidas e NÃO afetam o cálculo do repasse
     baseAplicada = receitasTotal
     if (haPercentualIndividual) {
       valorRepasse = itensDetalhados.reduce((acc, it) => acc + it.valorRepasseCalculado, 0)
@@ -289,9 +330,17 @@ export function calcularRepasseParceiro(
     valorRepasse: valorRepasseArredondado,
     lucroNegativo,
     quantidadeReceitas: receitasFiltradas.length,
-    quantidadeDespesas: despesasFiltradas.length,
+    quantidadeDespesas: despesasFiltradas.length + despesasPrestacaoFiltradas.length,
     percentualPorReceitaUtilizado: haPercentualIndividual,
     itensDetalhados,
+    despesasLancadas: despesasPrestacaoFiltradas.map((d) => ({
+      id: d.id,
+      descricao: d.descricao,
+      valor: Number(d.valor || 0),
+      data: d.data,
+      categoria: d.categoria,
+      observacao: d.observacao,
+    })),
   }
 }
 
