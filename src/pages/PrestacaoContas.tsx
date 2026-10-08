@@ -69,6 +69,8 @@ import {
 } from '@/services/prestacaoContas'
 import {
   calcularFechamentoMensal,
+  calcularRepasseParceiro,
+  lancamentoPertenceAoParceiro,
   extrairSubsetorReceita,
   extrairSubsetorDespesa,
   type ResumoSetorCalculado,
@@ -169,7 +171,7 @@ export default function PrestacaoContas() {
   useRealtime<ContaPagar>('contas_pagar', () => carregarDados())
 
   const {
-    dadosEmitenteFormatados,
+    emitente,
     setores,
     setoresLista,
     obterSubdivisoesDoSetor,
@@ -410,13 +412,9 @@ export default function PrestacaoContas() {
       parceiroSelecionado.chave_identificador || parceiroSelecionado.nome
     ).toLowerCase()
     try {
-      await prestacaoContasService.salvarPercentualContaReceber(
-        contaId,
-        chaveParceiro,
-        novoPercentual,
-      )
+      await parceirosService.salvarPercentualContaReceber(contaId, chaveParceiro, novoPercentual)
       // Atualizar também com ID do parceiro para redundância
-      await prestacaoContasService.salvarPercentualContaReceber(
+      await parceirosService.salvarPercentualContaReceber(
         contaId,
         parceiroSelecionado.id,
         novoPercentual,
@@ -478,13 +476,9 @@ export default function PrestacaoContas() {
       parceiroSelecionado.chave_identificador || parceiroSelecionado.nome
     ).toLowerCase()
     try {
-      await prestacaoContasService.salvarPercentualEmLote(
-        receitasSelecionadasIds,
-        chaveParceiro,
-        pct,
-      )
+      await parceirosService.salvarPercentualEmLote(receitasSelecionadasIds, chaveParceiro, pct)
       // Salvar também com o id
-      await prestacaoContasService.salvarPercentualEmLote(
+      await parceirosService.salvarPercentualEmLote(
         receitasSelecionadasIds,
         parceiroSelecionado.id,
         pct,
@@ -708,6 +702,14 @@ export default function PrestacaoContas() {
           <TabsTrigger value="fechamento" className="text-xs gap-1.5 font-semibold">
             <Scale className="h-3.5 w-3.5" />
             Fechamento Mensal ({mesAtualFormatado})
+          </TabsTrigger>
+          <TabsTrigger value="receitas_parceiro" className="text-xs gap-1.5 font-semibold">
+            <Percent className="h-3.5 w-3.5" />
+            Seleção & Percentuais por Parceiro
+          </TabsTrigger>
+          <TabsTrigger value="relatorios" className="text-xs gap-1.5 font-semibold">
+            <FileText className="h-3.5 w-3.5" />
+            Relatórios Detalhados
           </TabsTrigger>
           <TabsTrigger value="parceiros" className="text-xs gap-1.5 font-semibold">
             <Users className="h-3.5 w-3.5" />
@@ -1273,7 +1275,716 @@ export default function PrestacaoContas() {
         </TabsContent>
 
         {/* ========================================================= */}
-        {/* ABA 2: PARCEIROS */}
+        {/* ABA 2: SELEÇÃO & PERCENTUAIS POR PARCEIRO */}
+        {/* ========================================================= */}
+        <TabsContent value="receitas_parceiro" className="space-y-6">
+          {/* Card de Filtros e Seleção do Parceiro */}
+          <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-blue-50 text-[#0F4C81]">
+                  <Percent className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Seleção de Receitas e Percentuais por Parceiro
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Escolha o parceiro (Adão ou Jael) para visualizar e marcar as receitas que
+                    entram na apuração, definir percentuais individuais ou aplicar em lote.
+                  </p>
+                </div>
+              </div>
+
+              {/* Seletor de Parceiro */}
+              <div className="flex items-center gap-2">
+                <Label className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                  Parceiro:
+                </Label>
+                <Select
+                  value={parceiroSelecionadoId}
+                  onValueChange={(val) => {
+                    setParceiroSelecionadoId(val)
+                    setFiltroOrigemReceita('todas')
+                    setPercentualLoteInput('')
+                    setPercentuaisLocais({})
+                  }}
+                >
+                  <SelectTrigger className="w-[200px] h-9 text-xs font-semibold text-slate-800 bg-white border-slate-200">
+                    <SelectValue placeholder="Selecione o parceiro..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos" className="text-xs">
+                      -- Selecione um Parceiro --
+                    </SelectItem>
+                    {parceiros.map((p) => (
+                      <SelectItem key={p.id} value={p.id} className="text-xs font-medium">
+                        {p.nome} ({p.percentual}%)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Banner explicativo conforme o parceiro selecionado */}
+            {parceiroSelecionado && (
+              <div className="p-3.5 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border-slate-200">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-full bg-blue-100 text-[#0F4C81]">
+                    <Info className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-800">
+                      Regra de Apuração: {parceiroSelecionado.nome} (
+                      {parceiroSelecionado.percentual}% padrão)
+                    </span>
+                    <p className="text-slate-500 text-[11px] mt-0.5">
+                      {ehJael ? (
+                        <>
+                          <strong className="text-emerald-700">Jael (Base Receita):</strong> Somente
+                          receitas de matrículas e mensalidades do Curso de Inglês (setor Cursos e
+                          Treinamentos). Despesas são desconsideradas.
+                        </>
+                      ) : ehAdao ? (
+                        <>
+                          <strong className="text-blue-700">Adão (Base Lucro):</strong> Seleção
+                          livre das receitas que entram no cálculo (serviços contábeis,
+                          certificados), com suporte a percentuais individuais por receita.
+                        </>
+                      ) : (
+                        <>
+                          Base de cálculo:{' '}
+                          <strong className="uppercase">{parceiroSelecionado.base_calculo}</strong>.
+                          Setores:{' '}
+                          {(parceiroSelecionado.setores || []).map(getNomeSetor).join(', ') ||
+                            'Geral'}
+                          .
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Filtro específico de Origem conforme o perfil */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[11px] font-semibold text-slate-600">Filtrar Origem:</span>
+                  <Select value={filtroOrigemReceita} onValueChange={setFiltroOrigemReceita}>
+                    <SelectTrigger className="w-[170px] h-8 text-xs bg-white">
+                      <SelectValue placeholder="Todas origens" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todas" className="text-xs">
+                        Todas as Receitas
+                      </SelectItem>
+                      {ehJael ? (
+                        <>
+                          <SelectItem value="matriculas" className="text-xs">
+                            Apenas Matrículas
+                          </SelectItem>
+                          <SelectItem value="mensalidades" className="text-xs">
+                            Apenas Mensalidades
+                          </SelectItem>
+                        </>
+                      ) : (
+                        <>
+                          <SelectItem value="contabil" className="text-xs">
+                            Setor Contábil
+                          </SelectItem>
+                          <SelectItem value="servicos_contabeis" className="text-xs">
+                            Serviços Contábeis
+                          </SelectItem>
+                          <SelectItem value="honorarios" className="text-xs">
+                            Honorários
+                          </SelectItem>
+                          <SelectItem value="consultoria" className="text-xs">
+                            Consultoria
+                          </SelectItem>
+                          <SelectItem value="certificado" className="text-xs">
+                            Certificado Digital
+                          </SelectItem>
+                        </>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {!parceiroSelecionado ? (
+            <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
+              <Users className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-slate-700">Nenhum parceiro selecionado</p>
+              <p className="text-xs text-slate-400 mt-1">
+                Selecione Adão ou Jael no campo acima para carregar as receitas e definir os
+                percentuais.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Barra de Ações em Lote e Resumo de Totais do Parceiro */}
+              <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                {/* Ações em Lote */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex items-center gap-1.5 mr-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const todasIds = receitasElegiveisParceiro.map((r) => r.id)
+                        const todasMarcadas =
+                          todasIds.length > 0 &&
+                          todasIds.every((id) => receitasSelecionadasIds.includes(id))
+                        if (todasMarcadas) {
+                          setReceitasSelecionadasIds([])
+                        } else {
+                          setReceitasSelecionadasIds(todasIds)
+                        }
+                      }}
+                      className="h-8 text-xs font-semibold gap-1.5"
+                    >
+                      {receitasElegiveisParceiro.length > 0 &&
+                      receitasElegiveisParceiro.every((r) =>
+                        receitasSelecionadasIds.includes(r.id),
+                      ) ? (
+                        <>
+                          <CheckSquare className="h-3.5 w-3.5 text-blue-600" />
+                          Desmarcar Todas
+                        </>
+                      ) : (
+                        <>
+                          <Square className="h-3.5 w-3.5 text-slate-500" />
+                          Marcar Todas ({receitasElegiveisParceiro.length})
+                        </>
+                      )}
+                    </Button>
+                    <span className="text-xs text-slate-500">
+                      <strong>{receitasSelecionadasIds.length}</strong> de{' '}
+                      {receitasElegiveisParceiro.length} selecionada(s)
+                    </span>
+                  </div>
+
+                  {/* Campo de Aplicação de Percentual em Lote */}
+                  {user?.role === 'admin' && (
+                    <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-lg border border-slate-200">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        placeholder="% Lote"
+                        value={percentualLoteInput}
+                        onChange={(e) => setPercentualLoteInput(e.target.value)}
+                        className="w-20 h-7 text-xs bg-white text-center font-bold"
+                      />
+                      <Button
+                        size="sm"
+                        onClick={handleAplicarPercentualEmLote}
+                        disabled={salvandoPercentuais || receitasSelecionadasIds.length === 0}
+                        className="h-7 text-xs bg-[#0F4C81] hover:bg-[#0c3c66] text-white font-semibold gap-1 px-2.5"
+                      >
+                        {salvandoPercentuais ? (
+                          'Aplicando...'
+                        ) : (
+                          <>
+                            <Sparkle className="h-3 w-3" />
+                            Aplicar em Lote
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Mini-Card com Valor Total Calculado para o Parceiro */}
+                {calculoParceiroSelecionado && (
+                  <div className="flex items-center gap-4 bg-emerald-50/70 border border-emerald-200 px-3.5 py-2 rounded-xl">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-emerald-800 block">
+                        Base Calculada ({calculoParceiroSelecionado.quantidadeReceitas} receitas)
+                      </span>
+                      <span className="text-sm font-bold text-emerald-900">
+                        {formatarMoeda(calculoParceiroSelecionado.receitasTotal)}
+                      </span>
+                    </div>
+                    <div className="h-8 w-px bg-emerald-200"></div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-emerald-800 block">
+                        Repasse Estimado para {parceiroSelecionado.nome}
+                      </span>
+                      <span className="text-lg font-black text-emerald-700">
+                        {formatarMoeda(calculoParceiroSelecionado.valorRepasse)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Tabela de Receitas Elegíveis com Seleção Individual e Percentual */}
+              <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      Receitas do Mês de {mesAtualFormatado} — {parceiroSelecionado.nome}
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Marque a caixa para incluir/excluir a receita da apuração e altere o %
+                      individual quando necessário.
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="text-xs font-semibold">
+                    {receitasElegiveisParceiro.length} receitas disponíveis
+                  </Badge>
+                </div>
+
+                {receitasElegiveisParceiro.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400 italic">
+                    Nenhuma receita encontrada para os critérios deste parceiro no mês de{' '}
+                    {mesAtualFormatado}.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-50/75 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                        <tr>
+                          <th className="py-3 px-3 w-10 text-center font-semibold">
+                            <input
+                              type="checkbox"
+                              checked={
+                                receitasElegiveisParceiro.length > 0 &&
+                                receitasElegiveisParceiro.every((r) =>
+                                  receitasSelecionadasIds.includes(r.id),
+                                )
+                              }
+                              onChange={() => {
+                                const todasIds = receitasElegiveisParceiro.map((r) => r.id)
+                                const todas = todasIds.every((id) =>
+                                  receitasSelecionadasIds.includes(id),
+                                )
+                                setReceitasSelecionadasIds(todas ? [] : todasIds)
+                              }}
+                              className="rounded border-slate-300 text-[#0F4C81] focus:ring-blue-500 cursor-pointer"
+                            />
+                          </th>
+                          <th className="py-3 px-3 font-semibold">Vencimento / Recebido</th>
+                          <th className="py-3 px-3 font-semibold">Descrição da Receita</th>
+                          <th className="py-3 px-3 font-semibold">Cliente / Origem</th>
+                          <th className="py-3 px-3 font-semibold text-center">Situação</th>
+                          <th className="py-3 px-3 font-semibold text-right">Valor Líquido</th>
+                          <th className="py-3 px-3 font-semibold text-center w-36">
+                            % Parceiro ({parceiroSelecionado.nome})
+                          </th>
+                          <th className="py-3 px-3 font-semibold text-right">
+                            Repasse Desta Receita
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {receitasElegiveisParceiro.map((r) => {
+                          const estaMarcada = receitasSelecionadasIds.includes(r.id)
+                          const pct = obterPercentualConta(r)
+                          const valorReceita =
+                            r.status === 'recebido' &&
+                            r.valor_recebido &&
+                            Number(r.valor_recebido) > 0
+                              ? Number(r.valor_recebido)
+                              : Number(r.valor || 0)
+                          const valorRepasseItem = estaMarcada ? (valorReceita * pct) / 100 : 0
+                          const sub = extrairSubsetorReceita(r)
+
+                          return (
+                            <tr
+                              key={r.id}
+                              className={`transition-colors ${
+                                estaMarcada
+                                  ? 'hover:bg-blue-50/30'
+                                  : 'bg-slate-50/40 text-slate-400'
+                              }`}
+                            >
+                              {/* Checkbox de seleção */}
+                              <td className="py-3 px-3 text-center">
+                                <input
+                                  type="checkbox"
+                                  checked={estaMarcada}
+                                  onChange={() => {
+                                    setReceitasSelecionadasIds((prev) =>
+                                      prev.includes(r.id)
+                                        ? prev.filter((id) => id !== r.id)
+                                        : [...prev, r.id],
+                                    )
+                                  }}
+                                  className="rounded border-slate-300 text-[#0F4C81] focus:ring-blue-500 cursor-pointer"
+                                />
+                              </td>
+
+                              {/* Data Vencimento */}
+                              <td className="py-3 px-3 whitespace-nowrap">
+                                <div className="font-semibold text-slate-800">
+                                  {r.data_vencimento ? formatarData(r.data_vencimento) : '—'}
+                                </div>
+                                {r.data_recebimento && (
+                                  <span className="text-[10px] text-emerald-600 block">
+                                    Rec: {formatarData(r.data_recebimento)}
+                                  </span>
+                                )}
+                              </td>
+
+                              {/* Descrição */}
+                              <td className="py-3 px-3 font-medium text-slate-900 max-w-xs">
+                                <div>{r.descricao}</div>
+                                {r.numero_documento && (
+                                  <span className="text-[10px] text-slate-400">
+                                    Doc: {r.numero_documento}
+                                  </span>
+                                )}
+                              </td>
+
+                              {/* Cliente e Origem */}
+                              <td className="py-3 px-3">
+                                <div className="font-semibold text-slate-800">
+                                  {r.expand?.cliente?.nome || 'Cliente não informado'}
+                                </div>
+                                <div className="flex items-center gap-1 mt-0.5">
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-[10px] bg-slate-100 text-slate-700 py-0"
+                                  >
+                                    {getNomeSetor(r.setor)}
+                                  </Badge>
+                                  {sub && (
+                                    <span className="text-[10px] text-amber-700 bg-amber-50 px-1 rounded border border-amber-200">
+                                      {sub}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* Situação */}
+                              <td className="py-3 px-3 text-center whitespace-nowrap">
+                                {r.status === 'recebido' ? (
+                                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">
+                                    Recebido
+                                  </Badge>
+                                ) : (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-amber-700 border-amber-300 bg-amber-50 text-[10px]"
+                                  >
+                                    Pendente
+                                  </Badge>
+                                )}
+                              </td>
+
+                              {/* Valor da Receita */}
+                              <td className="py-3 px-3 text-right font-bold text-slate-800 whitespace-nowrap">
+                                {formatarMoeda(valorReceita)}
+                              </td>
+
+                              {/* Percentual Individual com Edição */}
+                              <td className="py-3 px-3 text-center whitespace-nowrap">
+                                <div className="flex items-center justify-center gap-1">
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.5"
+                                    disabled={user?.role !== 'admin'}
+                                    value={
+                                      percentuaisLocais[r.id] !== undefined
+                                        ? percentuaisLocais[r.id]
+                                        : pct
+                                    }
+                                    onChange={(e) => {
+                                      const novoV = parseFloat(e.target.value)
+                                      setPercentuaisLocais((prev) => ({
+                                        ...prev,
+                                        [r.id]: isNaN(novoV) ? 0 : novoV,
+                                      }))
+                                    }}
+                                    className="w-16 h-7 text-xs text-center font-bold bg-white"
+                                  />
+                                  <span className="text-xs font-bold text-slate-500">%</span>
+                                  {percentuaisLocais[r.id] !== undefined &&
+                                    percentuaisLocais[r.id] !== pct && (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          handleSalvarPercentualIndividual(
+                                            r.id,
+                                            percentuaisLocais[r.id],
+                                          )
+                                        }
+                                        className="h-7 text-[10px] px-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                                        title="Salvar percentual desta receita"
+                                      >
+                                        <Check className="h-3 w-3" />
+                                      </Button>
+                                    )}
+                                </div>
+                              </td>
+
+                              {/* Repasse Calculado Desta Receita */}
+                              <td className="py-3 px-3 text-right font-black text-emerald-600 whitespace-nowrap">
+                                {estaMarcada ? (
+                                  formatarMoeda(valorRepasseItem)
+                                ) : (
+                                  <span className="text-slate-300 font-normal italic">
+                                    Desmarcada (R$ 0)
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                      <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 text-xs">
+                        <tr>
+                          <td colSpan={5} className="py-3 px-3 text-right uppercase text-[11px]">
+                            Totais ({receitasSelecionadasIds.length} receitas selecionadas):
+                          </td>
+                          <td className="py-3 px-3 text-right text-slate-900 font-bold">
+                            {formatarMoeda(
+                              receitasElegiveisParceiro
+                                .filter((r) => receitasSelecionadasIds.includes(r.id))
+                                .reduce(
+                                  (acc, r) =>
+                                    acc +
+                                    (r.status === 'recebido' &&
+                                    r.valor_recebido &&
+                                    Number(r.valor_recebido) > 0
+                                      ? Number(r.valor_recebido)
+                                      : Number(r.valor || 0)),
+                                  0,
+                                ),
+                            )}
+                          </td>
+                          <td></td>
+                          <td className="py-3 px-3 text-right text-emerald-600 text-sm font-black">
+                            {formatarMoeda(calculoParceiroSelecionado?.valorRepasse || 0)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </TabsContent>
+
+        {/* ========================================================= */}
+        {/* ABA 3: RELATÓRIOS DETALHADOS COM FILTROS */}
+        {/* ========================================================= */}
+        <TabsContent value="relatorios" className="space-y-6">
+          <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Relatórios de Prestação de Contas ({mesAtualFormatado})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Exportação consolidada por período, parceiro e origem de receita com quebra dos
+                valores repassados.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  try {
+                    const linhasExport = apuracaoAoVivoCompleta.itens.map((it) => ({
+                      Mês: selectedMonth,
+                      Parceiro: it.parceiroNome,
+                      Base: it.baseCalculo.toUpperCase(),
+                      Setores: (it.setores || []).map(getNomeSetor).join(', '),
+                      Subsetores: (it.subsetores || []).join(', ') || 'Todos',
+                      'Receitas (R$)': it.receitasTotal,
+                      'Despesas (R$)': it.baseCalculo === 'lucro' ? it.despesasTotal : 0,
+                      'Lucro (R$)': it.baseCalculo === 'lucro' ? it.lucroCalculado : 0,
+                      'Percentual (%)': it.percentual,
+                      'Repasse (R$)': it.valorRepasse,
+                    }))
+                    const ws = XLSX.utils.json_to_sheet(linhasExport)
+                    const wb = XLSX.utils.book_new()
+                    XLSX.utils.book_append_sheet(wb, ws, 'PrestacaoContas')
+                    XLSX.writeFile(wb, `prestacao_contas_${selectedMonth}.xlsx`)
+                    toast({
+                      title: 'Planilha exportada',
+                      description: `Relatório exportado em Excel com sucesso.`,
+                    })
+                  } catch (err) {
+                    console.error(err)
+                    toast({
+                      title: 'Erro ao exportar',
+                      description: 'Não foi possível gerar a planilha Excel.',
+                      variant: 'destructive',
+                    })
+                  }
+                }}
+                className="h-8 text-xs gap-1.5 text-slate-700"
+              >
+                <FileDown className="h-3.5 w-3.5 text-emerald-600" />
+                Exportar Excel
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    await exportarRelatorioTabularPdf({
+                      tituloRelatorio: `Prestação de Contas — Mês ${mesAtualFormatado}`,
+                      subtitulo: `Apuração detalhada por parceiro — Emitido em ${new Date().toLocaleDateString('pt-BR')}`,
+                      periodoStr: mesAtualFormatado,
+                      emitente,
+                      tabelaElementId: 'tabela-prestacao-contas-relatorio',
+                      nomeArquivoBase: `prestacao_contas_${selectedMonth}`,
+                      orientacao: 'landscape',
+                    })
+                    toast({
+                      title: 'PDF gerado',
+                      description: 'Relatório tabular enviado para download/impressão.',
+                    })
+                  } catch (err) {
+                    console.error(err)
+                    toast({
+                      title: 'Erro ao gerar PDF',
+                      description: 'Não foi possível gerar o PDF do relatório.',
+                      variant: 'destructive',
+                    })
+                  }
+                }}
+                className="h-8 text-xs gap-1.5 text-slate-700"
+              >
+                <Printer className="h-3.5 w-3.5 text-blue-600" />
+                Imprimir / PDF
+              </Button>
+            </div>
+          </div>
+
+          {/* Cards Consolidadores do Relatório */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="border border-slate-200/80 shadow-sm bg-white">
+              <CardContent className="p-4">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Total Geral a Repassar ({selectedMonth})
+                </span>
+                <div className="mt-2">
+                  <span className="text-2xl font-black text-emerald-600">
+                    {formatarMoeda(apuracaoAoVivoCompleta.totalRepasse)}
+                  </span>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Soma dos repasses de todos os parceiros ativos
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border border-slate-200/80 shadow-sm bg-white">
+              <CardContent className="p-4">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Receitas Totais Apuradas
+                </span>
+                <div className="mt-2">
+                  <span className="text-2xl font-black text-slate-900">
+                    {formatarMoeda(apuracaoAoVivoCompleta.totalReceitasApuradas)}
+                  </span>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Receitas vinculadas aos parceiros
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border border-slate-200/80 shadow-sm bg-white">
+              <CardContent className="p-4">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Despesas Totais Apuradas
+                </span>
+                <div className="mt-2">
+                  <span className="text-2xl font-black text-rose-600">
+                    {formatarMoeda(apuracaoAoVivoCompleta.totalDespesasApuradas)}
+                  </span>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Despesas deduzidas dos parceiros de base lucro
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Tabela do Relatório Consolidado */}
+          <div
+            id="tabela-prestacao-contas-relatorio"
+            className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden"
+          >
+            <div className="p-4 border-b border-slate-100">
+              <h4 className="text-sm font-bold text-slate-900">
+                Detalhamento Consolidado por Parceiro e Setores
+              </h4>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="py-3 px-4 font-semibold">Parceiro</th>
+                    <th className="py-3 px-4 font-semibold">Base</th>
+                    <th className="py-3 px-4 font-semibold">Setores & Origens</th>
+                    <th className="py-3 px-4 font-semibold text-right">Receitas Apuradas</th>
+                    <th className="py-3 px-4 font-semibold text-right">Despesas Apuradas</th>
+                    <th className="py-3 px-4 font-semibold text-right">Lucro Apurado</th>
+                    <th className="py-3 px-4 font-semibold text-right">% Repasse</th>
+                    <th className="py-3 px-4 font-semibold text-right">Valor do Repasse</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {apuracaoAoVivoCompleta.itens.map((it) => (
+                    <tr key={it.parceiroId} className="hover:bg-slate-50/50">
+                      <td className="py-3.5 px-4 font-bold text-slate-900">{it.parceiroNome}</td>
+                      <td className="py-3.5 px-4 uppercase text-[10px] font-bold text-slate-600">
+                        {it.baseCalculo}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600">
+                        {(it.setores || []).map(getNomeSetor).join(', ') || 'Todos'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-medium text-emerald-700">
+                        {formatarMoeda(it.receitasTotal)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-medium text-rose-700">
+                        {it.baseCalculo === 'lucro' ? formatarMoeda(it.despesasTotal) : '—'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-bold text-slate-800">
+                        {it.baseCalculo === 'lucro' ? formatarMoeda(it.lucroCalculado) : '—'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-bold text-slate-900">
+                        {it.percentual}%
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-black text-emerald-600 text-sm">
+                        {formatarMoeda(it.valorRepasse)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 text-xs">
+                  <tr>
+                    <td colSpan={7} className="py-3 px-4 text-right uppercase text-[11px]">
+                      Total Geral Consolidado dos Repasses:
+                    </td>
+                    <td className="py-3 px-4 text-right text-base font-black text-emerald-600">
+                      {formatarMoeda(apuracaoAoVivoCompleta.totalRepasse)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* ========================================================= */}
+        {/* ABA 4: PARCEIROS */}
         {/* ========================================================= */}
         <TabsContent value="parceiros" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-slate-200/80 shadow-sm">

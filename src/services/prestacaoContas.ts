@@ -3,6 +3,7 @@ import type {
   ParceiroPrestacaoContas,
   FechamentoPrestacaoContas,
   DetalhamentoParceiroCalculado,
+  ContaReceber,
   Setor,
 } from '@/types/financeiro'
 import { contasPagarService } from '@/services/financeiro'
