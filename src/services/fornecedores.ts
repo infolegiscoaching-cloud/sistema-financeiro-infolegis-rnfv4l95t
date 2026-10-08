@@ -15,12 +15,36 @@ export interface FornecedorInput {
   observacao?: string
 }
 
+// Cache em memória de curto prazo (3 minutos) com invalidação automática em mutações
+// Acelera a abertura do Contas a Pagar e de filtros de fornecedor
+let cacheFornecedores: { dados: Fornecedor[]; timestamp: number } | null = null
+const TTL_CACHE_MS = 3 * 60 * 1000
+
 export const fornecedoresService = {
-  async listar(): Promise<Fornecedor[]> {
+  async listar(forcarAtualizacao = false): Promise<Fornecedor[]> {
+    const agora = Date.now()
+    if (
+      !forcarAtualizacao &&
+      cacheFornecedores &&
+      agora - cacheFornecedores.timestamp < TTL_CACHE_MS
+    ) {
+      return cacheFornecedores.dados
+    }
+
     const records = await pb.collection('fornecedores').getFullList<Fornecedor>({
       sort: 'nome',
     })
+
+    cacheFornecedores = {
+      dados: records,
+      timestamp: agora,
+    }
+
     return records
+  },
+
+  invalidarCache(): void {
+    cacheFornecedores = null
   },
 
   async obterPorId(id: string): Promise<Fornecedor> {
@@ -28,14 +52,20 @@ export const fornecedoresService = {
   },
 
   async criar(data: FornecedorInput): Promise<Fornecedor> {
-    return await pb.collection('fornecedores').create<Fornecedor>(data)
+    const novo = await pb.collection('fornecedores').create<Fornecedor>(data)
+    this.invalidarCache()
+    return novo
   },
 
   async atualizar(id: string, data: Partial<FornecedorInput>): Promise<Fornecedor> {
-    return await pb.collection('fornecedores').update<Fornecedor>(id, data)
+    const atualizado = await pb.collection('fornecedores').update<Fornecedor>(id, data)
+    this.invalidarCache()
+    return atualizado
   },
 
   async excluir(id: string): Promise<boolean> {
-    return await pb.collection('fornecedores').delete(id)
+    const resultado = await pb.collection('fornecedores').delete(id)
+    this.invalidarCache()
+    return resultado
   },
 }

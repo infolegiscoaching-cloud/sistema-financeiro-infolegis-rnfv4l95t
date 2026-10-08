@@ -111,8 +111,8 @@ export const devedoresService = {
     }
   }): Promise<Devedor | null> {
     const valorEfetivo =
-      Number(conta.saldo_restante || 0) > 0
-        ? Number(conta.saldo_restante || 0)
+      conta.saldo_restante !== null && conta.saldo_restante !== undefined
+        ? Number(conta.saldo_restante)
         : Number(conta.valor || 0)
 
     // Só processa se a conta tiver valor e estiver pendente

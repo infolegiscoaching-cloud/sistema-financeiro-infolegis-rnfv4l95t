@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import {
   Users,
@@ -396,11 +396,30 @@ export default function DevedoresECobrancas() {
     carregarDados()
   }, [carregarDados])
 
+  // Debounce de 400ms para múltiplos eventos realtime disparados quase simultaneamente
+  const debounceRealtimeRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const handleRealtimeNotificacao = useCallback(() => {
+    if (debounceRealtimeRef.current) {
+      clearTimeout(debounceRealtimeRef.current)
+    }
+    debounceRealtimeRef.current = setTimeout(() => {
+      carregarDados()
+    }, 400)
+  }, [carregarDados])
+
+  useEffect(() => {
+    return () => {
+      if (debounceRealtimeRef.current) {
+        clearTimeout(debounceRealtimeRef.current)
+      }
+    }
+  }, [])
+
   // Realtime updates
-  useRealtime<Devedor>('devedores', () => carregarDados())
-  useRealtime<ContaReceber>('contas_receber', () => carregarDados())
-  useRealtime<CobrancaHistoricoItem>('cobrancas_historico', () => carregarDados())
-  useRealtime<Cliente>('clientes', () => carregarDados())
+  useRealtime<Devedor>('devedores', handleRealtimeNotificacao)
+  useRealtime<ContaReceber>('contas_receber', handleRealtimeNotificacao)
+  useRealtime<CobrancaHistoricoItem>('cobrancas_historico', handleRealtimeNotificacao)
+  useRealtime<Cliente>('clientes', handleRealtimeNotificacao)
 
   // Formatador de documento
   const formatarDocumento = (val: string, tipo: TipoDevedor) => {
@@ -630,12 +649,18 @@ export default function DevedoresECobrancas() {
       })
     })
 
+    // Pré-indexar contas no período em Set/Map O(M) para evitar N x M
+    const docTemContaNoPeriodo = new Set<string>()
+    const cliIdTemContaNoPeriodo = new Set<string>()
+    const crIdNoPeriodo = new Set<string>()
+
     // 2. Acoplar/reconciliar com as contas a receber pendentes
     contasReceber.forEach((cr) => {
       if (cr.status !== 'pendente') return
-      const saldoRestante = Number(cr.saldo_restante || 0)
-      const valorOriginal = Number(cr.valor || 0)
-      const valorConta = saldoRestante > 0 ? saldoRestante : valorOriginal
+      const valorConta =
+        cr.saldo_restante !== null && cr.saldo_restante !== undefined
+          ? Number(cr.saldo_restante)
+          : Number(cr.valor || 0)
       if (valorConta <= 0) return
 
       const clienteObj = cr.expand?.cliente
@@ -646,6 +671,16 @@ export default function DevedoresECobrancas() {
 
       const urgConta = calcularUrgenciaConta(cr.data_vencimento)
       const diasAtrasoConta = urgConta.dias < 0 ? urgConta.diasAbs : 0
+
+      // Registrar índices do período
+      if (dentroDoPeriodoDevedores(cr.data_vencimento)) {
+        crIdNoPeriodo.add(`cr_${cr.id}`)
+        if (clienteId) cliIdTemContaNoPeriodo.add(clienteId)
+        const docCrClean = (docConta || '').replace(/\D/g, '')
+        if (docCrClean.length >= 11) {
+          docTemContaNoPeriodo.add(docCrClean)
+        }
+      }
 
       if (map.has(key)) {
         const item = map.get(key)!
@@ -696,7 +731,7 @@ export default function DevedoresECobrancas() {
     })
 
     // Regra do Ajuste 1: o devedor entra na lista se tiver ao menos uma parcela em aberto com vencimento dentro do período
-    // Se o filtro de período estiver ativo, valida se o devedor possui vencimento ou alguma conta vinculada no período
+    // O(1) lookup por Set
     return Array.from(map.values()).filter((item) => {
       const filtroAtivo =
         modoPeriodoDevedor === 'mes'
@@ -710,21 +745,19 @@ export default function DevedoresECobrancas() {
         return true
       }
 
-      // Verifica se possui conta a receber vinculada pendente dentro do período
+      // Verifica se possui conta a receber vinculada pendente dentro do período via Sets indexados
       const docClean = (item.cpf_cnpj || '').replace(/\D/g, '')
-      const temContaNoPeriodo = contasReceber.some((cr) => {
-        if (cr.status !== 'pendente') return false
-        const cli = cr.expand?.cliente
-        const cliDoc = (cli?.cpf_cnpj || '').replace(/\D/g, '')
-        const matchCliente =
-          (docClean.length >= 11 && cliDoc === docClean) ||
-          (item.clienteOriginal?.id && cr.cliente === item.clienteOriginal.id) ||
-          item.id === `cr_${cr.id}`
-        if (!matchCliente) return false
-        return dentroDoPeriodoDevedores(cr.data_vencimento)
-      })
+      if (docClean.length >= 11 && docTemContaNoPeriodo.has(docClean)) {
+        return true
+      }
+      if (item.clienteOriginal?.id && cliIdTemContaNoPeriodo.has(item.clienteOriginal.id)) {
+        return true
+      }
+      if (crIdNoPeriodo.has(item.id)) {
+        return true
+      }
 
-      return temContaNoPeriodo
+      return false
     })
   }, [
     devedores,
@@ -737,8 +770,48 @@ export default function DevedoresECobrancas() {
     dentroDoPeriodoDevedores,
   ])
 
-  // Alertas diários com IA (baseados na lista consolidada)
+  // Histórico agrupado por devedor_id (Map) para lookup O(1)
+  const historicoPorDevedorMap = useMemo(() => {
+    const map = new Map<string, CobrancaHistoricoItem[]>()
+    for (const h of historicoGlobal) {
+      if (!h.devedor) continue
+      const lista = map.get(h.devedor)
+      if (lista) {
+        lista.push(h)
+      } else {
+        map.set(h.devedor, [h])
+      }
+    }
+    return map
+  }, [historicoGlobal])
+
+  // Mapas de clientes por ID, CPF/CNPJ e Nome Normalizado para buscas O(1) na tabela
+  const clientesMapas = useMemo(() => {
+    const porId = new Map<string, Cliente>()
+    const porDoc = new Map<string, Cliente>()
+    const porNome = new Map<string, Cliente>()
+
+    for (const c of clientes) {
+      if (c.id) porId.set(c.id, c)
+      const docClean = (c.cpf_cnpj || '').replace(/\D/g, '')
+      if (docClean.length >= 11 && !porDoc.has(docClean)) {
+        porDoc.set(docClean, c)
+      }
+      const nomeKey = (c.nome || '').trim().toLowerCase()
+      if (nomeKey && !porNome.has(nomeKey)) {
+        porNome.set(nomeKey, c)
+      }
+    }
+
+    return { porId, porDoc, porNome }
+  }, [clientes])
+
+  // Alertas diários com IA calculados sob demanda quando a aba inteligente estiver ativa ou necessário
   const alertasDoDia = useMemo(() => {
+    if (abaAtiva !== 'inteligente') {
+      return []
+    }
+
     const alertas: AlertaCobrancaDia[] = []
     devedoresConsolidados.forEach((dc) => {
       if (dc.status === 'Pago/Quitado' || dc.valor_em_aberto <= 0) return
@@ -767,7 +840,7 @@ export default function DevedoresECobrancas() {
         updated: '',
       }
 
-      const histDevedor = historicoGlobal.filter((h) => h.devedor === devObj.id)
+      const histDevedor = historicoPorDevedorMap.get(devObj.id) || []
       const sugestao = analisarDevedorComIA(devObj, histDevedor, historicoGlobal)
       const ultimoContato = histDevedor[0]
 
@@ -781,11 +854,42 @@ export default function DevedoresECobrancas() {
     })
 
     return alertas.sort((a, b) => b.sugestao.scorePrioridade - a.sugestao.scorePrioridade)
-  }, [devedoresConsolidados, historicoGlobal])
+  }, [abaAtiva, devedoresConsolidados, historicoPorDevedorMap, historicoGlobal])
 
   const alertasHoje = useMemo(() => {
     return alertasDoDia.filter((a) => a.sugestao.deveCobrarHoje)
   }, [alertasDoDia])
+
+  // Contagem leve de devedores elegíveis a cobrança hoje (para os badges no topo)
+  const totalAlertasHojeEstimados = useMemo(() => {
+    if (abaAtiva === 'inteligente') {
+      return alertasHoje.length
+    }
+    const hojeIso = obterHojeLocalIso()
+    let count = 0
+    for (const dc of devedoresConsolidados) {
+      if (dc.status === 'Pago/Quitado' || dc.valor_em_aberto <= 0) continue
+      if (dc.status !== 'Em atraso' && dc.dias_atraso === 0) continue
+
+      const devId = dc.devedorOriginal?.id || dc.id
+      const hist = historicoPorDevedorMap.get(devId)
+      const ultimo = hist && hist.length > 0 ? hist[0] : null
+
+      if (!ultimo) {
+        if (dc.dias_atraso > 0) count++
+      } else if (ultimo.data_proximo_contato) {
+        if (ultimo.data_proximo_contato.slice(0, 10) <= hojeIso) count++
+      } else {
+        const diasSemContato = Math.floor(
+          (Date.now() - new Date(ultimo.data_contato || ultimo.created).getTime()) /
+            (1000 * 60 * 60 * 24),
+        )
+        const intervaloRecomendado = dc.dias_atraso >= 30 ? 3 : dc.dias_atraso >= 10 ? 5 : 7
+        if (diasSemContato >= intervaloRecomendado) count++
+      }
+    }
+    return count
+  }, [abaAtiva, alertasHoje.length, devedoresConsolidados, historicoPorDevedorMap])
 
   // Métricas do Topo
   const metricas = useMemo(() => {
@@ -810,9 +914,9 @@ export default function DevedoresECobrancas() {
       valorEmAtraso,
       totalNegociando: negociando,
       totalQuitados: quitados,
-      totalAlertasHoje: alertasHoje.length,
+      totalAlertasHoje: totalAlertasHojeEstimados,
     }
-  }, [devedoresConsolidados, alertasHoje])
+  }, [devedoresConsolidados, totalAlertasHojeEstimados])
 
   // Filtragem da tabela de DEVEDORES UNIFICADOS
   const devedoresFiltrados = useMemo(() => {
@@ -1174,9 +1278,7 @@ export default function DevedoresECobrancas() {
         (r) => r.cliente === conta.cliente && r.status === 'pendente',
       )
       clienteEnc =
-        clientes.find((c) => c.id === conta.cliente) ||
-        (conta.expand?.cliente as Cliente | null) ||
-        null
+        clientesMapas.porId.get(conta.cliente) || (conta.expand?.cliente as Cliente | null) || null
     } else {
       pendencias = [conta]
     }
@@ -1611,7 +1713,7 @@ export default function DevedoresECobrancas() {
               className="text-xs font-semibold data-[state=active]:bg-[#00A3A1] data-[state=active]:text-white"
             >
               <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-              Cobrança Inteligente & Alertas ({alertasHoje.length})
+              Cobrança Inteligente & Alertas ({totalAlertasHojeEstimados})
             </TabsTrigger>
           </TabsList>
 
@@ -1762,19 +1864,15 @@ export default function DevedoresECobrancas() {
                           {/* Nome do Devedor */}
                           <td className="py-2.5 px-3 min-w-[200px] max-w-[260px] break-words">
                             {(() => {
-                              // Localizar cliente correspondente no cadastro geral de clientes
+                              // Localizar cliente correspondente no cadastro geral de clientes via Maps indexados
                               const docLimpo = (d.cpf_cnpj || '').replace(/\D/g, '')
+                              const nomeLimpo = d.nome.trim().toLowerCase()
                               const cliEncontrado =
                                 d.clienteOriginal ||
                                 (docLimpo.length >= 11
-                                  ? clientes.find(
-                                      (c) => (c.cpf_cnpj || '').replace(/\D/g, '') === docLimpo,
-                                    )
+                                  ? clientesMapas.porDoc.get(docLimpo)
                                   : undefined) ||
-                                clientes.find(
-                                  (c) =>
-                                    c.nome.trim().toLowerCase() === d.nome.trim().toLowerCase(),
-                                )
+                                (nomeLimpo ? clientesMapas.porNome.get(nomeLimpo) : undefined)
 
                               // Fallback como cliente virtual se não localizado
                               const cliParaModal: Cliente = cliEncontrado || {
@@ -2314,8 +2412,7 @@ export default function DevedoresECobrancas() {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      const cliCompleto =
-                                        clientes.find((cl) => cl.id === cli.id) || cli
+                                      const cliCompleto = clientesMapas.porId.get(cli.id) || cli
                                       setClienteHistorico(cliCompleto)
                                       setModalHistoricoClienteAberto(true)
                                     }}

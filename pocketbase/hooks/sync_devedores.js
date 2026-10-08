@@ -41,9 +41,12 @@ routerAdd(
 
       for (let i = 0; i < contasPendentes.length; i++) {
         const cr = contasPendentes[i]
-        const saldoRestante = cr.getFloat('saldo_restante')
+        const saldoRestanteRaw = cr.get('saldo_restante')
         const valorOriginal = cr.getFloat('valor')
-        const valorEfetivo = saldoRestante > 0 ? saldoRestante : valorOriginal
+        const valorEfetivo =
+          saldoRestanteRaw !== null && saldoRestanteRaw !== undefined && saldoRestanteRaw !== ''
+            ? cr.getFloat('saldo_restante')
+            : valorOriginal
         if (valorEfetivo <= 0) continue
 
         const clienteId = cr.getString('cliente')
@@ -326,9 +329,12 @@ onRecordAfterCreateSuccess((e) => {
 
       for (let i = 0; i < contasPendentes.length; i++) {
         const cr = contasPendentes[i]
-        const saldoRestante = cr.getFloat('saldo_restante')
+        const saldoRestanteRaw = cr.get('saldo_restante')
         const valorOriginal = cr.getFloat('valor')
-        const valorEfetivo = saldoRestante > 0 ? saldoRestante : valorOriginal
+        const valorEfetivo =
+          saldoRestanteRaw !== null && saldoRestanteRaw !== undefined && saldoRestanteRaw !== ''
+            ? cr.getFloat('saldo_restante')
+            : valorOriginal
         if (valorEfetivo <= 0) continue
 
         somaAberto += valorEfetivo
@@ -544,9 +550,12 @@ onRecordAfterUpdateSuccess((e) => {
 
       for (let i = 0; i < contasPendentes.length; i++) {
         const cr = contasPendentes[i]
-        const saldoRestante = cr.getFloat('saldo_restante')
+        const saldoRestanteRaw = cr.get('saldo_restante')
         const valorOriginal = cr.getFloat('valor')
-        const valorEfetivo = saldoRestante > 0 ? saldoRestante : valorOriginal
+        const valorEfetivo =
+          saldoRestanteRaw !== null && saldoRestanteRaw !== undefined && saldoRestanteRaw !== ''
+            ? cr.getFloat('saldo_restante')
+            : valorOriginal
         if (valorEfetivo <= 0) continue
 
         somaAberto += valorEfetivo
@@ -705,9 +714,12 @@ onRecordAfterDeleteSuccess((e) => {
 
       for (let i = 0; i < contasPendentes.length; i++) {
         const cr = contasPendentes[i]
-        const saldoRestante = cr.getFloat('saldo_restante')
+        const saldoRestanteRaw = cr.get('saldo_restante')
         const valorOriginal = cr.getFloat('valor')
-        const valorEfetivo = saldoRestante > 0 ? saldoRestante : valorOriginal
+        const valorEfetivo =
+          saldoRestanteRaw !== null && saldoRestanteRaw !== undefined && saldoRestanteRaw !== ''
+            ? cr.getFloat('saldo_restante')
+            : valorOriginal
         if (valorEfetivo <= 0) continue
 
         somaAberto += valorEfetivo

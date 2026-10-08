@@ -56,8 +56,7 @@ export default function Index() {
   const [recarregando, setRecarregando] = useState(false)
   const [abaAtiva, setAbaAtiva] = useState<string>('decisao')
 
-  // Carrega os dados principais do painel (contas do mês + decisão financeira)
-  // Sem carregar audit_log pesado de imediato!
+  // Carrega os dados principais do painel priorizando o Painel de Decisão para exibição imediata
   const carregarDados = useCallback(
     async (isSilent = false) => {
       try {
@@ -67,15 +66,32 @@ export default function Index() {
           setLoading(true)
         }
 
-        const [pagar, receber, metricas] = await Promise.all([
-          contasPagarService.listarPorMes(selectedMonth),
-          contasReceberService.listarPorMes(selectedMonth),
-          metricasDashboardService.calcularPainelDecisao(selectedMonth),
+        // 1. Prioriza o cálculo do Painel de Decisão e contas do mês para os cards aparecerem já
+        const metricasPromise = metricasDashboardService.calcularPainelDecisao(selectedMonth)
+        const pagarPromise = contasPagarService.listarPorMes(selectedMonth)
+        const receberPromise = contasReceberService.listarPorMes(selectedMonth)
+
+        const [metricas, pagar, receber] = await Promise.all([
+          metricasPromise,
+          pagarPromise,
+          receberPromise,
         ])
 
+        setMetricasDecisao(metricas)
         setContasPagar(pagar)
         setContasReceber(receber)
-        setMetricasDecisao(metricas)
+        setLoading(false)
+
+        // 2. Pré-aquece indicadores de gestão em segundo plano sem travar o painel
+        metricasDashboardService
+          .calcularIndicadoresGestao(selectedMonth)
+          .then((gestao) => {
+            setOperadorLogado(gestao.operadorLogado)
+            setTodosOperadores(gestao.operadores)
+          })
+          .catch((err) => {
+            console.warn('Pré-carregamento em segundo plano dos operadores:', err)
+          })
       } catch (err) {
         console.error('Erro ao carregar dados do painel:', err)
       } finally {
