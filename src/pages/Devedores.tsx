@@ -633,7 +633,9 @@ export default function DevedoresECobrancas() {
     // 2. Acoplar/reconciliar com as contas a receber pendentes
     contasReceber.forEach((cr) => {
       if (cr.status !== 'pendente') return
-      const valorConta = Number(cr.valor || 0)
+      const saldoRestante = Number(cr.saldo_restante || 0)
+      const valorOriginal = Number(cr.valor || 0)
+      const valorConta = saldoRestante > 0 ? saldoRestante : valorOriginal
       if (valorConta <= 0) return
 
       const clienteObj = cr.expand?.cliente

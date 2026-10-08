@@ -92,6 +92,7 @@ export const devedoresService = {
     id: string
     descricao: string
     valor: number
+    saldo_restante?: number
     data_vencimento?: string
     status?: string
     setor?: string
@@ -109,8 +110,13 @@ export const devedoresService = {
       }
     }
   }): Promise<Devedor | null> {
+    const valorEfetivo =
+      Number(conta.saldo_restante || 0) > 0
+        ? Number(conta.saldo_restante || 0)
+        : Number(conta.valor || 0)
+
     // Só processa se a conta tiver valor e estiver pendente
-    if (conta.status !== 'pendente' || Number(conta.valor || 0) <= 0) {
+    if (conta.status !== 'pendente' || valorEfetivo <= 0) {
       return null
     }
 
@@ -173,9 +179,9 @@ export const devedoresService = {
       // Atualiza devedor existente
       const novoTotal = Math.max(
         Number(devedorExistente.valor_total || 0),
-        Number(devedorExistente.valor_em_aberto || 0) + Number(conta.valor || 0),
+        Number(devedorExistente.valor_em_aberto || 0) + valorEfetivo,
       )
-      const novoAberto = Number(devedorExistente.valor_em_aberto || 0) + Number(conta.valor || 0)
+      const novoAberto = Number(devedorExistente.valor_em_aberto || 0) + valorEfetivo
       const novasParcelas = Number(devedorExistente.parcelas_em_aberto || 1) + 1
       const vencMaisAntigo =
         devedorExistente.data_vencimento && devedorExistente.data_vencimento < vencIso
@@ -203,8 +209,8 @@ export const devedoresService = {
         setor,
         centro_custo: conta.curso || 'Contas a Receber',
         descricao_divida: conta.descricao,
-        valor_total: Number(conta.valor || 0),
-        valor_em_aberto: Number(conta.valor || 0),
+        valor_total: valorEfetivo,
+        valor_em_aberto: valorEfetivo,
         parcelas_em_aberto: 1,
         data_vencimento: conta.data_vencimento,
         status,
