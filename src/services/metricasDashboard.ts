@@ -183,12 +183,30 @@ export const metricasDashboardService = {
   // Cache em memória para meses anteriores fechados para não refetch repetidamente
   _cacheMesFechado: new Map<string, { cr: ContaReceber[]; cp: ContaPagar[] }>(),
 
+  // Cache em memória de curto prazo (TTL 60s) para o resultado do Painel de Decisão
+  _cachePainelDecisao: new Map<string, { dados: MetricasPainelDecisao; timestamp: number }>(),
+
+  invalidarCachePainelDecisao(): void {
+    metricasDashboardService._cachePainelDecisao.clear()
+  },
+
   /**
    * Coleta dados e calcula os indicadores de decisão financeira (Área 1)
    */
-  async calcularPainelDecisao(mesReferencia?: string): Promise<MetricasPainelDecisao> {
+  async calcularPainelDecisao(
+    mesReferencia?: string,
+    forcarAtualizacao = false,
+  ): Promise<MetricasPainelDecisao> {
     const hojeIso = obterHojeLocalIso()
     const mesAtualChave = mesReferencia || hojeIso.slice(0, 7)
+    const agora = Date.now()
+
+    if (!forcarAtualizacao) {
+      const cached = metricasDashboardService._cachePainelDecisao.get(mesAtualChave)
+      if (cached && agora - cached.timestamp < 60 * 1000) {
+        return cached.dados
+      }
+    }
     const mesAnteriorChave = obterMesAnterior(mesAtualChave)
 
     // Otimização por servidor com fields (projeção apenas dos campos necessários)
@@ -331,26 +349,38 @@ export const metricasDashboardService = {
       0,
     )
 
-    // 4. Contas a vencer: quanto entra nos próximos 7, 15 e 30 dias (contas a receber pendentes com vencimento futuro nessas janelas)
-    const calcularJanela = (diasMax: number) => {
-      const itens = crPendentes.filter((c) => {
-        const urg = calcularUrgenciaConta(c.data_vencimento)
-        // Inclui títulos que vencem hoje (0) ou nos próximos dias até diasMax
-        return urg.dias >= 0 && urg.dias <= diasMax
-      })
-      const soma = itens.reduce((acc, c) => {
+    // 4. Contas a vencer: agregação em UMA ÚNICA PASSADA para janelas 7, 15 e 30 dias
+    let somaVencer7 = 0
+    let qtdVencer7 = 0
+    let somaVencer15 = 0
+    let qtdVencer15 = 0
+    let somaVencer30 = 0
+    let qtdVencer30 = 0
+
+    for (let i = 0; i < crPendentes.length; i++) {
+      const c = crPendentes[i]
+      const urg = calcularUrgenciaConta(c.data_vencimento)
+      if (urg.dias >= 0 && urg.dias <= 30) {
         const saldo =
           c.saldo_restante !== undefined && c.saldo_restante !== null
             ? Number(c.saldo_restante)
             : Number(c.valor || 0)
-        return acc + saldo
-      }, 0)
-      return { soma, qtd: itens.length }
+        somaVencer30 += saldo
+        qtdVencer30++
+        if (urg.dias <= 15) {
+          somaVencer15 += saldo
+          qtdVencer15++
+          if (urg.dias <= 7) {
+            somaVencer7 += saldo
+            qtdVencer7++
+          }
+        }
+      }
     }
 
-    const j7 = calcularJanela(7)
-    const j15 = calcularJanela(15)
-    const j30 = calcularJanela(30)
+    const j7 = { soma: somaVencer7, qtd: qtdVencer7 }
+    const j15 = { soma: somaVencer15, qtd: qtdVencer15 }
+    const j30 = { soma: somaVencer30, qtd: qtdVencer30 }
 
     // 5. Comparação Mês atual vs Mês anterior:
     const crLimpoMesAtual = crMesAtualList.filter(
@@ -453,7 +483,7 @@ export const metricasDashboardService = {
     const varAPagar = calcularVariacao(totalPagarMesAtual, totalPagarMesAnterior)
     const varAReceber = calcularVariacao(totalReceberMesAtual, totalReceberMesAnterior)
 
-    return {
+    const resultadoCalculado: MetricasPainelDecisao = {
       totalReceberPendente,
       qtdReceberPendente,
       totalPagarPendente,
@@ -503,6 +533,13 @@ export const metricasDashboardService = {
         aReceberDirecao: varAReceber.direcao,
       },
     }
+
+    metricasDashboardService._cachePainelDecisao.set(mesAtualChave, {
+      dados: resultadoCalculado,
+      timestamp: agora,
+    })
+
+    return resultadoCalculado
   },
 
   /**

@@ -23,12 +23,44 @@ export interface DevedorInput {
   origem_tipo?: string
 }
 
+// Cache em memória de curto prazo (60 segundos) com invalidação automática em mutações
+let cacheDevedores: { dados: Devedor[]; timestamp: number } | null = null
+const TTL_CACHE_DEVEDORES_MS = 60 * 1000
+
 export const devedoresService = {
-  async listar(options?: { filter?: string; sort?: string }): Promise<Devedor[]> {
-    return await pb.collection('devedores').getFullList<Devedor>({
+  async listar(
+    options?: { filter?: string; sort?: string },
+    forcarAtualizacao = false,
+  ): Promise<Devedor[]> {
+    const agora = Date.now()
+    const semFiltrosCustom = !options?.filter && (!options?.sort || options.sort === '-created')
+
+    if (
+      !forcarAtualizacao &&
+      semFiltrosCustom &&
+      cacheDevedores &&
+      agora - cacheDevedores.timestamp < TTL_CACHE_DEVEDORES_MS
+    ) {
+      return cacheDevedores.dados
+    }
+
+    const records = await pb.collection('devedores').getFullList<Devedor>({
       filter: options?.filter,
       sort: options?.sort || '-created',
     })
+
+    if (semFiltrosCustom) {
+      cacheDevedores = {
+        dados: records,
+        timestamp: agora,
+      }
+    }
+
+    return records
+  },
+
+  invalidarCache(): void {
+    cacheDevedores = null
   },
 
   async obterPorId(id: string): Promise<Devedor> {
@@ -37,6 +69,7 @@ export const devedoresService = {
 
   async criar(data: DevedorInput): Promise<Devedor> {
     const dev = await pb.collection('devedores').create<Devedor>(data)
+    this.invalidarCache()
     auditService.registrar({
       acao: 'Cadastro de Devedor',
       area: 'Devedores & Cobrança',
@@ -47,6 +80,7 @@ export const devedoresService = {
 
   async atualizar(id: string, data: Partial<DevedorInput>): Promise<Devedor> {
     const updated = await pb.collection('devedores').update<Devedor>(id, data)
+    this.invalidarCache()
     auditService.registrar({
       acao: 'Edição de Devedor',
       area: 'Devedores & Cobrança',
@@ -57,6 +91,7 @@ export const devedoresService = {
 
   async excluir(id: string): Promise<boolean> {
     const result = await pb.collection('devedores').delete(id)
+    this.invalidarCache()
     auditService.registrar({
       acao: 'Exclusão de Devedor',
       area: 'Devedores & Cobrança',
@@ -81,6 +116,7 @@ export const devedoresService = {
       atualizados: number
       totalProcessado: number
     }>('/backend/v1/devedores/sync-batch', { method: 'POST' })
+    this.invalidarCache()
     return res
   },
 

@@ -336,38 +336,42 @@ export default function DevedoresECobrancas() {
   }
 
   // Carregar dados principais de devedores e contas
-  const carregarDados = useCallback(async () => {
-    setAtualizando(true)
-    try {
-      const [listaDevedores, listaReceber, listaClientes, listaContas, listaHistorico] =
-        await Promise.all([
-          devedoresService.listar({ sort: '-created' }),
-          contasReceberService.listar({
-            filter: "status = 'pendente'",
-            sort: 'data_vencimento',
-          }),
-          clientesService.listar(),
-          contasService.listar(),
-          cobrancasHistoricoService.listar({ limit: 150 }),
-        ])
+  const carregarDados = useCallback(
+    async (forcarParam?: unknown) => {
+      const forcar = typeof forcarParam === 'boolean' ? forcarParam : false
+      setAtualizando(true)
+      try {
+        const [listaDevedores, listaReceber, listaClientes, listaContas, listaHistorico] =
+          await Promise.all([
+            devedoresService.listar({ sort: '-created' }, forcar),
+            contasReceberService.listar({
+              filter: "status = 'pendente'",
+              sort: 'data_vencimento',
+            }),
+            clientesService.listar(),
+            contasService.listar(),
+            cobrancasHistoricoService.listar({ limit: 150 }),
+          ])
 
-      setDevedores(listaDevedores)
-      setContasReceber(listaReceber)
-      setClientes(listaClientes)
-      setContasBancarias(listaContas)
-      setHistoricoGlobal(listaHistorico)
-    } catch (err) {
-      console.error('Erro ao carregar dados de devedores e cobranças:', err)
-      toast({
-        title: 'Erro ao carregar dados',
-        description: 'Não foi possível buscar a lista de devedores e cobranças.',
-        variant: 'destructive',
-      })
-    } finally {
-      setLoading(false)
-      setAtualizando(false)
-    }
-  }, [toast])
+        setDevedores(listaDevedores)
+        setContasReceber(listaReceber)
+        setClientes(listaClientes)
+        setContasBancarias(listaContas)
+        setHistoricoGlobal(listaHistorico)
+      } catch (err) {
+        console.error('Erro ao carregar dados de devedores e cobranças:', err)
+        toast({
+          title: 'Erro ao carregar dados',
+          description: 'Não foi possível buscar a lista de devedores e cobranças.',
+          variant: 'destructive',
+        })
+      } finally {
+        setLoading(false)
+        setAtualizando(false)
+      }
+    },
+    [toast],
+  )
 
   // Ação manual de sincronização no servidor em lote
   const handleSincronizarServidor = useCallback(async () => {
@@ -378,7 +382,7 @@ export default function DevedoresECobrancas() {
         title: 'Sincronização concluída',
         description: `Servidor processou ${res.totalProcessado} registros (${res.criados} novos, ${res.atualizados} atualizados).`,
       })
-      await carregarDados()
+      await carregarDados(true)
     } catch (err) {
       console.error('Erro ao sincronizar devedores em lote no servidor:', err)
       toast({
@@ -403,7 +407,7 @@ export default function DevedoresECobrancas() {
       clearTimeout(debounceRealtimeRef.current)
     }
     debounceRealtimeRef.current = setTimeout(() => {
-      carregarDados()
+      carregarDados(true)
     }, 400)
   }, [carregarDados])
 

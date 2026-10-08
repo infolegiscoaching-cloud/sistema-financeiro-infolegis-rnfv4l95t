@@ -58,7 +58,7 @@ export default function Index() {
 
   // Carrega os dados principais do painel priorizando o Painel de Decisão para exibição imediata
   const carregarDados = useCallback(
-    async (isSilent = false) => {
+    async (isSilent = false, forcarAtualizacao = false) => {
       try {
         if (isSilent) {
           setRecarregando(true)
@@ -67,7 +67,10 @@ export default function Index() {
         }
 
         // 1. Prioriza o cálculo do Painel de Decisão e contas do mês para os cards aparecerem já
-        const metricasPromise = metricasDashboardService.calcularPainelDecisao(selectedMonth)
+        const metricasPromise = metricasDashboardService.calcularPainelDecisao(
+          selectedMonth,
+          forcarAtualizacao,
+        )
         const pagarPromise = contasPagarService.listarPorMes(selectedMonth)
         const receberPromise = contasReceberService.listarPorMes(selectedMonth)
 
@@ -142,7 +145,7 @@ export default function Index() {
       const [pagar, receber, metricas] = await Promise.all([
         contasPagarService.listarPorMes(selectedMonth),
         contasReceberService.listarPorMes(selectedMonth),
-        metricasDashboardService.calcularPainelDecisao(selectedMonth),
+        metricasDashboardService.calcularPainelDecisao(selectedMonth, true),
       ])
       setContasPagar(pagar)
       setContasReceber(receber)
@@ -178,58 +181,48 @@ export default function Index() {
     }
   }, [atualizarRealtimeSilencioso])
 
-  // Filtrar contas pelo mês selecionado (selectedMonth no formato "YYYY-MM")
-  // Excluir lançamentos automáticos de vales/adiantamentos para não distorcer receitas/despesas operacionais
-  const contasPagarDoMes = useMemo(() => {
-    return contasPagar.filter((c) => {
-      if (!c.data_vencimento) return false
+  // Agregação otimizada em passada única para Contas a Receber e Contas a Pagar do Mês
+  // Consolida simultaneamente:
+  // 1. Filtragem de vales e por mês
+  // 2. Totais (totalReceberMes, totalPagarMes, saldoCaixa)
+  // 3. Agrupamento de receitas e despesas por setor e subdivisões
+  const dadosConsolidadosMes = useMemo(() => {
+    // 1. Contas a Pagar do mês + Total + Despesas por setor
+    const contasPagarFiltradas: ContaPagar[] = []
+    let totalPagar = 0
+    const setoresDespesas: Record<string, number> = {}
+
+    // Inicializa setores ativos para despesas
+    for (let i = 0; i < setoresLista.length; i++) {
+      setoresDespesas[setoresLista[i].id] = 0
+    }
+
+    for (let i = 0; i < contasPagar.length; i++) {
+      const c = contasPagar[i]
+      if (!c.data_vencimento || !c.data_vencimento.startsWith(selectedMonth)) continue
       if (
         c.origem_vale ||
         c.tipo_lancamento === 'vale_adiantamento' ||
         c.tipo_saida === 'vale' ||
         c.tipo_saida === 'adiantamento'
       ) {
-        return false
+        continue
       }
-      return c.data_vencimento.startsWith(selectedMonth)
-    })
-  }, [contasPagar, selectedMonth])
 
-  const contasReceberDoMes = useMemo(() => {
-    return contasReceber.filter((c) => {
-      if (!c.data_vencimento) return false
-      if (c.origem_vale || c.tipo_lancamento === 'estorno_vale') {
-        return false
-      }
-      return c.data_vencimento.startsWith(selectedMonth)
-    })
-  }, [contasReceber, selectedMonth])
+      contasPagarFiltradas.push(c)
+      const val = Number(c.valor || 0)
+      totalPagar += val
 
-  // Cálculos de totais do mês (usando saldo_restante quando pendente com recebimento parcial)
-  const totalReceberMes = useMemo(() => {
-    return contasReceberDoMes.reduce((sum, item) => {
-      if ((item.status || 'pendente') === 'pendente') {
-        const saldo =
-          item.saldo_restante !== undefined && item.saldo_restante !== null
-            ? Number(item.saldo_restante)
-            : Number(item.valor || 0)
-        return sum + saldo
-      }
-      return sum + Number(item.valor || 0)
-    }, 0)
-  }, [contasReceberDoMes])
+      const setorKey = c.setor || 'outros'
+      setoresDespesas[setorKey] = (setoresDespesas[setorKey] || 0) + val
+    }
 
-  const totalPagarMes = useMemo(() => {
-    return contasPagarDoMes.reduce((sum, item) => sum + Number(item.valor || 0), 0)
-  }, [contasPagarDoMes])
+    const maxDespesa = Math.max(...Object.values(setoresDespesas), 1)
 
-  // Saldo do Caixa (Entradas - Saídas)
-  const saldoCaixa = useMemo(() => {
-    return totalReceberMes - totalPagarMes
-  }, [totalReceberMes, totalPagarMes])
+    // 2. Contas a Receber do mês + Total + Receitas por setor e subdivisão
+    const contasReceberFiltradas: ContaReceber[] = []
+    let totalReceber = 0
 
-  // Agrupamento de Receitas por Setor e Subdivisões (Totalmente Dinâmico)
-  const receitasAgrupadas = useMemo(() => {
     const setoresData: Record<
       string,
       {
@@ -244,12 +237,12 @@ export default function Index() {
       }
     > = {}
 
-    // Inicializa todos os setores cadastrados / ativos
-    setoresLista.forEach((s) => {
+    for (let i = 0; i < setoresLista.length; i++) {
+      const s = setoresLista[i]
       const subsIniciais: Record<string, number> = {}
-      s.subdivisoes.forEach((sub) => {
-        subsIniciais[sub] = 0
-      })
+      for (let j = 0; j < s.subdivisoes.length; j++) {
+        subsIniciais[s.subdivisoes[j]] = 0
+      }
       setoresData[s.id] = {
         id: s.id,
         nome: s.nome,
@@ -260,9 +253,27 @@ export default function Index() {
         total: 0,
         subdivisoes: subsIniciais,
       }
-    })
+    }
 
-    contasReceberDoMes.forEach((item) => {
+    for (let i = 0; i < contasReceber.length; i++) {
+      const item = contasReceber[i]
+      if (!item.data_vencimento || !item.data_vencimento.startsWith(selectedMonth)) continue
+      if (item.origem_vale || item.tipo_lancamento === 'estorno_vale') continue
+
+      contasReceberFiltradas.push(item)
+
+      // Total a receber (saldo restante quando pendente, ou valor nominal)
+      if ((item.status || 'pendente') === 'pendente') {
+        const saldo =
+          item.saldo_restante !== undefined && item.saldo_restante !== null
+            ? Number(item.saldo_restante)
+            : Number(item.valor || 0)
+        totalReceber += saldo
+      } else {
+        totalReceber += Number(item.valor || 0)
+      }
+
+      // Agrupamento de receitas por setor e subdivisões
       const setorKey = item.setor || 'outros'
       if (!setoresData[setorKey]) {
         const corInfo = obterCorSetor(setorKey)
@@ -281,7 +292,6 @@ export default function Index() {
       const valorNum = Number(item.valor || 0)
       setoresData[setorKey].total += valorNum
 
-      // Usar item.curso quando for setor cursos_treinamentos, ou fallback para origem
       const sub =
         setorKey === 'cursos_treinamentos' && item.curso ? item.curso : item.origem || 'Geral'
 
@@ -290,32 +300,31 @@ export default function Index() {
       } else {
         setoresData[setorKey].subdivisoes[sub] = valorNum
       }
-    })
-
-    return setoresData
-  }, [contasReceberDoMes, setoresLista, obterCorSetor, obterNomeSetor])
-
-  // Agrupamento de Despesas por Setor (Totalmente Dinâmico)
-  const despesasAgrupadas = useMemo(() => {
-    const setoresDespesas: Record<string, number> = {}
-
-    // Inicializa os setores ativos
-    setoresLista.forEach((s) => {
-      setoresDespesas[s.id] = 0
-    })
-
-    contasPagarDoMes.forEach((item) => {
-      const setorKey = item.setor || 'outros'
-      setoresDespesas[setorKey] = (setoresDespesas[setorKey] || 0) + Number(item.valor || 0)
-    })
-
-    const maxDespesa = Math.max(...Object.values(setoresDespesas), 1)
+    }
 
     return {
-      valores: setoresDespesas,
-      maxDespesa,
+      contasPagarDoMes: contasPagarFiltradas,
+      contasReceberDoMes: contasReceberFiltradas,
+      totalPagarMes: totalPagar,
+      totalReceberMes: totalReceber,
+      saldoCaixa: totalReceber - totalPagar,
+      receitasAgrupadas: setoresData,
+      despesasAgrupadas: {
+        valores: setoresDespesas,
+        maxDespesa,
+      },
     }
-  }, [contasPagarDoMes, setoresLista])
+  }, [contasPagar, contasReceber, selectedMonth, setoresLista, obterCorSetor, obterNomeSetor])
+
+  const {
+    contasPagarDoMes,
+    contasReceberDoMes,
+    totalPagarMes,
+    totalReceberMes,
+    saldoCaixa,
+    receitasAgrupadas,
+    despesasAgrupadas,
+  } = dadosConsolidadosMes
 
   if (loading) {
     return (
@@ -390,7 +399,7 @@ export default function Index() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => carregarDados(true)}
+            onClick={() => carregarDados(true, true)}
             disabled={recarregando}
             className="h-8 text-xs text-slate-600 border-slate-200"
           >

@@ -228,6 +228,7 @@ export interface ListarContasReceberOptions {
   page?: number
   perPage?: number
   mesAno?: string // Formato 'YYYY-MM'
+  fields?: string
 }
 
 export interface ListarContasReceberResultado {
