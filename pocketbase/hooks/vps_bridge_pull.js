@@ -1,14 +1,13 @@
 // ============================================================
 // PONTE VPS (PULL) — a VPS puxa comandos daqui e devolve resultado
 // GET  /backend/v1/vps/next   → próximo comando pendente
-// POST /backend/v1/vps/result → devolve resultado { id, ok, stdout, stderr }
+// POST /backend/v1/vps/result → resultado { id, ok, stdout, stderr }
 // POST /backend/v1/vps/queue  → enfileira comando (uso do Maestro)
-// Autenticação: header X-Bridge-Token = secret BRIDGE_TOKEN (mesmo valor
-// na VPS). Sem requireAuth — a VPS não tem login no Skip; o token é a
-// credencial e o tráfego é TLS.
+// Auth: header X-Bridge-Token = secret BRIDGE_TOKEN (mesmo valor na VPS).
+// Sem requireAuth — a VPS não tem login no Skip; token é a credencial, tráfego é TLS.
 // ============================================================
 
-routerAdd('POST /backend/v1/vps/queue', (e) => {
+routerAdd('POST', '/backend/v1/vps/queue', (e) => {
   const info = e.requestInfo()
   const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
   const h = info.headers || {}
@@ -35,7 +34,7 @@ routerAdd('POST /backend/v1/vps/queue', (e) => {
   return e.json(200, { ok: true, id: rec.id })
 })
 
-routerAdd('GET /backend/v1/vps/next', (e) => {
+routerAdd('GET', '/backend/v1/vps/next', (e) => {
   const info = e.requestInfo()
   const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
   const h = info.headers || {}
@@ -43,12 +42,13 @@ routerAdd('GET /backend/v1/vps/next', (e) => {
   if (!BRIDGE_TOKEN || tk !== BRIDGE_TOKEN) {
     return e.json(403, { ok: false, erro: 'token inválido' })
   }
-  let rec = null
+  let recs = []
   try {
-    rec = $app.findFirstRecordByFilter('vps_commands', "status = 'pendente'", '-created')
+    recs = $app.findRecordsByFilter('vps_commands', "status = 'pendente'", '-created', 1, 0)
   } catch (err) {
-    rec = null
+    recs = []
   }
+  const rec = recs.length ? recs[0] : null
   if (!rec) return e.json(200, { ok: true, vazio: true })
   rec.set('status', 'em_execucao')
   rec.set('tentativas', (rec.getInt('tentativas') || 0) + 1)
@@ -56,7 +56,7 @@ routerAdd('GET /backend/v1/vps/next', (e) => {
   return e.json(200, { ok: true, id: rec.id, comando: rec.getString('comando') })
 })
 
-routerAdd('POST /backend/v1/vps/result', (e) => {
+routerAdd('POST', '/backend/v1/vps/result', (e) => {
   const info = e.requestInfo()
   const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
   const h = info.headers || {}
