@@ -3,18 +3,26 @@
 // GET  /backend/v1/vps/next   → próximo comando pendente
 // POST /backend/v1/vps/result → resultado { id, ok, stdout, stderr }
 // POST /backend/v1/vps/queue  → enfileira comando (uso do Maestro)
-// Auth: header X-Bridge-Token = secret BRIDGE_TOKEN (mesmo valor na VPS).
+// GET  /backend/v1/vps/last   → último resultado (leitura pelo Maestro)
+// Auth: header X-Bridge-Token (normalização defensiva) ou ?token=.
 // Sem requireAuth — a VPS não tem login no Skip; token é a credencial, tráfego é TLS.
 // ============================================================
 
 routerAdd('POST', '/backend/v1/vps/queue', (e) => {
   const info = e.requestInfo()
   const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
-  const h = info.headers || {}
-  const tk = h['X-Bridge-Token'] || h['x-bridge-token'] || ''
-  if (!BRIDGE_TOKEN || tk !== BRIDGE_TOKEN) {
-    return e.json(403, { ok: false, erro: 'token inválido' })
+  const hs = info.headers || {}
+  let tk = ''
+  for (const k in hs) {
+    if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
+      tk = hs[k]
+      break
+    }
   }
+  if (!tk) tk = (info.query && info.query.token) || (info.body && info.body.token) || ''
+  if (!BRIDGE_TOKEN) return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
+  if (tk !== BRIDGE_TOKEN)
+    return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
   const comando = (info.body && info.body.comando) || ''
   if (!comando || comando.length > 4000) {
     return e.json(400, { ok: false, erro: 'comando vazio ou muito longo' })
@@ -37,11 +45,18 @@ routerAdd('POST', '/backend/v1/vps/queue', (e) => {
 routerAdd('GET', '/backend/v1/vps/next', (e) => {
   const info = e.requestInfo()
   const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
-  const h = info.headers || {}
-  const tk = h['X-Bridge-Token'] || h['x-bridge-token'] || ''
-  if (!BRIDGE_TOKEN || tk !== BRIDGE_TOKEN) {
-    return e.json(403, { ok: false, erro: 'token inválido' })
+  const hs = info.headers || {}
+  let tk = ''
+  for (const k in hs) {
+    if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
+      tk = hs[k]
+      break
+    }
   }
+  if (!tk) tk = (info.query && info.query.token) || ''
+  if (!BRIDGE_TOKEN) return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
+  if (tk !== BRIDGE_TOKEN)
+    return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
   let recs = []
   try {
     recs = $app.findRecordsByFilter('vps_commands', "status = 'pendente'", '-created', 1, 0)
@@ -59,11 +74,18 @@ routerAdd('GET', '/backend/v1/vps/next', (e) => {
 routerAdd('POST', '/backend/v1/vps/result', (e) => {
   const info = e.requestInfo()
   const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
-  const h = info.headers || {}
-  const tk = h['X-Bridge-Token'] || h['x-bridge-token'] || ''
-  if (!BRIDGE_TOKEN || tk !== BRIDGE_TOKEN) {
-    return e.json(403, { ok: false, erro: 'token inválido' })
+  const hs = info.headers || {}
+  let tk = ''
+  for (const k in hs) {
+    if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
+      tk = hs[k]
+      break
+    }
   }
+  if (!tk) tk = (info.query && info.query.token) || (info.body && info.body.token) || ''
+  if (!BRIDGE_TOKEN) return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
+  if (tk !== BRIDGE_TOKEN)
+    return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
   const b = info.body || {}
   if (!b.id) return e.json(400, { ok: false, erro: 'id obrigatório' })
   let rec = null
@@ -79,4 +101,44 @@ routerAdd('POST', '/backend/v1/vps/result', (e) => {
   rec.set('erro', errOut)
   $app.save(rec)
   return e.json(200, { ok: true })
+})
+
+routerAdd('GET', '/backend/v1/vps/last', (e) => {
+  const info = e.requestInfo()
+  const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
+  const hs = info.headers || {}
+  let tk = ''
+  for (const k in hs) {
+    if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
+      tk = hs[k]
+      break
+    }
+  }
+  if (!tk) tk = (info.query && info.query.token) || ''
+  if (!BRIDGE_TOKEN) return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
+  if (tk !== BRIDGE_TOKEN)
+    return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
+  let recs = []
+  try {
+    recs = $app.findRecordsByFilter(
+      'vps_commands',
+      "status = 'concluido' || status = 'erro'",
+      '-updated',
+      1,
+      0,
+    )
+  } catch (err) {
+    recs = []
+  }
+  if (!recs.length) return e.json(200, { ok: true, vazio: true })
+  const r = recs[0]
+  return e.json(200, {
+    ok: true,
+    id: r.id,
+    status: r.getString('status'),
+    comando: r.getString('comando'),
+    resultado: r.getString('resultado'),
+    erro: r.getString('erro'),
+    updated: r.getString('updated'),
+  })
 })
