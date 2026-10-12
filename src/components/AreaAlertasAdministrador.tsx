@@ -48,14 +48,14 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
   return (
     <section className="space-y-4">
       {/* Cabeçalho da Seção de Alertas */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151821] p-4 sm:p-5 rounded-xl border border-[#222736]">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0 border border-amber-200/60">
-            <Bell className="h-5 w-5 text-amber-600 animate-bounce" />
+          <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center shrink-0 border border-[#D4AF37]/20">
+            <Bell className="h-5 w-5 text-[#D4AF37]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-[#1F3864]">
+              <h3 className="text-base sm:text-lg font-bold text-slate-100">
                 Alertas Automáticos do Administrador
               </h3>
               <Badge
@@ -63,8 +63,8 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                 className={cn(
                   'text-[10px] font-bold px-2 py-0.5',
                   alertas.totalAlertasCriticos > 0
-                    ? 'bg-rose-50 text-rose-700 border-rose-300'
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-300',
+                    ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                    : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
                 )}
               >
                 {alertas.totalAlertasCriticos > 0
@@ -72,9 +72,9 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   : 'Rotina em dia'}
               </Badge>
             </div>
-            <p className="text-xs text-slate-500">
-              Avisos importantes da rotina financeira calculados em tempo real: vencimentos em 5
-              dias, títulos em atraso e projeção de caixa.
+            <p className="text-xs text-slate-400">
+              Avisos da rotina financeira em tempo real: vencimentos em 5 dias, títulos em atraso e
+              projeção semanal.
             </p>
           </div>
         </div>
@@ -84,9 +84,9 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-8 text-slate-600 border-slate-200 hover:bg-slate-50 gap-1.5"
+              className="text-xs h-8 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#1B1F2B] hover:text-white gap-1.5"
             >
-              <Sliders className="h-3.5 w-3.5 text-[#0F4C81]" />
+              <Sliders className="h-3.5 w-3.5 text-[#D4AF37]" />
               Configurar Valor Mínimo
             </Button>
           </Link>
@@ -98,19 +98,19 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
         {/* ========================================================
             CARD 1: Vencendo nos Próximos 5 Dias
            ======================================================== */}
-        <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden flex flex-col justify-between border-t-4 border-t-amber-500">
+        <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between border-t-2 border-t-[#D4AF37]">
           <div>
-            <CardHeader className="p-4 pb-3 border-b border-slate-100 bg-slate-50/40">
+            <CardHeader className="p-4 pb-3 border-b border-[#222736] bg-[#11131B]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-                    <Clock className="h-4 w-4 text-amber-700" />
+                  <div className="h-8 w-8 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center shrink-0 border border-[#D4AF37]/20">
+                    <Clock className="h-4 w-4" />
                   </div>
                   <div>
-                    <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
                       Vencendo em 5 Dias
                     </CardTitle>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Receitas e despesas com prazo imediato
                     </p>
                   </div>
@@ -120,8 +120,8 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   className={cn(
                     'text-[10px] font-bold px-2 py-0.5',
                     vencendo5Dias.qtdTotal > 0
-                      ? 'bg-amber-100 text-amber-800 border-amber-300'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                      ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                      : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
                   )}
                 >
                   {vencendo5Dias.qtdTotal} {vencendo5Dias.qtdTotal === 1 ? 'título' : 'títulos'}
@@ -129,22 +129,22 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
               </div>
 
               {/* Subtotal consolidado */}
-              <div className="mt-3 pt-2 border-t border-slate-200/60 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="bg-emerald-50/80 p-2 rounded-lg border border-emerald-200/70">
-                  <span className="text-[10px] font-bold text-emerald-800 uppercase flex items-center gap-1">
-                    <ArrowUpCircle className="h-3 w-3 text-emerald-600" />
+              <div className="mt-3 pt-2 border-t border-[#222736] grid grid-cols-2 gap-2 text-[11px]">
+                <div className="bg-[#0B0C11] p-2 rounded-lg border border-[#222736]">
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase flex items-center gap-1">
+                    <ArrowUpCircle className="h-3 w-3 text-emerald-400" />
                     A Receber ({vencendo5Dias.qtdReceber})
                   </span>
-                  <p className="text-xs font-black text-emerald-700 mt-0.5">
+                  <p className="text-xs font-black text-emerald-400 mt-0.5 tabular-nums">
                     {formatarMoeda(vencendo5Dias.totalReceber)}
                   </p>
                 </div>
-                <div className="bg-rose-50/80 p-2 rounded-lg border border-rose-200/70">
-                  <span className="text-[10px] font-bold text-rose-800 uppercase flex items-center gap-1">
-                    <ArrowDownCircle className="h-3 w-3 text-rose-600" />
+                <div className="bg-[#0B0C11] p-2 rounded-lg border border-[#222736]">
+                  <span className="text-[10px] font-bold text-rose-400 uppercase flex items-center gap-1">
+                    <ArrowDownCircle className="h-3 w-3 text-rose-400" />
                     A Pagar ({vencendo5Dias.qtdPagar})
                   </span>
-                  <p className="text-xs font-black text-rose-700 mt-0.5">
+                  <p className="text-xs font-black text-rose-400 mt-0.5 tabular-nums">
                     {formatarMoeda(vencendo5Dias.totalPagar)}
                   </p>
                 </div>
@@ -154,11 +154,11 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
             <CardContent className="p-3 space-y-2">
               {vencendo5Dias.qtdTotal === 0 ? (
                 <div className="p-6 text-center space-y-1.5">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto" />
-                  <p className="text-xs font-bold text-slate-700">
+                  <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
+                  <p className="text-xs font-bold text-slate-200">
                     Nenhum vencimento nos próximos 5 dias
                   </p>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     Todas as contas imediatas estão controladas.
                   </p>
                 </div>
@@ -175,7 +175,7 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                             ? 'Vence amanhã'
                             : `Vence em ${item.diasDiferenca} dias`
                       }
-                      tipoBadgeCor="bg-amber-100 text-amber-900 border-amber-300 font-bold"
+                      tipoBadgeCor="bg-amber-500/15 text-amber-400 border-amber-500/30 font-bold"
                       obterNomeSetor={obterNomeSetor}
                       obterCorSetor={obterCorSetor}
                     />
@@ -187,13 +187,13 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
 
           {/* Rodapé com controles de paginação/atalhos */}
           {vencendo5Dias.qtdTotal > 0 && (
-            <div className="p-3 pt-0 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50/30">
+            <div className="p-3 pt-0 border-t border-[#222736] flex items-center justify-between text-xs bg-[#11131B]">
               {vencendo5Dias.qtdTotal > limiteItensVencendo ? (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setLimiteItensVencendo((prev) => prev + 5)}
-                  className="text-[11px] text-[#0F4C81] h-7 px-2 font-semibold hover:bg-blue-50"
+                  className="text-[11px] text-[#D4AF37] h-7 px-2 font-semibold hover:bg-[#151821]"
                 >
                   Exibir mais (+5 de {vencendo5Dias.qtdTotal})
                 </Button>
@@ -202,12 +202,12 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   variant="ghost"
                   size="sm"
                   onClick={() => setLimiteItensVencendo(5)}
-                  className="text-[11px] text-slate-500 h-7 px-2 font-medium"
+                  className="text-[11px] text-slate-400 h-7 px-2 font-medium"
                 >
                   Recolher
                 </Button>
               ) : (
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-500">
                   Exibindo {itensVencendoExibidos.length} de {vencendo5Dias.qtdTotal}
                 </span>
               )}
@@ -215,14 +215,14 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
               <div className="flex items-center gap-1.5">
                 <Link
                   to="/contas-receber"
-                  className="text-[11px] text-[#0F4C81] hover:underline font-semibold"
+                  className="text-[11px] text-[#D4AF37] hover:underline font-semibold"
                 >
                   Receber
                 </Link>
-                <span className="text-slate-300">&bull;</span>
+                <span className="text-slate-600">&bull;</span>
                 <Link
                   to="/contas-pagar"
-                  className="text-[11px] text-rose-600 hover:underline font-semibold"
+                  className="text-[11px] text-rose-400 hover:underline font-semibold"
                 >
                   Pagar
                 </Link>
@@ -234,19 +234,19 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
         {/* ========================================================
             CARD 2: Contas em Atraso (Mais Antigas Primeiro)
            ======================================================== */}
-        <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden flex flex-col justify-between border-t-4 border-t-rose-600">
+        <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between border-t-2 border-t-rose-500">
           <div>
-            <CardHeader className="p-4 pb-3 border-b border-slate-100 bg-slate-50/40">
+            <CardHeader className="p-4 pb-3 border-b border-[#222736] bg-[#11131B]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center shrink-0">
-                    <ShieldAlert className="h-4 w-4 text-rose-700" />
+                  <div className="h-8 w-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
+                    <ShieldAlert className="h-4 w-4" />
                   </div>
                   <div>
-                    <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
                       Contas em Atraso
                     </CardTitle>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Prioridade para as pendências mais antigas
                     </p>
                   </div>
@@ -256,8 +256,8 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   className={cn(
                     'text-[10px] font-bold px-2 py-0.5',
                     emAtraso.qtdTotal > 0
-                      ? 'bg-rose-100 text-rose-800 border-rose-300'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                      ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                      : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
                   )}
                 >
                   {emAtraso.qtdTotal} {emAtraso.qtdTotal === 1 ? 'pendência' : 'pendências'}
@@ -265,22 +265,22 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
               </div>
 
               {/* Subtotal consolidado */}
-              <div className="mt-3 pt-2 border-t border-slate-200/60 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="bg-amber-50/80 p-2 rounded-lg border border-amber-200/70">
-                  <span className="text-[10px] font-bold text-amber-800 uppercase flex items-center gap-1">
-                    <ArrowUpCircle className="h-3 w-3 text-amber-600" />
+              <div className="mt-3 pt-2 border-t border-[#222736] grid grid-cols-2 gap-2 text-[11px]">
+                <div className="bg-[#0B0C11] p-2 rounded-lg border border-[#222736]">
+                  <span className="text-[10px] font-bold text-amber-400 uppercase flex items-center gap-1">
+                    <ArrowUpCircle className="h-3 w-3 text-amber-400" />
                     Receber em Atraso ({emAtraso.qtdReceber})
                   </span>
-                  <p className="text-xs font-black text-amber-700 mt-0.5">
+                  <p className="text-xs font-black text-amber-400 mt-0.5 tabular-nums">
                     {formatarMoeda(emAtraso.totalReceber)}
                   </p>
                 </div>
-                <div className="bg-rose-50/80 p-2 rounded-lg border border-rose-200/70">
-                  <span className="text-[10px] font-bold text-rose-800 uppercase flex items-center gap-1">
-                    <ArrowDownCircle className="h-3 w-3 text-rose-600" />
+                <div className="bg-[#0B0C11] p-2 rounded-lg border border-[#222736]">
+                  <span className="text-[10px] font-bold text-rose-400 uppercase flex items-center gap-1">
+                    <ArrowDownCircle className="h-3 w-3 text-rose-400" />
                     Pagar em Atraso ({emAtraso.qtdPagar})
                   </span>
-                  <p className="text-xs font-black text-rose-700 mt-0.5">
+                  <p className="text-xs font-black text-rose-400 mt-0.5 tabular-nums">
                     {formatarMoeda(emAtraso.totalPagar)}
                   </p>
                 </div>
@@ -290,9 +290,9 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
             <CardContent className="p-3 space-y-2">
               {emAtraso.qtdTotal === 0 ? (
                 <div className="p-6 text-center space-y-1.5">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto" />
-                  <p className="text-xs font-bold text-slate-700">Nenhuma conta em atraso</p>
-                  <p className="text-[11px] text-slate-400">
+                  <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
+                  <p className="text-xs font-bold text-slate-200">Nenhuma conta em atraso</p>
+                  <p className="text-[11px] text-slate-500">
                     Parabéns! Todas as contas a receber e a pagar estão em dia.
                   </p>
                 </div>
@@ -303,7 +303,7 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                       key={item.id}
                       item={item}
                       tipoBadgeLabel={`Atrasada há ${item.diasDiferenca} ${item.diasDiferenca === 1 ? 'dia' : 'dias'}`}
-                      tipoBadgeCor="bg-rose-600 text-white font-bold"
+                      tipoBadgeCor="bg-rose-500 text-white font-bold"
                       destaqueAtraso
                       obterNomeSetor={obterNomeSetor}
                       obterCorSetor={obterCorSetor}
@@ -316,13 +316,13 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
 
           {/* Rodapé com atalhos */}
           {emAtraso.qtdTotal > 0 && (
-            <div className="p-3 pt-0 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50/30">
+            <div className="p-3 pt-0 border-t border-[#222736] flex items-center justify-between text-xs bg-[#11131B]">
               {emAtraso.qtdTotal > limiteItensAtraso ? (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setLimiteItensAtraso((prev) => prev + 5)}
-                  className="text-[11px] text-rose-700 h-7 px-2 font-semibold hover:bg-rose-50"
+                  className="text-[11px] text-rose-400 h-7 px-2 font-semibold hover:bg-[#151821]"
                 >
                   Exibir mais (+5 de {emAtraso.qtdTotal})
                 </Button>
@@ -331,12 +331,12 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   variant="ghost"
                   size="sm"
                   onClick={() => setLimiteItensAtraso(5)}
-                  className="text-[11px] text-slate-500 h-7 px-2 font-medium"
+                  className="text-[11px] text-slate-400 h-7 px-2 font-medium"
                 >
                   Recolher
                 </Button>
               ) : (
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-500">
                   Exibindo {itensAtrasoExibidos.length} de {emAtraso.qtdTotal}
                 </span>
               )}
@@ -344,14 +344,14 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
               <div className="flex items-center gap-1.5">
                 <Link
                   to="/devedores"
-                  className="text-[11px] text-amber-800 hover:underline font-semibold"
+                  className="text-[11px] text-amber-400 hover:underline font-semibold"
                 >
                   Cobranças
                 </Link>
-                <span className="text-slate-300">&bull;</span>
+                <span className="text-slate-600">&bull;</span>
                 <Link
                   to="/contas-em-atraso"
-                  className="text-[11px] text-rose-700 hover:underline font-semibold"
+                  className="text-[11px] text-rose-400 hover:underline font-semibold"
                 >
                   Ver todas
                 </Link>
@@ -365,39 +365,39 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
            ======================================================== */}
         <Card
           className={cn(
-            'border shadow-sm bg-white overflow-hidden flex flex-col justify-between border-t-4',
+            'border shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between border-t-2',
             caixaBaixo.disparado
-              ? 'border-t-rose-600 border-rose-200'
+              ? 'border-t-rose-500 border-[#222736]'
               : caixaBaixo.configurado
-                ? 'border-t-emerald-600 border-emerald-200'
-                : 'border-t-slate-400 border-slate-200',
+                ? 'border-t-emerald-500 border-[#222736]'
+                : 'border-t-slate-500 border-[#222736]',
           )}
         >
           <div>
-            <CardHeader className="p-4 pb-3 border-b border-slate-100 bg-slate-50/40">
+            <CardHeader className="p-4 pb-3 border-b border-[#222736] bg-[#11131B]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div
                     className={cn(
-                      'h-8 w-8 rounded-lg flex items-center justify-center shrink-0',
+                      'h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border',
                       caixaBaixo.disparado
-                        ? 'bg-rose-100 text-rose-700 animate-pulse'
+                        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30 animate-pulse'
                         : caixaBaixo.configurado
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-slate-100 text-slate-600',
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          : 'bg-slate-500/15 text-slate-400 border-slate-500/30',
                     )}
                   >
                     {caixaBaixo.disparado ? (
-                      <AlertTriangle className="h-4 w-4 text-rose-700" />
+                      <AlertTriangle className="h-4 w-4 text-rose-400" />
                     ) : (
-                      <TrendingUp className="h-4 w-4 text-emerald-600" />
+                      <TrendingUp className="h-4 w-4 text-emerald-400" />
                     )}
                   </div>
                   <div>
-                    <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
                       Projeção de Caixa (7 Dias)
                     </CardTitle>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Saldo líquido previsto para a semana
                     </p>
                   </div>
@@ -407,10 +407,10 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   className={cn(
                     'text-[10px] font-bold px-2 py-0.5',
                     caixaBaixo.disparado
-                      ? 'bg-rose-600 text-white animate-pulse'
+                      ? 'bg-rose-500 text-white animate-pulse'
                       : caixaBaixo.configurado
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : 'bg-slate-100 text-slate-700 border-slate-300',
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        : 'bg-slate-500/15 text-slate-400 border-slate-500/30',
                   )}
                 >
                   {caixaBaixo.disparado
@@ -428,38 +428,38 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                 className={cn(
                   'p-3.5 rounded-xl border',
                   caixaBaixo.disparado
-                    ? 'bg-rose-50/90 border-rose-200 text-rose-950'
+                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                     : caixaBaixo.saldoProjetado7d >= 0
-                      ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
-                      : 'bg-amber-50/80 border-amber-200 text-amber-950',
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                      : 'bg-amber-500/10 border-amber-500/30 text-amber-300',
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1">
                     {caixaBaixo.saldoProjetado7d >= 0 ? (
-                      <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                      <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
                     ) : (
-                      <TrendingDown className="h-3.5 w-3.5 text-rose-600" />
+                      <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
                     )}
                     Saldo Projetado (7 Dias)
                   </span>
-                  <span className="text-[10px] font-medium text-slate-500">Entradas − Saídas</span>
+                  <span className="text-[10px] font-medium text-slate-400">Entradas − Saídas</span>
                 </div>
                 <p
                   className={cn(
-                    'text-2xl font-black mt-1',
+                    'text-2xl font-black mt-1 tabular-nums',
                     caixaBaixo.disparado
-                      ? 'text-rose-700'
+                      ? 'text-rose-400'
                       : caixaBaixo.saldoProjetado7d >= 0
-                        ? 'text-emerald-700'
-                        : 'text-amber-800',
+                        ? 'text-emerald-400'
+                        : 'text-amber-400',
                   )}
                 >
                   {formatarMoeda(caixaBaixo.saldoProjetado7d)}
                 </p>
 
                 {caixaBaixo.disparado && (
-                  <p className="text-[11px] text-rose-800 font-medium mt-1">
+                  <p className="text-[11px] text-rose-400 font-medium mt-1">
                     Faltam <strong>{formatarMoeda(Math.abs(caixaBaixo.diferenca))}</strong> para
                     atingir o mínimo estipulado.
                   </p>
@@ -468,30 +468,30 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
 
               {/* Detalhes do fluxo dos 7 dias */}
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block font-medium">
+                <div className="p-2.5 rounded-lg bg-[#0B0C11] border border-[#222736]">
+                  <span className="text-[10px] text-slate-400 block font-medium">
                     Entradas Previstas (7d)
                   </span>
-                  <span className="font-extrabold text-emerald-600 text-xs">
+                  <span className="font-extrabold text-emerald-400 text-xs tabular-nums">
                     +{formatarMoeda(caixaBaixo.entradasPrevistas7d)}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block font-medium">
+                <div className="p-2.5 rounded-lg bg-[#0B0C11] border border-[#222736]">
+                  <span className="text-[10px] text-slate-400 block font-medium">
                     Saídas Previstas (7d)
                   </span>
-                  <span className="font-extrabold text-rose-600 text-xs">
+                  <span className="font-extrabold text-rose-400 text-xs tabular-nums">
                     -{formatarMoeda(caixaBaixo.saidasPrevistas7d)}
                   </span>
                 </div>
               </div>
 
               {/* Parâmetro de configuração do valor mínimo */}
-              <div className="p-2.5 rounded-lg bg-amber-50/50 border border-amber-200/80 text-[11px] flex items-center justify-between">
+              <div className="p-2.5 rounded-lg bg-[#0B0C11] border border-[#222736] text-[11px] flex items-center justify-between">
                 <div>
-                  <span className="text-slate-500 block">Mínimo definido pelo Admin:</span>
-                  <span className="font-bold text-slate-800 text-xs">
+                  <span className="text-slate-400 block">Mínimo definido pelo Admin:</span>
+                  <span className="font-bold text-slate-200 text-xs tabular-nums">
                     {caixaBaixo.configurado
                       ? formatarMoeda(caixaBaixo.valorMinimo)
                       : 'Não configurado (R$ 0,00)'}
@@ -501,7 +501,7 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 text-[11px] text-[#0F4C81] hover:bg-amber-100/60 font-semibold"
+                    className="h-7 px-2 text-[11px] text-[#D4AF37] hover:bg-[#151821] font-semibold"
                   >
                     Ajustar
                     <ChevronRight className="h-3 w-3 ml-0.5" />
@@ -510,9 +510,9 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
               </div>
 
               {/* Mensagem explicativa */}
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <p className="text-[11px] text-slate-400 leading-relaxed">
                 {caixaBaixo.disparado ? (
-                  <span className="text-rose-700 font-semibold">
+                  <span className="text-rose-400 font-semibold">
                     Atenção: O fluxo de caixa dos próximos 7 dias está abaixo da reserva mínima
                     necessária definida pela administração. Antecipe recebimentos ou renegocie
                     prazos de saída.
@@ -532,11 +532,11 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
             </CardContent>
           </div>
 
-          <div className="p-3 pt-0 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50/30">
-            <span className="text-[11px] text-slate-400">Horizonte de 7 dias corridos</span>
+          <div className="p-3 pt-0 border-t border-[#222736] flex items-center justify-between text-xs bg-[#11131B]">
+            <span className="text-[11px] text-slate-500">Horizonte de 7 dias corridos</span>
             <Link
               to="/painel"
-              className="text-[11px] text-[#0F4C81] hover:underline font-semibold flex items-center gap-1"
+              className="text-[11px] text-[#D4AF37] hover:underline font-semibold flex items-center gap-1"
             >
               Abrir Fluxo de Caixa
               <ExternalLink className="h-3 w-3" />
@@ -573,10 +573,10 @@ function ItemAlertaCard({
   return (
     <div
       className={cn(
-        'p-2.5 rounded-lg border transition-all hover:shadow-xs flex flex-col justify-between gap-1.5',
+        'p-2.5 rounded-lg border transition-all flex flex-col justify-between gap-1.5',
         destaqueAtraso
-          ? 'bg-rose-50/40 border-rose-200/80 hover:bg-rose-50/70'
-          : 'bg-slate-50/60 border-slate-200/80 hover:bg-slate-50',
+          ? 'bg-[#151821] border-rose-500/30 hover:border-rose-500/50'
+          : 'bg-[#0B0C11] border-[#222736] hover:border-[#353C50]',
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -586,8 +586,8 @@ function ItemAlertaCard({
               className={cn(
                 'text-[9px] font-bold px-1.5 py-0 h-4',
                 ehReceber
-                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                  : 'bg-rose-100 text-rose-800 border-rose-300',
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : 'bg-rose-500/15 text-rose-400 border-rose-500/30',
               )}
             >
               {ehReceber ? 'Receber' : 'Pagar'}
@@ -599,9 +599,9 @@ function ItemAlertaCard({
 
             {nomeSetor && corSetor && (
               <span
-                className="text-[9px] font-semibold px-1 py-0 rounded"
+                className="text-[9px] font-semibold px-1 py-0 rounded border border-[#222736]"
                 style={{
-                  backgroundColor: corSetor.corBg,
+                  backgroundColor: 'rgba(21, 24, 33, 0.8)',
                   color: corSetor.cor,
                 }}
               >
@@ -611,44 +611,45 @@ function ItemAlertaCard({
           </div>
 
           <h4
-            className="text-xs font-bold text-slate-800 truncate block mt-1"
+            className="text-xs font-bold text-slate-100 truncate block mt-1"
             title={item.descricao}
           >
             {item.descricao}
           </h4>
 
-          <p className="text-[11px] text-slate-600 truncate block" title={item.entidadeNome}>
-            <span className="text-slate-400 font-medium">
+          <p className="text-[11px] text-slate-400 truncate block" title={item.entidadeNome}>
+            <span className="text-slate-500 font-medium">
               {ehReceber ? 'Cliente:' : 'Fornecedor:'}
             </span>{' '}
-            <strong className="text-slate-700">{item.entidadeNome}</strong>
+            <strong className="text-slate-300">{item.entidadeNome}</strong>
           </p>
         </div>
 
         <div className="text-right shrink-0">
           <span
             className={cn(
-              'font-black text-xs block',
-              ehReceber ? 'text-emerald-600' : 'text-rose-600',
+              'font-black text-xs block tabular-nums',
+              ehReceber ? 'text-emerald-400' : 'text-rose-400',
             )}
           >
             {ehReceber ? '+' : '-'}
             {formatarMoeda(item.valor)}
           </span>
           <span className="text-[10px] text-slate-400 flex items-center justify-end gap-1 mt-0.5">
-            <Calendar className="h-2.5 w-2.5 text-slate-400" />
+            <Calendar className="h-2.5 w-2.5 text-slate-500" />
             {formatarData(item.dataVencimento)}
           </span>
         </div>
       </div>
 
-      <div className="pt-1 border-t border-slate-200/50 flex items-center justify-between text-[10px]">
-        <span className="text-slate-500 font-medium">
-          Vencimento: <strong>{formatarData(item.dataVencimento)}</strong>
+      <div className="pt-1 border-t border-[#222736] flex items-center justify-between text-[10px]">
+        <span className="text-slate-400 font-medium">
+          Vencimento:{' '}
+          <strong className="text-slate-300">{formatarData(item.dataVencimento)}</strong>
         </span>
         <Link
           to={item.linkDestino}
-          className="text-[#0F4C81] hover:underline font-bold flex items-center gap-0.5"
+          className="text-[#D4AF37] hover:underline font-bold flex items-center gap-0.5"
         >
           Visualizar título
           <ChevronRight className="h-3 w-3" />

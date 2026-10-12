@@ -3,37 +3,35 @@ import { Outlet, NavLink, useNavigate, useLocation, Link } from 'react-router-do
 import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import {
-  Compass,
   LayoutDashboard,
+  Compass,
   ArrowDownCircle,
   ArrowUpCircle,
   Landmark,
-  Users,
-  GraduationCap,
-  UserPlus,
-  AlertTriangle,
-  Truck,
-  PieChart,
   Scale,
+  FileSpreadsheet,
+  PieChart,
+  GraduationCap,
+  Users,
+  Megaphone,
+  Handshake,
+  UserCheck,
+  Building2,
+  Truck,
+  Settings,
   LogOut,
   Menu,
   X,
   Bell,
   Calendar,
-  UserCheck,
-  Handshake,
-  Percent,
+  Sparkles,
+  ArrowRight,
+  Shield,
+  UploadCloud,
   Coins,
   Wallet,
-  FileText,
-  Settings,
-  Sparkles,
-  Clock,
-  ArrowRight,
-  UploadCloud,
-  Award,
-  Zap,
-  Megaphone,
+  Receipt,
+  Search,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -71,161 +69,176 @@ interface NavItemDef {
   icon: React.ComponentType<{ className?: string }>
   areaId: AreaSistemaId
   adminOnly?: boolean
+  badge?: string
 }
 
-const navItems: NavItemDef[] = [
+interface NavSectionDef {
+  title: string
+  items: NavItemDef[]
+}
+
+/**
+ * 4 Blocos de menu lateral solicitados:
+ * 1. VISÃO GERAL: Dashboard Executivo, Painel Financeiro
+ * 2. GESTÃO FINANCEIRA: Contas a Pagar, Contas a Receber, Saldos e Caixa PJ/PF, Conciliação, Prestação de Contas, Relatórios
+ * 3. ALUNOS E COBRANÇA: Turmas, Alunos e Matrículas, Devedores, Régua de Cobrança, Renegociação
+ * 4. CADASTROS: Clientes e Empresas, Fornecedores, Colaboradores, Configurações
+ * (Mais itens existentes vinculados harmonicamente)
+ */
+const navSections: NavSectionDef[] = [
   {
-    name: 'Dashboard Executivo',
-    path: '/',
-    icon: LayoutDashboard,
-    areaId: 'dashboard',
-    adminOnly: true,
+    title: 'VISÃO GERAL',
+    items: [
+      {
+        name: 'Dashboard Executivo',
+        path: '/',
+        icon: LayoutDashboard,
+        areaId: 'dashboard',
+        adminOnly: true,
+      },
+      {
+        name: 'Painel Financeiro',
+        path: '/painel',
+        icon: Compass,
+        areaId: 'painel',
+      },
+    ],
   },
   {
-    name: 'Painel Financeiro',
-    path: '/painel',
-    icon: Compass,
-    areaId: 'painel',
+    title: 'GESTÃO FINANCEIRA',
+    items: [
+      {
+        name: 'Contas a Pagar',
+        path: '/contas-pagar',
+        icon: ArrowDownCircle,
+        areaId: 'contas-pagar',
+      },
+      {
+        name: 'Contas a Receber',
+        path: '/contas-receber',
+        icon: ArrowUpCircle,
+        areaId: 'contas-receber',
+      },
+      {
+        name: 'Saldos e Caixa PJ/PF',
+        path: '/contas',
+        icon: Landmark,
+        areaId: 'contas',
+      },
+      {
+        name: 'Conciliação Bancária',
+        path: '/conciliacao',
+        icon: Scale,
+        areaId: 'conciliacao',
+      },
+      {
+        name: 'Prestação de Contas',
+        path: '/prestacao-contas',
+        icon: FileSpreadsheet,
+        areaId: 'prestacao-contas',
+      },
+      {
+        name: 'Relatórios Financeiros',
+        path: '/relatorios',
+        icon: PieChart,
+        areaId: 'relatorios',
+      },
+      {
+        name: 'Recibos Emitidos',
+        path: '/recibos',
+        icon: Receipt,
+        areaId: 'recibos',
+      },
+      {
+        name: 'Vales e Adiantamentos',
+        path: '/vales',
+        icon: Wallet,
+        areaId: 'vales',
+      },
+      {
+        name: 'Comissões',
+        path: '/comissoes',
+        icon: Coins,
+        areaId: 'comissoes',
+      },
+    ],
   },
   {
-    name: 'Contas a Pagar',
-    path: '/contas-pagar',
-    icon: ArrowDownCircle,
-    areaId: 'contas-pagar',
+    title: 'ALUNOS E COBRANÇA',
+    items: [
+      {
+        name: 'Turmas (Cursos)',
+        path: '/turmas',
+        icon: GraduationCap,
+        areaId: 'turmas',
+      },
+      {
+        name: 'Alunos e Matrículas',
+        path: '/alunos',
+        icon: Users,
+        areaId: 'alunos',
+      },
+      {
+        name: 'Devedores e Inadimplência',
+        path: '/devedores',
+        icon: Users,
+        areaId: 'devedores',
+      },
+      {
+        name: 'Régua de Cobrança',
+        path: '/regua-cobranca',
+        icon: Megaphone,
+        areaId: 'devedores',
+      },
+      {
+        name: 'Renegociações',
+        path: '/renegociacoes',
+        icon: Handshake,
+        areaId: 'renegociacoes',
+      },
+      {
+        name: 'Relatório por Turma',
+        path: '/relatorio-turma',
+        icon: GraduationCap,
+        areaId: 'relatorio-turma',
+      },
+    ],
   },
   {
-    name: 'Contas a Receber',
-    path: '/contas-receber',
-    icon: ArrowUpCircle,
-    areaId: 'contas-receber',
-  },
-  {
-    name: 'Devedores e Cobranças',
-    path: '/devedores',
-    icon: Users,
-    areaId: 'devedores',
-  },
-  {
-    name: 'Régua de Cobrança',
-    path: '/regua-cobranca',
-    icon: Megaphone,
-    areaId: 'devedores',
-  },
-  {
-    name: 'Renegociações',
-    path: '/renegociacoes',
-    icon: Handshake,
-    areaId: 'renegociacoes',
-  },
-  {
-    name: 'Relat. por Turma',
-    path: '/relatorio-turma',
-    icon: GraduationCap,
-    areaId: 'relatorio-turma',
-  },
-  {
-    name: 'Turmas (Cursos)',
-    path: '/turmas',
-    icon: GraduationCap,
-    areaId: 'turmas',
-  },
-  {
-    name: 'Alunos & Matrículas',
-    path: '/alunos',
-    icon: UserPlus,
-    areaId: 'alunos',
-  },
-  {
-    name: 'Contas & Caixa',
-    path: '/contas',
-    icon: Landmark,
-    areaId: 'contas',
-  },
-  {
-    name: 'Conciliação',
-    path: '/conciliacao',
-    icon: Scale,
-    areaId: 'conciliacao',
-  },
-  {
-    name: 'Clientes e Empresas',
-    path: '/clientes',
-    icon: Users,
-    areaId: 'clientes',
-  },
-  {
-    name: 'Fornecedores',
-    path: '/fornecedores',
-    icon: Truck,
-    areaId: 'fornecedores',
-  },
-  {
-    name: 'Colaboradores',
-    path: '/colaboradores',
-    icon: UserCheck,
-    areaId: 'colaboradores',
-  },
-  {
-    name: 'Vales & Adiantamentos',
-    path: '/vales',
-    icon: Wallet,
-    areaId: 'vales',
-  },
-  {
-    name: 'Comissões',
-    path: '/comissoes',
-    icon: Percent,
-    areaId: 'comissoes',
-  },
-  {
-    name: 'Relat. Comissões',
-    path: '/relatorio-comissoes',
-    icon: FileText,
-    areaId: 'relatorio-comissoes',
-  },
-  {
-    name: 'PLR',
-    path: '/plr',
-    icon: Coins,
-    areaId: 'plr',
-  },
-  {
-    name: 'Recibos',
-    path: '/recibos',
-    icon: FileText,
-    areaId: 'recibos',
-  },
-  {
-    name: 'Relatórios',
-    path: '/relatorios',
-    icon: PieChart,
-    areaId: 'relatorios',
-  },
-  {
-    name: 'Prestação de Contas',
-    path: '/prestacao-contas',
-    icon: Handshake,
-    areaId: 'prestacao-contas',
-  },
-  {
-    name: 'Importar Dados',
-    path: '/importar-dados',
-    icon: UploadCloud,
-    areaId: 'importar-dados',
-  },
-  {
-    name: 'Gestão por Operador',
-    path: '/gestao-operadores',
-    icon: Award,
-    areaId: 'gestao-operadores',
-    adminOnly: true,
-  },
-  {
-    name: 'Configurações',
-    path: '/configuracoes',
-    icon: Settings,
-    areaId: 'configuracoes',
-    adminOnly: true,
+    title: 'CADASTROS',
+    items: [
+      {
+        name: 'Clientes e Empresas',
+        path: '/clientes',
+        icon: Building2,
+        areaId: 'clientes',
+      },
+      {
+        name: 'Fornecedores',
+        path: '/fornecedores',
+        icon: Truck,
+        areaId: 'fornecedores',
+      },
+      {
+        name: 'Colaboradores',
+        path: '/colaboradores',
+        icon: UserCheck,
+        areaId: 'colaboradores',
+      },
+      {
+        name: 'Importar Dados',
+        path: '/importar-dados',
+        icon: UploadCloud,
+        areaId: 'importar-dados',
+      },
+      {
+        name: 'Configurações',
+        path: '/configuracoes',
+        icon: Settings,
+        areaId: 'configuracoes',
+        adminOnly: true,
+      },
+    ],
   },
 ]
 
@@ -237,12 +250,17 @@ export default function Layout() {
   const { emitente } = useConfiguracoes()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  // Itens de navegação filtrados com base no perfil e permissões reais
-  const visibleNavItems = useMemo(() => {
-    return navItems.filter((item) => {
-      if (item.adminOnly && !isAdmin) return false
-      return canAccessArea(item.areaId)
-    })
+  // Filtra itens de cada seção por permissão real
+  const visibleSections = useMemo(() => {
+    return navSections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => {
+          if (item.adminOnly && !isAdmin) return false
+          return canAccessArea(item.areaId)
+        }),
+      }))
+      .filter((section) => section.items.length > 0)
   }, [isAdmin, canAccessArea])
 
   const handleLogout = () => {
@@ -253,11 +271,17 @@ export default function Layout() {
   // Título da página atual
   const getPageTitle = () => {
     if (location.pathname === '/instancias-whatsapp') return 'Instâncias WhatsApp'
-    const current = navItems.find((item) => item.path === location.pathname)
-    return current ? current.name : 'Painel Financeiro'
+    if (location.pathname === '/gestao-operadores') return 'Gestão por Operador'
+    if (location.pathname === '/plr') return 'PLR & Distribuição'
+    if (location.pathname === '/relatorio-comissoes') return 'Relatório de Comissões'
+    for (const section of navSections) {
+      const found = section.items.find((item) => item.path === location.pathname)
+      if (found) return found.name
+    }
+    return 'Painel Financeiro'
   }
 
-  // Carrega devedores e histórico para o Sino de Notificações / Alertas Diários
+  // Carrega devedores e histórico para o Sino de Notificações / Alertas
   const [devedores, setDevedores] = useState<Devedor[]>([])
   const [historicoCobrancas, setHistoricoCobrancas] = useState<CobrancaHistoricoItem[]>([])
 
@@ -302,83 +326,105 @@ export default function Layout() {
   const userEmail = user?.email || 'admin@infolegis.com.br'
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] flex flex-col font-sans text-slate-800 antialiased">
+    <div className="min-h-screen bg-[#0B0C11] text-[#F1F3F9] flex flex-col font-sans antialiased selection:bg-[#D4AF37]/30 selection:text-[#F3E5AB]">
       <div className="flex flex-1">
-        {/* SIDEBAR DESKTOP */}
-        <aside className="hidden lg:flex lg:w-64 flex-col bg-white border-r border-[#E5E9F0] fixed inset-y-0 z-30">
-          {/* Logo Brand Oficial Infolegis - integrada sem tarja ou fundo retangular */}
-          <div className="h-16 w-full flex items-center justify-center px-4 border-b border-[#E5E9F0] bg-white">
-            <InfolegisLogo
-              variant="sidebar"
-              className="max-h-12 h-11 w-auto max-w-[210px] object-contain"
-            />
+        {/* SIDEBAR DESKTOP - Dark SaaS Linear / Vercel style */}
+        <aside className="hidden lg:flex lg:w-64 flex-col bg-[#0F1118] border-r border-[#222736] fixed inset-y-0 z-30 select-none">
+          {/* Logo Brand Oficial Infolegis */}
+          <div className="h-16 w-full flex items-center justify-between px-5 border-b border-[#222736] bg-[#0F1118]/80 backdrop-blur-md">
+            <Link to="/" className="flex items-center gap-2.5 group">
+              <div className="h-8 flex items-center">
+                <InfolegisLogo
+                  variant="sidebar"
+                  className="h-8 max-h-8 w-auto object-contain brightness-110 drop-shadow-[0_2px_8px_rgba(212,175,55,0.25)]"
+                />
+              </div>
+            </Link>
+            <span className="text-[10px] font-mono tracking-widest text-[#D4AF37]/80 uppercase px-1.5 py-0.5 rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10">
+              SAFI
+            </span>
           </div>
 
-          {/* Navigation Items */}
-          <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-            <div className="px-3 pb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Navegação Principal
-            </div>
-            {visibleNavItems.map((item) => {
-              const Icon = item.icon
-              const isActive = location.pathname === item.path
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
-                      isActive
-                        ? 'bg-[#0F4C81] text-white shadow-sm shadow-[#0F4C81]/20 font-semibold'
-                        : 'text-slate-600 hover:text-[#0F4C81] hover:bg-slate-100/70',
+          {/* Navigation Sections com 4 blocos discretos */}
+          <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto scrollbar-thin">
+            {visibleSections.map((section) => (
+              <div key={section.title} className="space-y-1">
+                <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                  {section.title}
+                </div>
+                <div className="space-y-0.5">
+                  {section.items.map((item) => {
+                    const Icon = item.icon
+                    const isActive = location.pathname === item.path
+                    return (
+                      <NavLink
+                        key={item.path}
+                        to={item.path}
+                        className={cn(
+                          'group relative flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150',
+                          isActive
+                            ? 'bg-[#151821] text-[#F3E5AB] font-semibold border border-[#222736] shadow-sm'
+                            : 'text-slate-400 hover:text-slate-100 hover:bg-[#151821]/60',
+                        )}
+                      >
+                        {/* Linha de destaque dourada sutil no item ativo */}
+                        {isActive && (
+                          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 bg-[#D4AF37] rounded-r-full shadow-[0_0_8px_#D4AF37]" />
+                        )}
+                        <Icon
+                          className={cn(
+                            'h-4 w-4 shrink-0 transition-colors',
+                            isActive
+                              ? 'text-[#D4AF37]'
+                              : 'text-slate-500 group-hover:text-slate-300',
+                          )}
+                        />
+                        <span className="truncate">{item.name}</span>
+                      </NavLink>
                     )
-                  }
-                >
-                  <Icon className={cn('h-4 w-4', isActive ? 'text-white' : 'text-slate-500')} />
-                  <span>{item.name}</span>
-                </NavLink>
-              )
-            })}
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
 
           {/* User Profile Footer */}
-          <div className="p-4 border-t border-[#E5E9F0] bg-slate-50/50">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Avatar className="h-9 w-9 border border-[#E5E9F0] bg-[#0F4C81] text-white">
-                  <AvatarFallback className="bg-[#0F4C81] text-white font-bold text-xs">
-                    {userInitial}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        'text-[9px] px-1 py-0 h-4 font-semibold',
-                        isAdmin
-                          ? 'bg-blue-50 text-[#0F4C81] border-blue-200'
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                      )}
-                    >
-                      {role}
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
+          <div className="p-3 border-t border-[#222736] bg-[#0B0C11]/80 backdrop-blur-sm">
+            <div className="flex items-center justify-between gap-2.5 p-2 rounded-lg bg-[#151821] border border-[#222736]">
+              <Avatar className="h-8 w-8 border border-[#D4AF37]/30 bg-[#0B0C11] text-[#D4AF37] shrink-0">
+                <AvatarFallback className="bg-[#0B0C11] text-[#D4AF37] font-bold text-xs">
+                  {userInitial}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="text-xs font-semibold text-slate-200 truncate">{userName}</p>
+                </div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      'text-[9px] px-1 py-0 h-3.5 font-bold uppercase tracking-wider',
+                      isAdmin
+                        ? 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/40'
+                        : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40',
+                    )}
+                  >
+                    {role}
+                  </Badge>
+                  <p className="text-[10px] text-slate-500 truncate">{userEmail}</p>
                 </div>
               </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleLogout}
+                className="h-7 w-7 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 shrink-0"
+                title="Sair"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
-              className="w-full text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-100 mt-2 flex items-center justify-center gap-2 h-8"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sair do Sistema
-            </Button>
           </div>
         </aside>
 
@@ -387,86 +433,88 @@ export default function Layout() {
           <div className="lg:hidden fixed inset-0 z-50 flex">
             {/* Backdrop */}
             <div
-              className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
               onClick={() => setMobileMenuOpen(false)}
             />
             {/* Drawer */}
-            <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-[#E5E9F0]">
-              <div className="h-16 flex items-center justify-between px-4 border-b border-[#E5E9F0] relative bg-white">
-                <div className="flex items-center justify-start flex-1 h-full pr-10">
+            <div className="relative flex-1 flex flex-col max-w-xs w-full bg-[#0F1118] border-r border-[#222736]">
+              <div className="h-16 flex items-center justify-between px-4 border-b border-[#222736]">
+                <div className="flex items-center gap-2">
                   <InfolegisLogo
-                    variant="horizontal"
-                    className="max-h-12 h-11 w-auto max-w-[200px] object-contain"
+                    variant="sidebar"
+                    className="h-8 max-h-8 w-auto object-contain brightness-110"
                   />
+                  <span className="text-[10px] font-mono tracking-widest text-[#D4AF37] uppercase px-1.5 py-0.5 rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10">
+                    SAFI
+                  </span>
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:bg-slate-100/80 shrink-0 z-10"
+                  className="text-slate-400 hover:text-white hover:bg-[#151821]"
                 >
                   <X className="h-5 w-5" />
                 </Button>
               </div>
 
-              <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-                {visibleNavItems.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <NavLink
-                      key={item.path}
-                      to={item.path}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all',
-                          isActive
-                            ? 'bg-[#0F4C81] text-white font-semibold'
-                            : 'text-slate-600 hover:bg-slate-100',
-                        )
-                      }
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{item.name}</span>
-                    </NavLink>
-                  )
-                })}
+              <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+                {visibleSections.map((section) => (
+                  <div key={section.title} className="space-y-1">
+                    <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                      {section.title}
+                    </div>
+                    {section.items.map((item) => {
+                      const Icon = item.icon
+                      const isActive = location.pathname === item.path
+                      return (
+                        <NavLink
+                          key={item.path}
+                          to={item.path}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={cn(
+                            'flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all',
+                            isActive
+                              ? 'bg-[#151821] text-[#F3E5AB] font-semibold border border-[#222736]'
+                              : 'text-slate-400 hover:text-white hover:bg-[#151821]/60',
+                          )}
+                        >
+                          <Icon
+                            className={cn(
+                              'h-4 w-4',
+                              isActive ? 'text-[#D4AF37]' : 'text-slate-500',
+                            )}
+                          />
+                          <span>{item.name}</span>
+                        </NavLink>
+                      )
+                    })}
+                  </div>
+                ))}
               </nav>
 
-              <div className="p-4 border-t border-[#E5E9F0] bg-slate-50">
-                <div className="flex items-center gap-2.5 mb-3">
-                  <Avatar className="h-9 w-9 border border-[#E5E9F0]">
-                    <AvatarFallback className="bg-[#0F4C81] text-white font-bold text-xs">
-                      {userInitial}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-semibold text-slate-800 truncate">{userName}</p>
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          'text-[9px] px-1 py-0 h-4 font-semibold',
-                          isAdmin
-                            ? 'bg-blue-50 text-[#0F4C81] border-blue-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                        )}
-                      >
-                        {role}
-                      </Badge>
+              <div className="p-3 border-t border-[#222736] bg-[#0B0C11]">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-[#151821] border border-[#222736]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Avatar className="h-8 w-8 border border-[#D4AF37]/30 bg-[#0B0C11]">
+                      <AvatarFallback className="bg-[#0B0C11] text-[#D4AF37] font-bold text-xs">
+                        {userInitial}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-slate-200 truncate">{userName}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{userEmail}</p>
                     </div>
-                    <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleLogout}
+                    className="text-slate-400 hover:text-rose-400"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </Button>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="w-full text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-100"
-                >
-                  <LogOut className="h-3.5 w-3.5 mr-2" />
-                  Sair
-                </Button>
               </div>
             </div>
           </div>
@@ -474,50 +522,56 @@ export default function Layout() {
 
         {/* MAIN WRAPPER (Shifted for desktop sidebar) */}
         <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
-          {/* HEADER FIXO */}
-          <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#E5E9F0] px-4 sm:px-8 flex items-center justify-between shadow-xs">
-            {/* Esquerda: Menu hambúrguer (mobile) + Título da Página */}
+          {/* HEADER FIXO E MINIMALISTA */}
+          <header className="sticky top-0 z-20 h-16 bg-[#0B0C11]/90 backdrop-blur-md border-b border-[#222736] px-4 sm:px-8 flex items-center justify-between">
+            {/* Esquerda: Logo (mobile) / Título da tela com estética linear */}
             <div className="flex items-center gap-3 min-w-0">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden text-slate-600 hover:bg-slate-100"
+                className="lg:hidden text-slate-400 hover:text-white hover:bg-[#151821] h-9 w-9"
                 aria-label="Abrir menu"
               >
                 <Menu className="h-5 w-5" />
               </Button>
               <div className="flex items-center gap-3 min-w-0">
                 <div className="lg:hidden shrink-0">
-                  <InfolegisLogo
-                    variant="horizontal"
-                    className="h-9 max-h-10 w-auto max-w-[140px]"
-                  />
+                  <InfolegisLogo variant="sidebar" className="h-8 max-h-8 w-auto brightness-110" />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-base sm:text-xl font-bold text-[#1F3864] truncate">
-                    {getPageTitle()}
-                  </h1>
-                  <p className="hidden sm:block text-xs text-slate-400 truncate">
-                    {emitente.nomeFantasia} &bull; {emitente.razaoSocial} &bull; CNPJ{' '}
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-sm sm:text-base font-bold text-slate-100 truncate tracking-tight">
+                      {getPageTitle()}
+                    </h1>
+                    <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-[#D4AF37] bg-[#D4AF37]/10 border border-[#D4AF37]/20">
+                      INFOLEGIS
+                    </span>
+                  </div>
+                  <p className="hidden sm:block text-[11px] text-slate-400 truncate">
+                    {emitente.nomeFantasia || 'Infolegis Concursos e Treinamentos'} &bull; CNPJ{' '}
                     {emitente.cnpj}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Direita: Seletor de Mês + Notificações + Avatar */}
-            <div className="flex items-center gap-3">
-              {/* Seletor de mês */}
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-[#E5E9F0] rounded-lg px-2.5 py-1">
-                <Calendar className="h-4 w-4 text-[#0F4C81]" />
+            {/* Direita: Seletor de Período + Notificações + Avatar */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {/* Seletor de período */}
+              <div className="flex items-center gap-1.5 bg-[#151821] border border-[#222736] rounded-lg px-2.5 py-1 text-slate-300 hover:border-[#D4AF37]/40 transition-colors">
+                <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
                 <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="border-0 bg-transparent h-7 p-0 focus:ring-0 text-xs font-semibold text-slate-700 w-[140px] sm:w-[160px] shadow-none">
+                  <SelectTrigger className="border-0 bg-transparent h-7 p-0 focus:ring-0 text-xs font-semibold text-slate-200 w-[130px] sm:w-[155px] shadow-none">
                     <SelectValue placeholder="Selecione o mês" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white border-[#E5E9F0]">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                     {options.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                      <SelectItem
+                        key={opt.value}
+                        value={opt.value}
+                        className="text-xs focus:bg-[#222736] focus:text-white"
+                      >
                         {opt.label}
                       </SelectItem>
                     ))}
@@ -531,108 +585,112 @@ export default function Layout() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="relative text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 h-9 w-9 rounded-lg"
+                    className="relative text-slate-400 hover:text-slate-100 hover:bg-[#151821] h-9 w-9 rounded-lg border border-transparent hover:border-[#222736]"
                     aria-label="Notificações"
                   >
                     <Bell className="h-4 w-4" />
                     {devedoresParaCobrarHoje.length > 0 ? (
-                      <span className="absolute -top-1 -right-1 h-5 w-5 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white animate-pulse">
+                      <span className="absolute -top-1 -right-1 h-5 w-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-[#0B0C11] animate-pulse">
                         {devedoresParaCobrarHoje.length}
                       </span>
                     ) : (
-                      <span className="absolute top-2 right-2 h-2 w-2 bg-[#00A3A1] rounded-full ring-2 ring-white" />
+                      <span className="absolute top-2 right-2 h-2 w-2 bg-[#D4AF37] rounded-full ring-2 ring-[#0B0C11]" />
                     )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="w-80 bg-white border-[#E5E9F0] p-2 shadow-lg"
+                  className="w-80 bg-[#151821] border-[#222736] p-2 shadow-2xl text-slate-200"
                 >
                   <div className="flex items-center justify-between px-2 py-1">
-                    <DropdownMenuLabel className="text-xs font-bold text-slate-800 p-0 flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-[#00A3A1]" />
-                      Cobrança Inteligente & Alertas
+                    <DropdownMenuLabel className="text-xs font-bold text-slate-100 p-0 flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
+                      Alertas de Cobrança
                     </DropdownMenuLabel>
                     {devedoresParaCobrarHoje.length > 0 && (
-                      <Badge className="bg-rose-500 text-white text-[9px] px-1.5 py-0 font-bold">
+                      <Badge className="bg-rose-500 text-white text-[9px] px-1.5 py-0 font-bold border-0">
                         {devedoresParaCobrarHoje.length} hoje
                       </Badge>
                     )}
                   </div>
-                  <DropdownMenuSeparator />
+                  <DropdownMenuSeparator className="bg-[#222736]" />
 
                   {devedoresParaCobrarHoje.length > 0 ? (
                     <div className="py-1 px-1 space-y-2">
-                      <p className="text-[11px] text-slate-500 font-medium px-1">
-                        Devedores que precisam de contato hoje por ordem de prioridade:
+                      <p className="text-[11px] text-slate-400 font-medium px-1">
+                        Prioridades de cobrança para hoje:
                       </p>
                       <div className="space-y-1.5 max-h-56 overflow-y-auto">
                         {devedoresParaCobrarHoje.map((d) => (
                           <Link
                             key={d.id}
                             to="/devedores?tab=inteligente"
-                            className="block p-2 rounded-md bg-slate-50 hover:bg-teal-50/60 border border-slate-200 transition-colors"
+                            className="block p-2 rounded-lg bg-[#0B0C11] hover:bg-[#1B1F2B] border border-[#222736] transition-colors"
                           >
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-bold text-slate-800 truncate">{d.nome}</span>
-                              <span className="font-bold text-rose-600 ml-2 shrink-0">
+                              <span className="font-bold text-slate-200 truncate">{d.nome}</span>
+                              <span className="font-bold text-rose-400 ml-2 shrink-0 tabular-nums">
                                 {formatarMoeda(d.valor_em_aberto)}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between text-[10px] text-slate-500 mt-0.5">
+                            <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1">
                               <span>
                                 {d.setor} &bull; {d.tipo}
                               </span>
-                              <span className="text-[#00A3A1] font-semibold">
-                                Agir agora &rarr;
+                              <span className="text-[#D4AF37] font-semibold flex items-center gap-0.5">
+                                Cobrar &rarr;
                               </span>
                             </div>
                           </Link>
                         ))}
                       </div>
 
-                      <div className="pt-1 border-t border-slate-100">
+                      <div className="pt-1 border-t border-[#222736]">
                         <Link
                           to="/devedores?tab=inteligente"
-                          className="text-xs text-[#0F4C81] hover:underline font-bold flex items-center justify-center gap-1 py-1"
+                          className="text-xs text-[#D4AF37] hover:underline font-bold flex items-center justify-center gap-1 py-1"
                         >
-                          Ver fila inteligente completa
+                          Ver fila completa
                           <ArrowRight className="h-3 w-3" />
                         </Link>
                       </div>
                     </div>
                   ) : (
-                    <div className="py-4 px-2 text-center text-xs text-slate-500 space-y-1">
-                      <p className="font-semibold text-slate-700">Tudo em dia!</p>
-                      <p className="text-[11px] text-slate-400">
-                        Nenhum devedor com pendência de cobrança prioritária para hoje.
+                    <div className="py-4 px-2 text-center text-xs text-slate-400 space-y-1">
+                      <p className="font-semibold text-slate-200">Rotina em dia</p>
+                      <p className="text-[11px] text-slate-500">
+                        Nenhum devedor com pendência prioritária hoje.
                       </p>
                     </div>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
+
               {/* Avatar Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center focus:outline-none ring-offset-2 focus:ring-2 focus:ring-[#0F4C81] rounded-full">
-                    <Avatar className="h-8 w-8 border border-[#E5E9F0] bg-[#0F4C81] text-white">
-                      <AvatarFallback className="bg-[#0F4C81] text-white font-bold text-xs">
+                  <button className="flex items-center focus:outline-none ring-offset-2 ring-offset-[#0B0C11] focus:ring-2 focus:ring-[#D4AF37] rounded-full">
+                    <Avatar className="h-8 w-8 border border-[#D4AF37]/40 bg-[#151821] text-[#D4AF37]">
+                      <AvatarFallback className="bg-[#151821] text-[#D4AF37] font-bold text-xs">
                         {userInitial}
                       </AvatarFallback>
                     </Avatar>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 bg-white border-[#E5E9F0]">
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 bg-[#151821] border-[#222736] text-slate-200 shadow-2xl"
+                >
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-semibold text-slate-800">{userName}</p>
+                      <p className="text-sm font-semibold text-slate-100">{userName}</p>
                       <p className="text-xs text-slate-400 truncate">{userEmail}</p>
                     </div>
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
+                  <DropdownMenuSeparator className="bg-[#222736]" />
                   <DropdownMenuItem
                     onClick={handleLogout}
-                    className="text-rose-600 focus:bg-rose-50 text-xs cursor-pointer"
+                    className="text-rose-400 focus:bg-rose-500/10 focus:text-rose-300 text-xs cursor-pointer"
                   >
                     <LogOut className="mr-2 h-3.5 w-3.5" />
                     <span>Sair da conta</span>
@@ -642,19 +700,20 @@ export default function Layout() {
             </div>
           </header>
 
-          {/* MAIN CONTENT */}
-          <main className="flex-1 p-4 sm:p-6 w-full min-w-0">
+          {/* MAIN CONTENT WRAPPER */}
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 w-full min-w-0 max-w-7xl mx-auto">
             <Outlet />
           </main>
 
           {/* CHAT SECRETÁRIA INFOLEGIS (IA NATIVA COM VOZ E TEXTO) */}
           <InfolegisChatAssistant />
 
-          {/* FOOTER */}
-          <footer className="bg-white border-t border-[#E5E9F0] py-4 px-6 text-center text-xs text-slate-400">
+          {/* FOOTER MINIMALISTA */}
+          <footer className="bg-[#0B0C11] border-t border-[#222736] py-4 px-6 text-center text-xs text-slate-500">
             <p>
-              {emitente.nomeFantasia} &bull; {emitente.razaoSocial} &bull; CNPJ {emitente.cnpj}{' '}
-              &bull; {emitente.cidadeUf} &bull; &copy; {new Date().getFullYear()}
+              {emitente.nomeFantasia || 'Infolegis'} &bull; CNPJ {emitente.cnpj} &bull;{' '}
+              {emitente.cidadeUf || 'Brasília/DF'} &bull; Sistema Financeiro SAFI &copy;{' '}
+              {new Date().getFullYear()}
             </p>
           </footer>
         </div>

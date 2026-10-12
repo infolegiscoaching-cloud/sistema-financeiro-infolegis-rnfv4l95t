@@ -36,6 +36,23 @@ export default {
         ring: 'hsl(var(--ring))',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
+        // Cores semânticas customizadas NexaFin / Linear
+        safi: {
+          base: '#0B0C11',
+          card: '#151821',
+          cardHover: '#1B1F2B',
+          border: '#222736',
+          borderLight: '#2C3345',
+          gold: '#D4AF37',
+          goldMuted: '#9B8026',
+          goldLight: '#F3E5AB',
+          emerald: '#10B981',
+          emeraldBg: 'rgba(16, 185, 129, 0.1)',
+          coral: '#EF4444',
+          coralBg: 'rgba(239, 68, 68, 0.1)',
+          amber: '#F59E0B',
+          amberBg: 'rgba(245, 158, 11, 0.1)',
+        },
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',

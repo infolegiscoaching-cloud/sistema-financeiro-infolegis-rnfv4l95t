@@ -59,7 +59,7 @@ export const InfolegisLogo: FC<InfolegisLogoProps> = ({
     <img
       src={finalSrc}
       alt={alt}
-      className={`object-contain select-none mix-blend-multiply ${className}`}
+      className={`object-contain select-none ${className}`}
       loading="eager"
       style={{
         backgroundColor: 'transparent',

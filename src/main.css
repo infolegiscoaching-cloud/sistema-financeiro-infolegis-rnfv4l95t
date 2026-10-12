@@ -8,97 +8,61 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    /* Infolegis Palette: #0F4C81 corporate blue, #00A3A1 teal, #F5F7FB bg */
-    --background: 220 33% 97.5%;
-    --foreground: 218 39% 17%;
+  :root,
+  .dark {
+    /* Paleta tema escuro premium NexaFin / Linear / Stripe:
+       Base grafite profundo: #0B0C11 (rgb 11, 12, 17) -> hsl(230 21% 5.5%)
+       Cards & containers: #151821 (rgb 21, 24, 33) -> hsl(225 22% 10.6%)
+       Borda fina 1px: #222736 (rgb 34, 39, 54) -> hsl(225 23% 17.3%)
+       Dourado champanhe Infolegis: #D4AF37 -> hsl(46 65% 52%)
+       Verde esmeralda suave: #10B981 -> hsl(160 84% 39%)
+       Vermelho coral fosco: #EF4444 -> hsl(0 84% 60%)
+       Âmbar alertas: #F59E0B -> hsl(38 92% 50%)
+    */
+    --background: 230 21% 5.5%;
+    --foreground: 220 20% 95%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 218 39% 17%;
+    --card: 225 22% 10.6%;
+    --card-foreground: 220 20% 95%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 218 39% 17%;
+    --popover: 225 22% 10.6%;
+    --popover-foreground: 220 20% 95%;
 
-    --primary: 208 79% 28%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 46 65% 52%;
+    --primary-foreground: 230 21% 6%;
 
-    --secondary: 179 100% 32%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 225 20% 16%;
+    --secondary-foreground: 220 20% 95%;
 
-    --muted: 216 28% 95%;
-    --muted-foreground: 215 16% 45%;
+    --muted: 225 18% 14%;
+    --muted-foreground: 220 14% 60%;
 
-    --accent: 214 32% 93%;
-    --accent-foreground: 208 79% 28%;
+    --accent: 225 20% 16%;
+    --accent-foreground: 46 65% 52%;
 
-    --destructive: 0 84% 56%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 218 25% 90%;
-    --input: 218 25% 88%;
-    --ring: 208 79% 28%;
+    --border: 225 23% 17.3%;
+    --input: 225 23% 17.3%;
+    --ring: 46 65% 52%;
 
-    --radius: 0.625rem;
+    --radius: 0.75rem;
 
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 218 39% 17%;
-    --sidebar-primary: 208 79% 28%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 216 28% 95%;
-    --sidebar-accent-foreground: 208 79% 28%;
-    --sidebar-border: 218 25% 91%;
-    --sidebar-ring: 208 79% 28%;
+    --sidebar-background: 230 22% 7%;
+    --sidebar-foreground: 220 20% 90%;
+    --sidebar-primary: 46 65% 52%;
+    --sidebar-primary-foreground: 230 21% 6%;
+    --sidebar-accent: 225 22% 12%;
+    --sidebar-accent-foreground: 220 20% 98%;
+    --sidebar-border: 225 23% 16%;
+    --sidebar-ring: 46 65% 52%;
 
-    --chart-1: 208 79% 28%;
-    --chart-2: 179 100% 32%;
-    --chart-3: 262 83% 58%;
-    --chart-4: 24 88% 48%;
-    --chart-5: 161 94% 30%;
-  }
-
-  .dark {
-    /* Change the colors to match the design system consistent with the dark mode */
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 84% 4.9%;
-
-    --secondary: 222.2 84% 4.9%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 222.2 84% 4.9%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --accent: 222.2 84% 4.9%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 222.2 84% 4.9%;
-    --input: 222.2 84% 4.9%;
-    --ring: 214.3 31.8% 91.4%;
-    --sidebar-background: 222.2 84% 4.9%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 222.2 84% 4.9%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222.2 84% 4.9%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222.2 84% 4.9%;
-    --sidebar-ring: 222.2 84% 4.9%;
-
-    --chart-1: 270 100% 44%;
-    --chart-2: 164 100% 38%;
-    --chart-3: 43 100% 32%;
-    --chart-4: 340 100% 50%;
-    --chart-5: 10 100% 50%;
+    --chart-1: 46 65% 52%;
+    --chart-2: 160 84% 39%;
+    --chart-3: 0 84% 60%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 217 91% 60%;
   }
 
   /* NEVER REMOVE THIS */
@@ -107,20 +71,20 @@
     margin: 0 !important;
   }
 
-  /* Infolegis scrollbar customizada elegante */
+  /* Infolegis scrollbar customizada elegante no tema escuro Linear */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #f8fafc;
+    background: #0b0c11;
   }
   ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #222736;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: #353c50;
   }
 
   /* Micro-interações e transições padrão para elementos interativos */
@@ -144,6 +108,75 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background-color: #0b0c11;
+    color: #f1f3f9;
+  }
+
+  /* Linhas e cartões brancos herdados são mapeados para o tema escuro elegante Linear */
+  .bg-white {
+    background-color: #151821 !important;
+  }
+
+  .border-\[\#E5E9F0\],
+  .border-\[\#E2E8F0\],
+  .border-slate-100,
+  .border-slate-200 {
+    border-color: #222736 !important;
+  }
+
+  .bg-slate-50,
+  .bg-slate-100 {
+    background-color: #0b0c11 !important;
+  }
+
+  .text-slate-900,
+  .text-slate-800,
+  .text-\[\#1F3864\] {
+    color: #f1f3f9 !important;
+  }
+
+  .text-slate-700,
+  .text-slate-600 {
+    color: #cbd5e1 !important;
+  }
+
+  .text-slate-500,
+  .text-slate-400 {
+    color: #94a3b8 !important;
+  }
+
+  /* Inputs, selects e textareas globais escuros */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea:not(.bg-white-print) {
+    background-color: #0b0c11;
+    border-color: #222736;
+    color: #f1f3f9;
+  }
+
+  /* Ajustes para tabelas padrão nos módulos */
+  table thead tr {
+    background-color: #11131b !important;
+    border-bottom-color: #222736 !important;
+  }
+
+  table tbody tr {
+    border-bottom-color: #222736 !important;
+  }
+
+  table tbody tr:hover {
+    background-color: #1b1f2b !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #64748b !important;
+  }
+
+  /* Alinhamento tabular numérico padrão para KPIs, tabelas e valores financeiros */
+  .tabular-nums,
+  .font-tabular {
+    font-variant-numeric: tabular-nums;
   }
 
   /* Previne bloqueio residual de pointer-events no body enquanto houver modal aberto */

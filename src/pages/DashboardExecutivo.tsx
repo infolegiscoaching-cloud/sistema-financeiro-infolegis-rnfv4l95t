@@ -762,30 +762,30 @@ export default function DashboardExecutivo() {
   return (
     <div className="space-y-8 animate-fade-in pb-12">
       {/* CABEÇALHO DO PAINEL DE INDICADORES DO ADMINISTRADOR */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#151821] p-5 rounded-xl border border-[#222736]">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#0F4C81]/10 text-[#0F4C81] border border-[#0F4C81]/20">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20">
               <ShieldCheck className="w-3 h-3 mr-1" />
-              Painel do Administrador &bull; Saúde Financeira
+              Painel Executivo SAFI &bull; Saúde Financeira
             </span>
             <span className="text-xs text-slate-400">Tempo real</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-[#1F3864] tracking-tight">
-            Painel de Indicadores Financeiros
+          <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">
+            Dashboard Executivo
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Visão geral executiva com os números principais, liquidez, inadimplência e projeção de
-            fluxo para <strong className="text-slate-700">{currentOption.label}</strong>.
+          <p className="text-xs sm:text-sm text-slate-400">
+            Visão geral consolidada de liquidez, caixas PJ/PF, inadimplência e projeção para{' '}
+            <strong className="text-slate-200">{currentOption.label}</strong>.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
-            className="bg-[#0F4C81]/5 text-[#0F4C81] border-[#0F4C81]/20 font-semibold px-3 py-1.5 text-xs shadow-2xs"
+            className="bg-[#0B0C11] text-[#D4AF37] border-[#222736] font-semibold px-3 py-1.5 text-xs"
           >
-            <CalendarDays className="w-3.5 h-3.5 mr-1.5 text-[#0F4C81]" />
+            <CalendarDays className="w-3.5 h-3.5 mr-1.5 text-[#D4AF37]" />
             Período: {currentOption.label}
           </Badge>
           <Button
@@ -793,7 +793,7 @@ export default function DashboardExecutivo() {
             size="sm"
             onClick={() => carregarDados(true)}
             disabled={recarregando}
-            className="h-8 text-xs text-slate-600 border-slate-200 hover:bg-slate-50"
+            className="h-8 text-xs text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#1B1F2B] hover:text-white"
           >
             <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', recarregando && 'animate-spin')} />
             Atualizar
@@ -809,7 +809,7 @@ export default function DashboardExecutivo() {
               setTransfObservacao('')
               setModalTransferenciaAberto(true)
             }}
-            className="h-8 text-xs bg-[#0F4C81] text-white hover:bg-[#0F4C81]/90 shadow-2xs font-semibold"
+            className="h-8 text-xs bg-[#D4AF37] text-[#0B0C11] hover:bg-[#D4AF37]/90 font-bold shadow-sm"
           >
             <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
             Transferir entre Caixas
@@ -818,9 +818,9 @@ export default function DashboardExecutivo() {
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-8 text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5"
+              className="text-xs h-8 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#1B1F2B] hover:text-white"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5" />
+              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-[#D4AF37]" />
               Relatórios DRE
             </Button>
           </Link>
@@ -860,49 +860,51 @@ export default function DashboardExecutivo() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Caixa PJ */}
-          <Card className="border-[#0F4C81]/25 bg-gradient-to-br from-blue-50/40 via-white to-white shadow-xs relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#0F4C81]" />
+          <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden hover:border-[#353C50] transition-colors">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
             <CardHeader className="pb-2 pt-4 px-4 flex flex-row items-center justify-between">
               <div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-[#0F4C81]">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20">
                   Pessoa Jurídica
                 </span>
-                <CardTitle className="text-sm font-bold text-slate-700 mt-1">Caixa PJ</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-200 mt-1">Caixa PJ</CardTitle>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-blue-100 text-[#0F4C81] flex items-center justify-center font-black text-xs shadow-2xs">
+              <div className="h-8 w-8 rounded-lg bg-[#0B0C11] border border-[#222736] text-[#D4AF37] flex items-center justify-center font-black text-xs">
                 PJ
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-4 pt-1 space-y-2">
               <p
                 className={cn(
-                  'text-2xl font-black tracking-tight',
-                  saldosCaixas.saldoPJ >= 0 ? 'text-[#0F4C81]' : 'text-rose-600',
+                  'text-2xl sm:text-3xl font-black tracking-tight tabular-nums',
+                  saldosCaixas.saldoPJ >= 0 ? 'text-slate-100' : 'text-rose-400',
                 )}
               >
                 {formatarMoeda(saldosCaixas.saldoPJ)}
               </p>
-              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+              <div className="pt-2 border-t border-[#222736] text-[11px] text-slate-400 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>Entradas PJ:</span>
-                  <strong className="text-emerald-700">
+                  <strong className="text-emerald-400 tabular-nums">
                     +{formatarMoeda(saldosCaixas.entradasPJ)}
                   </strong>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Saídas PJ:</span>
-                  <strong className="text-rose-700">-{formatarMoeda(saldosCaixas.saidasPJ)}</strong>
+                  <strong className="text-rose-400 tabular-nums">
+                    -{formatarMoeda(saldosCaixas.saidasPJ)}
+                  </strong>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-100/60">
+                <div className="flex items-center justify-between text-[10px] text-slate-500 pt-0.5 border-t border-[#222736]/60">
                   <span>Transf. líquidas:</span>
                   <span
                     className={cn(
-                      'font-medium',
+                      'font-medium tabular-nums',
                       saldosCaixas.transferenciasLiquidasPJ > 0
-                        ? 'text-emerald-600'
+                        ? 'text-emerald-400'
                         : saldosCaixas.transferenciasLiquidasPJ < 0
-                          ? 'text-rose-600'
-                          : 'text-slate-400',
+                          ? 'text-rose-400'
+                          : 'text-slate-500',
                     )}
                   >
                     {saldosCaixas.transferenciasLiquidasPJ > 0 ? '+' : ''}
@@ -914,49 +916,51 @@ export default function DashboardExecutivo() {
           </Card>
 
           {/* Caixa PF */}
-          <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/40 via-white to-white shadow-xs relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-500" />
+          <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden hover:border-[#353C50] transition-colors">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-500" />
             <CardHeader className="pb-2 pt-4 px-4 flex flex-row items-center justify-between">
               <div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   Pessoa Física
                 </span>
-                <CardTitle className="text-sm font-bold text-slate-700 mt-1">Caixa PF</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-200 mt-1">Caixa PF</CardTitle>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-xs shadow-2xs">
+              <div className="h-8 w-8 rounded-lg bg-[#0B0C11] border border-[#222736] text-emerald-400 flex items-center justify-center font-black text-xs">
                 PF
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-4 pt-1 space-y-2">
               <p
                 className={cn(
-                  'text-2xl font-black tracking-tight',
-                  saldosCaixas.saldoPF >= 0 ? 'text-emerald-700' : 'text-rose-600',
+                  'text-2xl sm:text-3xl font-black tracking-tight tabular-nums',
+                  saldosCaixas.saldoPF >= 0 ? 'text-emerald-400' : 'text-rose-400',
                 )}
               >
                 {formatarMoeda(saldosCaixas.saldoPF)}
               </p>
-              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+              <div className="pt-2 border-t border-[#222736] text-[11px] text-slate-400 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>Entradas PF:</span>
-                  <strong className="text-emerald-700">
+                  <strong className="text-emerald-400 tabular-nums">
                     +{formatarMoeda(saldosCaixas.entradasPF)}
                   </strong>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Saídas PF:</span>
-                  <strong className="text-rose-700">-{formatarMoeda(saldosCaixas.saidasPF)}</strong>
+                  <strong className="text-rose-400 tabular-nums">
+                    -{formatarMoeda(saldosCaixas.saidasPF)}
+                  </strong>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-100/60">
+                <div className="flex items-center justify-between text-[10px] text-slate-500 pt-0.5 border-t border-[#222736]/60">
                   <span>Transf. líquidas:</span>
                   <span
                     className={cn(
-                      'font-medium',
+                      'font-medium tabular-nums',
                       saldosCaixas.transferenciasLiquidasPF > 0
-                        ? 'text-emerald-600'
+                        ? 'text-emerald-400'
                         : saldosCaixas.transferenciasLiquidasPF < 0
-                          ? 'text-rose-600'
-                          : 'text-slate-400',
+                          ? 'text-rose-400'
+                          : 'text-slate-500',
                     )}
                   >
                     {saldosCaixas.transferenciasLiquidasPF > 0 ? '+' : ''}
@@ -968,46 +972,46 @@ export default function DashboardExecutivo() {
           </Card>
 
           {/* Saldo Geral Consolidado (PJ + PF) */}
-          <Card className="border-slate-300 bg-gradient-to-br from-slate-50 via-white to-slate-50/50 shadow-xs relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#1F3864]" />
+          <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden hover:border-[#353C50] transition-colors">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
             <CardHeader className="pb-2 pt-4 px-4 flex flex-row items-center justify-between">
               <div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-800">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
                   Consolidado Total
                 </span>
-                <CardTitle className="text-sm font-bold text-slate-700 mt-1">
+                <CardTitle className="text-sm font-bold text-slate-200 mt-1">
                   Saldo Geral (PJ + PF)
                 </CardTitle>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-black text-xs shadow-2xs">
+              <div className="h-8 w-8 rounded-lg bg-[#0B0C11] border border-[#222736] text-[#D4AF37] flex items-center justify-center font-black text-xs">
                 TOTAL
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-4 pt-1 space-y-2">
               <p
                 className={cn(
-                  'text-2xl font-black tracking-tight',
-                  saldosCaixas.saldoGeral >= 0 ? 'text-[#1F3864]' : 'text-rose-600',
+                  'text-2xl sm:text-3xl font-black tracking-tight tabular-nums',
+                  saldosCaixas.saldoGeral >= 0 ? 'text-[#F3E5AB]' : 'text-rose-400',
                 )}
               >
                 {formatarMoeda(saldosCaixas.saldoGeral)}
               </p>
-              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+              <div className="pt-2 border-t border-[#222736] text-[11px] text-slate-400 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>Total de Entradas:</span>
-                  <strong className="text-emerald-700">
+                  <strong className="text-emerald-400 tabular-nums">
                     +{formatarMoeda(saldosCaixas.totalEntradas)}
                   </strong>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Total de Saídas:</span>
-                  <strong className="text-rose-700">
+                  <strong className="text-rose-400 tabular-nums">
                     -{formatarMoeda(saldosCaixas.totalSaidas)}
                   </strong>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-100/60">
+                <div className="flex items-center justify-between text-[10px] text-slate-500 pt-0.5 border-t border-[#222736]/60">
                   <span>Impacto de Transferências:</span>
-                  <span className="font-semibold text-slate-500">R$ 0,00 (Neutro)</span>
+                  <span className="font-semibold text-slate-400">R$ 0,00 (Neutro)</span>
                 </div>
               </div>
             </CardContent>
@@ -1028,105 +1032,100 @@ export default function DashboardExecutivo() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Card 1: Total a Receber em Aberto */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#16A34A]" />
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-500" />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
                   Total a Receber
                 </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-emerald-600 tracking-tight">
+                <CardTitle className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight tabular-nums">
                   {formatarMoeda(indicadores.totalReceberAberto)}
                 </CardTitle>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <ArrowUpCircle className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                <ArrowUpCircle className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-                <span className="font-medium text-slate-600">
+              <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+                <span className="font-medium text-slate-400">
                   {indicadores.qtdReceberAberto}{' '}
-                  {indicadores.qtdReceberAberto === 1 ? 'título em aberto' : 'títulos em aberto'}
+                  {indicadores.qtdReceberAberto === 1 ? 'título' : 'títulos'}
                 </span>
                 <Link
                   to="/contas-receber"
-                  className="text-[11px] text-[#0F4C81] hover:underline font-semibold"
+                  className="text-[11px] text-[#D4AF37] hover:underline font-semibold"
                 >
                   Ver todos
                 </Link>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
                 {renderComparativoBadge(indicadores.variacaoReceberAberto, 'positivo_se_sobe')}
               </div>
             </CardContent>
           </Card>
 
           {/* Card 2: Total a Pagar em Aberto */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#DC2626]" />
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-rose-500" />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-rose-400 uppercase tracking-wider">
                   Total a Pagar
                 </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-rose-600 tracking-tight">
+                <CardTitle className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight tabular-nums">
                   {formatarMoeda(indicadores.totalPagarAberto)}
                 </CardTitle>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <ArrowDownCircle className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20">
+                <ArrowDownCircle className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-                <span className="font-medium text-slate-600">
+              <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+                <span className="font-medium text-slate-400">
                   {indicadores.qtdPagarAberto}{' '}
-                  {indicadores.qtdPagarAberto === 1 ? 'conta em aberto' : 'contas em aberto'}
+                  {indicadores.qtdPagarAberto === 1 ? 'conta' : 'contas'}
                 </span>
                 <Link
                   to="/contas-pagar"
-                  className="text-[11px] text-rose-600 hover:underline font-semibold"
+                  className="text-[11px] text-rose-400 hover:underline font-semibold"
                 >
                   Ver todas
                 </Link>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
                 {renderComparativoBadge(indicadores.variacaoPagarAberto, 'negativo_se_sobe')}
               </div>
             </CardContent>
           </Card>
 
           {/* Card 3: Saldo do Período (Entradas menos Saídas) */}
-          <Card
-            className={cn(
-              'border shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between',
-              indicadores.saldoPeriodo >= 0 ? 'border-emerald-200' : 'border-rose-200',
-            )}
-          >
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
             <div
               className={cn(
-                'absolute top-0 left-0 right-0 h-1',
+                'absolute top-0 left-0 right-0 h-0.5',
                 indicadores.saldoPeriodo >= 0 ? 'bg-emerald-500' : 'bg-rose-500',
               )}
             />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                    Saldo do Período
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    Saldo do Mês
                   </p>
                   <Badge
                     variant="outline"
-                    className="text-[9px] px-1 py-0 h-4 border-slate-200 text-slate-500 font-medium"
+                    className="text-[9px] px-1 py-0 h-4 border-[#222736] text-slate-400 font-medium"
                   >
                     {currentOption.label}
                   </Badge>
                 </div>
                 <CardTitle
                   className={cn(
-                    'text-xl sm:text-2xl font-black tracking-tight',
-                    indicadores.saldoPeriodo >= 0 ? 'text-emerald-700' : 'text-rose-700',
+                    'text-xl sm:text-2xl font-black tracking-tight tabular-nums',
+                    indicadores.saldoPeriodo >= 0 ? 'text-emerald-400' : 'text-rose-400',
                   )}
                 >
                   {formatarMoeda(indicadores.saldoPeriodo)}
@@ -1134,109 +1133,109 @@ export default function DashboardExecutivo() {
               </div>
               <div
                 className={cn(
-                  'h-10 w-10 rounded-xl flex items-center justify-center shrink-0 shadow-2xs',
+                  'h-9 w-9 rounded-lg flex items-center justify-center shrink-0 border',
                   indicadores.saldoPeriodo >= 0
-                    ? 'bg-emerald-50 text-emerald-600'
-                    : 'bg-rose-50 text-rose-600',
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                    : 'bg-rose-500/10 text-rose-400 border-rose-500/20',
                 )}
               >
                 {indicadores.saldoPeriodo >= 0 ? (
-                  <TrendingUp className="h-5 w-5" />
+                  <TrendingUp className="h-4 w-4" />
                 ) : (
-                  <TrendingDown className="h-5 w-5" />
+                  <TrendingDown className="h-4 w-4" />
                 )}
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                <span className="text-emerald-700 font-semibold">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                <span className="text-emerald-400 font-semibold tabular-nums">
                   +{formatarMoeda(indicadores.entradasPeriodo)}
                 </span>
-                <span className="text-slate-400">&minus;</span>
-                <span className="text-rose-700 font-semibold">
+                <span className="text-slate-600">&minus;</span>
+                <span className="text-rose-400 font-semibold tabular-nums">
                   -{formatarMoeda(indicadores.saidasPeriodo)}
                 </span>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
                 {renderComparativoBadge(indicadores.variacaoSaldoPeriodo, 'positivo_se_sobe')}
               </div>
             </CardContent>
           </Card>
 
-          {/* Card 4: Valor Total em Atraso (Inadimplência) e Quantidade de Devedores */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between border-l-4 border-l-amber-500">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500" />
+          {/* Card 4: Valor Total em Atraso (Inadimplência) */}
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500" />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">
-                  Valor em Atraso
+                <p className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+                  Atrasados
                 </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-amber-600 tracking-tight">
+                <CardTitle className="text-xl sm:text-2xl font-black text-rose-400 tracking-tight tabular-nums">
                   {formatarMoeda(indicadores.valorTotalAtraso)}
                 </CardTitle>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
+                <AlertTriangle className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-                <span className="flex items-center gap-1 font-semibold text-amber-800">
-                  <Users2 className="h-3.5 w-3.5 text-amber-600" />
+              <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+                <span className="flex items-center gap-1 font-semibold text-slate-300">
+                  <Users2 className="h-3.5 w-3.5 text-amber-400" />
                   <strong>{indicadores.qtdDevedoresAtraso}</strong>{' '}
                   {indicadores.qtdDevedoresAtraso === 1 ? 'devedor' : 'devedores'}
                 </span>
                 <Link
                   to="/devedores"
-                  className="text-[11px] text-amber-700 hover:underline font-semibold"
+                  className="text-[11px] text-[#D4AF37] hover:underline font-semibold"
                 >
                   Cobranças
                 </Link>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
                 {renderComparativoBadge(indicadores.variacaoValorAtraso, 'negativo_se_sobe')}
               </div>
             </CardContent>
           </Card>
 
           {/* Card 5: Contas a Vencer nos Próximos 30 Dias */}
-          <Card className="border-[#E5E9F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 relative overflow-hidden bg-white flex flex-col justify-between border-l-4 border-l-[#0F4C81]">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#0F4C81]" />
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
             <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
               <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-[#0F4C81] uppercase tracking-wider">
-                  A Vencer (30 Dias)
+                <p className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-wider">
+                  A Vencer em 30 Dias
                 </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-[#1F3864] tracking-tight">
+                <CardTitle className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight tabular-nums">
                   {formatarMoeda(indicadores.aVencer30Total)}
                 </CardTitle>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0 shadow-2xs">
-                <Clock className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center shrink-0 border border-[#D4AF37]/20">
+                <Clock className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600 pt-1">
+              <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-400 pt-1">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-emerald-700 font-bold uppercase">
-                    A Receber ({indicadores.qtdVencer30Receber})
+                  <span className="text-[10px] text-emerald-400 font-bold uppercase">
+                    Rec. ({indicadores.qtdVencer30Receber})
                   </span>
-                  <span className="font-extrabold text-emerald-600 truncate">
+                  <span className="font-extrabold text-emerald-400 truncate tabular-nums">
                     {formatarMoeda(indicadores.aVencer30Receber)}
                   </span>
                 </div>
-                <div className="flex flex-col border-l border-slate-100 pl-2">
-                  <span className="text-[10px] text-rose-700 font-bold uppercase">
-                    A Pagar ({indicadores.qtdVencer30Pagar})
+                <div className="flex flex-col border-l border-[#222736] pl-2">
+                  <span className="text-[10px] text-rose-400 font-bold uppercase">
+                    Pag. ({indicadores.qtdVencer30Pagar})
                   </span>
-                  <span className="font-extrabold text-rose-600 truncate">
+                  <span className="font-extrabold text-rose-400 truncate tabular-nums">
                     {formatarMoeda(indicadores.aVencer30Pagar)}
                   </span>
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <div className="pt-2 border-t border-[#222736] flex items-center justify-between text-[11px] text-slate-400">
                 <span className="text-slate-500 font-medium">Horizonte próximo</span>
-                <span className="font-semibold text-slate-700">
+                <span className="font-semibold text-slate-300">
                   {indicadores.qtdVencer30Total} títulos
                 </span>
               </div>
@@ -1268,17 +1267,17 @@ export default function DashboardExecutivo() {
       <AreaPerguntasRespostasAdmin onAtualizarDados={() => carregarDados(true)} />
 
       {/* DETALHAMENTO DAS CONTAS A VENCER NOS PRÓXIMOS 30 DIAS */}
-      <section className="bg-white rounded-xl border border-[#E5E9F0] p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <section className="bg-[#151821] rounded-xl border border-[#222736] p-5 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#222736]">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center border border-[#D4AF37]/20">
               <CalendarClock className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-800">
+              <h3 className="text-base font-bold text-slate-100">
                 Detalhamento dos Próximos 30 Dias (Projeção de Caixa)
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-400">
                 Fluxo de liquidez previsto para os próximos 30 dias corridos a partir de hoje
               </p>
             </div>
@@ -1288,7 +1287,7 @@ export default function DashboardExecutivo() {
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs h-8 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                className="text-xs h-8 text-emerald-400 border-[#222736] bg-[#0B0C11] hover:bg-[#1B1F2B]"
               >
                 + Receber Títulos
               </Button>
@@ -1297,7 +1296,7 @@ export default function DashboardExecutivo() {
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs h-8 text-rose-700 border-rose-200 hover:bg-rose-50"
+                className="text-xs h-8 text-rose-400 border-[#222736] bg-[#0B0C11] hover:bg-[#1B1F2B]"
               >
                 Pagar Compromissos
               </Button>
@@ -1306,62 +1305,59 @@ export default function DashboardExecutivo() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-          <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+          <div className="p-4 rounded-xl bg-[#0B0C11] border border-[#222736]">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
-                <ArrowUpCircle className="h-4 w-4 text-emerald-600" />
+              <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                <ArrowUpCircle className="h-4 w-4" />
                 Previsão de Entradas
               </span>
-              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px] font-bold">
+              <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 text-[10px] font-bold">
                 {indicadores.qtdVencer30Receber} títulos
               </Badge>
             </div>
-            <p className="text-2xl font-black text-emerald-700 mt-2">
+            <p className="text-2xl font-black text-emerald-400 mt-2 tabular-nums">
               {formatarMoeda(indicadores.aVencer30Receber)}
             </p>
-            <p className="text-[11px] text-emerald-700/80 mt-1">
-              Mensalidades, honorários e serviços previstos para quitação nos próximos 30 dias
+            <p className="text-[11px] text-slate-400 mt-1">
+              Mensalidades, honorários e serviços previstos para os próximos 30 dias
             </p>
           </div>
 
-          <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200/80">
+          <div className="p-4 rounded-xl bg-[#0B0C11] border border-[#222736]">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-bold text-rose-800 uppercase tracking-wider flex items-center gap-1.5">
-                <ArrowDownCircle className="h-4 w-4 text-rose-600" />
+              <span className="text-xs font-bold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                <ArrowDownCircle className="h-4 w-4" />
                 Previsão de Saídas
               </span>
-              <Badge className="bg-rose-100 text-rose-800 border-rose-300 text-[10px] font-bold">
+              <Badge className="bg-rose-500/15 text-rose-400 border-rose-500/30 text-[10px] font-bold">
                 {indicadores.qtdVencer30Pagar} compromissos
               </Badge>
             </div>
-            <p className="text-2xl font-black text-rose-700 mt-2">
+            <p className="text-2xl font-black text-rose-400 mt-2 tabular-nums">
               {formatarMoeda(indicadores.aVencer30Pagar)}
             </p>
-            <p className="text-[11px] text-rose-700/80 mt-1">
+            <p className="text-[11px] text-slate-400 mt-1">
               Fornecedores, custos operacionais e obrigações com vencimento programado
             </p>
           </div>
 
           <div
             className={cn(
-              'p-4 rounded-xl border flex flex-col justify-between',
-              indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
-                ? 'bg-blue-50/60 border-blue-200/80 text-blue-900'
-                : 'bg-amber-50/60 border-amber-200/80 text-amber-900',
+              'p-4 rounded-xl border flex flex-col justify-between bg-[#0B0C11] border-[#222736]',
             )}
           >
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <Scale className="h-4 w-4 text-[#0F4C81]" />
+                <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <Scale className="h-4 w-4 text-[#D4AF37]" />
                   Balanço Projetado
                 </span>
                 <Badge
                   className={cn(
                     'text-[10px] font-bold',
                     indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
-                      ? 'bg-blue-100 text-blue-800 border-blue-300'
-                      : 'bg-amber-100 text-amber-800 border-amber-300',
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                      : 'bg-amber-500/15 text-amber-400 border-amber-500/30',
                   )}
                 >
                   {indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
@@ -1371,56 +1367,62 @@ export default function DashboardExecutivo() {
               </div>
               <p
                 className={cn(
-                  'text-2xl font-black mt-2',
+                  'text-2xl font-black mt-2 tabular-nums',
                   indicadores.aVencer30Receber >= indicadores.aVencer30Pagar
-                    ? 'text-[#0F4C81]'
-                    : 'text-amber-800',
+                    ? 'text-emerald-400'
+                    : 'text-amber-400',
                 )}
               >
                 {formatarMoeda(indicadores.aVencer30Receber - indicadores.aVencer30Pagar)}
               </p>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2">
+            <p className="text-[11px] text-slate-400 mt-2">
               Diferença entre entradas e saídas previstas para os próximos 30 dias corridos
             </p>
           </div>
         </div>
       </section>
 
-      {/* LISTA DOS ÚLTIMOS TÍTULOS A RECEBER E A PAGAR REGISTRADOS */}
+      {/* LISTA DOS ÚLTIMOS TÍTULOS A RECEBER E A PAGAR REGISTRADOS (Estilo Tabela NexaFin) */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+              <h3 className="text-base sm:text-lg font-bold text-slate-100">
                 Últimos Títulos Registrados no Sistema
               </h3>
               <Badge
                 variant="outline"
-                className="text-xs font-semibold text-slate-500 border-slate-200"
+                className="text-xs font-semibold text-slate-400 border-[#222736]"
               >
                 {ultimosTitulosUnificados.length} recentes
               </Badge>
             </div>
-            <p className="text-xs text-slate-500">
-              Lançamentos a receber e a pagar mais recentes, com descrição, cliente/fornecedor,
-              vencimento e status derivado
+            <p className="text-xs text-slate-400">
+              Lançamentos a receber e a pagar mais recentes, com cliente/fornecedor, vencimento e
+              status tabular
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <Tabs value={abaTitulos} onValueChange={(v) => setAbaTitulos(v as any)}>
-              <TabsList className="bg-slate-100 p-0.5 h-8">
-                <TabsTrigger value="todos" className="text-xs h-7 px-3 font-semibold">
+              <TabsList className="bg-[#151821] border border-[#222736] p-0.5 h-8">
+                <TabsTrigger
+                  value="todos"
+                  className="text-xs h-7 px-3 font-semibold data-[state=active]:bg-[#222736] data-[state=active]:text-white"
+                >
                   Todos
                 </TabsTrigger>
                 <TabsTrigger
                   value="receber"
-                  className="text-xs h-7 px-3 font-semibold text-emerald-700"
+                  className="text-xs h-7 px-3 font-semibold text-emerald-400 data-[state=active]:bg-[#222736]"
                 >
                   A Receber
                 </TabsTrigger>
-                <TabsTrigger value="pagar" className="text-xs h-7 px-3 font-semibold text-rose-700">
+                <TabsTrigger
+                  value="pagar"
+                  className="text-xs h-7 px-3 font-semibold text-rose-400 data-[state=active]:bg-[#222736]"
+                >
                   A Pagar
                 </TabsTrigger>
               </TabsList>
@@ -1428,10 +1430,10 @@ export default function DashboardExecutivo() {
           </div>
         </div>
 
-        <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
+        <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200">
+              <thead className="bg-[#11131B] text-slate-400 font-semibold border-b border-[#222736]">
                 <tr>
                   <th className="py-3 px-4 text-left">Tipo</th>
                   <th className="py-3 px-4 text-left">Descrição do Título</th>
@@ -1443,10 +1445,10 @@ export default function DashboardExecutivo() {
                   <th className="py-3 px-3 text-center">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#222736]">
                 {ultimosTitulosUnificados.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400">
+                    <td colSpan={8} className="py-12 text-center text-slate-500">
                       Nenhum título financeiro encontrado.
                     </td>
                   </tr>
@@ -1457,17 +1459,17 @@ export default function DashboardExecutivo() {
                     const nomeSetor = obterNomeSetor(titulo.setor)
 
                     return (
-                      <tr key={titulo.id} className="hover:bg-slate-50/70 transition-colors">
+                      <tr key={titulo.id} className="hover:bg-[#1B1F2B] transition-colors">
                         {/* Tipo */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           {ehReceber ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                              <ArrowUpCircle className="h-3 w-3 text-emerald-600" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/25">
+                              <ArrowUpCircle className="h-3 w-3" />
                               Receber
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                              <ArrowDownCircle className="h-3 w-3 text-rose-600" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/25">
+                              <ArrowDownCircle className="h-3 w-3" />
                               Pagar
                             </span>
                           )}
@@ -1475,7 +1477,7 @@ export default function DashboardExecutivo() {
 
                         {/* Descrição */}
                         <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-800 block truncate max-w-[240px]">
+                          <span className="font-semibold text-slate-100 block truncate max-w-[240px]">
                             {titulo.descricao}
                           </span>
                           {titulo.formaQuitacao && (
@@ -1486,7 +1488,7 @@ export default function DashboardExecutivo() {
                         </td>
 
                         {/* Cliente / Fornecedor */}
-                        <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                        <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                           <span
                             className="font-medium truncate max-w-[180px] block"
                             title={titulo.entidadeNome}
@@ -1498,9 +1500,9 @@ export default function DashboardExecutivo() {
                         {/* Setor */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           <span
-                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border border-[#222736]"
                             style={{
-                              backgroundColor: corSetor.corBg,
+                              backgroundColor: 'rgba(21, 24, 33, 0.9)',
                               color: corSetor.cor,
                             }}
                           >
@@ -1509,11 +1511,11 @@ export default function DashboardExecutivo() {
                         </td>
 
                         {/* Vencimento */}
-                        <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">
+                        <td className="py-3 px-4 whitespace-nowrap text-slate-400 font-medium tabular-nums">
                           {formatarData(titulo.dataVencimento)}
                         </td>
 
-                        {/* Badge de Status (derivação exata de vencimento e quitação) */}
+                        {/* Badge de Status */}
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <StatusContaBadge
                             status={titulo.status}
@@ -1526,8 +1528,8 @@ export default function DashboardExecutivo() {
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <span
                             className={cn(
-                              'font-bold text-xs',
-                              ehReceber ? 'text-emerald-600' : 'text-rose-600',
+                              'font-bold text-xs tabular-nums',
+                              ehReceber ? 'text-emerald-400' : 'text-rose-400',
                             )}
                           >
                             {ehReceber ? '+' : '-'}
@@ -1541,7 +1543,7 @@ export default function DashboardExecutivo() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-[11px] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-medium"
+                              className="h-7 px-2 text-[11px] text-[#D4AF37] hover:bg-[#222736] font-medium"
                             >
                               Abrir
                               <ArrowRight className="h-3 w-3 ml-1" />
@@ -1560,13 +1562,13 @@ export default function DashboardExecutivo() {
 
       {/* MODAL: TRANSFERIR ENTRE CAIXAS (PJ <-> PF) */}
       <Dialog open={modalTransferenciaAberto} onOpenChange={setModalTransferenciaAberto}>
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md bg-[#151821] border-[#222736] text-slate-100">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <ArrowLeftRight className="h-5 w-5 text-[#0F4C81]" />
+            <DialogTitle className="text-lg font-bold text-slate-100 flex items-center gap-2">
+              <ArrowLeftRight className="h-5 w-5 text-[#D4AF37]" />
               Transferir entre Caixas
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Movimente recursos entre o Caixa PJ e o Caixa PF sem afetar receitas ou despesas da
               empresa.
             </DialogDescription>
@@ -1574,18 +1576,18 @@ export default function DashboardExecutivo() {
 
           <form onSubmit={handleConfirmarTransferencia} className="space-y-4 pt-2">
             {erroTransferencia && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2">
+              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg text-xs text-rose-400 flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span className="flex-1">{erroTransferencia}</span>
               </div>
             )}
 
             {/* Origem e Destino com botão de inversão */}
-            <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
+            <div className="p-3 rounded-lg border border-[#222736] bg-[#0B0C11] space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                 {/* Caixa de Origem */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">Caixa de Origem *</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Caixa de Origem *</Label>
                   <SelectUi
                     value={transfOrigem}
                     onValueChange={(val: 'pj' | 'pf') => {
@@ -1593,10 +1595,10 @@ export default function DashboardExecutivo() {
                       setErroTransferencia(null)
                     }}
                   >
-                    <SelectTriggerUi className="bg-white border-slate-200 h-9 text-xs">
+                    <SelectTriggerUi className="bg-[#151821] border-[#222736] text-slate-200 h-9 text-xs">
                       <SelectValueUi />
                     </SelectTriggerUi>
-                    <SelectContentUi className="bg-white">
+                    <SelectContentUi className="bg-[#151821] border-[#222736] text-slate-200">
                       <SelectItemUi value="pj" className="text-xs">
                         Caixa PJ (Pessoa Jurídica)
                       </SelectItemUi>
@@ -1605,7 +1607,7 @@ export default function DashboardExecutivo() {
                       </SelectItemUi>
                     </SelectContentUi>
                   </SelectUi>
-                  <span className="text-[10px] text-slate-400 block">
+                  <span className="text-[10px] text-slate-400 block tabular-nums">
                     Saldo atual:{' '}
                     {formatarMoeda(
                       transfOrigem === 'pj' ? saldosCaixas.saldoPJ : saldosCaixas.saldoPF,
@@ -1615,7 +1617,7 @@ export default function DashboardExecutivo() {
 
                 {/* Caixa de Destino */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">Caixa de Destino *</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Caixa de Destino *</Label>
                   <SelectUi
                     value={transfDestino}
                     onValueChange={(val: 'pj' | 'pf') => {
@@ -1623,10 +1625,10 @@ export default function DashboardExecutivo() {
                       setErroTransferencia(null)
                     }}
                   >
-                    <SelectTriggerUi className="bg-white border-slate-200 h-9 text-xs">
+                    <SelectTriggerUi className="bg-[#151821] border-[#222736] text-slate-200 h-9 text-xs">
                       <SelectValueUi />
                     </SelectTriggerUi>
-                    <SelectContentUi className="bg-white">
+                    <SelectContentUi className="bg-[#151821] border-[#222736] text-slate-200">
                       <SelectItemUi value="pj" className="text-xs">
                         Caixa PJ (Pessoa Jurídica)
                       </SelectItemUi>
@@ -1635,7 +1637,7 @@ export default function DashboardExecutivo() {
                       </SelectItemUi>
                     </SelectContentUi>
                   </SelectUi>
-                  <span className="text-[10px] text-slate-400 block">
+                  <span className="text-[10px] text-slate-400 block tabular-nums">
                     Saldo atual:{' '}
                     {formatarMoeda(
                       transfDestino === 'pj' ? saldosCaixas.saldoPJ : saldosCaixas.saldoPF,
@@ -1650,9 +1652,9 @@ export default function DashboardExecutivo() {
                   variant="outline"
                   size="sm"
                   onClick={handleInverterCaixasTransferencia}
-                  className="h-7 text-[11px] text-slate-600 border-slate-200 hover:bg-white"
+                  className="h-7 text-[11px] text-slate-300 border-[#222736] bg-[#151821] hover:bg-[#1B1F2B]"
                 >
-                  <ArrowLeftRight className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                  <ArrowLeftRight className="h-3 w-3 mr-1 text-[#D4AF37]" />
                   Inverter Origem / Destino
                 </Button>
               </div>
@@ -1661,11 +1663,11 @@ export default function DashboardExecutivo() {
             {/* Valor e Data */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="transfValor" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="transfValor" className="text-xs font-semibold text-slate-300">
                   Valor (R$) *
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">R$</span>
+                  <span className="absolute left-3 top-2 text-xs font-bold text-slate-500">R$</span>
                   <Input
                     id="transfValor"
                     type="text"
@@ -1676,14 +1678,14 @@ export default function DashboardExecutivo() {
                       setTransfValor(e.target.value)
                       setErroTransferencia(null)
                     }}
-                    className="pl-9 h-9 text-xs bg-slate-50 border-[#E5E9F0] font-semibold"
+                    className="pl-9 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 font-semibold tabular-nums"
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="transfData" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="transfData" className="text-xs font-semibold text-slate-300">
                   Data da Transferência *
                 </Label>
                 <Input
@@ -1691,7 +1693,7 @@ export default function DashboardExecutivo() {
                   type="date"
                   value={transfData}
                   onChange={(e) => setTransfData(e.target.value)}
-                  className="h-9 text-xs bg-slate-50 border-[#E5E9F0]"
+                  className="h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100"
                   required
                 />
               </div>
@@ -1699,7 +1701,7 @@ export default function DashboardExecutivo() {
 
             {/* Observação Opcional */}
             <div className="space-y-1.5">
-              <Label htmlFor="transfObs" className="text-xs font-semibold text-slate-700">
+              <Label htmlFor="transfObs" className="text-xs font-semibold text-slate-300">
                 Observação (opcional)
               </Label>
               <Textarea
@@ -1708,7 +1710,7 @@ export default function DashboardExecutivo() {
                 placeholder="Ex.: Aporte de capital de giro, retirada autorizada, acerto entre contas..."
                 value={transfObservacao}
                 onChange={(e) => setTransfObservacao(e.target.value)}
-                className="text-xs bg-slate-50 border-[#E5E9F0] resize-none"
+                className="text-xs bg-[#0B0C11] border-[#222736] text-slate-100 resize-none"
               />
             </div>
 
@@ -1719,7 +1721,7 @@ export default function DashboardExecutivo() {
                 size="sm"
                 onClick={() => setModalTransferenciaAberto(false)}
                 disabled={salvandoTransferencia}
-                className="text-xs"
+                className="text-xs border-[#222736] text-slate-300 hover:bg-[#0B0C11]"
               >
                 Cancelar
               </Button>
@@ -1727,7 +1729,7 @@ export default function DashboardExecutivo() {
                 type="submit"
                 size="sm"
                 disabled={salvandoTransferencia}
-                className="text-xs bg-[#0F4C81] text-white hover:bg-[#0F4C81]/90"
+                className="text-xs bg-[#D4AF37] text-[#0B0C11] hover:bg-[#D4AF37]/90 font-bold"
               >
                 {salvandoTransferencia ? (
                   <>
@@ -1747,13 +1749,13 @@ export default function DashboardExecutivo() {
       </Dialog>
 
       {/* BANNER INFORMATIVO & ATALHOS EXECUTIVOS */}
-      <div className="bg-gradient-to-r from-[#0F4C81] to-[#1F3864] p-5 sm:p-6 rounded-xl text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-[#151821] border border-[#222736] p-5 sm:p-6 rounded-xl text-white shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center md:text-left">
-          <h4 className="text-base sm:text-lg font-bold flex items-center justify-center md:justify-start gap-2">
-            <Building2 className="h-5 w-5 text-[#00A3A1]" />
+          <h4 className="text-base sm:text-lg font-bold flex items-center justify-center md:justify-start gap-2 text-slate-100">
+            <Building2 className="h-5 w-5 text-[#D4AF37]" />
             Gestão Estratégica Infolegis
           </h4>
-          <p className="text-xs sm:text-sm text-slate-200">
+          <p className="text-xs sm:text-sm text-slate-400">
             Acompanhe indicadores detalhados nos outros módulos ou exporte relatórios consolidados
             para prestação de contas.
           </p>
@@ -1762,7 +1764,7 @@ export default function DashboardExecutivo() {
           <Link to="/contas-receber">
             <Button
               size="sm"
-              className="bg-white text-[#0F4C81] hover:bg-slate-100 text-xs font-bold"
+              className="bg-[#D4AF37] text-[#0B0C11] hover:bg-[#D4AF37]/90 text-xs font-bold"
             >
               + Nova Receita
             </Button>
@@ -1771,7 +1773,7 @@ export default function DashboardExecutivo() {
             <Button
               size="sm"
               variant="outline"
-              className="bg-transparent border-white text-white hover:bg-white/10 text-xs font-medium"
+              className="bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#1B1F2B] text-xs font-medium"
             >
               + Nova Despesa
             </Button>
@@ -1780,7 +1782,7 @@ export default function DashboardExecutivo() {
             <Button
               size="sm"
               variant="outline"
-              className="bg-transparent border-white/60 text-white hover:bg-white/10 text-xs font-medium"
+              className="bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#1B1F2B] text-xs font-medium"
             >
               Régua & Inadimplentes
             </Button>
@@ -1789,7 +1791,7 @@ export default function DashboardExecutivo() {
             <Button
               size="sm"
               variant="outline"
-              className="bg-transparent border-white/40 text-white hover:bg-white/10 text-xs font-medium"
+              className="bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#1B1F2B] text-xs font-medium"
             >
               Painel Financeiro
             </Button>
