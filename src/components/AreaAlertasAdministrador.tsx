@@ -93,25 +93,174 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
         </div>
       </div>
 
-      {/* Grid com os 3 Cards Principais de Alerta */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {/* 3 CARDS HORIZONTAIS DE ALERTA (ESTILO NEXAFIN COM TINTAS TRANSLÚCIDAS E SETA CLICÁVEL) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* BANNER 1: Vencendo em 5 dias (Âmbar/Dourado) */}
+        <div
+          className="relative rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 border transition-all hover:scale-[1.01] overflow-hidden"
+          style={{
+            backgroundColor: 'rgba(245, 158, 11, 0.12)',
+            borderColor: 'rgba(245, 158, 11, 0.35)',
+          }}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            {/* Chip de Ícone à esquerda */}
+            <div
+              className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0 border shadow-inner"
+              style={{
+                backgroundColor: 'rgba(245, 158, 11, 0.22)',
+                borderColor: 'rgba(245, 158, 11, 0.45)',
+              }}
+            >
+              <Calendar className="h-6 w-6 text-amber-300" />
+            </div>
+
+            <div className="min-w-0 space-y-0.5">
+              <span className="text-xs font-semibold text-amber-300 block truncate">
+                Vencendo em 5 dias
+              </span>
+              <p className="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums font-mono">
+                {formatarMoeda(vencendo5Dias.totalReceber + vencendo5Dias.totalPagar)}
+              </p>
+              <p className="text-[11px] text-slate-300 truncate">
+                {vencendo5Dias.qtdTotal} títulos (
+                <span className="text-emerald-300 font-medium">
+                  +{formatarMoeda(vencendo5Dias.totalReceber)}
+                </span>
+                {' / '}
+                <span className="text-rose-300 font-medium">
+                  -{formatarMoeda(vencendo5Dias.totalPagar)}
+                </span>
+                )
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/contas-receber"
+            className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 border transition-all hover:scale-105"
+            style={{
+              backgroundColor: 'rgba(245, 158, 11, 0.25)',
+              borderColor: 'rgba(245, 158, 11, 0.45)',
+            }}
+            title="Ver títulos a vencer"
+          >
+            <ChevronRight className="h-5 w-5 text-amber-200" />
+          </Link>
+        </div>
+
+        {/* BANNER 2: Inadimplência / Atrasados (Vermelho Coral) */}
+        <div
+          className="relative rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 border transition-all hover:scale-[1.01] overflow-hidden"
+          style={{
+            backgroundColor: 'rgba(239, 68, 68, 0.12)',
+            borderColor: 'rgba(239, 68, 68, 0.35)',
+          }}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            {/* Chip de Ícone à esquerda */}
+            <div
+              className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0 border shadow-inner"
+              style={{
+                backgroundColor: 'rgba(239, 68, 68, 0.22)',
+                borderColor: 'rgba(239, 68, 68, 0.45)',
+              }}
+            >
+              <AlertTriangle className="h-6 w-6 text-rose-300" />
+            </div>
+
+            <div className="min-w-0 space-y-0.5">
+              <span className="text-xs font-semibold text-rose-300 block truncate">
+                Inadimplência
+              </span>
+              <p className="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums font-mono">
+                {formatarMoeda(emAtraso.totalReceber)}
+              </p>
+              <p className="text-[11px] text-slate-300 truncate">
+                {emAtraso.qtdReceber} títulos de clientes em atraso
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/devedores"
+            className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 border transition-all hover:scale-105"
+            style={{
+              backgroundColor: 'rgba(239, 68, 68, 0.25)',
+              borderColor: 'rgba(239, 68, 68, 0.45)',
+            }}
+            title="Ver lista de inadimplência"
+          >
+            <ChevronRight className="h-5 w-5 text-rose-200" />
+          </Link>
+        </div>
+
+        {/* BANNER 3: Projeção Semanal (Azul Royal) */}
+        <div
+          className="relative rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 border transition-all hover:scale-[1.01] overflow-hidden"
+          style={{
+            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+            borderColor: 'rgba(2, 132, 199, 0.35)',
+          }}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            {/* Chip de Ícone à esquerda */}
+            <div
+              className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0 border shadow-inner"
+              style={{
+                backgroundColor: 'rgba(2, 132, 199, 0.22)',
+                borderColor: 'rgba(2, 132, 199, 0.45)',
+              }}
+            >
+              <TrendingUp className="h-6 w-6 text-sky-300" />
+            </div>
+
+            <div className="min-w-0 space-y-0.5">
+              <span className="text-xs font-semibold text-sky-300 block truncate">
+                Projeção semanal (7 dias)
+              </span>
+              <p className="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums font-mono">
+                {formatarMoeda(caixaBaixo.entradasPrevistas7d)}
+              </p>
+              <p className="text-[11px] text-slate-300 truncate">
+                Entradas previstas &bull; Saldo líq: {formatarMoeda(caixaBaixo.saldoProjetado7d)}
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/painel"
+            className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 border transition-all hover:scale-105"
+            style={{
+              backgroundColor: 'rgba(2, 132, 199, 0.25)',
+              borderColor: 'rgba(2, 132, 199, 0.45)',
+            }}
+            title="Abrir fluxo de caixa projetado"
+          >
+            <ChevronRight className="h-5 w-5 text-sky-200" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Grid com o Detalhamento dos Títulos dos Alertas (Accordion/Expansível) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* ========================================================
-            CARD 1: Vencendo nos Próximos 5 Dias
+            DETALHE 1: Próximos Vencimentos (5 Dias)
            ======================================================== */}
-        <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between border-t-2 border-t-[#D4AF37]">
+        <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between">
           <div>
             <CardHeader className="p-4 pb-3 border-b border-[#222736] bg-[#11131B]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center shrink-0 border border-[#D4AF37]/20">
+                  <div className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
                     <Clock className="h-4 w-4" />
                   </div>
                   <div>
                     <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
-                      Vencendo em 5 Dias
+                      Vencendo em 5 Dias &bull; Títulos Imediatos
                     </CardTitle>
                     <p className="text-[11px] text-slate-400">
-                      Receitas e despesas com prazo imediato
+                      Receitas e despesas com prazo imediato de liquidação
                     </p>
                   </div>
                 </div>
@@ -232,9 +381,9 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
         </Card>
 
         {/* ========================================================
-            CARD 2: Contas em Atraso (Mais Antigas Primeiro)
+            DETALHE 2: Contas em Atraso (Mais Antigas Primeiro)
            ======================================================== */}
-        <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between border-t-2 border-t-rose-500">
+        <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between">
           <div>
             <CardHeader className="p-4 pb-3 border-b border-[#222736] bg-[#11131B]">
               <div className="flex items-center justify-between">
@@ -244,10 +393,10 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
                   </div>
                   <div>
                     <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
-                      Contas em Atraso
+                      Contas em Atraso &bull; Prioridade Antigas
                     </CardTitle>
                     <p className="text-[11px] text-slate-400">
-                      Prioridade para as pendências mais antigas
+                      Pendências mais antigas ordenadas por tempo de atraso
                     </p>
                   </div>
                 </div>
@@ -358,190 +507,6 @@ export function AreaAlertasAdministrador({ alertas }: AreaAlertasAdministradorPr
               </div>
             </div>
           )}
-        </Card>
-
-        {/* ========================================================
-            CARD 3: Aviso de Caixa Baixo (Projeção 7 Dias)
-           ======================================================== */}
-        <Card
-          className={cn(
-            'border shadow-sm bg-[#151821] overflow-hidden flex flex-col justify-between border-t-2',
-            caixaBaixo.disparado
-              ? 'border-t-rose-500 border-[#222736]'
-              : caixaBaixo.configurado
-                ? 'border-t-emerald-500 border-[#222736]'
-                : 'border-t-slate-500 border-[#222736]',
-          )}
-        >
-          <div>
-            <CardHeader className="p-4 pb-3 border-b border-[#222736] bg-[#11131B]">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={cn(
-                      'h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border',
-                      caixaBaixo.disparado
-                        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30 animate-pulse'
-                        : caixaBaixo.configurado
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                          : 'bg-slate-500/15 text-slate-400 border-slate-500/30',
-                    )}
-                  >
-                    {caixaBaixo.disparado ? (
-                      <AlertTriangle className="h-4 w-4 text-rose-400" />
-                    ) : (
-                      <TrendingUp className="h-4 w-4 text-emerald-400" />
-                    )}
-                  </div>
-                  <div>
-                    <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
-                      Projeção de Caixa (7 Dias)
-                    </CardTitle>
-                    <p className="text-[11px] text-slate-400">
-                      Saldo líquido previsto para a semana
-                    </p>
-                  </div>
-                </div>
-
-                <Badge
-                  className={cn(
-                    'text-[10px] font-bold px-2 py-0.5',
-                    caixaBaixo.disparado
-                      ? 'bg-rose-500 text-white animate-pulse'
-                      : caixaBaixo.configurado
-                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                        : 'bg-slate-500/15 text-slate-400 border-slate-500/30',
-                  )}
-                >
-                  {caixaBaixo.disparado
-                    ? 'Alerta: Caixa Baixo'
-                    : caixaBaixo.configurado
-                      ? 'Caixa Saudável'
-                      : 'Informativo'}
-                </Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="p-4 space-y-3.5">
-              {/* Valor do saldo projetado */}
-              <div
-                className={cn(
-                  'p-3.5 rounded-xl border',
-                  caixaBaixo.disparado
-                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                    : caixaBaixo.saldoProjetado7d >= 0
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                      : 'bg-amber-500/10 border-amber-500/30 text-amber-300',
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1">
-                    {caixaBaixo.saldoProjetado7d >= 0 ? (
-                      <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
-                    )}
-                    Saldo Projetado (7 Dias)
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-400">Entradas − Saídas</span>
-                </div>
-                <p
-                  className={cn(
-                    'text-2xl font-black mt-1 tabular-nums',
-                    caixaBaixo.disparado
-                      ? 'text-rose-400'
-                      : caixaBaixo.saldoProjetado7d >= 0
-                        ? 'text-emerald-400'
-                        : 'text-amber-400',
-                  )}
-                >
-                  {formatarMoeda(caixaBaixo.saldoProjetado7d)}
-                </p>
-
-                {caixaBaixo.disparado && (
-                  <p className="text-[11px] text-rose-400 font-medium mt-1">
-                    Faltam <strong>{formatarMoeda(Math.abs(caixaBaixo.diferenca))}</strong> para
-                    atingir o mínimo estipulado.
-                  </p>
-                )}
-              </div>
-
-              {/* Detalhes do fluxo dos 7 dias */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-[#0B0C11] border border-[#222736]">
-                  <span className="text-[10px] text-slate-400 block font-medium">
-                    Entradas Previstas (7d)
-                  </span>
-                  <span className="font-extrabold text-emerald-400 text-xs tabular-nums">
-                    +{formatarMoeda(caixaBaixo.entradasPrevistas7d)}
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-lg bg-[#0B0C11] border border-[#222736]">
-                  <span className="text-[10px] text-slate-400 block font-medium">
-                    Saídas Previstas (7d)
-                  </span>
-                  <span className="font-extrabold text-rose-400 text-xs tabular-nums">
-                    -{formatarMoeda(caixaBaixo.saidasPrevistas7d)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Parâmetro de configuração do valor mínimo */}
-              <div className="p-2.5 rounded-lg bg-[#0B0C11] border border-[#222736] text-[11px] flex items-center justify-between">
-                <div>
-                  <span className="text-slate-400 block">Mínimo definido pelo Admin:</span>
-                  <span className="font-bold text-slate-200 text-xs tabular-nums">
-                    {caixaBaixo.configurado
-                      ? formatarMoeda(caixaBaixo.valorMinimo)
-                      : 'Não configurado (R$ 0,00)'}
-                  </span>
-                </div>
-                <Link to="/configuracoes?tab=emitente">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-2 text-[11px] text-[#D4AF37] hover:bg-[#151821] font-semibold"
-                  >
-                    Ajustar
-                    <ChevronRight className="h-3 w-3 ml-0.5" />
-                  </Button>
-                </Link>
-              </div>
-
-              {/* Mensagem explicativa */}
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                {caixaBaixo.disparado ? (
-                  <span className="text-rose-400 font-semibold">
-                    Atenção: O fluxo de caixa dos próximos 7 dias está abaixo da reserva mínima
-                    necessária definida pela administração. Antecipe recebimentos ou renegocie
-                    prazos de saída.
-                  </span>
-                ) : caixaBaixo.configurado ? (
-                  <span>
-                    O caixa projetado para os próximos 7 dias permanece seguro e acima do valor
-                    mínimo estabelecido.
-                  </span>
-                ) : (
-                  <span>
-                    Defina um valor mínimo de caixa nas Configurações do Emitente para ativar este
-                    aviso preventivo automático.
-                  </span>
-                )}
-              </p>
-            </CardContent>
-          </div>
-
-          <div className="p-3 pt-0 border-t border-[#222736] flex items-center justify-between text-xs bg-[#11131B]">
-            <span className="text-[11px] text-slate-500">Horizonte de 7 dias corridos</span>
-            <Link
-              to="/painel"
-              className="text-[11px] text-[#D4AF37] hover:underline font-semibold flex items-center gap-1"
-            >
-              Abrir Fluxo de Caixa
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-          </div>
         </Card>
       </div>
     </section>

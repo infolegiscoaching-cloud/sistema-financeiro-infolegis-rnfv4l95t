@@ -134,7 +134,7 @@ describe('FormattedAnswerContent', () => {
     const destaque = container.querySelector('strong')
     expect(destaque).toBeTruthy()
     expect(destaque?.textContent).toBe('R$ 15.350,00')
-    expect(destaque?.className).toContain('text-[#0F4C81]')
+    expect(destaque?.className).toContain('text-[#38BDF8]')
   })
 
   it('destaca valores avulsos R$ mesmo sem markdown', () => {

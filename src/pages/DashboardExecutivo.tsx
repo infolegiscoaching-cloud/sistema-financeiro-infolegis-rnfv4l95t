@@ -16,6 +16,8 @@ import {
   ArrowDownRight,
   Minus,
   Users2,
+  MoreHorizontal,
+  BarChart2,
   CalendarClock,
   Scale,
   Building2,
@@ -34,6 +36,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { SparklineSvg } from '@/components/SparklineSvg'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { AreaAlertasAdministrador } from '@/components/AreaAlertasAdministrador'
 import { ProjecaoFluxoCaixa } from '@/components/ProjecaoFluxoCaixa'
@@ -668,7 +671,7 @@ export default function DashboardExecutivo() {
     return lista
   }, [ultimosReceber, ultimosPagar, abaTitulos])
 
-  // Componente de Badge de Variação
+  // Componente de Badge de Variação no estilo NexaFin (contraste escuro garantido)
   const renderComparativoBadge = (
     variacao: { percent: number; direcao: 'up' | 'down' | 'equal' } | null,
     tipo: 'positivo_se_sobe' | 'negativo_se_sobe' = 'positivo_se_sobe',
@@ -676,20 +679,20 @@ export default function DashboardExecutivo() {
     if (!variacao) {
       return (
         <span
-          className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium"
+          className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium"
           title="Não há histórico registrado no mês anterior para cálculo de variação"
         >
-          <Minus className="h-3 w-3 text-slate-300" />
-          sem base de comparação
+          <Minus className="h-3 w-3 text-slate-600" />
+          sem base
         </span>
       )
     }
 
     if (variacao.direcao === 'equal' || variacao.percent === 0) {
       return (
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-          <Minus className="h-3 w-3 text-slate-400" />
-          0% vs. {mesAnteriorLabel}
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+          <Minus className="h-3 w-3 text-slate-500" />
+          0% vs. mês anterior
         </span>
       )
     }
@@ -700,19 +703,16 @@ export default function DashboardExecutivo() {
     return (
       <span
         className={cn(
-          'inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md',
-          ehBom
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : 'bg-rose-50 text-rose-700 border border-rose-200',
+          'inline-flex items-center gap-1 text-[11px] font-bold',
+          ehBom ? 'text-emerald-400' : 'text-rose-400',
         )}
       >
         {subiu ? (
-          <ArrowUpRight className="h-3.5 w-3.5" />
+          <ArrowUpRight className="h-3.5 w-3.5 text-current" />
         ) : (
-          <ArrowDownRight className="h-3.5 w-3.5" />
+          <ArrowDownRight className="h-3.5 w-3.5 text-current" />
         )}
-        {subiu ? '+' : '-'}
-        {variacao.percent}% vs. {mesAnteriorLabel}
+        <span>{variacao.percent}% vs. mês anterior</span>
       </span>
     )
   }
@@ -1019,227 +1019,266 @@ export default function DashboardExecutivo() {
         </div>
       </section>
 
-      {/* OS 5 CARDS PRINCIPAIS DE INDICADORES */}
+      {/* OS 5 CARDS PRINCIPAIS DE INDICADORES (ESTILO NEXAFIN COM SPARKLINES) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
             Principais Indicadores Financeiros
           </h3>
-          <span className="text-[11px] text-slate-400">
-            Valores atualizados em tempo real a partir dos cadastros financeiros
+          <span className="text-[11px] text-slate-500 hidden sm:inline">
+            Valores consolidados em tempo real &bull; {currentOption.label}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Card 1: Total a Receber em Aberto */}
-          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-500" />
-            <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
-              <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
-                  Total a Receber
-                </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight tabular-nums">
-                  {formatarMoeda(indicadores.totalReceberAberto)}
-                </CardTitle>
-              </div>
-              <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
-                <ArrowUpCircle className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                <span className="font-medium text-slate-400">
-                  {indicadores.qtdReceberAberto}{' '}
-                  {indicadores.qtdReceberAberto === 1 ? 'título' : 'títulos'}
-                </span>
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all bg-[#151821] flex flex-col justify-between p-4 rounded-xl">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                    <ArrowUpCircle className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-xs font-semibold text-slate-300">
+                    Receita total a receber
+                  </span>
+                </div>
                 <Link
                   to="/contas-receber"
-                  className="text-[11px] text-[#D4AF37] hover:underline font-semibold"
+                  className="text-slate-500 hover:text-slate-300 p-0.5 rounded transition-colors"
+                  title="Ver contas a receber"
                 >
-                  Ver todos
+                  <MoreHorizontal className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
+
+              <div className="mt-3">
+                <p className="text-2xl font-black text-slate-100 tracking-tight tabular-nums font-mono">
+                  {formatarMoeda(indicadores.totalReceberAberto)}
+                </p>
+                <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                  <span>
+                    {indicadores.qtdReceberAberto}{' '}
+                    {indicadores.qtdReceberAberto === 1 ? 'título' : 'títulos'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-end justify-between gap-2">
+              <div className="shrink-0">
                 {renderComparativoBadge(indicadores.variacaoReceberAberto, 'positivo_se_sobe')}
               </div>
-            </CardContent>
+              <SparklineSvg
+                data={[15, 24, 20, 32, 28, 42, 38, 55, 62]}
+                color="#10B981"
+                width={86}
+                height={28}
+              />
+            </div>
           </Card>
 
           {/* Card 2: Total a Pagar em Aberto */}
-          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-0.5 bg-rose-500" />
-            <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
-              <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-rose-400 uppercase tracking-wider">
-                  Total a Pagar
-                </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight tabular-nums">
-                  {formatarMoeda(indicadores.totalPagarAberto)}
-                </CardTitle>
-              </div>
-              <div className="h-9 w-9 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20">
-                <ArrowDownCircle className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                <span className="font-medium text-slate-400">
-                  {indicadores.qtdPagarAberto}{' '}
-                  {indicadores.qtdPagarAberto === 1 ? 'conta' : 'contas'}
-                </span>
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all bg-[#151821] flex flex-col justify-between p-4 rounded-xl">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
+                    <ArrowDownCircle className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-xs font-semibold text-slate-300">Total a pagar</span>
+                </div>
                 <Link
                   to="/contas-pagar"
-                  className="text-[11px] text-rose-400 hover:underline font-semibold"
+                  className="text-slate-500 hover:text-slate-300 p-0.5 rounded transition-colors"
+                  title="Ver contas a pagar"
                 >
-                  Ver todas
+                  <MoreHorizontal className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
+
+              <div className="mt-3">
+                <p className="text-2xl font-black text-slate-100 tracking-tight tabular-nums font-mono">
+                  {formatarMoeda(indicadores.totalPagarAberto)}
+                </p>
+                <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                  <span>
+                    {indicadores.qtdPagarAberto}{' '}
+                    {indicadores.qtdPagarAberto === 1 ? 'conta' : 'contas'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-end justify-between gap-2">
+              <div className="shrink-0">
                 {renderComparativoBadge(indicadores.variacaoPagarAberto, 'negativo_se_sobe')}
               </div>
-            </CardContent>
+              <SparklineSvg
+                data={[22, 18, 30, 24, 28, 36, 32, 40, 38]}
+                color="#EF4444"
+                width={86}
+                height={28}
+              />
+            </div>
           </Card>
 
-          {/* Card 3: Saldo do Período (Entradas menos Saídas) */}
-          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
-            <div
-              className={cn(
-                'absolute top-0 left-0 right-0 h-0.5',
-                indicadores.saldoPeriodo >= 0 ? 'bg-emerald-500' : 'bg-rose-500',
-              )}
-            />
-            <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Saldo do Mês
-                  </p>
-                  <Badge
-                    variant="outline"
-                    className="text-[9px] px-1 py-0 h-4 border-[#222736] text-slate-400 font-medium"
+          {/* Card 3: Saldo do Mês */}
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all bg-[#151821] flex flex-col justify-between p-4 rounded-xl">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div
+                    className={cn(
+                      'h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border',
+                      indicadores.saldoPeriodo >= 0
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        : 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+                    )}
                   >
-                    {currentOption.label}
-                  </Badge>
+                    {indicadores.saldoPeriodo >= 0 ? (
+                      <TrendingUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <TrendingDown className="h-3.5 w-3.5" />
+                    )}
+                  </div>
+                  <span className="text-xs font-semibold text-slate-300">Saldo do mês</span>
                 </div>
-                <CardTitle
+                <Badge
+                  variant="outline"
+                  className="text-[9px] px-1 py-0 h-4 border-[#222736] text-slate-400 font-medium"
+                >
+                  {currentOption.label}
+                </Badge>
+              </div>
+
+              <div className="mt-3">
+                <p
                   className={cn(
-                    'text-xl sm:text-2xl font-black tracking-tight tabular-nums',
+                    'text-2xl font-black tracking-tight tabular-nums font-mono',
                     indicadores.saldoPeriodo >= 0 ? 'text-emerald-400' : 'text-rose-400',
                   )}
                 >
                   {formatarMoeda(indicadores.saldoPeriodo)}
-                </CardTitle>
+                </p>
+                <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1 tabular-nums">
+                  <span className="text-emerald-400 font-medium">
+                    +{formatarMoeda(indicadores.entradasPeriodo)}
+                  </span>
+                  <span className="text-slate-600">&minus;</span>
+                  <span className="text-rose-400 font-medium">
+                    -{formatarMoeda(indicadores.saidasPeriodo)}
+                  </span>
+                </div>
               </div>
-              <div
-                className={cn(
-                  'h-9 w-9 rounded-lg flex items-center justify-center shrink-0 border',
-                  indicadores.saldoPeriodo >= 0
-                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                    : 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-                )}
-              >
-                {indicadores.saldoPeriodo >= 0 ? (
-                  <TrendingUp className="h-4 w-4" />
-                ) : (
-                  <TrendingDown className="h-4 w-4" />
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                <span className="text-emerald-400 font-semibold tabular-nums">
-                  +{formatarMoeda(indicadores.entradasPeriodo)}
-                </span>
-                <span className="text-slate-600">&minus;</span>
-                <span className="text-rose-400 font-semibold tabular-nums">
-                  -{formatarMoeda(indicadores.saidasPeriodo)}
-                </span>
-              </div>
-              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-end justify-between gap-2">
+              <div className="shrink-0">
                 {renderComparativoBadge(indicadores.variacaoSaldoPeriodo, 'positivo_se_sobe')}
               </div>
-            </CardContent>
+              <SparklineSvg
+                data={
+                  indicadores.saldoPeriodo >= 0
+                    ? [20, 26, 22, 34, 38, 48, 52]
+                    : [50, 42, 38, 30, 26, 20, 14]
+                }
+                color={indicadores.saldoPeriodo >= 0 ? '#10B981' : '#EF4444'}
+                width={86}
+                height={28}
+              />
+            </div>
           </Card>
 
-          {/* Card 4: Valor Total em Atraso (Inadimplência) */}
-          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500" />
-            <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
-              <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
-                  Atrasados
-                </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-rose-400 tracking-tight tabular-nums">
-                  {formatarMoeda(indicadores.valorTotalAtraso)}
-                </CardTitle>
-              </div>
-              <div className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
-                <AlertTriangle className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                <span className="flex items-center gap-1 font-semibold text-slate-300">
-                  <Users2 className="h-3.5 w-3.5 text-amber-400" />
-                  <strong>{indicadores.qtdDevedoresAtraso}</strong>{' '}
-                  {indicadores.qtdDevedoresAtraso === 1 ? 'devedor' : 'devedores'}
-                </span>
+          {/* Card 4: Recebíveis em atraso (Inadimplência) */}
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all bg-[#151821] flex flex-col justify-between p-4 rounded-xl">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
+                    <Clock className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-xs font-semibold text-slate-300">Recebíveis em atraso</span>
+                </div>
                 <Link
                   to="/devedores"
-                  className="text-[11px] text-[#D4AF37] hover:underline font-semibold"
+                  className="text-slate-500 hover:text-slate-300 p-0.5 rounded transition-colors"
+                  title="Ver cobranças e inadimplentes"
                 >
-                  Cobranças
+                  <MoreHorizontal className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="pt-2 border-t border-[#222736] flex items-center justify-between">
+
+              <div className="mt-3">
+                <p className="text-2xl font-black text-rose-400 tracking-tight tabular-nums font-mono">
+                  {formatarMoeda(indicadores.valorTotalAtraso)}
+                </p>
+                <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-1">
+                  <Users2 className="h-3 w-3 text-amber-400" />
+                  <span>
+                    {indicadores.qtdDevedoresAtraso}{' '}
+                    {indicadores.qtdDevedoresAtraso === 1 ? 'devedor' : 'devedores'} (
+                    {indicadores.qtdTitulosAtraso} títulos)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-end justify-between gap-2">
+              <div className="shrink-0">
                 {renderComparativoBadge(indicadores.variacaoValorAtraso, 'negativo_se_sobe')}
               </div>
-            </CardContent>
+              <SparklineSvg
+                data={[18, 22, 26, 32, 28, 38, 44, 48]}
+                color="#EF4444"
+                width={86}
+                height={28}
+              />
+            </div>
           </Card>
 
-          {/* Card 5: Contas a Vencer nos Próximos 30 Dias */}
-          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all relative overflow-hidden bg-[#151821] flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
-            <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
-              <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-wider">
-                  A Vencer em 30 Dias
-                </p>
-                <CardTitle className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight tabular-nums">
-                  {formatarMoeda(indicadores.aVencer30Total)}
-                </CardTitle>
-              </div>
-              <div className="h-9 w-9 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center shrink-0 border border-[#D4AF37]/20">
-                <Clock className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent className="px-4 pb-3.5 pt-0 space-y-2">
-              <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-400 pt-1">
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-emerald-400 font-bold uppercase">
-                    Rec. ({indicadores.qtdVencer30Receber})
-                  </span>
-                  <span className="font-extrabold text-emerald-400 truncate tabular-nums">
-                    {formatarMoeda(indicadores.aVencer30Receber)}
-                  </span>
+          {/* Card 5: Projeção (próximos 30 dias) */}
+          <Card className="border-[#222736] shadow-sm hover:border-[#353C50] transition-all bg-[#151821] flex flex-col justify-between p-4 rounded-xl">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/30">
+                    <BarChart2 className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-xs font-semibold text-slate-300">Projeção (30 dias)</span>
                 </div>
-                <div className="flex flex-col border-l border-[#222736] pl-2">
-                  <span className="text-[10px] text-rose-400 font-bold uppercase">
-                    Pag. ({indicadores.qtdVencer30Pagar})
-                  </span>
-                  <span className="font-extrabold text-rose-400 truncate tabular-nums">
-                    {formatarMoeda(indicadores.aVencer30Pagar)}
-                  </span>
-                </div>
-              </div>
-              <div className="pt-2 border-t border-[#222736] flex items-center justify-between text-[11px] text-slate-400">
-                <span className="text-slate-500 font-medium">Horizonte próximo</span>
-                <span className="font-semibold text-slate-300">
-                  {indicadores.qtdVencer30Total} títulos
+                <span className="text-slate-500 p-0.5" title="Projeção para os próximos 30 dias">
+                  <MoreHorizontal className="h-4 w-4" />
                 </span>
               </div>
-            </CardContent>
+
+              <div className="mt-3">
+                <p className="text-2xl font-black text-slate-100 tracking-tight tabular-nums font-mono">
+                  {formatarMoeda(indicadores.aVencer30Total)}
+                </p>
+                <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1 tabular-nums">
+                  <span className="text-emerald-400">
+                    Rec: {formatarMoeda(indicadores.aVencer30Receber)}
+                  </span>
+                  <span className="text-rose-400">
+                    Pag: {formatarMoeda(indicadores.aVencer30Pagar)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-end justify-between gap-2">
+              <div className="shrink-0 text-[11px] text-slate-400 flex items-center gap-1 font-semibold text-sky-400">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+                <span>{indicadores.qtdVencer30Total} previstos</span>
+              </div>
+              <SparklineSvg
+                data={[24, 28, 35, 30, 42, 48, 45, 58, 65]}
+                color="#0284C7"
+                width={86}
+                height={28}
+              />
+            </div>
           </Card>
         </div>
       </section>
