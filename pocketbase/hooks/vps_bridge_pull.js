@@ -27,10 +27,18 @@ routerAdd('POST', '/backend/v1/vps/queue', (e) => {
   if (!comando || comando.length > 4000) {
     return e.json(400, { ok: false, erro: 'comando vazio ou muito longo' })
   }
-  const perigosos = ['rm -rf /', 'mkfs', 'dd if=', ':(){', 'shutdown', 'reboot']
-  for (let i = 0; i < perigosos.length; i++) {
-    if (comando.indexOf(perigosos[i]) !== -1) {
-      return e.json(400, { ok: false, erro: 'bloqueado: ' + perigosos[i] })
+  // bloqueia destruição do SISTEMA (raiz /), não paths legítimos como /opt/...
+  const destrutivos = [
+    /rm\s+(-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r)[a-zA-Z]*\s+\/(\s|$)/,
+    /mkfs/,
+    /dd\s+if=/,
+    /:\(\)\{/,
+    /shutdown/,
+    /reboot/,
+  ]
+  for (let i = 0; i < destrutivos.length; i++) {
+    if (destrutivos[i].test(comando)) {
+      return e.json(400, { ok: false, erro: 'comando destrutivo bloqueado' })
     }
   }
   const col = $app.findCollectionByNameOrId('vps_commands')
