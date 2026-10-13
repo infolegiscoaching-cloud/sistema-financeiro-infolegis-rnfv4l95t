@@ -1550,17 +1550,17 @@ export default function PrestacaoContas() {
         {/* ========================================================= */}
         <TabsContent value="receitas_parceiro" className="space-y-6">
           {/* Card de Filtros e Seleção do Parceiro */}
-          <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm space-y-4">
+          <div className="p-4 rounded-xl border border-[#222736] bg-[#151821] shadow-sm space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-blue-50 text-[#0F4C81]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20">
                   <Percent className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-100">
                     Seleção de Receitas e Percentuais por Parceiro
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-400">
                     Escolha o parceiro (Adão ou Jael) para visualizar e marcar as receitas que
                     entram na apuração, definir percentuais individuais ou aplicar em lote.
                   </p>
@@ -1569,7 +1569,7 @@ export default function PrestacaoContas() {
 
               {/* Seletor de Parceiro */}
               <div className="flex items-center gap-2">
-                <Label className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                <Label className="text-xs font-semibold text-slate-300 whitespace-nowrap">
                   Parceiro:
                 </Label>
                 <Select
@@ -1581,15 +1581,19 @@ export default function PrestacaoContas() {
                     setPercentuaisLocais({})
                   }}
                 >
-                  <SelectTrigger className="w-[200px] h-9 text-xs font-semibold text-slate-800 bg-white border-slate-200">
+                  <SelectTrigger className="w-[220px] h-9 text-xs font-semibold text-slate-200 bg-[#0B0C11] border-[#222736] focus:border-[#D4AF37]">
                     <SelectValue placeholder="Selecione o parceiro..." />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos" className="text-xs">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
+                    <SelectItem value="todos" className="text-xs text-slate-400">
                       -- Selecione um Parceiro --
                     </SelectItem>
                     {parceiros.map((p) => (
-                      <SelectItem key={p.id} value={p.id} className="text-xs font-medium">
+                      <SelectItem
+                        key={p.id}
+                        value={p.id}
+                        className="text-xs font-medium text-slate-200 focus:bg-[#222736] focus:text-[#D4AF37]"
+                      >
                         {p.nome} ({p.percentual}%)
                       </SelectItem>
                     ))}
@@ -1600,34 +1604,36 @@ export default function PrestacaoContas() {
 
             {/* Banner explicativo conforme o parceiro selecionado */}
             {parceiroSelecionado && (
-              <div className="p-3.5 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border-slate-200">
+              <div className="p-3.5 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B0C11] border-[#222736]">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-full bg-blue-100 text-[#0F4C81]">
+                  <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
                     <Info className="h-4 w-4" />
                   </div>
                   <div>
-                    <span className="font-bold text-slate-800">
+                    <span className="font-bold text-slate-200">
                       Regra de Apuração: {parceiroSelecionado.nome} (
                       {parceiroSelecionado.percentual}% padrão)
                     </span>
-                    <p className="text-slate-500 text-[11px] mt-0.5">
+                    <p className="text-slate-400 text-[11px] mt-0.5">
                       {ehJael ? (
                         <>
-                          <strong className="text-emerald-700">Jael (Base Receita):</strong> Somente
+                          <strong className="text-emerald-400">Jael (Base Receita):</strong> Somente
                           receitas de matrículas e mensalidades do Curso de Inglês (setor Cursos e
                           Treinamentos). Despesas são desconsideradas.
                         </>
                       ) : ehAdao ? (
                         <>
-                          <strong className="text-blue-700">Adão (Base Lucro):</strong> Seleção
+                          <strong className="text-[#D4AF37]">Adão (Base Lucro):</strong> Seleção
                           livre das receitas que entram no cálculo (serviços contábeis,
                           certificados), com suporte a percentuais individuais por receita.
                         </>
                       ) : (
                         <>
                           Base de cálculo:{' '}
-                          <strong className="uppercase">{parceiroSelecionado.base_calculo}</strong>.
-                          Setores:{' '}
+                          <strong className="uppercase text-[#D4AF37]">
+                            {parceiroSelecionado.base_calculo}
+                          </strong>
+                          . Setores:{' '}
                           {(parceiroSelecionado.setores || []).map(getNomeSetor).join(', ') ||
                             'Geral'}
                           .
@@ -1639,12 +1645,12 @@ export default function PrestacaoContas() {
 
                 {/* Filtro específico de Origem conforme o perfil */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] font-semibold text-slate-600">Filtrar Origem:</span>
+                  <span className="text-[11px] font-semibold text-slate-400">Filtrar Origem:</span>
                   <Select value={filtroOrigemReceita} onValueChange={setFiltroOrigemReceita}>
-                    <SelectTrigger className="w-[170px] h-8 text-xs bg-white">
+                    <SelectTrigger className="w-[170px] h-8 text-xs bg-[#151821] border-[#222736] text-slate-200">
                       <SelectValue placeholder="Todas origens" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                       <SelectItem value="todas" className="text-xs">
                         Todas as Receitas
                       </SelectItem>
@@ -1684,10 +1690,10 @@ export default function PrestacaoContas() {
           </div>
 
           {!parceiroSelecionado ? (
-            <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-              <Users className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-700">Nenhum parceiro selecionado</p>
-              <p className="text-xs text-slate-400 mt-1">
+            <div className="p-12 text-center bg-[#151821] rounded-xl border border-[#222736]">
+              <Users className="h-8 w-8 text-slate-500 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-slate-300">Nenhum parceiro selecionado</p>
+              <p className="text-xs text-slate-500 mt-1">
                 Selecione Adão ou Jael no campo acima para carregar as receitas e definir os
                 percentuais.
               </p>
@@ -1695,7 +1701,7 @@ export default function PrestacaoContas() {
           ) : (
             <>
               {/* Barra de Ações em Lote e Resumo de Totais do Parceiro */}
-              <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="p-4 rounded-xl border border-[#222736] bg-[#151821] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                 {/* Ações em Lote */}
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="flex items-center gap-1.5 mr-2">
@@ -1713,32 +1719,32 @@ export default function PrestacaoContas() {
                           setReceitasSelecionadasIds(todasIds)
                         }
                       }}
-                      className="h-8 text-xs font-semibold gap-1.5"
+                      className="h-8 text-xs font-semibold gap-1.5 bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#11131B]"
                     >
                       {receitasElegiveisParceiro.length > 0 &&
                       receitasElegiveisParceiro.every((r) =>
                         receitasSelecionadasIds.includes(r.id),
                       ) ? (
                         <>
-                          <CheckSquare className="h-3.5 w-3.5 text-blue-600" />
+                          <CheckSquare className="h-3.5 w-3.5 text-[#D4AF37]" />
                           Desmarcar Todas
                         </>
                       ) : (
                         <>
-                          <Square className="h-3.5 w-3.5 text-slate-500" />
+                          <Square className="h-3.5 w-3.5 text-slate-400" />
                           Marcar Todas ({receitasElegiveisParceiro.length})
                         </>
                       )}
                     </Button>
-                    <span className="text-xs text-slate-500">
-                      <strong>{receitasSelecionadasIds.length}</strong> de{' '}
-                      {receitasElegiveisParceiro.length} selecionada(s)
+                    <span className="text-xs text-slate-400">
+                      <strong className="text-slate-200">{receitasSelecionadasIds.length}</strong>{' '}
+                      de {receitasElegiveisParceiro.length} selecionada(s)
                     </span>
                   </div>
 
                   {/* Campo de Aplicação de Percentual em Lote */}
                   {user?.role === 'admin' && (
-                    <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-lg border border-slate-200">
+                    <div className="flex items-center gap-1.5 bg-[#0B0C11] p-1 rounded-lg border border-[#222736]">
                       <Input
                         type="number"
                         min="0"
@@ -1747,13 +1753,13 @@ export default function PrestacaoContas() {
                         placeholder="% Lote"
                         value={percentualLoteInput}
                         onChange={(e) => setPercentualLoteInput(e.target.value)}
-                        className="w-20 h-7 text-xs bg-white text-center font-bold"
+                        className="w-20 h-7 text-xs bg-[#151821] border-[#222736] text-slate-100 text-center font-bold focus:border-[#D4AF37]"
                       />
                       <Button
                         size="sm"
                         onClick={handleAplicarPercentualEmLote}
                         disabled={salvandoPercentuais || receitasSelecionadasIds.length === 0}
-                        className="h-7 text-xs bg-[#0F4C81] hover:bg-[#0c3c66] text-white font-semibold gap-1 px-2.5"
+                        className="h-7 text-xs bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold gap-1 px-2.5"
                       >
                         {salvandoPercentuais ? (
                           'Aplicando...'
@@ -1770,43 +1776,43 @@ export default function PrestacaoContas() {
 
                 {/* Mini-Card com Valor Total Calculado para o Parceiro */}
                 {calculoParceiroSelecionado && (
-                  <div className="flex items-center gap-4 bg-emerald-50/70 border border-emerald-200 px-3.5 py-2 rounded-xl">
+                  <div className="flex items-center gap-4 bg-[#0B0C11] border border-[#222736] px-3.5 py-2 rounded-xl">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-emerald-800 block">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">
                         Receitas ({calculoParceiroSelecionado.quantidadeReceitas})
                       </span>
-                      <span className="text-sm font-bold text-emerald-900">
+                      <span className="text-sm font-bold text-emerald-400 font-mono tabular-nums">
                         {formatarMoeda(calculoParceiroSelecionado.receitasTotal)}
                       </span>
                     </div>
                     {calculoParceiroSelecionado.baseCalculo === 'lucro' && (
                       <>
-                        <div className="h-8 w-px bg-emerald-200"></div>
+                        <div className="h-8 w-px bg-[#222736]"></div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-rose-700 block">
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
                             Despesas Deduzidas
                           </span>
-                          <span className="text-sm font-bold text-rose-700">
+                          <span className="text-sm font-bold text-rose-400 font-mono tabular-nums">
                             {formatarMoeda(calculoParceiroSelecionado.despesasTotal)}
                           </span>
                         </div>
-                        <div className="h-8 w-px bg-emerald-200"></div>
+                        <div className="h-8 w-px bg-[#222736]"></div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-blue-800 block">
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
                             Lucro Apurado
                           </span>
-                          <span className="text-sm font-bold text-blue-900">
+                          <span className="text-sm font-bold text-slate-100 font-mono tabular-nums">
                             {formatarMoeda(calculoParceiroSelecionado.lucroCalculado)}
                           </span>
                         </div>
                       </>
                     )}
-                    <div className="h-8 w-px bg-emerald-200"></div>
+                    <div className="h-8 w-px bg-[#222736]"></div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-emerald-800 block">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">
                         Repasse Estimado ({parceiroSelecionado.nome})
                       </span>
-                      <span className="text-lg font-black text-emerald-700">
+                      <span className="text-lg font-black text-[#D4AF37] font-mono tabular-nums">
                         {formatarMoeda(calculoParceiroSelecionado.valorRepasse)}
                       </span>
                     </div>
@@ -1817,20 +1823,20 @@ export default function PrestacaoContas() {
               {ehAdao && (
                 <div className="space-y-4">
                   {/* Card do Formulário de Lançamento de Despesa */}
-                  <Card className="border border-amber-200/90 shadow-sm bg-gradient-to-r from-amber-50/40 via-white to-white">
-                    <CardHeader className="p-4 pb-2 border-b border-amber-100 flex flex-row items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="p-2 rounded-lg bg-amber-100 text-amber-800">
+                  <Card className="border border-[#222736] shadow-sm bg-[#151821]">
+                    <CardHeader className="p-4 pb-3 border-b border-[#222736] flex flex-row items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
                           <TrendingDown className="h-4 w-4" />
                         </div>
                         <div>
-                          <CardTitle className="text-sm font-bold text-slate-900">
+                          <CardTitle className="text-sm font-bold text-slate-100">
                             {despesaEmEdicao
                               ? 'Editar Despesa'
                               : 'Lançar Despesa da Prestação de Contas'}{' '}
                             — Adão
                           </CardTitle>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-400">
                             Lance guias, taxas e custos de certificado digital vinculados a este
                             período. Essas despesas são deduzidas das receitas selecionadas para
                             apuração do lucro.
@@ -1842,7 +1848,7 @@ export default function PrestacaoContas() {
                           variant="ghost"
                           size="sm"
                           onClick={handleCancelarEdicaoDespesa}
-                          className="text-xs text-slate-500 hover:text-slate-800"
+                          className="text-xs text-slate-400 hover:text-slate-200 hover:bg-[#222736]"
                         >
                           Cancelar edição
                         </Button>
@@ -1854,7 +1860,7 @@ export default function PrestacaoContas() {
                         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
                       >
                         <div className="lg:col-span-2">
-                          <Label className="text-xs font-semibold text-slate-700">
+                          <Label className="text-xs font-semibold text-slate-300">
                             Descrição da Despesa *
                           </Label>
                           <Input
@@ -1862,13 +1868,13 @@ export default function PrestacaoContas() {
                             placeholder="Ex: Guia DAE / Taxa Junta / Certificado A1"
                             value={descricaoDespesa}
                             onChange={(e) => setDescricaoDespesa(e.target.value)}
-                            className="h-8 text-xs bg-white mt-1"
+                            className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 mt-1 focus:border-[#D4AF37]"
                             required
                           />
                         </div>
 
                         <div>
-                          <Label className="text-xs font-semibold text-slate-700">
+                          <Label className="text-xs font-semibold text-slate-300">
                             Categoria *
                           </Label>
                           <Select
@@ -1877,23 +1883,32 @@ export default function PrestacaoContas() {
                               setCategoriaDespesa(val as CategoriaDespesaPrestacao)
                             }
                           >
-                            <SelectTrigger className="h-8 text-xs bg-white mt-1">
+                            <SelectTrigger className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 mt-1 focus:border-[#D4AF37]">
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="guia" className="text-xs font-medium">
+                            <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
+                              <SelectItem
+                                value="guia"
+                                className="text-xs font-medium focus:bg-[#222736]"
+                              >
                                 Guia
                               </SelectItem>
-                              <SelectItem value="taxa" className="text-xs font-medium">
+                              <SelectItem
+                                value="taxa"
+                                className="text-xs font-medium focus:bg-[#222736]"
+                              >
                                 Taxa
                               </SelectItem>
                               <SelectItem
                                 value="certificado_digital"
-                                className="text-xs font-medium"
+                                className="text-xs font-medium focus:bg-[#222736]"
                               >
                                 Certificado Digital
                               </SelectItem>
-                              <SelectItem value="outros" className="text-xs font-medium">
+                              <SelectItem
+                                value="outros"
+                                className="text-xs font-medium focus:bg-[#222736]"
+                              >
                                 Outros
                               </SelectItem>
                             </SelectContent>
@@ -1901,7 +1916,7 @@ export default function PrestacaoContas() {
                         </div>
 
                         <div>
-                          <Label className="text-xs font-semibold text-slate-700">
+                          <Label className="text-xs font-semibold text-slate-300">
                             Valor (R$) *
                           </Label>
                           <Input
@@ -1911,24 +1926,24 @@ export default function PrestacaoContas() {
                             placeholder="0,00"
                             value={valorDespesa}
                             onChange={(e) => setValorDespesa(e.target.value)}
-                            className="h-8 text-xs bg-white mt-1 font-bold"
+                            className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-rose-400 mt-1 font-bold font-mono focus:border-[#D4AF37]"
                             required
                           />
                         </div>
 
                         <div>
-                          <Label className="text-xs font-semibold text-slate-700">Data *</Label>
+                          <Label className="text-xs font-semibold text-slate-300">Data *</Label>
                           <Input
                             type="date"
                             value={dataDespesa}
                             onChange={(e) => setDataDespesa(e.target.value)}
-                            className="h-8 text-xs bg-white mt-1"
+                            className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 mt-1 focus:border-[#D4AF37]"
                             required
                           />
                         </div>
 
                         <div className="lg:col-span-4">
-                          <Label className="text-xs font-semibold text-slate-700">
+                          <Label className="text-xs font-semibold text-slate-300">
                             Observação (Opcional)
                           </Label>
                           <Input
@@ -1936,7 +1951,7 @@ export default function PrestacaoContas() {
                             placeholder="Detalhes adicionais, comprovante ou número da guia"
                             value={obsDespesa}
                             onChange={(e) => setObsDespesa(e.target.value)}
-                            className="h-8 text-xs bg-white mt-1"
+                            className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 mt-1 focus:border-[#D4AF37]"
                           />
                         </div>
 
@@ -1944,7 +1959,7 @@ export default function PrestacaoContas() {
                           <Button
                             type="submit"
                             disabled={salvandoDespesa}
-                            className="w-full h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold gap-1.5 shadow-sm"
+                            className="w-full h-8 text-xs bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold gap-1.5 shadow-sm"
                           >
                             {despesaEmEdicao ? (
                               <>
@@ -1964,15 +1979,15 @@ export default function PrestacaoContas() {
                   </Card>
 
                   {/* Tabela de Despesas Lançadas do Adão */}
-                  <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
-                    <div className="p-3.5 border-b border-slate-100 flex items-center justify-between">
+                  <div className="bg-[#151821] rounded-xl border border-[#222736] shadow-sm overflow-hidden">
+                    <div className="p-3.5 border-b border-[#222736] flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-900">
+                        <span className="text-xs font-bold text-slate-100">
                           Despesas Lançadas no Período ({despesasAdaoMes.length})
                         </span>
                         <Badge
                           variant="outline"
-                          className="text-[10px] bg-rose-50 text-rose-700 border-rose-200 font-bold"
+                          className="text-[10px] bg-rose-500/10 text-rose-400 border-rose-500/30 font-bold font-mono tabular-nums"
                         >
                           Total: {formatarMoeda(totalDespesasAdaoMes)}
                         </Badge>
@@ -1983,14 +1998,14 @@ export default function PrestacaoContas() {
                     </div>
 
                     {despesasAdaoMes.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-slate-400 italic">
+                      <div className="p-6 text-center text-xs text-slate-500 italic">
                         Nenhuma despesa lançada para o Adão neste mês. Utilize o formulário acima
                         para lançar guias, taxas ou certificados.
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-xs text-left">
-                          <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px]">
+                          <thead className="bg-[#11131B] text-slate-400 uppercase tracking-wider text-[10px]/[11px] border-b border-[#222736]">
                             <tr>
                               <th className="py-2.5 px-3 font-semibold">Data</th>
                               <th className="py-2.5 px-3 font-semibold">Descrição</th>
@@ -2000,13 +2015,13 @@ export default function PrestacaoContas() {
                               <th className="py-2.5 px-3 font-semibold text-center w-20">Ações</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-[#222736]">
                             {despesasAdaoMes.map((d) => (
-                              <tr key={d.id} className="hover:bg-slate-50/60 transition-colors">
-                                <td className="py-2 px-3 whitespace-nowrap text-slate-600">
+                              <tr key={d.id} className="hover:bg-[#11131B]/50 transition-colors">
+                                <td className="py-2 px-3 whitespace-nowrap text-slate-400">
                                   {d.data ? formatarData(d.data) : '—'}
                                 </td>
-                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                <td className="py-2 px-3 font-semibold text-slate-200">
                                   {d.descricao}
                                 </td>
                                 <td className="py-2 px-3 whitespace-nowrap">
@@ -2014,12 +2029,12 @@ export default function PrestacaoContas() {
                                     variant="outline"
                                     className={`text-[10px] uppercase font-bold ${
                                       d.categoria === 'guia'
-                                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                        ? 'bg-sky-500/10 text-sky-400 border-sky-500/30'
                                         : d.categoria === 'taxa'
-                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                                           : d.categoria === 'certificado_digital'
-                                            ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                                            ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
+                                            : 'bg-slate-500/10 text-slate-400 border-slate-500/30'
                                     }`}
                                   >
                                     {d.categoria === 'certificado_digital'
@@ -2027,8 +2042,8 @@ export default function PrestacaoContas() {
                                       : d.categoria}
                                   </Badge>
                                 </td>
-                                <td className="py-2 px-3 text-slate-500">{d.observacao || '—'}</td>
-                                <td className="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">
+                                <td className="py-2 px-3 text-slate-400">{d.observacao || '—'}</td>
+                                <td className="py-2 px-3 text-right font-bold text-rose-400 whitespace-nowrap font-mono tabular-nums">
                                   {formatarMoeda(d.valor)}
                                 </td>
                                 <td className="py-2 px-3 text-center whitespace-nowrap">
@@ -2037,7 +2052,7 @@ export default function PrestacaoContas() {
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => handleIniciarEdicaoDespesa(d)}
-                                      className="h-6 w-6 p-0 text-slate-500 hover:text-slate-800"
+                                      className="h-6 w-6 p-0 text-slate-400 hover:text-slate-100 hover:bg-[#222736]"
                                       title="Editar despesa"
                                     >
                                       <Pencil className="h-3 w-3" />
@@ -2048,7 +2063,7 @@ export default function PrestacaoContas() {
                                       onClick={() =>
                                         handleExcluirDespesaPrestacao(d.id, d.descricao)
                                       }
-                                      className="h-6 w-6 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                      className="h-6 w-6 p-0 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
                                       title="Excluir despesa"
                                     >
                                       <Trash2 className="h-3 w-3" />
@@ -2058,15 +2073,15 @@ export default function PrestacaoContas() {
                               </tr>
                             ))}
                           </tbody>
-                          <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800">
+                          <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-300">
                             <tr>
                               <td
                                 colSpan={4}
-                                className="py-2.5 px-3 text-right uppercase text-[11px]"
+                                className="py-2.5 px-3 text-right uppercase text-[11px] text-slate-400"
                               >
                                 Total de Despesas Lançadas (Adão):
                               </td>
-                              <td className="py-2.5 px-3 text-right text-rose-600 font-black">
+                              <td className="py-2.5 px-3 text-right text-rose-400 font-mono font-bold tabular-nums">
                                 {formatarMoeda(totalDespesasAdaoMes)}
                               </td>
                               <td></td>
@@ -2078,32 +2093,35 @@ export default function PrestacaoContas() {
                   </div>
                 </div>
               )}
-              {/* Tabela de Receitas Elegíveis com Seleção Individual e Percentual */}{' '}
-              <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
-                <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+              {/* Tabela de Receitas Elegíveis com Seleção Individual e Percentual */}
+              <div className="bg-[#151821] rounded-xl border border-[#222736] shadow-sm overflow-hidden">
+                <div className="p-4 border-b border-[#222736] flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">
+                    <h4 className="text-sm font-bold text-slate-100">
                       Receitas do Mês de {mesAtualFormatado} — {parceiroSelecionado.nome}
                     </h4>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-400">
                       Marque a caixa para incluir/excluir a receita da apuração e altere o %
                       individual quando necessário.
                     </p>
                   </div>
-                  <Badge variant="outline" className="text-xs font-semibold">
+                  <Badge
+                    variant="outline"
+                    className="text-xs font-semibold bg-[#0B0C11] text-slate-300 border-[#222736]"
+                  >
                     {receitasElegiveisParceiro.length} receitas disponíveis
                   </Badge>
                 </div>
 
                 {receitasElegiveisParceiro.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400 italic">
+                  <div className="p-8 text-center text-xs text-slate-500 italic">
                     Nenhuma receita encontrada para os critérios deste parceiro no mês de{' '}
                     {mesAtualFormatado}.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-50/75 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                      <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 uppercase tracking-wider text-[10px]/[11px]">
                         <tr>
                           <th className="py-3 px-3 w-10 text-center font-semibold">
                             <input
@@ -2121,7 +2139,7 @@ export default function PrestacaoContas() {
                                 )
                                 setReceitasSelecionadasIds(todas ? [] : todasIds)
                               }}
-                              className="rounded border-slate-300 text-[#0F4C81] focus:ring-blue-500 cursor-pointer"
+                              className="rounded border-[#222736] bg-[#0B0C11] text-[#D4AF37] focus:ring-[#D4AF37] cursor-pointer"
                             />
                           </th>
                           <th className="py-3 px-3 font-semibold">Vencimento / Recebido</th>
@@ -2137,7 +2155,7 @@ export default function PrestacaoContas() {
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[#222736]">
                         {receitasElegiveisParceiro.map((r) => {
                           const estaMarcada = receitasSelecionadasIds.includes(r.id)
                           const pct = obterPercentualConta(r)
@@ -2155,8 +2173,8 @@ export default function PrestacaoContas() {
                               key={r.id}
                               className={`transition-colors ${
                                 estaMarcada
-                                  ? 'hover:bg-blue-50/30'
-                                  : 'bg-slate-50/40 text-slate-400'
+                                  ? 'hover:bg-[#11131B]/60'
+                                  : 'bg-[#0B0C11]/40 text-slate-500 opacity-60'
                               }`}
                             >
                               {/* Checkbox de seleção */}
@@ -2171,27 +2189,27 @@ export default function PrestacaoContas() {
                                         : [...prev, r.id],
                                     )
                                   }}
-                                  className="rounded border-slate-300 text-[#0F4C81] focus:ring-blue-500 cursor-pointer"
+                                  className="rounded border-[#222736] bg-[#0B0C11] text-[#D4AF37] focus:ring-[#D4AF37] cursor-pointer"
                                 />
                               </td>
 
                               {/* Data Vencimento */}
                               <td className="py-3 px-3 whitespace-nowrap">
-                                <div className="font-semibold text-slate-800">
+                                <div className="font-semibold text-slate-200">
                                   {r.data_vencimento ? formatarData(r.data_vencimento) : '—'}
                                 </div>
                                 {r.data_recebimento && (
-                                  <span className="text-[10px] text-emerald-600 block">
+                                  <span className="text-[10px] text-emerald-400 block font-mono">
                                     Rec: {formatarData(r.data_recebimento)}
                                   </span>
                                 )}
                               </td>
 
                               {/* Descrição */}
-                              <td className="py-3 px-3 font-medium text-slate-900 max-w-xs">
+                              <td className="py-3 px-3 font-medium text-slate-100 max-w-xs">
                                 <div>{r.descricao}</div>
                                 {r.numero_documento && (
-                                  <span className="text-[10px] text-slate-400">
+                                  <span className="text-[10px] text-slate-500 font-mono">
                                     Doc: {r.numero_documento}
                                   </span>
                                 )}
@@ -2199,18 +2217,18 @@ export default function PrestacaoContas() {
 
                               {/* Cliente e Origem */}
                               <td className="py-3 px-3">
-                                <div className="font-semibold text-slate-800">
+                                <div className="font-semibold text-slate-200">
                                   {r.expand?.cliente?.nome || 'Cliente não informado'}
                                 </div>
                                 <div className="flex items-center gap-1 mt-0.5">
                                   <Badge
                                     variant="secondary"
-                                    className="text-[10px] bg-slate-100 text-slate-700 py-0"
+                                    className="text-[10px] bg-[#0B0C11] text-slate-300 border border-[#222736] py-0"
                                   >
                                     {getNomeSetor(r.setor)}
                                   </Badge>
                                   {sub && (
-                                    <span className="text-[10px] text-amber-700 bg-amber-50 px-1 rounded border border-amber-200">
+                                    <span className="text-[10px] text-amber-300 bg-amber-500/10 px-1 rounded border border-amber-500/30 font-semibold">
                                       {sub}
                                     </span>
                                   )}
@@ -2220,13 +2238,13 @@ export default function PrestacaoContas() {
                               {/* Situação */}
                               <td className="py-3 px-3 text-center whitespace-nowrap">
                                 {r.status === 'recebido' ? (
-                                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">
+                                  <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-semibold">
                                     Recebido
                                   </Badge>
                                 ) : (
                                   <Badge
                                     variant="outline"
-                                    className="text-amber-700 border-amber-300 bg-amber-50 text-[10px]"
+                                    className="text-amber-400 border-amber-500/30 bg-amber-500/10 text-[10px] font-semibold"
                                   >
                                     Pendente
                                   </Badge>
@@ -2234,7 +2252,7 @@ export default function PrestacaoContas() {
                               </td>
 
                               {/* Valor da Receita */}
-                              <td className="py-3 px-3 text-right font-bold text-slate-800 whitespace-nowrap">
+                              <td className="py-3 px-3 text-right font-bold text-slate-100 whitespace-nowrap font-mono tabular-nums">
                                 {formatarMoeda(valorReceita)}
                               </td>
 
@@ -2259,9 +2277,9 @@ export default function PrestacaoContas() {
                                         [r.id]: isNaN(novoV) ? 0 : novoV,
                                       }))
                                     }}
-                                    className="w-16 h-7 text-xs text-center font-bold bg-white"
+                                    className="w-16 h-7 text-xs text-center font-bold bg-[#0B0C11] border-[#222736] text-slate-100 focus:border-[#D4AF37]"
                                   />
-                                  <span className="text-xs font-bold text-slate-500">%</span>
+                                  <span className="text-xs font-bold text-slate-400">%</span>
                                   {percentuaisLocais[r.id] !== undefined &&
                                     percentuaisLocais[r.id] !== pct && (
                                       <Button
@@ -2273,7 +2291,7 @@ export default function PrestacaoContas() {
                                             percentuaisLocais[r.id],
                                           )
                                         }
-                                        className="h-7 text-[10px] px-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                                        className="h-7 text-[10px] px-1.5 text-emerald-400 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20"
                                         title="Salvar percentual desta receita"
                                       >
                                         <Check className="h-3 w-3" />
@@ -2283,11 +2301,11 @@ export default function PrestacaoContas() {
                               </td>
 
                               {/* Repasse Calculado Desta Receita */}
-                              <td className="py-3 px-3 text-right font-black text-emerald-600 whitespace-nowrap">
+                              <td className="py-3 px-3 text-right font-bold text-emerald-400 whitespace-nowrap font-mono tabular-nums">
                                 {estaMarcada ? (
                                   formatarMoeda(valorRepasseItem)
                                 ) : (
-                                  <span className="text-slate-300 font-normal italic">
+                                  <span className="text-slate-500 font-normal italic font-sans">
                                     Desmarcada (R$ 0)
                                   </span>
                                 )}
@@ -2296,12 +2314,15 @@ export default function PrestacaoContas() {
                           )
                         })}
                       </tbody>
-                      <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 text-xs">
+                      <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-300 text-xs">
                         <tr>
-                          <td colSpan={5} className="py-3 px-3 text-right uppercase text-[11px]">
+                          <td
+                            colSpan={5}
+                            className="py-3 px-3 text-right uppercase text-[11px] text-slate-400"
+                          >
                             Totais ({receitasSelecionadasIds.length} receitas selecionadas):
                           </td>
-                          <td className="py-3 px-3 text-right text-slate-900 font-bold">
+                          <td className="py-3 px-3 text-right text-emerald-400 font-mono font-bold tabular-nums">
                             {formatarMoeda(
                               receitasElegiveisParceiro
                                 .filter((r) => receitasSelecionadasIds.includes(r.id))
@@ -2318,7 +2339,7 @@ export default function PrestacaoContas() {
                             )}
                           </td>
                           <td></td>
-                          <td className="py-3 px-3 text-right text-emerald-600 text-sm font-black">
+                          <td className="py-3 px-3 text-right text-[#D4AF37] text-sm font-black font-mono tabular-nums">
                             {formatarMoeda(calculoParceiroSelecionado?.valorRepasse || 0)}
                           </td>
                         </tr>
@@ -2336,37 +2357,41 @@ export default function PrestacaoContas() {
         {/* ========================================================= */}
         <TabsContent value="conferencia" className="space-y-6">
           {/* Barra de Filtros e Exportação do Relatório de Conferência */}
-          <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="p-4 rounded-xl border border-[#222736] bg-[#151821] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Scale className="h-5 w-5 text-[#0F4C81]" />
-                <h3 className="text-sm font-bold text-slate-900">
-                  Relatório de Conferência — Receitas vs. Despesas Lado a Lado
-                </h3>
+                <div className="p-2 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20">
+                  <Scale className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-100">
+                    Relatório de Conferência — Receitas vs. Despesas Lado a Lado
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Confronto minucioso entre as receitas selecionadas e as despesas deduzidas do
+                    parceiro, com apuração de lucro e repasse.
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Confronto minucioso entre as receitas selecionadas e as despesas deduzidas do
-                parceiro, com apuração de lucro e repasse.
-              </p>
             </div>
 
             {/* Filtros de Período e Parceiro */}
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-500 font-medium">Parceiro:</span>
+                <span className="text-xs text-slate-400 font-medium">Parceiro:</span>
                 <Select
                   value={filtroConferenciaParceiro}
                   onValueChange={setFiltroConferenciaParceiro}
                 >
-                  <SelectTrigger className="h-8 text-xs bg-slate-50 min-w-[140px]">
+                  <SelectTrigger className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-200 min-w-[150px] focus:border-[#D4AF37]">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todos" className="text-xs font-semibold">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
+                    <SelectItem value="todos" className="text-xs font-semibold focus:bg-[#222736]">
                       Todos os Parceiros
                     </SelectItem>
                     {parceiros.map((p) => (
-                      <SelectItem key={p.id} value={p.id} className="text-xs">
+                      <SelectItem key={p.id} value={p.id} className="text-xs focus:bg-[#222736]">
                         {p.nome} ({p.base_calculo === 'lucro' ? 'Lucro' : 'Receita'})
                       </SelectItem>
                     ))}
@@ -2375,15 +2400,19 @@ export default function PrestacaoContas() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-500 font-medium">Período:</span>
+                <span className="text-xs text-slate-400 font-medium">Período:</span>
                 <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="h-8 text-xs bg-slate-50 min-w-[130px] font-bold text-[#0F4C81]">
-                    <Calendar className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
+                  <SelectTrigger className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-[#D4AF37] font-bold min-w-[130px] focus:border-[#D4AF37]">
+                    <Calendar className="h-3.5 w-3.5 mr-1 text-[#D4AF37]" />
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                     {monthOptions.map((m) => (
-                      <SelectItem key={m.value} value={m.value} className="text-xs">
+                      <SelectItem
+                        key={m.value}
+                        value={m.value}
+                        className="text-xs focus:bg-[#222736]"
+                      >
                         {m.label}
                       </SelectItem>
                     ))}
@@ -2392,17 +2421,21 @@ export default function PrestacaoContas() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-500 font-medium">Origem:</span>
+                <span className="text-xs text-slate-400 font-medium">Origem:</span>
                 <Select value={filtroConferenciaOrigem} onValueChange={setFiltroConferenciaOrigem}>
-                  <SelectTrigger className="h-8 text-xs bg-slate-50 min-w-[120px]">
+                  <SelectTrigger className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-200 min-w-[130px] focus:border-[#D4AF37]">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todas" className="text-xs">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
+                    <SelectItem value="todas" className="text-xs focus:bg-[#222736]">
                       Todas as origens
                     </SelectItem>
                     {agrupamentoOrigensReceitas.map((grp, idx) => (
-                      <SelectItem key={idx} value={grp.origem} className="text-xs">
+                      <SelectItem
+                        key={idx}
+                        value={grp.origem}
+                        className="text-xs focus:bg-[#222736]"
+                      >
                         {grp.origem}
                       </SelectItem>
                     ))}
@@ -2463,9 +2496,9 @@ export default function PrestacaoContas() {
                     })
                   }
                 }}
-                className="h-8 text-xs gap-1.5 text-slate-700"
+                className="h-8 text-xs gap-1.5 bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#11131B]"
               >
-                <FileDown className="h-3.5 w-3.5 text-emerald-600" />
+                <FileDown className="h-3.5 w-3.5 text-emerald-400" />
                 Excel
               </Button>
 
@@ -2496,9 +2529,9 @@ export default function PrestacaoContas() {
                     })
                   }
                 }}
-                className="h-8 text-xs gap-1.5 text-slate-700"
+                className="h-8 text-xs gap-1.5 bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#11131B]"
               >
-                <Printer className="h-3.5 w-3.5 text-blue-600" />
+                <Printer className="h-3.5 w-3.5 text-sky-400" />
                 PDF
               </Button>
             </div>
@@ -2506,74 +2539,82 @@ export default function PrestacaoContas() {
 
           {/* Cards com o Cálculo Completo da Conferência */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="border border-slate-200/90 shadow-sm bg-white">
+            <Card className="border border-[#222736] shadow-sm bg-[#151821] rounded-xl">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Total de Receitas
                   </span>
-                  <TrendingUp className="h-4 w-4 text-emerald-600" />
+                  <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <TrendingUp className="h-4 w-4" />
+                  </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl font-black text-emerald-700">
+                  <span className="text-2xl font-black text-emerald-400 font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalReceitas)}
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     {lancamentosIndividuaisReceitas.length} lançamentos elegíveis
                   </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border border-slate-200/90 shadow-sm bg-white">
+            <Card className="border border-[#222736] shadow-sm bg-[#151821] rounded-xl">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Total de Despesas
                   </span>
-                  <TrendingDown className="h-4 w-4 text-rose-600" />
+                  <div className="p-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                    <TrendingDown className="h-4 w-4" />
+                  </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl font-black text-rose-600">
+                  <span className="text-2xl font-black text-rose-400 font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalDespesas)}
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     {conferenciaDespesas.length} despesas lançadas no período
                   </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border border-slate-200/90 shadow-sm bg-blue-50/40">
+            <Card className="border border-[#222736] shadow-sm bg-[#151821] rounded-xl">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Lucro Apurado (Confronto)
                   </span>
-                  <Scale className="h-4 w-4 text-blue-600" />
+                  <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                    <Scale className="h-4 w-4" />
+                  </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl font-black text-blue-900">
+                  <span className="text-2xl font-black text-slate-100 font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalLucro)}
                   </span>
-                  <p className="text-[11px] text-blue-700 mt-0.5">Receitas menos Despesas</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Receitas menos Despesas</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border border-emerald-300 shadow-sm bg-gradient-to-br from-emerald-500 to-teal-700 text-white">
+            <Card className="border border-[#D4AF37]/30 shadow-sm bg-[#151821] rounded-xl">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
                     Repasse Final Apurado
                   </span>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-200" />
+                  <div className="p-2 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl font-black text-white">
+                  <span className="text-2xl font-black text-[#D4AF37] font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalRepasse)}
                   </span>
-                  <p className="text-[11px] text-emerald-100 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     {filtroConferenciaParceiro !== 'todos'
                       ? 'Após aplicar percentual do parceiro'
                       : 'Total consolidado de todos os parceiros'}
@@ -2590,22 +2631,22 @@ export default function PrestacaoContas() {
           >
             {/* COLUNA ESQUERDA: COMPOSIÇÃO DA RECEITA SELECIONADA */}
             <div className="space-y-4">
-              <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-full">
-                <div className="p-4 border-b border-slate-100 bg-emerald-50/50 flex items-center justify-between">
+              <div className="bg-[#151821] rounded-xl border border-[#222736] shadow-sm overflow-hidden flex flex-col h-full">
+                <div className="p-4 border-b border-[#222736] bg-[#11131B] flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-md bg-emerald-100 text-emerald-800">
+                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                         <TrendingUp className="h-4 w-4" />
                       </div>
-                      <h4 className="text-sm font-bold text-slate-900">
+                      <h4 className="text-sm font-bold text-slate-100">
                         1. Composição da Receita Selecionada
                       </h4>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-slate-400 mt-0.5">
                       Lançamentos individuais e agrupamento por origem/subsetor
                     </p>
                   </div>
-                  <Badge className="bg-emerald-600 text-white font-bold text-xs">
+                  <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold font-mono text-xs tabular-nums">
                     {formatarMoeda(totaisConferencia.totalReceitas)}
                   </Badge>
                 </div>
@@ -2613,17 +2654,17 @@ export default function PrestacaoContas() {
                 <div className="p-4 space-y-4 flex-1">
                   {/* Agrupamento por Origem / Subsetor */}
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
                       Agrupamento por Origem / Serviço
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {agrupamentoOrigensReceitas.map((grp, i) => (
                         <div
                           key={i}
-                          className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/60 flex items-center justify-between"
+                          className="p-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] flex items-center justify-between"
                         >
                           <div>
-                            <span className="text-xs font-semibold text-slate-800 block">
+                            <span className="text-xs font-semibold text-slate-200 block">
                               {grp.origem}
                             </span>
                             <span className="text-[10px] text-slate-400">
@@ -2631,7 +2672,7 @@ export default function PrestacaoContas() {
                               {getNomeSetor(grp.setor)}
                             </span>
                           </div>
-                          <span className="text-xs font-bold text-emerald-700">
+                          <span className="text-xs font-bold text-emerald-400 font-mono tabular-nums">
                             {formatarMoeda(grp.total)}
                           </span>
                         </div>
@@ -2641,12 +2682,12 @@ export default function PrestacaoContas() {
 
                   {/* Tabela dos Lançamentos Individuais de Receita */}
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
                       Lançamentos Individuais ({lancamentosIndividuaisReceitas.length})
                     </span>
-                    <div className="overflow-x-auto border border-slate-200/80 rounded-lg max-h-96 overflow-y-auto">
+                    <div className="overflow-x-auto border border-[#222736] rounded-lg max-h-96 overflow-y-auto">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] sticky top-0">
+                        <thead className="bg-[#11131B] text-slate-400 uppercase tracking-wider text-[10px]/[11px] sticky top-0 border-b border-[#222736]">
                           <tr>
                             <th className="py-2 px-3 font-semibold">Parceiro</th>
                             <th className="py-2 px-3 font-semibold">Descrição / Origem</th>
@@ -2655,48 +2696,51 @@ export default function PrestacaoContas() {
                             <th className="py-2 px-3 text-right font-semibold">Repasse</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-[#222736]">
                           {lancamentosIndividuaisReceitas.length === 0 ? (
                             <tr>
-                              <td colSpan={5} className="py-6 text-center text-slate-400 italic">
+                              <td colSpan={5} className="py-6 text-center text-slate-500 italic">
                                 Nenhuma receita localizada para o filtro selecionado.
                               </td>
                             </tr>
                           ) : (
                             lancamentosIndividuaisReceitas.map((r, i) => (
-                              <tr key={i} className="hover:bg-slate-50/60">
-                                <td className="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">
+                              <tr key={i} className="hover:bg-[#11131B]/50 transition-colors">
+                                <td className="py-2 px-3 font-bold text-slate-200 whitespace-nowrap">
                                   {r.parceiroNome}
                                 </td>
                                 <td className="py-2 px-3">
-                                  <div className="font-medium text-slate-900">{r.descricao}</div>
-                                  <div className="text-[10px] text-slate-500">
+                                  <div className="font-medium text-slate-100">{r.descricao}</div>
+                                  <div className="text-[10px] text-slate-400">
                                     {r.origem || getNomeSetor(r.setor)}
                                   </div>
                                 </td>
-                                <td className="py-2 px-3 text-right font-medium text-emerald-700 whitespace-nowrap">
+                                <td className="py-2 px-3 text-right font-medium text-emerald-400 whitespace-nowrap font-mono tabular-nums">
                                   {formatarMoeda(r.valor)}
                                 </td>
-                                <td className="py-2 px-3 text-right font-semibold text-slate-700 whitespace-nowrap">
+                                <td className="py-2 px-3 text-right font-semibold text-slate-300 whitespace-nowrap">
                                   {r.percentualAplicado}%
                                 </td>
-                                <td className="py-2 px-3 text-right font-black text-emerald-600 whitespace-nowrap">
+                                <td className="py-2 px-3 text-right font-black text-emerald-400 whitespace-nowrap font-mono tabular-nums">
                                   {formatarMoeda(r.valorRepasseCalculado)}
                                 </td>
                               </tr>
                             ))
                           )}
                         </tbody>
-                        <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 sticky bottom-0">
+                        <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-300 sticky bottom-0">
                           <tr>
-                            <td colSpan={2} className="py-2.5 px-3 uppercase text-[10px]">
+                            <td
+                              colSpan={2}
+                              className="py-2.5 px-3 uppercase text-[10px] text-slate-400"
+                            >
                               Total de Receitas:
                             </td>
-                            <td className="py-2.5 px-3 text-right text-emerald-700">
+                            <td className="py-2.5 px-3 text-right text-emerald-400 font-mono tabular-nums">
                               {formatarMoeda(totaisConferencia.totalReceitas)}
                             </td>
                             <td></td>
-                            <td className="py-2.5 px-3 text-right text-emerald-600">
+                            <td className="py-2.5 px-3 text-right text-[#D4AF37] font-mono tabular-nums">
                               {formatarMoeda(totaisConferencia.totalRepasse)}
                             </td>
                           </tr>
@@ -2710,22 +2754,22 @@ export default function PrestacaoContas() {
 
             {/* COLUNA DIREITA: DETALHAMENTO DAS DESPESAS LANÇADAS */}
             <div className="space-y-4">
-              <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-full">
-                <div className="p-4 border-b border-slate-100 bg-rose-50/50 flex items-center justify-between">
+              <div className="bg-[#151821] rounded-xl border border-[#222736] shadow-sm overflow-hidden flex flex-col h-full">
+                <div className="p-4 border-b border-[#222736] bg-[#11131B] flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-md bg-rose-100 text-rose-800">
+                      <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
                         <TrendingDown className="h-4 w-4" />
                       </div>
-                      <h4 className="text-sm font-bold text-slate-900">
+                      <h4 className="text-sm font-bold text-slate-100">
                         2. Detalhamento das Despesas Deduzidas
                       </h4>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-slate-400 mt-0.5">
                       Guias, taxas, certificados digitais e outras despesas vinculadas
                     </p>
                   </div>
-                  <Badge className="bg-rose-600 text-white font-bold text-xs">
+                  <Badge className="bg-rose-500/10 text-rose-400 border border-rose-500/30 font-bold font-mono text-xs tabular-nums">
                     {formatarMoeda(totaisConferencia.totalDespesas)}
                   </Badge>
                 </div>
@@ -2733,7 +2777,7 @@ export default function PrestacaoContas() {
                 <div className="p-4 space-y-4 flex-1">
                   {/* Resumo por Categoria de Despesa */}
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
                       Agrupamento por Categoria de Despesa
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2759,15 +2803,15 @@ export default function PrestacaoContas() {
                         return (
                           <div
                             key={cat}
-                            className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/60"
+                            className="p-2.5 rounded-lg border border-[#222736] bg-[#0B0C11]"
                           >
-                            <span className="text-[11px] font-bold text-slate-700 block uppercase">
+                            <span className="text-[11px] font-bold text-slate-300 block uppercase">
                               {labelCat}
                             </span>
-                            <span className="text-xs font-black text-rose-600 mt-1 block">
+                            <span className="text-xs font-black text-rose-400 mt-1 block font-mono tabular-nums">
                               {formatarMoeda(totalCat)}
                             </span>
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-[10px] text-slate-500">
                               {itensCat.length} {itensCat.length === 1 ? 'item' : 'itens'}
                             </span>
                           </div>
@@ -2778,12 +2822,12 @@ export default function PrestacaoContas() {
 
                   {/* Tabela dos Lançamentos de Despesa */}
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
                       Despesas Lançadas no Período ({conferenciaDespesas.length})
                     </span>
-                    <div className="overflow-x-auto border border-slate-200/80 rounded-lg max-h-96 overflow-y-auto">
+                    <div className="overflow-x-auto border border-[#222736] rounded-lg max-h-96 overflow-y-auto">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] sticky top-0">
+                        <thead className="bg-[#11131B] text-slate-400 uppercase tracking-wider text-[10px]/[11px] sticky top-0 border-b border-[#222736]">
                           <tr>
                             <th className="py-2 px-3 font-semibold">Data</th>
                             <th className="py-2 px-3 font-semibold">Descrição</th>
@@ -2791,23 +2835,23 @@ export default function PrestacaoContas() {
                             <th className="py-2 px-3 text-right font-semibold">Valor (R$)</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-[#222736]">
                           {conferenciaDespesas.length === 0 ? (
                             <tr>
-                              <td colSpan={4} className="py-8 text-center text-slate-400 italic">
+                              <td colSpan={4} className="py-8 text-center text-slate-500 italic">
                                 Nenhuma despesa deduzida no período selecionado.
                               </td>
                             </tr>
                           ) : (
                             conferenciaDespesas.map((d) => (
-                              <tr key={d.id} className="hover:bg-slate-50/60">
-                                <td className="py-2 px-3 text-slate-600 whitespace-nowrap">
+                              <tr key={d.id} className="hover:bg-[#11131B]/50 transition-colors">
+                                <td className="py-2 px-3 text-slate-400 whitespace-nowrap">
                                   {d.data ? formatarData(d.data) : '—'}
                                 </td>
                                 <td className="py-2 px-3">
-                                  <div className="font-semibold text-slate-800">{d.descricao}</div>
+                                  <div className="font-semibold text-slate-200">{d.descricao}</div>
                                   {d.observacao && (
-                                    <div className="text-[10px] text-slate-400">{d.observacao}</div>
+                                    <div className="text-[10px] text-slate-500">{d.observacao}</div>
                                   )}
                                 </td>
                                 <td className="py-2 px-3 whitespace-nowrap">
@@ -2815,12 +2859,12 @@ export default function PrestacaoContas() {
                                     variant="outline"
                                     className={`text-[9px] uppercase font-bold ${
                                       d.categoria === 'guia'
-                                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                        ? 'bg-sky-500/10 text-sky-400 border-sky-500/30'
                                         : d.categoria === 'taxa'
-                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                                           : d.categoria === 'certificado_digital'
-                                            ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                                            ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
+                                            : 'bg-slate-500/10 text-slate-400 border-slate-500/30'
                                     }`}
                                   >
                                     {d.categoria === 'certificado_digital'
@@ -2828,19 +2872,22 @@ export default function PrestacaoContas() {
                                       : d.categoria}
                                   </Badge>
                                 </td>
-                                <td className="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">
+                                <td className="py-2 px-3 text-right font-bold text-rose-400 whitespace-nowrap font-mono tabular-nums">
                                   {formatarMoeda(d.valor)}
                                 </td>
                               </tr>
                             ))
                           )}
                         </tbody>
-                        <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 sticky bottom-0">
+                        <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-300 sticky bottom-0">
                           <tr>
-                            <td colSpan={3} className="py-2.5 px-3 uppercase text-[10px]">
+                            <td
+                              colSpan={3}
+                              className="py-2.5 px-3 uppercase text-[10px] text-slate-400"
+                            >
                               Total de Despesas Deduzidas:
                             </td>
-                            <td className="py-2.5 px-3 text-right text-rose-600 font-black">
+                            <td className="py-2.5 px-3 text-right text-rose-400 font-mono font-bold tabular-nums">
                               {formatarMoeda(totaisConferencia.totalDespesas)}
                             </td>
                           </tr>
@@ -2854,20 +2901,20 @@ export default function PrestacaoContas() {
           </div>
 
           {/* QUADRO DE FECHAMENTO MATEMÁTICO COMPLETO */}
-          <Card className="border border-slate-200/90 shadow-sm bg-gradient-to-r from-slate-50 via-white to-slate-50">
-            <CardHeader className="p-4 pb-2 border-b border-slate-100">
-              <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Coins className="h-4 w-4 text-[#0F4C81]" />
+          <Card className="border border-[#222736] shadow-sm bg-[#151821] rounded-xl">
+            <CardHeader className="p-4 pb-2 border-b border-[#222736]">
+              <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                <Coins className="h-4 w-4 text-[#D4AF37]" />
                 Memória de Cálculo Completa: Confronto e Apuração
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center text-center divide-y md:divide-y-0 md:divide-x divide-slate-200">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center text-center divide-y md:divide-y-0 md:divide-x divide-[#222736]">
                 <div className="p-2">
                   <span className="text-[11px] font-bold uppercase text-slate-400 block">
                     1. Receitas Selecionadas (+)
                   </span>
-                  <span className="text-xl font-black text-emerald-600 block mt-1">
+                  <span className="text-xl font-black text-emerald-400 block mt-1 font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalReceitas)}
                   </span>
                   <span className="text-[10px] text-slate-500">
@@ -2879,7 +2926,7 @@ export default function PrestacaoContas() {
                   <span className="text-[11px] font-bold uppercase text-slate-400 block">
                     2. Despesas Lançadas (-)
                   </span>
-                  <span className="text-xl font-black text-rose-600 block mt-1">
+                  <span className="text-xl font-black text-rose-400 block mt-1 font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalDespesas)}
                   </span>
                   <span className="text-[10px] text-slate-500">Guias, taxas, certificados</span>
@@ -2889,20 +2936,20 @@ export default function PrestacaoContas() {
                   <span className="text-[11px] font-bold uppercase text-slate-400 block">
                     3. Lucro Apurado (=)
                   </span>
-                  <span className="text-xl font-black text-blue-900 block mt-1">
+                  <span className="text-xl font-black text-slate-100 block mt-1 font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalLucro)}
                   </span>
                   <span className="text-[10px] text-slate-500">Base sobre a qual incide o %</span>
                 </div>
 
-                <div className="p-2 bg-emerald-50/50 rounded-lg">
-                  <span className="text-[11px] font-bold uppercase text-emerald-800 block">
+                <div className="p-2 bg-[#0B0C11] rounded-lg border border-[#222736]">
+                  <span className="text-[11px] font-bold uppercase text-[#D4AF37] block">
                     4. Repasse Líquido Final
                   </span>
-                  <span className="text-2xl font-black text-emerald-700 block mt-1">
+                  <span className="text-2xl font-black text-[#D4AF37] block mt-1 font-mono tabular-nums">
                     {formatarMoeda(totaisConferencia.totalRepasse)}
                   </span>
-                  <span className="text-[10px] text-emerald-600 font-medium">
+                  <span className="text-[10px] text-slate-400 font-medium">
                     Valor a creditar ao(s) parceiro(s)
                   </span>
                 </div>
@@ -2915,12 +2962,12 @@ export default function PrestacaoContas() {
         {/* ABA 3: RELATÓRIOS DETALHADOS COM FILTROS */}
         {/* ========================================================= */}
         <TabsContent value="relatorios" className="space-y-6">
-          <div className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="p-4 rounded-xl border border-[#222736] bg-[#151821] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-slate-100">
                 Relatórios de Prestação de Contas ({mesAtualFormatado})
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-400">
                 Exportação consolidada por período, parceiro e origem de receita com quebra dos
                 valores repassados.
               </p>
@@ -2961,9 +3008,9 @@ export default function PrestacaoContas() {
                     })
                   }
                 }}
-                className="h-8 text-xs gap-1.5 text-slate-700"
+                className="h-8 text-xs gap-1.5 bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#11131B]"
               >
-                <FileDown className="h-3.5 w-3.5 text-emerald-600" />
+                <FileDown className="h-3.5 w-3.5 text-emerald-400" />
                 Exportar Excel
               </Button>
 
@@ -2994,9 +3041,9 @@ export default function PrestacaoContas() {
                     })
                   }
                 }}
-                className="h-8 text-xs gap-1.5 text-slate-700"
+                className="h-8 text-xs gap-1.5 bg-[#0B0C11] border-[#222736] text-slate-200 hover:bg-[#11131B]"
               >
-                <Printer className="h-3.5 w-3.5 text-blue-600" />
+                <Printer className="h-3.5 w-3.5 text-sky-400" />
                 Imprimir / PDF
               </Button>
             </div>
@@ -3004,48 +3051,48 @@ export default function PrestacaoContas() {
 
           {/* Cards Consolidadores do Relatório */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="border border-slate-200/80 shadow-sm bg-white">
+            <Card className="border border-[#D4AF37]/30 shadow-sm bg-[#151821] rounded-xl">
               <CardContent className="p-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
                   Total Geral a Repassar ({selectedMonth})
                 </span>
                 <div className="mt-2">
-                  <span className="text-2xl font-black text-emerald-600">
+                  <span className="text-2xl font-black text-[#D4AF37] font-mono tabular-nums">
                     {formatarMoeda(apuracaoAoVivoCompleta.totalRepasse)}
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[11px] text-slate-400 mt-1">
                     Soma dos repasses de todos os parceiros ativos
                   </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border border-slate-200/80 shadow-sm bg-white">
+            <Card className="border border-[#222736] shadow-sm bg-[#151821] rounded-xl">
               <CardContent className="p-4">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Receitas Totais Apuradas
                 </span>
                 <div className="mt-2">
-                  <span className="text-2xl font-black text-slate-900">
+                  <span className="text-2xl font-black text-emerald-400 font-mono tabular-nums">
                     {formatarMoeda(apuracaoAoVivoCompleta.totalReceitasApuradas)}
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[11px] text-slate-400 mt-1">
                     Receitas vinculadas aos parceiros
                   </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border border-slate-200/80 shadow-sm bg-white">
+            <Card className="border border-[#222736] shadow-sm bg-[#151821] rounded-xl">
               <CardContent className="p-4">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Despesas Totais Apuradas
                 </span>
                 <div className="mt-2">
-                  <span className="text-2xl font-black text-rose-600">
+                  <span className="text-2xl font-black text-rose-400 font-mono tabular-nums">
                     {formatarMoeda(apuracaoAoVivoCompleta.totalDespesasApuradas)}
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[11px] text-slate-400 mt-1">
                     Despesas deduzidas dos parceiros de base lucro
                   </p>
                 </div>
@@ -3056,16 +3103,16 @@ export default function PrestacaoContas() {
           {/* Tabela do Relatório Consolidado */}
           <div
             id="tabela-prestacao-contas-relatorio"
-            className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden"
+            className="bg-[#151821] rounded-xl border border-[#222736] shadow-sm overflow-hidden"
           >
-            <div className="p-4 border-b border-slate-100">
-              <h4 className="text-sm font-bold text-slate-900">
+            <div className="p-4 border-b border-[#222736]">
+              <h4 className="text-sm font-bold text-slate-100">
                 Detalhamento Consolidado por Parceiro e Setores
               </h4>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px]">
+                <thead className="bg-[#11131B] text-slate-400 uppercase tracking-wider text-[10px]/[11px] border-b border-[#222736]">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Parceiro</th>
                     <th className="py-3 px-4 font-semibold">Base</th>
@@ -3077,40 +3124,43 @@ export default function PrestacaoContas() {
                     <th className="py-3 px-4 font-semibold text-right">Valor do Repasse</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#222736]">
                   {apuracaoAoVivoCompleta.itens.map((it) => (
-                    <tr key={it.parceiroId} className="hover:bg-slate-50/50">
-                      <td className="py-3.5 px-4 font-bold text-slate-900">{it.parceiroNome}</td>
-                      <td className="py-3.5 px-4 uppercase text-[10px] font-bold text-slate-600">
+                    <tr key={it.parceiroId} className="hover:bg-[#11131B]/50 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-slate-200">{it.parceiroNome}</td>
+                      <td className="py-3.5 px-4 uppercase text-[10px] font-bold text-slate-400">
                         {it.baseCalculo}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600">
+                      <td className="py-3.5 px-4 text-slate-400">
                         {(it.setores || []).map(getNomeSetor).join(', ') || 'Todos'}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-medium text-emerald-700">
+                      <td className="py-3.5 px-4 text-right font-medium text-emerald-400 font-mono tabular-nums">
                         {formatarMoeda(it.receitasTotal)}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-medium text-rose-700">
+                      <td className="py-3.5 px-4 text-right font-medium text-rose-400 font-mono tabular-nums">
                         {it.baseCalculo === 'lucro' ? formatarMoeda(it.despesasTotal) : '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-bold text-slate-800">
+                      <td className="py-3.5 px-4 text-right font-bold text-slate-200 font-mono tabular-nums">
                         {it.baseCalculo === 'lucro' ? formatarMoeda(it.lucroCalculado) : '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-bold text-slate-900">
+                      <td className="py-3.5 px-4 text-right font-bold text-slate-200">
                         {it.percentual}%
                       </td>
-                      <td className="py-3.5 px-4 text-right font-black text-emerald-600 text-sm">
+                      <td className="py-3.5 px-4 text-right font-black text-[#D4AF37] text-sm font-mono tabular-nums">
                         {formatarMoeda(it.valorRepasse)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-slate-50/90 font-bold border-t border-slate-200 text-slate-800 text-xs">
+                <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-300 text-xs">
                   <tr>
-                    <td colSpan={7} className="py-3 px-4 text-right uppercase text-[11px]">
+                    <td
+                      colSpan={7}
+                      className="py-3 px-4 text-right uppercase text-[11px] text-slate-400"
+                    >
                       Total Geral Consolidado dos Repasses:
                     </td>
-                    <td className="py-3 px-4 text-right text-base font-black text-emerald-600">
+                    <td className="py-3 px-4 text-right text-base font-black text-[#D4AF37] font-mono tabular-nums">
                       {formatarMoeda(apuracaoAoVivoCompleta.totalRepasse)}
                     </td>
                   </tr>
@@ -3124,10 +3174,10 @@ export default function PrestacaoContas() {
         {/* ABA 4: PARCEIROS */}
         {/* ========================================================= */}
         <TabsContent value="parceiros" className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-slate-200/80 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#151821] rounded-xl border border-[#222736] shadow-sm">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Gestão de Parceiros</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="text-sm font-bold text-slate-100">Gestão de Parceiros</h3>
+              <p className="text-xs text-slate-400">
                 Cadastre e altere os percentuais, a base de cálculo (lucro ou receita) e os setores
                 vinculados a qualquer momento.
               </p>
@@ -3135,7 +3185,7 @@ export default function PrestacaoContas() {
             <Button
               size="sm"
               onClick={handleNovoParceiro}
-              className="h-9 text-xs bg-[#0F4C81] hover:bg-[#0c3c66] text-white font-semibold gap-1.5"
+              className="h-9 text-xs bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold gap-1.5"
             >
               <Plus className="h-3.5 w-3.5" />
               Novo Parceiro
@@ -3148,16 +3198,16 @@ export default function PrestacaoContas() {
               return (
                 <Card
                   key={p.id}
-                  className="border border-slate-200/90 shadow-sm bg-white hover:border-slate-300 transition-colors"
+                  className="border border-[#222736] shadow-sm bg-[#151821] hover:border-[#D4AF37]/40 transition-colors rounded-xl"
                 >
-                  <CardHeader className="p-4 pb-2">
+                  <CardHeader className="p-4 pb-2 border-b border-[#222736]">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-10 w-10 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-sm">
+                        <div className="h-10 w-10 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 flex items-center justify-center font-bold text-sm">
                           {p.nome.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <CardTitle className="text-base font-bold text-slate-900">
+                          <CardTitle className="text-base font-bold text-slate-100">
                             {p.nome}
                           </CardTitle>
                           <div className="flex items-center gap-1.5 mt-0.5">
@@ -3165,14 +3215,17 @@ export default function PrestacaoContas() {
                               variant="outline"
                               className={`text-[10px] font-semibold uppercase ${
                                 ehLucro
-                                  ? 'bg-blue-50 text-[#0F4C81] border-blue-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  ? 'bg-sky-500/10 text-sky-400 border-sky-500/30'
+                                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                               }`}
                             >
                               {ehLucro ? 'Base Lucro' : 'Base Receita'}
                             </Badge>
                             {p.ativo === false && (
-                              <Badge variant="outline" className="text-[10px] text-slate-400">
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] bg-slate-500/10 text-slate-400 border-slate-500/30"
+                              >
                                 Inativo
                               </Badge>
                             )}
@@ -3184,15 +3237,17 @@ export default function PrestacaoContas() {
                         <span className="text-xs text-slate-400 block uppercase font-bold">
                           Percentual
                         </span>
-                        <span className="text-2xl font-black text-[#0F4C81]">{p.percentual}%</span>
+                        <span className="text-2xl font-black text-[#D4AF37] font-mono tabular-nums">
+                          {p.percentual}%
+                        </span>
                       </div>
                     </div>
                   </CardHeader>
 
-                  <CardContent className="p-4 pt-2 space-y-3">
+                  <CardContent className="p-4 pt-3 space-y-3">
                     {/* Setores */}
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-500 uppercase block mb-1">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase block mb-1">
                         Setores Vinculados
                       </span>
                       <div className="flex flex-wrap gap-1">
@@ -3201,13 +3256,13 @@ export default function PrestacaoContas() {
                             <Badge
                               key={s}
                               variant="secondary"
-                              className="text-xs bg-slate-100 text-slate-700"
+                              className="text-xs bg-[#0B0C11] text-slate-300 border border-[#222736]"
                             >
                               {getNomeSetor(s)}
                             </Badge>
                           ))
                         ) : (
-                          <span className="text-xs text-slate-400">Nenhum setor vinculado</span>
+                          <span className="text-xs text-slate-500">Nenhum setor vinculado</span>
                         )}
                       </div>
                     </div>
@@ -3215,14 +3270,14 @@ export default function PrestacaoContas() {
                     {/* Origens / Subsetores Restritos */}
                     {p.subsetores && p.subsetores.length > 0 && (
                       <div>
-                        <span className="text-[11px] font-semibold text-slate-500 uppercase block mb-1">
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase block mb-1">
                           Origens / Subsetores Restritos
                         </span>
                         <div className="flex flex-wrap gap-1">
                           {p.subsetores.map((sub) => (
                             <Badge
                               key={sub}
-                              className="text-xs bg-amber-50 text-amber-800 border border-amber-200 font-medium"
+                              className="text-xs bg-amber-500/10 text-amber-300 border border-amber-500/30 font-medium"
                             >
                               {sub}
                             </Badge>
@@ -3232,18 +3287,18 @@ export default function PrestacaoContas() {
                     )}
 
                     {p.observacao && (
-                      <p className="text-xs text-slate-500 italic bg-slate-50 p-2 rounded-lg border border-slate-100">
+                      <p className="text-xs text-slate-400 italic bg-[#0B0C11] p-2 rounded-lg border border-[#222736]">
                         {p.observacao}
                       </p>
                     )}
 
                     {/* Rodapé do Card com Ações */}
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <div className="pt-2 border-t border-[#222736] flex items-center justify-end gap-2">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleEditarParceiro(p)}
-                        className="h-8 text-xs gap-1 text-slate-700"
+                        className="h-8 text-xs gap-1 bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#11131B]"
                       >
                         <Pencil className="h-3 w-3" />
                         Editar
@@ -3252,7 +3307,7 @@ export default function PrestacaoContas() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setParceiroParaExcluir(p)}
-                        className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                        className="h-8 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -3265,21 +3320,21 @@ export default function PrestacaoContas() {
         </TabsContent>
 
         {/* ========================================================= */}
-        {/* ABA 3: HISTÓRICO DE FECHAMENTOS */}
+        {/* ABA 5: HISTÓRICO DE FECHAMENTOS */}
         {/* ========================================================= */}
         <TabsContent value="historico" className="space-y-6">
-          <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-sm">
-            <h3 className="text-sm font-bold text-slate-900">Histórico de Fechamentos Mensais</h3>
-            <p className="text-xs text-slate-500">
+          <div className="p-4 bg-[#151821] rounded-xl border border-[#222736] shadow-sm">
+            <h3 className="text-sm font-bold text-slate-100">Histórico de Fechamentos Mensais</h3>
+            <p className="text-xs text-slate-400">
               Consulte os fechamentos anteriores, valores repassados e auditoria dos snapshots.
             </p>
           </div>
 
           {fechamentos.length === 0 ? (
-            <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-              <Clock className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-700">Nenhum fechamento registrado</p>
-              <p className="text-xs text-slate-400 mt-1">
+            <div className="p-12 text-center bg-[#151821] rounded-xl border border-[#222736]">
+              <Clock className="h-8 w-8 text-slate-500 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-slate-300">Nenhum fechamento registrado</p>
+              <p className="text-xs text-slate-500 mt-1">
                 Ao confirmar o primeiro fechamento de mês, ele aparecerá aqui com todo o histórico
                 gravado.
               </p>
@@ -3294,30 +3349,30 @@ export default function PrestacaoContas() {
                 return (
                   <Card
                     key={f.id}
-                    className="border border-slate-200 shadow-sm overflow-hidden bg-white"
+                    className="border border-[#222736] shadow-sm overflow-hidden bg-[#151821] rounded-xl"
                   >
-                    <CardHeader className="p-4 bg-slate-50/70 border-b border-slate-100">
+                    <CardHeader className="p-4 bg-[#11131B] border-b border-[#222736]">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div
                             className={`p-2.5 rounded-lg font-bold text-sm ${
                               isConfirmado
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-rose-100 text-rose-800'
+                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                             }`}
                           >
                             <Calendar className="h-5 w-5" />
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <CardTitle className="text-base font-bold text-slate-900">
+                              <CardTitle className="text-base font-bold text-slate-100">
                                 Mês de Referência: {mesAnoLabel}
                               </CardTitle>
                               <Badge
                                 className={
                                   isConfirmado
-                                    ? 'bg-emerald-600 text-white text-[10px] uppercase font-bold'
-                                    : 'bg-rose-600 text-white text-[10px] uppercase font-bold'
+                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] uppercase font-bold'
+                                    : 'bg-rose-500/10 text-rose-400 border border-rose-500/30 text-[10px] uppercase font-bold'
                                 }
                               >
                                 {isConfirmado ? 'Confirmado' : 'Estornado'}
@@ -3325,7 +3380,7 @@ export default function PrestacaoContas() {
                             </div>
                             <p className="text-xs text-slate-400 mt-0.5">
                               Fechado em {formatarDataHora(f.data_fechamento)} por{' '}
-                              <span className="font-semibold text-slate-600">
+                              <span className="font-semibold text-slate-200">
                                 {f.fechado_por_nome || 'Administrador'}
                               </span>
                               {f.data_vencimento_padrao && (
@@ -3340,7 +3395,7 @@ export default function PrestacaoContas() {
                             <span className="text-[10px] uppercase font-bold text-slate-400 block">
                               Total Repassado
                             </span>
-                            <span className="text-xl font-black text-emerald-600">
+                            <span className="text-xl font-black text-[#D4AF37] font-mono tabular-nums">
                               {formatarMoeda(f.total_repasse)}
                             </span>
                           </div>
@@ -3350,7 +3405,7 @@ export default function PrestacaoContas() {
                               variant="outline"
                               size="sm"
                               onClick={() => setFechamentoParaEstornar(f)}
-                              className="h-8 text-xs text-rose-600 border-rose-200 hover:bg-rose-50"
+                              className="h-8 text-xs text-rose-400 border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20"
                             >
                               Estornar
                             </Button>
@@ -3361,15 +3416,15 @@ export default function PrestacaoContas() {
 
                     <CardContent className="p-4 pt-3 space-y-3">
                       {f.observacao && (
-                        <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                          <strong>Observação:</strong> {f.observacao}
+                        <p className="text-xs text-slate-300 bg-[#0B0C11] p-2.5 rounded-lg border border-[#222736]">
+                          <strong className="text-slate-100">Observação:</strong> {f.observacao}
                         </p>
                       )}
 
                       {/* Tabela dos Itens Gravados no Snapshot */}
-                      <div className="overflow-x-auto border border-slate-200/80 rounded-lg">
+                      <div className="overflow-x-auto border border-[#222736] rounded-lg">
                         <table className="w-full text-xs text-left">
-                          <thead className="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                          <thead className="bg-[#11131B] text-slate-400 uppercase text-[10px] border-b border-[#222736]">
                             <tr>
                               <th className="py-2.5 px-3">Parceiro</th>
                               <th className="py-2.5 px-3">Base</th>
@@ -3380,32 +3435,32 @@ export default function PrestacaoContas() {
                               <th className="py-2.5 px-3 text-right">Valor Repasse</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-[#222736]">
                             {f.itens_detalhamento?.map((it, idx) => (
-                              <tr key={idx} className="hover:bg-slate-50/50">
-                                <td className="py-2 px-3 font-bold text-slate-800">
+                              <tr key={idx} className="hover:bg-[#11131B]/50 transition-colors">
+                                <td className="py-2 px-3 font-bold text-slate-200">
                                   {it.parceiroNome}
                                 </td>
-                                <td className="py-2 px-3 uppercase text-[10px] text-slate-500 font-semibold">
+                                <td className="py-2 px-3 uppercase text-[10px] text-slate-400 font-semibold">
                                   {it.baseCalculo}
                                 </td>
-                                <td className="py-2 px-3 text-right text-slate-600">
+                                <td className="py-2 px-3 text-right text-emerald-400 font-mono tabular-nums">
                                   {formatarMoeda(it.receitasTotal)}
                                 </td>
-                                <td className="py-2 px-3 text-right text-slate-600">
+                                <td className="py-2 px-3 text-right text-rose-400 font-mono tabular-nums">
                                   {it.baseCalculo === 'lucro'
                                     ? formatarMoeda(it.despesasTotal)
                                     : '—'}
                                 </td>
-                                <td className="py-2 px-3 text-right text-slate-600">
+                                <td className="py-2 px-3 text-right text-slate-200 font-mono tabular-nums">
                                   {it.baseCalculo === 'lucro'
                                     ? formatarMoeda(it.lucroCalculado)
                                     : '—'}
                                 </td>
-                                <td className="py-2 px-3 text-right font-bold text-slate-700">
+                                <td className="py-2 px-3 text-right font-bold text-slate-200">
                                   {it.percentual}%
                                 </td>
-                                <td className="py-2 px-3 text-right font-black text-emerald-600">
+                                <td className="py-2 px-3 text-right font-black text-[#D4AF37] font-mono tabular-nums">
                                   {formatarMoeda(it.valorRepasse)}
                                 </td>
                               </tr>
@@ -3450,11 +3505,11 @@ export default function PrestacaoContas() {
               <ShieldAlert className="h-5 w-5" />
               Excluir Parceiro
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Tem certeza que deseja remover o parceiro{' '}
-              <strong>"{parceiroParaExcluir?.nome}"</strong>? Os fechamentos já confirmados no
-              passado manterão seus registros históricos, mas novos fechamentos não incluirão mais
-              este parceiro.
+              <strong className="text-slate-200">"{parceiroParaExcluir?.nome}"</strong>? Os
+              fechamentos já confirmados no passado manterão seus registros históricos, mas novos
+              fechamentos não incluirão mais este parceiro.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -3480,10 +3535,12 @@ export default function PrestacaoContas() {
               <AlertTriangle className="h-5 w-5" />
               Reabrir / Estornar Fechamento de {fechamentoParaEstornar?.mes_referencia}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Ao estornar este fechamento, o mês será reaberto e as{' '}
-              <strong>contas a pagar pendentes geradas para os parceiros serão removidas</strong> do
-              contas a pagar para evitar duplicidade. Deseja continuar?
+              <strong className="text-slate-200">
+                contas a pagar pendentes geradas para os parceiros serão removidas
+              </strong>{' '}
+              do contas a pagar para evitar duplicidade. Deseja continuar?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

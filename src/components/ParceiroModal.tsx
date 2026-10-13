@@ -247,18 +247,18 @@ export function ParceiroModal({
         <DialogContent
           preventClose={isDirty}
           onCloseAttempt={tentarFechar}
-          className="max-w-xl max-h-[90vh] overflow-y-auto"
+          className="max-w-xl max-h-[90vh] overflow-y-auto bg-[#151821] border-[#222736] text-slate-100"
         >
           <DialogHeader>
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81]">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20">
                 <Users className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-bold text-slate-800">
+                <DialogTitle className="text-lg font-bold text-slate-100">
                   {parceiroParaEditar ? 'Editar Parceiro' : 'Novo Parceiro para Repasse'}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
+                <DialogDescription className="text-xs text-slate-400">
                   Configure as regras de repasse, percentuais e fontes de apuração do parceiro.
                 </DialogDescription>
               </div>
@@ -267,7 +267,7 @@ export function ParceiroModal({
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             {erro && (
-              <div className="p-3 text-xs bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">
+              <div className="p-3 text-xs bg-rose-500/10 text-rose-300 border border-rose-500/30 rounded-lg">
                 {erro}
               </div>
             )}
@@ -275,21 +275,21 @@ export function ParceiroModal({
             {/* Nome e Percentual */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2 space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Nome do Parceiro <span className="text-rose-500">*</span>
+                <Label className="text-xs font-semibold text-slate-300">
+                  Nome do Parceiro <span className="text-rose-400">*</span>
                 </Label>
                 <Input
                   placeholder="Ex: Adão, Jael, Consultoria XYZ"
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   required
-                  className="h-9 text-sm"
+                  className="h-9 text-sm bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Percentual (%) <span className="text-rose-500">*</span>
+                <Label className="text-xs font-semibold text-slate-300">
+                  Percentual (%) <span className="text-rose-400">*</span>
                 </Label>
                 <div className="relative">
                   <Input
@@ -301,7 +301,7 @@ export function ParceiroModal({
                     value={percentual}
                     onChange={(e) => setPercentual(e.target.value)}
                     required
-                    className="h-9 text-sm pr-7"
+                    className="h-9 text-sm pr-7 bg-[#0B0C11] border-[#222736] text-slate-100 font-mono font-bold focus:border-[#D4AF37]"
                   />
                   <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                     %
@@ -311,12 +311,15 @@ export function ParceiroModal({
             </div>
 
             {/* Base de Cálculo */}
-            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5">
+            <div className="space-y-2 rounded-xl border border-[#222736] bg-[#0B0C11] p-3.5">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                <Label className="text-xs font-bold text-slate-200 uppercase tracking-wider">
                   Base de Cálculo do Repasse
                 </Label>
-                <Badge variant="outline" className="text-[10px] bg-white font-medium">
+                <Badge
+                  variant="outline"
+                  className="text-[10px] bg-[#151821] text-[#D4AF37] border-[#222736] font-medium"
+                >
                   {baseCalculo === 'lucro' ? 'Lucro Líquido' : 'Receita Bruta Total'}
                 </Badge>
               </div>
@@ -330,19 +333,23 @@ export function ParceiroModal({
                   onClick={() => setBaseCalculo('lucro')}
                   className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
                     baseCalculo === 'lucro'
-                      ? 'border-[#0F4C81] bg-white shadow-sm ring-1 ring-[#0F4C81]'
-                      : 'border-slate-200 bg-white/50 hover:bg-white'
+                      ? 'border-[#D4AF37] bg-[#151821] shadow-sm ring-1 ring-[#D4AF37]'
+                      : 'border-[#222736] bg-[#151821]/40 hover:bg-[#151821]'
                   }`}
                 >
-                  <RadioGroupItem value="lucro" id="base-lucro" className="mt-0.5" />
+                  <RadioGroupItem
+                    value="lucro"
+                    id="base-lucro"
+                    className="mt-0.5 border-[#222736] text-[#D4AF37]"
+                  />
                   <div className="space-y-1">
                     <label
                       htmlFor="base-lucro"
-                      className="text-xs font-bold text-slate-800 cursor-pointer"
+                      className="text-xs font-bold text-slate-200 cursor-pointer"
                     >
                       Lucro (Receitas − Despesas)
                     </label>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[11px] text-slate-400 leading-tight">
                       Soma as receitas dos setores vinculados, subtrai as despesas desses setores e
                       aplica o percentual sobre o lucro apurado.
                     </p>
@@ -353,19 +360,23 @@ export function ParceiroModal({
                   onClick={() => setBaseCalculo('receita')}
                   className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
                     baseCalculo === 'receita'
-                      ? 'border-[#0F4C81] bg-white shadow-sm ring-1 ring-[#0F4C81]'
-                      : 'border-slate-200 bg-white/50 hover:bg-white'
+                      ? 'border-[#D4AF37] bg-[#151821] shadow-sm ring-1 ring-[#D4AF37]'
+                      : 'border-[#222736] bg-[#151821]/40 hover:bg-[#151821]'
                   }`}
                 >
-                  <RadioGroupItem value="receita" id="base-receita" className="mt-0.5" />
+                  <RadioGroupItem
+                    value="receita"
+                    id="base-receita"
+                    className="mt-0.5 border-[#222736] text-[#D4AF37]"
+                  />
                   <div className="space-y-1">
                     <label
                       htmlFor="base-receita"
-                      className="text-xs font-bold text-slate-800 cursor-pointer"
+                      className="text-xs font-bold text-slate-200 cursor-pointer"
                     >
                       Receita Total (Sem Despesas)
                     </label>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[11px] text-slate-400 leading-tight">
                       Aplica o percentual direto sobre o total de receitas dos setores/origens
                       vinculados. Despesas são totalmente ignoradas no cálculo.
                     </p>
@@ -378,10 +389,10 @@ export function ParceiroModal({
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between">
                 <div>
-                  <Label className="text-xs font-bold text-slate-800">
-                    Setores que Entram no Cálculo <span className="text-rose-500">*</span>
+                  <Label className="text-xs font-bold text-slate-200">
+                    Setores que Entram no Cálculo <span className="text-rose-400">*</span>
                   </Label>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     Marque os setores participantes. Dentro de cada setor marcado, você pode
                     restringir a origens específicas (ex.: Consultoria) ou deixar sem seleção de
                     origens para considerar <strong>todas as origens do setor</strong>.
@@ -389,7 +400,7 @@ export function ParceiroModal({
                 </div>
                 <Badge
                   variant="outline"
-                  className="text-[11px] font-medium text-slate-600 bg-slate-50 shrink-0"
+                  className="text-[11px] font-medium text-slate-300 bg-[#0B0C11] border-[#222736] shrink-0"
                 >
                   {setoresSelecionados.length} setor(es) marcado(s)
                 </Badge>
@@ -437,8 +448,8 @@ export function ParceiroModal({
                       key={s.id}
                       className={`rounded-xl border transition-all ${
                         isSelected
-                          ? 'border-[#0F4C81]/30 bg-blue-50/20 shadow-sm'
-                          : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50'
+                          ? 'border-[#D4AF37]/40 bg-[#151821] shadow-sm'
+                          : 'border-[#222736] bg-[#0B0C11]/50 hover:bg-[#0B0C11]'
                       }`}
                     >
                       {/* Cabeçalho do Setor (Checkbox para marcar/desmarcar) */}
@@ -452,10 +463,11 @@ export function ParceiroModal({
                             onCheckedChange={() => toggleSetor(s.id)}
                             id={`setor-${s.id}`}
                             onClick={(e) => e.stopPropagation()}
+                            className="border-[#222736] data-[state=checked]:bg-[#D4AF37] data-[state=checked]:text-slate-950"
                           />
                           <label
                             htmlFor={`setor-${s.id}`}
-                            className="text-xs font-bold text-slate-800 cursor-pointer"
+                            className="text-xs font-bold text-slate-200 cursor-pointer"
                           >
                             {s.nome}
                           </label>
@@ -466,32 +478,32 @@ export function ParceiroModal({
                             todasOrigensDesteSetorSelecionadas.length === 0 ? (
                               <Badge
                                 variant="outline"
-                                className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold"
+                                className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/30 font-semibold"
                               >
                                 Todas as origens inclusas
                               </Badge>
                             ) : (
                               <Badge
                                 variant="outline"
-                                className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 font-semibold"
+                                className="text-[10px] bg-amber-500/10 text-amber-300 border-amber-500/30 font-semibold"
                               >
                                 Restrito a {todasOrigensDesteSetorSelecionadas.length} origem(ns)
                               </Badge>
                             )
                           ) : (
-                            <span className="text-[10px] text-slate-400">Não incluso</span>
+                            <span className="text-[10px] text-slate-500">Não incluso</span>
                           )}
                         </div>
                       </div>
 
                       {/* Subpainel de Origens/Subsetores quando o setor está marcado */}
                       {isSelected && (
-                        <div className="px-3.5 pb-3.5 pt-1 border-t border-slate-200/70 space-y-2.5 bg-white rounded-b-xl">
+                        <div className="px-3.5 pb-3.5 pt-1 border-t border-[#222736] space-y-2.5 bg-[#0B0C11] rounded-b-xl">
                           <div className="flex items-center justify-between pt-1">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                               Origens / Subsetores de {s.nome}:
                             </span>
-                            <span className="text-[10px] text-slate-400 italic">
+                            <span className="text-[10px] text-slate-500 italic">
                               {todasOrigensDesteSetorSelecionadas.length === 0
                                 ? 'Sem filtro específico (calcula 100% das origens deste setor)'
                                 : 'Somente as origens selecionadas abaixo entram no cálculo'}
@@ -512,8 +524,8 @@ export function ParceiroModal({
                                     onClick={() => toggleSubsetor(origem)}
                                     className={`text-xs px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${
                                       ativa
-                                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] font-semibold shadow-xs'
-                                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                                        ? 'bg-[#D4AF37] text-slate-950 border-[#D4AF37] font-bold shadow-xs'
+                                        : 'bg-[#151821] text-slate-300 border-[#222736] hover:border-slate-500 hover:bg-[#1f2430]'
                                     }`}
                                     title={
                                       ativa
@@ -523,7 +535,7 @@ export function ParceiroModal({
                                   >
                                     <span>{origem}</span>
                                     {ativa ? (
-                                      <X className="h-3 w-3 text-white hover:text-rose-200" />
+                                      <X className="h-3 w-3 text-slate-950 hover:text-rose-900" />
                                     ) : (
                                       <Plus className="h-3 w-3 text-slate-400" />
                                     )}
@@ -544,13 +556,13 @@ export function ParceiroModal({
                                   <Badge
                                     key={cust}
                                     variant="secondary"
-                                    className="text-xs bg-amber-50 text-amber-800 border border-amber-300 pl-2.5 pr-1 py-0.5 flex items-center gap-1"
+                                    className="text-xs bg-amber-500/10 text-amber-300 border border-amber-500/30 pl-2.5 pr-1 py-0.5 flex items-center gap-1"
                                   >
                                     <span>{cust}</span>
                                     <button
                                       type="button"
                                       onClick={() => handleRemoverSubsetor(cust)}
-                                      className="text-amber-700 hover:text-rose-700 hover:bg-amber-100 p-0.5 rounded transition-colors"
+                                      className="text-amber-300 hover:text-rose-300 hover:bg-amber-500/20 p-0.5 rounded transition-colors"
                                       title="Remover esta origem"
                                     >
                                       <X className="h-3 w-3" />
@@ -578,7 +590,7 @@ export function ParceiroModal({
                                   handleAdicionarSubsetorPorSetor(s.id)
                                 }
                               }}
-                              className="h-8 text-xs flex-1 bg-white"
+                              className="h-8 text-xs flex-1 bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37]"
                             />
                             <Button
                               type="button"
@@ -586,7 +598,7 @@ export function ParceiroModal({
                               size="sm"
                               onClick={() => handleAdicionarSubsetorPorSetor(s.id)}
                               disabled={!(novoSubsetorPorSetor[s.id] || '').trim()}
-                              className="h-8 text-xs gap-1 border-slate-200 hover:bg-slate-100 text-slate-700"
+                              className="h-8 text-xs gap-1 bg-[#151821] border-[#222736] hover:bg-[#1f2430] text-slate-200"
                             >
                               <Plus className="h-3 w-3" />
                               Adicionar Origem
@@ -601,15 +613,15 @@ export function ParceiroModal({
 
               {/* Resumo consolidado de origens ativas em todos os setores */}
               {subsetoresSelecionados.length > 0 && (
-                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1.5">
+                <div className="p-3 rounded-xl bg-[#0B0C11] border border-[#222736] space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-700 block">
+                    <span className="text-[11px] font-bold text-slate-300 block">
                       Origens ativas no cálculo ({subsetoresSelecionados.length}):
                     </span>
                     <button
                       type="button"
                       onClick={() => setSubsetoresSelecionados([])}
-                      className="text-[10px] text-rose-600 hover:text-rose-700 underline font-medium"
+                      className="text-[10px] text-rose-400 hover:text-rose-300 underline font-medium"
                     >
                       Limpar todas (considerar todas as origens dos setores)
                     </button>
@@ -619,13 +631,13 @@ export function ParceiroModal({
                       <Badge
                         key={sub}
                         variant="secondary"
-                        className="text-xs bg-white text-slate-800 border border-slate-300 pl-2.5 pr-1 py-0.5 flex items-center gap-1 shadow-2xs"
+                        className="text-xs bg-[#151821] text-slate-200 border border-[#222736] pl-2.5 pr-1 py-0.5 flex items-center gap-1 shadow-2xs"
                       >
                         <span>{sub}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoverSubsetor(sub)}
-                          className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-0.5 rounded transition-colors"
+                          className="text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 p-0.5 rounded transition-colors"
                           title="Remover"
                         >
                           <X className="h-3 w-3" />
@@ -639,24 +651,25 @@ export function ParceiroModal({
 
             {/* Observações */}
             <div className="space-y-1.5 pt-1">
-              <Label className="text-xs font-semibold text-slate-700">Observações Internas</Label>
+              <Label className="text-xs font-semibold text-slate-300">Observações Internas</Label>
               <Textarea
                 placeholder="Anotações sobre o contrato, vigência ou detalhes do repasse..."
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value)}
                 rows={2}
-                className="text-xs resize-none"
+                className="text-xs resize-none bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37]"
               />
             </div>
 
-            <DialogFooter className="pt-2 border-t border-slate-100 flex items-center justify-between sm:justify-between">
+            <DialogFooter className="pt-2 border-t border-[#222736] flex items-center justify-between sm:justify-between">
               <div className="flex items-center gap-2">
                 <Checkbox
                   checked={ativo}
                   onCheckedChange={(c) => setAtivo(c === true)}
                   id="parceiro-ativo"
+                  className="border-[#222736] data-[state=checked]:bg-[#D4AF37] data-[state=checked]:text-slate-950"
                 />
-                <label htmlFor="parceiro-ativo" className="text-xs text-slate-600 cursor-pointer">
+                <label htmlFor="parceiro-ativo" className="text-xs text-slate-300 cursor-pointer">
                   Parceiro ativo
                 </label>
               </div>
@@ -668,7 +681,7 @@ export function ParceiroModal({
                   size="sm"
                   onClick={tentarFechar}
                   disabled={salvando}
-                  className="h-9 text-xs"
+                  className="h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#11131B]"
                 >
                   Cancelar
                 </Button>
@@ -676,7 +689,7 @@ export function ParceiroModal({
                   type="submit"
                   size="sm"
                   disabled={salvando}
-                  className="h-9 text-xs bg-[#0F4C81] hover:bg-[#0c3c66] text-white"
+                  className="h-9 text-xs bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold"
                 >
                   {salvando
                     ? 'Salvando...'

@@ -89,17 +89,17 @@ export function FechamentoConfirmarModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-[#151821] border-[#222736] text-slate-100">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-emerald-100 text-emerald-800">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-bold text-slate-800">
+              <DialogTitle className="text-lg font-bold text-slate-100">
                 Confirmar Fechamento Mensal — {mesFormatado}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Revise os valores de repasse calculados antes de oficializar o fechamento e gerar as
                 contas a pagar.
               </DialogDescription>
@@ -109,19 +109,19 @@ export function FechamentoConfirmarModal({
 
         <div className="space-y-4 pt-2">
           {erro && (
-            <div className="p-3 text-xs bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">
+            <div className="p-3 text-xs bg-rose-500/10 text-rose-300 border border-rose-500/30 rounded-lg">
               {erro}
             </div>
           )}
 
           {/* Card Resumo do Mês */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-[#0B0C11] border border-[#222736] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Mês de Referência
               </span>
-              <p className="text-xl font-bold text-slate-800">{mesFormatado}</p>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xl font-bold text-slate-100">{mesFormatado}</p>
+              <p className="text-xs text-slate-400 mt-0.5">
                 {parceirosComRepasse.length} conta(s) a pagar serão geradas
               </p>
             </div>
@@ -130,7 +130,7 @@ export function FechamentoConfirmarModal({
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Total Geral de Repasses
               </span>
-              <p className="text-2xl font-black text-emerald-600">
+              <p className="text-2xl font-black text-[#D4AF37] font-mono tabular-nums">
                 {formatarMoeda(totalRepasseGeral)}
               </p>
             </div>
@@ -138,50 +138,50 @@ export function FechamentoConfirmarModal({
 
           {/* Revisão por Parceiro */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <Label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
               Contas a Pagar a Serem Geradas ({parceirosComRepasse.length})
             </Label>
 
-            <div className="border border-slate-200 rounded-lg overflow-hidden divide-y divide-slate-100">
+            <div className="border border-[#222736] rounded-xl overflow-hidden divide-y divide-[#222736]">
               {itensDetalhamento.map((item) => {
                 const temRepasse = item.valorRepasse > 0
                 return (
                   <div
                     key={item.parceiroId}
                     className={`p-3 flex items-center justify-between gap-3 ${
-                      temRepasse ? 'bg-white' : 'bg-slate-50/60 opacity-60'
+                      temRepasse ? 'bg-[#151821]' : 'bg-[#0B0C11]/50 opacity-60'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-800 truncate">
+                        <span className="text-xs font-bold text-slate-200 truncate">
                           {item.parceiroNome}
                         </span>
                         <Badge
                           variant="outline"
-                          className="text-[10px] px-1.5 py-0 h-4 font-semibold uppercase"
+                          className="text-[10px] px-1.5 py-0 h-4 font-semibold uppercase bg-[#0B0C11] border-[#222736] text-slate-300"
                         >
                           {item.baseCalculo} ({item.percentual}%)
                         </Badge>
                       </div>
-                      <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                      <p className="text-[11px] text-slate-400 truncate mt-0.5">
                         Descrição:{' '}
-                        <span className="font-mono text-slate-700">
+                        <span className="font-mono text-slate-300">
                           Repasse {item.parceiroNome} — Prestação de Contas {mesFormatado}
                         </span>
                       </p>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="text-xs font-bold text-slate-900 block">
+                      <span className="text-xs font-bold text-slate-100 block font-mono tabular-nums">
                         {formatarMoeda(item.valorRepasse)}
                       </span>
                       {temRepasse ? (
-                        <span className="text-[10px] text-emerald-600 font-semibold flex items-center justify-end gap-0.5">
+                        <span className="text-[10px] text-emerald-400 font-semibold flex items-center justify-end gap-0.5">
                           <CheckCircle2 className="h-3 w-3" /> Gerar conta
                         </span>
                       ) : (
-                        <span className="text-[10px] text-amber-600 font-medium">
+                        <span className="text-[10px] text-amber-400 font-medium">
                           {item.lucroNegativo ? 'Sem lucro apurado' : 'R$ 0,00'}
                         </span>
                       )}
@@ -195,53 +195,54 @@ export function FechamentoConfirmarModal({
           {/* Vencimento e Observações */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-[#0F4C81]" />
-                Vencimento das Contas a Pagar <span className="text-rose-500">*</span>
+              <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
+                Vencimento das Contas a Pagar <span className="text-rose-400">*</span>
               </Label>
               <Input
                 type="date"
                 value={dataVencimento}
                 onChange={(e) => setDataVencimento(e.target.value)}
                 required
-                className="h-9 text-xs"
+                className="h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 focus:border-[#D4AF37]"
               />
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[10px] text-slate-500">
                 Padrão: dia 10 do mês seguinte (ajustável conforme necessidade).
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700">Observações do Fechamento</Label>
+              <Label className="text-xs font-bold text-slate-300">Observações do Fechamento</Label>
               <Textarea
                 placeholder="Ex.: Fechamento aprovado pela diretoria, repasses combinados..."
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value)}
                 rows={2}
-                className="text-xs resize-none"
+                className="text-xs resize-none bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37]"
               />
             </div>
           </div>
 
-          <div className="p-3 rounded-lg bg-blue-50/70 border border-blue-100 flex items-start gap-2.5 text-xs text-blue-900">
-            <CreditCard className="h-4 w-4 shrink-0 text-[#0F4C81] mt-0.5" />
+          <div className="p-3 rounded-xl bg-[#0B0C11] border border-[#222736] flex items-start gap-2.5 text-xs text-slate-300">
+            <CreditCard className="h-4 w-4 shrink-0 text-[#D4AF37] mt-0.5" />
             <p className="leading-relaxed">
               Ao confirmar, cada conta a pagar será integrada ao módulo de Contas a Pagar com status{' '}
-              <strong>Pendente</strong>, podendo ser quitada normalmente pelo financeiro. O
-              fechamento ficará gravado no <strong>Histórico</strong> com snapshot dos valores
+              <strong className="text-slate-100">Pendente</strong>, podendo ser quitada normalmente
+              pelo financeiro. O fechamento ficará gravado no{' '}
+              <strong className="text-slate-100">Histórico</strong> com snapshot dos valores
               apurados.
             </p>
           </div>
         </div>
 
-        <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+        <DialogFooter className="pt-3 border-t border-[#222736] flex items-center justify-end gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
             disabled={salvando}
-            className="h-9 text-xs"
+            className="h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#11131B]"
           >
             Cancelar
           </Button>
@@ -250,7 +251,7 @@ export function FechamentoConfirmarModal({
             size="sm"
             onClick={handleConfirmar}
             disabled={salvando}
-            className="h-9 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5"
+            className="h-9 text-xs bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold flex items-center gap-1.5"
           >
             <CheckCircle2 className="h-4 w-4" />
             {salvando ? 'Gerando Contas e Confirmando...' : 'Confirmar Fechamento e Gerar Contas'}
