@@ -632,7 +632,8 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
               {formatarMoeda(totalReceitas)}
             </p>
             <p className="text-[10px] text-emerald-400/80 mt-0.5">
-              Recebido: <strong className="text-slate-200">{formatarMoeda(totalReceitasRecebidas)}</strong>
+              Recebido:{' '}
+              <strong className="text-slate-200">{formatarMoeda(totalReceitasRecebidas)}</strong>
             </p>
           </div>
 
@@ -647,7 +648,9 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                 {despesasFiltradas.length} itens
               </Badge>
             </div>
-            <p className="text-xl font-bold text-rose-400 mt-1 font-mono tabular-nums">{formatarMoeda(totalDespesas)}</p>
+            <p className="text-xl font-bold text-rose-400 mt-1 font-mono tabular-nums">
+              {formatarMoeda(totalDespesas)}
+            </p>
             <p className="text-[10px] text-rose-400/80 mt-0.5">
               Pago: <strong className="text-slate-200">{formatarMoeda(totalDespesasPagas)}</strong>
             </p>
@@ -842,18 +845,14 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                             </td>
                             <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap font-mono tabular-nums">
                               <span
-                                className={
-                                  saldoNominal >= 0 ? 'text-[#D4AF37]' : 'text-rose-400'
-                                }
+                                className={saldoNominal >= 0 ? 'text-[#D4AF37]' : 'text-rose-400'}
                               >
                                 {formatarMoeda(saldoNominal)}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap font-mono tabular-nums">
                               <span
-                                className={
-                                  saldoRealizado >= 0 ? 'text-teal-400' : 'text-rose-400'
-                                }
+                                className={saldoRealizado >= 0 ? 'text-teal-400' : 'text-rose-400'}
                               >
                                 {formatarMoeda(saldoRealizado)}
                               </span>
@@ -866,7 +865,10 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                   {consolidacaoPorSubsetor.length > 0 && (
                     <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-200">
                       <tr>
-                        <td colSpan={2} className="py-2.5 px-3 text-right uppercase text-[11px] text-slate-400">
+                        <td
+                          colSpan={2}
+                          className="py-2.5 px-3 text-right uppercase text-[11px] text-slate-400"
+                        >
                           Totais Consolidados:
                         </td>
                         <td className="py-2.5 px-3 text-right text-emerald-400 font-mono tabular-nums">
@@ -885,9 +887,6 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                     </tfoot>
                   )}
                 </table>
-              </div>
-            </div>
-          )}                </table>
               </div>
             </div>
           )}

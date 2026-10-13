@@ -389,22 +389,22 @@ export function DetalheAcordoModal({
               <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6 text-xs">
                 {/* 1. Contas Originais Renegociadas */}
                 <div className="space-y-2">
-                  <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wide flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5 text-[#0F4C81]" />
+                  <h4 className="font-bold text-slate-100 text-xs uppercase tracking-wide flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5 text-[#D4AF37]" />
                     Títulos Originais em Atraso (Status: Renegociada)
                   </h4>
-                  <div className="border border-[#E5E9F0] rounded-lg overflow-hidden bg-white">
+                  <div className="border border-[#222736] rounded-xl overflow-hidden bg-[#0B0C11]">
                     <table className="w-full text-xs">
-                      <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold">
+                      <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold">
                         <tr>
-                          <th className="py-2 px-3 text-left">Descrição do Título</th>
-                          <th className="py-2 px-3 text-left w-36">Origem / Subdivisão</th>
-                          <th className="py-2 px-3 text-left w-32">Identificador</th>
-                          <th className="py-2 px-3 text-center w-28">Venc. Original</th>
-                          <th className="py-2 px-3 text-right w-28">Valor</th>
+                          <th className="py-2.5 px-3 text-left">Descrição do Título</th>
+                          <th className="py-2.5 px-3 text-left w-36">Origem / Subdivisão</th>
+                          <th className="py-2.5 px-3 text-left w-32">Identificador</th>
+                          <th className="py-2.5 px-3 text-center w-28">Venc. Original</th>
+                          <th className="py-2.5 px-3 text-right w-28">Valor</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[#222736]">
                         {(acordo.contas_originais_detalhes || []).length === 0 ? (
                           <tr>
                             <td colSpan={5} className="py-3 px-3 text-slate-400 text-center">
@@ -416,24 +416,24 @@ export function DetalheAcordoModal({
                             const origemSubdivisao =
                               [c.origem, c.setor].filter(Boolean).join(' / ') || 'Cobrança Geral'
                             return (
-                              <tr key={c.id} className="hover:bg-slate-50/50">
+                              <tr key={c.id} className="hover:bg-[#151821] transition-colors">
                                 <td className="py-2 px-3">
-                                  <span className="font-semibold text-slate-800">
+                                  <span className="font-semibold text-slate-200">
                                     {c.descricao}
                                   </span>
                                 </td>
-                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                <td className="py-2 px-3 text-slate-400 text-[11px]">
                                   {origemSubdivisao}
                                 </td>
                                 <td className="py-2 px-3">
-                                  <span className="font-mono text-[11px] text-slate-600">
+                                  <span className="font-mono text-[11px] text-slate-400">
                                     {c.identificador_titulo || '-'}
                                   </span>
                                 </td>
-                                <td className="py-2 px-3 text-center text-slate-500">
+                                <td className="py-2 px-3 text-center text-slate-400 font-mono">
                                   {c.data_vencimento ? formatarData(c.data_vencimento) : '-'}
                                 </td>
-                                <td className="py-2 px-3 text-right font-bold text-slate-700">
+                                <td className="py-2 px-3 text-right font-bold text-slate-200 font-mono tabular-nums">
                                   {formatarMoeda(c.valor)}
                                 </td>
                               </tr>
@@ -448,18 +448,18 @@ export function DetalheAcordoModal({
                 {/* 2. Parcelas RENEG Geradas */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wide flex items-center gap-1.5">
-                      <Layers className="h-3.5 w-3.5 text-[#0F4C81]" />
+                    <h4 className="font-bold text-slate-100 text-xs uppercase tracking-wide flex items-center gap-1.5">
+                      <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
                       Parcelas Geradas (Títulos com Identificador RENEG)
                     </h4>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-slate-400">
                       Emitir boletos correspondentes fora do sistema via internet banking.
                     </span>
                   </div>
 
-                  <div className="border border-[#E5E9F0] rounded-lg overflow-hidden bg-white shadow-xs">
+                  <div className="border border-[#222736] rounded-xl overflow-hidden bg-[#0B0C11] shadow-2xs">
                     <table className="w-full text-xs">
-                      <thead className="bg-[#0F4C81]/5 border-b border-[#E5E9F0] text-slate-700 font-semibold">
+                      <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold">
                         <tr>
                           <th className="py-2.5 px-3 text-center w-14">#</th>
                           <th className="py-2.5 px-3 text-left">Identificador RENEG</th>
@@ -469,7 +469,7 @@ export function DetalheAcordoModal({
                           <th className="py-2.5 px-3 text-right w-44">Ações</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[#222736]">
                         {(acordo.parcelas_geradas || []).map((p) => {
                           const stCalculado = calcularStatusParcela(p.status, p.data_vencimento)
                           const isPaga = stCalculado === 'paga'
@@ -478,28 +478,28 @@ export function DetalheAcordoModal({
                           return (
                             <tr
                               key={p.numero}
-                              className={`hover:bg-slate-50/50 ${
-                                stCalculado === 'atrasada' ? 'bg-rose-50/20' : ''
+                              className={`hover:bg-[#151821] transition-colors ${
+                                stCalculado === 'atrasada' ? 'bg-rose-500/10' : ''
                               }`}
                             >
-                              <td className="py-2.5 px-3 text-center font-bold text-slate-600">
+                              <td className="py-2.5 px-3 text-center font-bold text-slate-400">
                                 {p.numero}/{acordo.numero_parcelas}
                               </td>
                               <td className="py-2.5 px-3">
-                                <span className="font-mono text-xs font-bold text-[#0F4C81] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                <span className="font-mono text-xs font-bold text-[#D4AF37] bg-[#D4AF37]/10 px-2 py-0.5 rounded border border-[#D4AF37]/20">
                                   {p.identificador_titulo}
                                 </span>
                                 {p.data_pagamento && (
-                                  <span className="text-[10px] text-emerald-700 block mt-0.5">
+                                  <span className="text-[10px] text-emerald-400 block mt-0.5">
                                     Pago em {formatarData(p.data_pagamento)}
                                     {p.forma_pagamento ? ` (${p.forma_pagamento})` : ''}
                                   </span>
                                 )}
                               </td>
-                              <td className="py-2.5 px-3 text-center text-slate-600 font-medium">
+                              <td className="py-2.5 px-3 text-center text-slate-300 font-mono">
                                 {formatarData(p.data_vencimento)}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-extrabold text-[#0F4C81]">
+                              <td className="py-2.5 px-3 text-right font-extrabold text-[#D4AF37] font-mono tabular-nums">
                                 {formatarMoeda(p.valor)}
                               </td>
                               <td className="py-2.5 px-3 text-center">
@@ -527,7 +527,7 @@ export function DetalheAcordoModal({
                                           setParcelaParaCancelar(p)
                                           setMotivoCancelamento('')
                                         }}
-                                        className="h-7 px-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-[11px] shrink-0"
+                                        className="h-7 px-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 text-[11px] shrink-0"
                                         title="Cancelar parcela"
                                       >
                                         <XCircle className="h-3.5 w-3.5" />
@@ -535,12 +535,12 @@ export function DetalheAcordoModal({
                                     </>
                                   )}
                                   {isPaga && (
-                                    <span className="text-[11px] text-emerald-700 font-medium">
+                                    <span className="text-[11px] text-emerald-400 font-medium">
                                       Quitada
                                     </span>
                                   )}
                                   {isCancelada && (
-                                    <span className="text-[11px] text-slate-400 italic">
+                                    <span className="text-[11px] text-slate-500 italic">
                                       Cancelada
                                     </span>
                                   )}
@@ -556,11 +556,11 @@ export function DetalheAcordoModal({
 
                 {/* Observações */}
                 {acordo.observacao && (
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                  <div className="p-3 bg-[#0B0C11] border border-[#222736] rounded-xl">
                     <span className="text-[10px] font-semibold text-slate-400 uppercase block mb-1">
                       Observações registradas
                     </span>
-                    <p className="text-slate-700 text-xs whitespace-pre-wrap">
+                    <p className="text-slate-200 text-xs whitespace-pre-wrap">
                       {acordo.observacao}
                     </p>
                   </div>
@@ -568,12 +568,12 @@ export function DetalheAcordoModal({
               </div>
 
               {/* Rodapé */}
-              <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex items-center justify-between gap-2">
+              <div className="p-3 sm:p-4 border-t border-[#222736] bg-[#11131B] flex items-center justify-between gap-2">
                 <Button
                   type="button"
                   onClick={handleBaixarPdf}
                   disabled={gerandoPdf}
-                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-bold text-xs h-9 shadow-sm"
+                  className="bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold text-xs h-9 shadow-xs"
                 >
                   {gerandoPdf ? (
                     <>
@@ -593,7 +593,7 @@ export function DetalheAcordoModal({
                   variant="outline"
                   size="sm"
                   onClick={() => onOpenChange(false)}
-                  className="text-xs h-9"
+                  className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#151821]"
                 >
                   Fechar
                 </Button>
@@ -625,23 +625,23 @@ export function DetalheAcordoModal({
 
           <form onSubmit={handleConfirmarRecebimento} className="space-y-3.5 text-xs">
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Data do Pagamento *</Label>
+              <Label className="text-xs font-semibold text-slate-300">Data do Pagamento *</Label>
               <Input
                 type="date"
                 required
                 value={dataPagamento}
                 onChange={(e) => setDataPagamento(e.target.value)}
-                className="mt-1 h-8 text-xs bg-white"
+                className="mt-1 h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Forma de Pagamento *</Label>
+              <Label className="text-xs font-semibold text-slate-300">Forma de Pagamento *</Label>
               <Select value={formaPagamento} onValueChange={setFormaPagamento}>
-                <SelectTrigger className="mt-1 h-8 text-xs bg-white">
+                <SelectTrigger className="mt-1 h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                   <SelectItem value="boleto" className="text-xs">
                     Boleto Bancário
                   </SelectItem>
@@ -662,14 +662,14 @@ export function DetalheAcordoModal({
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-slate-300">
                 Conta de Destino / Caixa
               </Label>
               <Select value={contaBancariaId} onValueChange={setContaBancariaId}>
-                <SelectTrigger className="mt-1 h-8 text-xs bg-white">
+                <SelectTrigger className="mt-1 h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100">
                   <SelectValue placeholder="Selecione a conta bancária" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                   {contasBancarias.map((cb) => (
                     <SelectItem key={cb.id} value={cb.id} className="text-xs">
                       {cb.nome} ({cb.banco || 'Geral'})
@@ -680,22 +680,22 @@ export function DetalheAcordoModal({
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Observação da Baixa</Label>
+              <Label className="text-xs font-semibold text-slate-300">Observação da Baixa</Label>
               <Input
                 placeholder="Ex.: Comprovante nº 123456 enviado pelo devedor via WhatsApp"
                 value={observacaoBaixa}
                 onChange={(e) => setObservacaoBaixa(e.target.value)}
-                className="mt-1 h-8 text-xs bg-white"
+                className="mt-1 h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#222736]">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setParcelaParaBaixar(null)}
-                className="text-xs h-8"
+                className="text-xs h-8 bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#151821]"
               >
                 Cancelar
               </Button>
@@ -724,11 +724,11 @@ export function DetalheAcordoModal({
       >
         <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-rose-700">
+            <AlertDialogTitle className="text-base font-bold text-rose-400">
               Cancelar Parcela {parcelaParaCancelar?.numero} (
               {parcelaParaCancelar?.identificador_titulo})?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Tem certeza de que deseja cancelar esta parcela de{' '}
               {parcelaParaCancelar ? formatarMoeda(parcelaParaCancelar.valor) : ''}? A conta a
               receber correspondente não será mais cobrada. Esta ação é irreversível.
@@ -736,17 +736,19 @@ export function DetalheAcordoModal({
           </AlertDialogHeader>
 
           <div className="space-y-1.5 py-2">
-            <Label className="text-xs font-semibold text-slate-700">Motivo do cancelamento</Label>
+            <Label className="text-xs font-semibold text-slate-300">Motivo do cancelamento</Label>
             <Input
               placeholder="Ex.: Desconto concedido, renegociação parcial, etc."
               value={motivoCancelamento}
               onChange={(e) => setMotivoCancelamento(e.target.value)}
-              className="text-xs bg-white"
+              className="text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
             />
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs h-8">Voltar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs h-8 bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#151821]">
+              Voltar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarCancelamentoParcela}
               disabled={cancelando}
@@ -762,17 +764,17 @@ export function DetalheAcordoModal({
       <AlertDialog open={confirmarCancelamentoAcordo} onOpenChange={setConfirmarCancelamentoAcordo}>
         <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-rose-700">
+            <AlertDialogTitle className="text-base font-bold text-rose-400">
               Cancelar Acordo Integral {acordo?.codigo}?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Todas as parcelas não pagas serão marcadas como canceladas e o status do acordo
               passará para <strong>Cancelado</strong>.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="space-y-1.5 py-2">
-            <Label className="text-xs font-semibold text-slate-700">
+            <Label className="text-xs font-semibold text-slate-300">
               Motivo do cancelamento geral
             </Label>
             <Textarea
@@ -780,7 +782,7 @@ export function DetalheAcordoModal({
               value={motivoCancAcordo}
               onChange={(e) => setMotivoCancAcordo(e.target.value)}
               rows={2}
-              className="text-xs bg-white resize-none"
+              className="text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 resize-none"
             />
           </div>
 
