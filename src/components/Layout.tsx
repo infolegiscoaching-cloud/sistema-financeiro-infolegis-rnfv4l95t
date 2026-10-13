@@ -348,9 +348,15 @@ export default function Layout() {
           {/* Navigation Sections com 4 blocos discretos */}
           <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto scrollbar-thin">
             {visibleSections.map((section) => (
-              <div key={section.title} className="space-y-1">
-                <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                  {section.title}
+              <div key={section.title} className="space-y-1.5">
+                <div className="px-3 pt-1 pb-1 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]/70 shadow-[0_0_6px_rgba(212,175,55,0.45)] shrink-0" />
+                    <span className="text-[10px] font-bold tracking-[0.14em] text-slate-300 uppercase truncate">
+                      {section.title}
+                    </span>
+                  </div>
+                  <span className="h-[1px] flex-1 bg-gradient-to-r from-[#222736] via-[#222736]/60 to-transparent" />
                 </div>
                 <div className="space-y-0.5">
                   {section.items.map((item) => {
@@ -460,9 +466,15 @@ export default function Layout() {
 
               <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
                 {visibleSections.map((section) => (
-                  <div key={section.title} className="space-y-1">
-                    <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                      {section.title}
+                  <div key={section.title} className="space-y-1.5">
+                    <div className="px-3 pt-1 pb-1 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]/70 shadow-[0_0_6px_rgba(212,175,55,0.45)] shrink-0" />
+                        <span className="text-[10px] font-bold tracking-[0.14em] text-slate-300 uppercase truncate">
+                          {section.title}
+                        </span>
+                      </div>
+                      <span className="h-[1px] flex-1 bg-gradient-to-r from-[#222736] via-[#222736]/60 to-transparent" />
                     </div>
                     {section.items.map((item) => {
                       const Icon = item.icon

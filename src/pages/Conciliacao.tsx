@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useToast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { contasPagarService, contasReceberService, conciliacaoService } from '@/services/financeiro'
 import { contasService } from '@/services/contas'
@@ -520,20 +521,25 @@ export default function Conciliacao() {
   return (
     <div className="space-y-6 animate-fade-in pb-12 font-sans">
       {/* 1. CABEÇALHO PRINCIPAL DA CONCILIAÇÃO */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#151821] p-5 rounded-xl border border-[#222736]">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#0F4C81] text-white flex items-center justify-center shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center shrink-0 border border-[#D4AF37]/25">
               <Scale className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-slate-800">Conciliação Bancária & Caixa</h2>
-                <Badge className="bg-[#00A3A1] text-white text-[10px] font-semibold uppercase tracking-wider">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">
+                  Conciliação Bancária &amp; Caixa
+                </h2>
+                <Badge
+                  variant="outline"
+                  className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30 text-[10px] font-bold uppercase tracking-wider"
+                >
                   Auditoria
                 </Badge>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5">
                 Confronto e validação entre lançamentos do sistema (entradas e saídas) e extratos
                 das contas bancárias
               </p>
@@ -548,21 +554,20 @@ export default function Conciliacao() {
             size="sm"
             disabled={conciliandoLote}
             onClick={() => handleConciliarTodosVisiveis('todos')}
-            className="text-xs h-9 border-[#0F4C81] text-[#0F4C81] hover:bg-[#0F4C81]/5 font-medium shadow-xs"
+            className="text-xs h-8 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#1B1F2B] hover:text-white font-semibold"
           >
             {conciliandoLote ? (
-              <RefreshCw className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5 animate-spin text-[#D4AF37]" />
             ) : (
-              <Check className="h-3.5 w-3.5 mr-1.5" />
+              <Check className="h-3.5 w-3.5 mr-1.5 text-[#D4AF37]" />
             )}
             Conciliar Todos Visíveis
           </Button>
           <Button
-            variant="default"
             size="sm"
             disabled={conciliandoLote}
             onClick={() => carregarDados()}
-            className="text-xs h-9 bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium shadow-xs"
+            className="text-xs h-8 bg-[#D4AF37] hover:bg-[#D4AF37]/90 text-[#0B0C11] font-bold shadow-sm"
           >
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
             Atualizar Dados
@@ -571,30 +576,37 @@ export default function Conciliacao() {
       </div>
 
       {/* 2. BARRA DE FILTROS: SELETOR DE CONTA, PERÍODO E STATUS DE CONCILIAÇÃO */}
-      <Card className="border-[#E5E9F0] bg-white shadow-xs">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm">
         <CardContent className="p-4">
           <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
             {/* Seletor de Conta Bancária */}
             <div className="flex items-center gap-2 flex-1 max-w-md">
-              <span className="text-xs font-semibold text-slate-500 whitespace-nowrap flex items-center gap-1.5">
-                <Landmark className="h-4 w-4 text-[#0F4C81]" />
+              <span className="text-xs font-semibold text-slate-400 whitespace-nowrap flex items-center gap-1.5">
+                <Landmark className="h-4 w-4 text-[#D4AF37]" />
                 Conta / Caixa:
               </span>
               <Select value={contaSelecionadaId} onValueChange={setContaSelecionadaId}>
-                <SelectTrigger className="h-9 text-xs bg-slate-50 border-[#E5E9F0] focus:ring-[#0F4C81]">
+                <SelectTrigger className="h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200 focus:ring-[#D4AF37]/30">
                   <SelectValue placeholder="Selecione uma conta bancária" />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-[#E5E9F0]">
-                  <SelectItem value="todas" className="text-xs font-medium">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
+                  <SelectItem
+                    value="todas"
+                    className="text-xs font-medium focus:bg-[#222736] focus:text-white"
+                  >
                     Todas as Contas e Caixas ({contasBancarias.length})
                   </SelectItem>
                   {contasBancarias.map((conta) => (
-                    <SelectItem key={conta.id} value={conta.id} className="text-xs">
+                    <SelectItem
+                      key={conta.id}
+                      value={conta.id}
+                      className="text-xs focus:bg-[#222736] focus:text-white"
+                    >
                       <div className="flex items-center gap-2">
                         {conta.tipo === 'caixa' ? (
-                          <Wallet className="h-3.5 w-3.5 text-[#00A3A1]" />
+                          <Wallet className="h-3.5 w-3.5 text-[#D4AF37]" />
                         ) : (
-                          <Building2 className="h-3.5 w-3.5 text-[#0F4C81]" />
+                          <Building2 className="h-3.5 w-3.5 text-sky-400" />
                         )}
                         <span>{conta.nome}</span>
                         <span className="text-[10px] text-slate-400">({conta.instituicao})</span>
@@ -609,16 +621,16 @@ export default function Conciliacao() {
             <div className="flex items-center gap-2.5 flex-wrap">
               {/* Botão de Toggle Mês Selecionado vs Todos os Meses */}
               <Button
-                variant={apenasMesSelecionado ? 'secondary' : 'outline'}
+                variant="outline"
                 size="sm"
                 onClick={() => setApenasMesSelecionado(!apenasMesSelecionado)}
-                className={`text-xs h-9 ${
+                className={`text-xs h-9 border-[#222736] font-semibold transition-colors ${
                   apenasMesSelecionado
-                    ? 'bg-[#0F4C81]/10 text-[#0F4C81] border-[#0F4C81]/30 font-semibold'
-                    : 'text-slate-600 border-[#E5E9F0]'
+                    ? 'bg-[#D4AF37]/15 text-[#F3E5AB] border-[#D4AF37]/40'
+                    : 'bg-[#0B0C11] text-slate-400 hover:text-slate-100 hover:bg-[#1B1F2B]'
                 }`}
               >
-                <Calendar className="h-3.5 w-3.5 mr-1.5" />
+                <Calendar className="h-3.5 w-3.5 mr-1.5 text-[#D4AF37]" />
                 {apenasMesSelecionado ? `Mês: ${currentOption.label}` : 'Todos os Períodos'}
               </Button>
 
@@ -629,19 +641,22 @@ export default function Conciliacao() {
                   setFiltroConciliacao(val)
                 }
               >
-                <SelectTrigger className="w-[170px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[170px] h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Status conciliação" />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-[#E5E9F0]">
-                  <SelectItem value="todos" className="text-xs">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
+                  <SelectItem value="todos" className="text-xs focus:bg-[#222736] focus:text-white">
                     Todos os Lançamentos
                   </SelectItem>
-                  <SelectItem value="conciliados" className="text-xs text-emerald-700 font-medium">
+                  <SelectItem
+                    value="conciliados"
+                    className="text-xs text-emerald-400 font-medium focus:bg-[#222736] focus:text-white"
+                  >
                     Apenas Conciliados
                   </SelectItem>
                   <SelectItem
                     value="nao_conciliados"
-                    className="text-xs text-amber-700 font-medium"
+                    className="text-xs text-amber-400 font-medium focus:bg-[#222736] focus:text-white"
                   >
                     Apenas Não Conciliados
                   </SelectItem>
@@ -650,12 +665,12 @@ export default function Conciliacao() {
 
               {/* Busca Textual */}
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
                 <Input
                   placeholder="Buscar lançamento..."
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
-                  className="pl-8 text-xs bg-slate-50 border-[#E5E9F0] h-9"
+                  className="pl-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-200 placeholder:text-slate-500 h-9 focus:border-[#D4AF37]/50"
                 />
               </div>
             </div>
@@ -663,16 +678,16 @@ export default function Conciliacao() {
 
           {/* Tag de identificação da conta selecionada */}
           {contaAtiva && (
-            <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+            <div className="mt-3 pt-3 border-t border-[#222736] flex items-center justify-between text-xs text-slate-400">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="bg-[#0F4C81]/10 text-[#0F4C81] border-[#0F4C81]/20 font-semibold"
+                  className="bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30 font-semibold"
                 >
                   Conta Filtrada: {contaAtiva.nome}
                 </Badge>
-                <span className="text-slate-400">&bull;</span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-slate-600">&bull;</span>
+                <span className="text-[11px] text-slate-400">
                   {contaAtiva.observacao || contaAtiva.instituicao}
                 </span>
               </div>
@@ -680,7 +695,7 @@ export default function Conciliacao() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setContaSelecionadaId('todas')}
-                className="h-6 text-[11px] text-[#0F4C81] hover:underline p-0"
+                className="h-6 text-[11px] text-[#D4AF37] hover:underline hover:bg-transparent p-0"
               >
                 Ver todas as contas
               </Button>
@@ -692,222 +707,251 @@ export default function Conciliacao() {
       {/* 3. CARDS DE INDICADORES: TOTAIS CONCILIADOS E NÃO CONCILIADOS NO PERÍODO */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Entradas Conciliadas */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-500" />
-          <CardHeader className="p-4 pb-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Entradas Conciliadas
-              </span>
-              <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] px-1.5 py-0">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm hover:border-[#353C50] transition-colors flex flex-col justify-between p-4 rounded-xl">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </div>
+                <span className="text-xs font-semibold text-slate-300">Entradas Conciliadas</span>
+              </div>
+              <Badge
+                variant="outline"
+                className="bg-[#0B0C11] text-emerald-400 border-[#222736] text-[10px] font-mono px-1.5 py-0"
+              >
                 {metricasBase.qtdEntradasConciliadas}/{metricasBase.qtdEntradasTotal}
               </Badge>
             </div>
-            <CardTitle className="text-2xl font-bold text-emerald-700 mt-1">
-              {formatarMoeda(metricasBase.entradasConciliadas)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-1 text-xs text-slate-500">
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span>Ainda não conciliadas:</span>
-              <span className="font-semibold text-amber-700">
-                {formatarMoeda(metricasBase.entradasNaoConciliadas)}
-              </span>
+
+            <div className="mt-3">
+              <p className="text-2xl font-black text-emerald-400 tracking-tight tabular-nums font-mono">
+                {formatarMoeda(metricasBase.entradasConciliadas)}
+              </p>
             </div>
-          </CardContent>
+          </div>
+
+          <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Ainda não conciliadas:</span>
+            <span className="font-semibold text-amber-400 tabular-nums font-mono">
+              {formatarMoeda(metricasBase.entradasNaoConciliadas)}
+            </span>
+          </div>
         </Card>
 
         {/* Card 2: Saídas Conciliadas */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-rose-500" />
-          <CardHeader className="p-4 pb-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-rose-700 uppercase tracking-wider flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Saídas Conciliadas
-              </span>
-              <Badge className="bg-rose-50 text-rose-700 border border-rose-200 text-[10px] px-1.5 py-0">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm hover:border-[#353C50] transition-colors flex flex-col justify-between p-4 rounded-xl">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </div>
+                <span className="text-xs font-semibold text-slate-300">Saídas Conciliadas</span>
+              </div>
+              <Badge
+                variant="outline"
+                className="bg-[#0B0C11] text-rose-400 border-[#222736] text-[10px] font-mono px-1.5 py-0"
+              >
                 {metricasBase.qtdSaidasConciliadas}/{metricasBase.qtdSaidasTotal}
               </Badge>
             </div>
-            <CardTitle className="text-2xl font-bold text-rose-700 mt-1">
-              {formatarMoeda(metricasBase.saidasConciliadas)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-1 text-xs text-slate-500">
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span>Ainda não conciliadas:</span>
-              <span className="font-semibold text-amber-700">
-                {formatarMoeda(metricasBase.saidasNaoConciliadas)}
-              </span>
+
+            <div className="mt-3">
+              <p className="text-2xl font-black text-rose-400 tracking-tight tabular-nums font-mono">
+                {formatarMoeda(metricasBase.saidasConciliadas)}
+              </p>
             </div>
-          </CardContent>
+          </div>
+
+          <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Ainda não conciliadas:</span>
+            <span className="font-semibold text-amber-400 tabular-nums font-mono">
+              {formatarMoeda(metricasBase.saidasNaoConciliadas)}
+            </span>
+          </div>
         </Card>
 
         {/* Card 3: Saldo Real Conciliado na Conta */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[#0F4C81]" />
-          <CardHeader className="p-4 pb-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[#0F4C81] uppercase tracking-wider flex items-center gap-1.5">
-                <Scale className="h-3.5 w-3.5" />
-                Saldo Conciliado
-              </span>
-              <Badge className="bg-[#0F4C81]/10 text-[#0F4C81] border-[#0F4C81]/20 text-[10px] px-1.5 py-0">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm hover:border-[#353C50] transition-colors flex flex-col justify-between p-4 rounded-xl">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/30">
+                  <Scale className="h-3.5 w-3.5" />
+                </div>
+                <span className="text-xs font-semibold text-slate-300">Saldo Conciliado</span>
+              </div>
+              <Badge
+                variant="outline"
+                className="bg-[#0B0C11] text-sky-400 border-[#222736] text-[10px] px-1.5 py-0 font-medium"
+              >
                 Efetivado
               </Badge>
             </div>
-            <CardTitle
-              className={`text-2xl font-bold mt-1 ${
-                metricasBase.saldoConciliado >= 0 ? 'text-[#0F4C81]' : 'text-rose-600'
-              }`}
-            >
-              {formatarMoeda(metricasBase.saldoConciliado)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-1 text-xs text-slate-500">
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span>Saldo Previsto Sistema:</span>
-              <span className="font-semibold text-slate-700">
-                {formatarMoeda(metricasBase.saldoSistema)}
-              </span>
+
+            <div className="mt-3">
+              <p
+                className={cn(
+                  'text-2xl font-black tracking-tight tabular-nums font-mono',
+                  metricasBase.saldoConciliado >= 0 ? 'text-slate-100' : 'text-rose-400',
+                )}
+              >
+                {formatarMoeda(metricasBase.saldoConciliado)}
+              </p>
             </div>
-          </CardContent>
+          </div>
+
+          <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Saldo Previsto Sistema:</span>
+            <span className="font-semibold text-slate-200 tabular-nums font-mono">
+              {formatarMoeda(metricasBase.saldoSistema)}
+            </span>
+          </div>
         </Card>
 
         {/* Card 4: Divergência / Pendências */}
-        <Card
-          className={`border shadow-xs relative overflow-hidden ${
-            divergencias.totalQtd === 0
-              ? 'border-emerald-200 bg-emerald-50/20'
-              : 'border-amber-200 bg-amber-50/20'
-          }`}
-        >
-          <div
-            className={`absolute top-0 left-0 right-0 h-1 ${
-              divergencias.totalQtd === 0 ? 'bg-emerald-500' : 'bg-amber-500'
-            }`}
-          />
-          <CardHeader className="p-4 pb-2">
-            <div className="flex items-center justify-between">
-              <span
-                className={`text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
-                  divergencias.totalQtd === 0 ? 'text-emerald-700' : 'text-amber-800'
-                }`}
-              >
-                {divergencias.totalQtd === 0 ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-                )}
-                Divergências / Pendentes
-              </span>
+        <Card className="border-[#222736] bg-[#151821] shadow-sm hover:border-[#353C50] transition-colors flex flex-col justify-between p-4 rounded-xl">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div
+                  className={cn(
+                    'h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border',
+                    divergencias.totalQtd === 0
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                      : 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                  )}
+                >
+                  {divergencias.totalQtd === 0 ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                  )}
+                </div>
+                <span className="text-xs font-semibold text-slate-300">
+                  Divergências / Pendentes
+                </span>
+              </div>
               <Badge
-                className={`text-[10px] px-1.5 py-0 ${
+                variant="outline"
+                className={cn(
+                  'text-[10px] px-1.5 py-0 font-medium',
                   divergencias.totalQtd === 0
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-900'
-                }`}
+                    ? 'bg-[#0B0C11] text-emerald-400 border-[#222736]'
+                    : 'bg-[#0B0C11] text-amber-400 border-[#222736]',
+                )}
               >
                 {divergencias.totalQtd} pendente(s)
               </Badge>
             </div>
-            <CardTitle
-              className={`text-2xl font-bold mt-1 ${
-                divergencias.totalQtd === 0 ? 'text-emerald-700' : 'text-amber-800'
-              }`}
-            >
-              {formatarMoeda(divergencias.totalValor)}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-1 text-xs text-slate-500">
-            <div className="flex items-center justify-between pt-2 border-t border-slate-200/50">
-              <span>Taxa de conciliação:</span>
-              <span className="font-bold text-slate-800">
-                {metricasBase.percentualConciliado.toFixed(0)}%
-              </span>
+
+            <div className="mt-3">
+              <p
+                className={cn(
+                  'text-2xl font-black tracking-tight tabular-nums font-mono',
+                  divergencias.totalQtd === 0 ? 'text-emerald-400' : 'text-amber-400',
+                )}
+              >
+                {formatarMoeda(divergencias.totalValor)}
+              </p>
             </div>
-          </CardContent>
+          </div>
+
+          <div className="mt-3 pt-2.5 border-t border-[#222736]/70 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Taxa de conciliação:</span>
+            <span className="font-bold text-slate-200 tabular-nums font-mono">
+              {metricasBase.percentualConciliado.toFixed(0)}%
+            </span>
+          </div>
         </Card>
       </div>
 
-      {/* 4. PAINEL DE CONFRONTO E DIVERGÊNCIAS — DESTAQUE VISUAL PARA AUDITORIA */}
+      {/* 4. PAINEL DE CONFRONTO E DIVERGÊNCIAS — ESTILO ALERTAS HORIZONTAIS DO DASHBOARD */}
       {divergencias.totalQtd > 0 && (
-        <Card className="border-amber-200 bg-amber-50/40 shadow-xs">
-          <CardContent className="p-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
-                  <AlertTriangle className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-amber-900">
-                    Atenção: Existem {divergencias.totalQtd} lançamento(s) aguardando conciliação
-                    com o extrato bancário
-                  </h4>
-                  <p className="text-xs text-amber-800/80 mt-0.5">
-                    Divergência financeira total de{' '}
-                    <strong className="font-semibold text-amber-950">
-                      {formatarMoeda(divergencias.totalValor)}
-                    </strong>{' '}
-                    ({divergencias.receber.length} entradas e {divergencias.pagar.length} saídas
-                    ainda não validadas). Clique no botão de conciliar ao lado de cada registro após
-                    conferir com o extrato.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={conciliandoLote}
-                  onClick={() => setFiltroConciliacao('nao_conciliados')}
-                  className="text-xs h-8 bg-white border-amber-300 text-amber-900 hover:bg-amber-100/60 shadow-xs"
-                >
-                  Filtrar Pendências
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={conciliandoLote}
-                  onClick={() => handleConciliarTodosVisiveis('todos')}
-                  className="text-xs h-8 bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
-                >
-                  {conciliandoLote ? (
-                    <RefreshCw className="h-3.5 w-3.5 mr-1 animate-spin" />
-                  ) : (
-                    <Check className="h-3.5 w-3.5 mr-1" />
-                  )}
-                  Validar Tudo
-                </Button>
-              </div>
+        <div
+          className="rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border transition-all overflow-hidden"
+          style={{
+            backgroundColor: 'rgba(245, 158, 11, 0.08)',
+            borderColor: 'rgba(245, 158, 11, 0.28)',
+          }}
+        >
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div
+              className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border"
+              style={{
+                backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                borderColor: 'rgba(245, 158, 11, 0.4)',
+              }}
+            >
+              <AlertTriangle className="h-5 w-5 text-amber-300" />
             </div>
-          </CardContent>
-        </Card>
+            <div className="min-w-0 space-y-0.5">
+              <h4 className="text-sm font-bold text-amber-200">
+                Atenção: Existem {divergencias.totalQtd} lançamento(s) aguardando conciliação com o
+                extrato bancário
+              </h4>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Divergência financeira total de{' '}
+                <strong className="font-mono text-amber-300 font-semibold">
+                  {formatarMoeda(divergencias.totalValor)}
+                </strong>{' '}
+                ({divergencias.receber.length} entradas e {divergencias.pagar.length} saídas ainda
+                não validadas). Clique no botão de conciliar ao lado de cada registro após conferir
+                com o extrato.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={conciliandoLote}
+              onClick={() => setFiltroConciliacao('nao_conciliados')}
+              className="text-xs h-8 text-slate-200 border-[#222736] bg-[#0B0C11] hover:bg-[#1B1F2B] hover:text-white font-semibold"
+            >
+              Filtrar Pendências
+            </Button>
+            <Button
+              size="sm"
+              disabled={conciliandoLote}
+              onClick={() => handleConciliarTodosVisiveis('todos')}
+              className="text-xs h-8 bg-[#D4AF37] hover:bg-[#D4AF37]/90 text-[#0B0C11] font-bold shadow-sm"
+            >
+              {conciliandoLote ? (
+                <RefreshCw className="h-3.5 w-3.5 mr-1 animate-spin" />
+              ) : (
+                <Check className="h-3.5 w-3.5 mr-1" />
+              )}
+              Validar Tudo
+            </Button>
+          </div>
+        </div>
       )}
 
       {/* 5. VISÃO LADO A LADO: LANÇAMENTOS DO SISTEMA (ENTRADAS & SAÍDAS) E CONTAS */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* COLUNA ESQUERDA: ENTRADAS / CONTAS A RECEBER */}
-        <Card className="border-[#E5E9F0] bg-white shadow-sm flex flex-col">
-          <CardHeader className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-emerald-50/30">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm flex flex-col rounded-xl overflow-hidden">
+          <CardHeader className="p-4 sm:p-5 border-b border-[#222736] bg-[#11131B]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                  <ArrowUpCircle className="h-5 w-5" />
+                <div className="h-8 w-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                  <ArrowUpCircle className="h-4 w-4" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-bold text-slate-800">
+                  <CardTitle className="text-sm sm:text-base font-bold text-slate-100">
                     Entradas / Recebimentos
                   </CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
+                  <CardDescription className="text-[11px] text-slate-400">
                     Valores recebidos a conciliar com os créditos da conta
                   </CardDescription>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-slate-400 font-medium block">Total Filtrado</span>
-                <span className="text-sm font-bold text-emerald-700">
+                <span className="text-[10px] text-slate-400 font-medium block">Total Filtrado</span>
+                <span className="text-sm font-bold text-emerald-400 tabular-nums font-mono">
                   {formatarMoeda(receitasFiltradas.reduce((s, r) => s + Number(r.valor || 0), 0))}
                 </span>
               </div>
@@ -915,9 +959,9 @@ export default function Conciliacao() {
           </CardHeader>
 
           <CardContent className="p-0 flex-1 flex flex-col">
-            <div className="divide-y divide-slate-100 max-h-[580px] overflow-y-auto">
+            <div className="divide-y divide-[#222736]/70 max-h-[580px] overflow-y-auto scrollbar-thin">
               {receitasFiltradas.length === 0 ? (
-                <div className="py-12 px-4 text-center text-slate-400 text-xs">
+                <div className="py-12 px-4 text-center text-slate-500 text-xs">
                   Nenhuma entrada encontrada para os filtros selecionados.
                 </div>
               ) : (
@@ -931,27 +975,31 @@ export default function Conciliacao() {
                   return (
                     <div
                       key={item.id}
-                      className={`p-3.5 transition-colors flex items-center justify-between gap-3 ${
+                      className={cn(
+                        'p-3.5 transition-colors flex items-center justify-between gap-3',
                         isConciliado
-                          ? 'bg-white hover:bg-slate-50/70'
-                          : 'bg-amber-50/20 hover:bg-amber-50/40'
-                      }`}
+                          ? 'bg-[#151821] hover:bg-[#1A1E29]'
+                          : 'bg-[#151821]/70 hover:bg-[#1A1E29]',
+                      )}
                     >
                       {/* Detalhes do Lançamento */}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className="font-semibold text-xs text-slate-800 truncate max-w-[220px]">
+                          <span className="font-semibold text-xs text-slate-200 truncate max-w-[220px]">
                             {item.descricao}
                           </span>
                           {/* Badge de Conciliação */}
                           {isConciliado ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px] px-2 py-0 border-0 flex items-center gap-1 font-medium">
-                              <Check className="h-3 w-3 text-emerald-600" /> Conciliado
+                            <Badge
+                              variant="outline"
+                              className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px] px-1.5 py-0 flex items-center gap-1 font-medium"
+                            >
+                              <Check className="h-3 w-3 text-emerald-400" /> Conciliado
                             </Badge>
                           ) : (
                             <Badge
                               variant="outline"
-                              className="border-amber-300 bg-amber-50 text-amber-800 text-[10px] px-2 py-0 font-medium"
+                              className="bg-amber-500/10 text-amber-400 border-amber-500/30 text-[10px] px-1.5 py-0 font-medium"
                             >
                               Não conciliado
                             </Badge>
@@ -959,24 +1007,26 @@ export default function Conciliacao() {
                           {/* Setor */}
                           <Badge
                             variant="outline"
-                            className="text-[10px] px-1.5 py-0 border-slate-200 text-slate-500"
+                            className="text-[10px] px-1.5 py-0 border-[#222736] bg-[#0B0C11] text-slate-400"
                           >
                             {SETORES[item.setor]?.nome || item.setor}
                           </Badge>
                         </div>
 
                         {/* Metadados: Cliente / Conta / Data */}
-                        <div className="flex items-center gap-3 text-[11px] text-slate-400 flex-wrap">
-                          <span className="text-slate-600 truncate">{clienteNome}</span>
-                          <span>&bull;</span>
-                          <span className="flex items-center gap-1 text-slate-500 font-medium">
-                            <Landmark className="h-3 w-3 text-slate-400" />
+                        <div className="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap">
+                          <span className="text-slate-300 truncate max-w-[160px]">
+                            {clienteNome}
+                          </span>
+                          <span className="text-slate-600">&bull;</span>
+                          <span className="flex items-center gap-1 text-slate-400">
+                            <Landmark className="h-3 w-3 text-slate-500" />
                             {contaNome}
                           </span>
-                          <span>&bull;</span>
+                          <span className="text-slate-600">&bull;</span>
                           <span>Venc: {formatarData(item.data_vencimento)}</span>
                           {item.data_recebimento && (
-                            <span className="text-emerald-600">
+                            <span className="text-emerald-400">
                               (Recebido em {formatarData(item.data_recebimento)})
                             </span>
                           )}
@@ -986,10 +1036,10 @@ export default function Conciliacao() {
                       {/* Valor + Botão de Toggle */}
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
-                          <span className="block text-sm font-bold text-emerald-700">
+                          <span className="block text-xs sm:text-sm font-bold text-emerald-400 font-mono tabular-nums">
                             +{formatarMoeda(item.valor)}
                           </span>
-                          <span className="text-[10px] text-slate-400 uppercase">
+                          <span className="text-[10px] text-slate-500 uppercase font-mono">
                             {item.tipo_pagamento || 'Crédito'}
                           </span>
                         </div>
@@ -998,20 +1048,21 @@ export default function Conciliacao() {
                           <TooltipTrigger asChild>
                             <Button
                               size="sm"
-                              variant={isConciliado ? 'outline' : 'default'}
+                              variant="outline"
                               disabled={emProgresso}
                               onClick={() => handleToggleConciliarReceber(item)}
-                              className={`h-8 px-2.5 text-xs font-semibold transition-all ${
+                              className={cn(
+                                'h-7 px-2.5 text-xs font-semibold transition-all border',
                                 isConciliado
-                                  ? 'border-emerald-300 text-emerald-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'
-                                  : 'bg-[#00A3A1] hover:bg-[#008f8d] text-white shadow-xs'
-                              }`}
+                                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-rose-500/15 hover:text-rose-400 hover:border-rose-500/40'
+                                  : 'border-[#222736] bg-[#0B0C11] text-[#D4AF37] hover:bg-[#D4AF37]/15 hover:border-[#D4AF37]/50',
+                              )}
                             >
                               {emProgresso ? (
                                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                               ) : isConciliado ? (
                                 <>
-                                  <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                                  <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />
                                   Ok
                                 </>
                               ) : (
@@ -1022,7 +1073,7 @@ export default function Conciliacao() {
                               )}
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>
+                          <TooltipContent className="bg-[#151821] border-[#222736] text-slate-200">
                             {isConciliado
                               ? 'Clique para desmarcar como conciliado'
                               : 'Clique para confirmar a conciliação com o extrato'}
@@ -1036,7 +1087,7 @@ export default function Conciliacao() {
             </div>
 
             {/* Rodapé da Coluna com Resumo */}
-            <div className="p-3 bg-slate-50 border-t border-[#E5E9F0] flex items-center justify-between text-xs text-slate-600 mt-auto">
+            <div className="p-3 bg-[#11131B] border-t border-[#222736] flex items-center justify-between text-xs text-slate-400 mt-auto">
               <span>
                 {receitasFiltradas.filter((r) => r.conciliado).length} de {receitasFiltradas.length}{' '}
                 conciliados
@@ -1046,7 +1097,7 @@ export default function Conciliacao() {
                 size="sm"
                 disabled={conciliandoLote}
                 onClick={() => handleConciliarTodosVisiveis('entradas')}
-                className="h-7 text-xs text-[#0F4C81] hover:bg-slate-200/60 p-1 font-semibold"
+                className="h-7 text-xs text-[#D4AF37] hover:text-[#F3E5AB] hover:bg-[#151821] p-1 font-semibold"
               >
                 {conciliandoLote ? 'Conciliando...' : 'Conciliar todas entradas'}
               </Button>
@@ -1055,25 +1106,25 @@ export default function Conciliacao() {
         </Card>
 
         {/* COLUNA DIREITA: SAÍDAS / CONTAS A PAGAR */}
-        <Card className="border-[#E5E9F0] bg-white shadow-sm flex flex-col">
-          <CardHeader className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-rose-50/30">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm flex flex-col rounded-xl overflow-hidden">
+          <CardHeader className="p-4 sm:p-5 border-b border-[#222736] bg-[#11131B]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
-                  <ArrowDownCircle className="h-5 w-5" />
+                <div className="h-8 w-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
+                  <ArrowDownCircle className="h-4 w-4" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-bold text-slate-800">
+                  <CardTitle className="text-sm sm:text-base font-bold text-slate-100">
                     Saídas / Pagamentos
                   </CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
+                  <CardDescription className="text-[11px] text-slate-400">
                     Valores debitados a conciliar com os débitos da conta
                   </CardDescription>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-slate-400 font-medium block">Total Filtrado</span>
-                <span className="text-sm font-bold text-rose-700">
+                <span className="text-[10px] text-slate-400 font-medium block">Total Filtrado</span>
+                <span className="text-sm font-bold text-rose-400 tabular-nums font-mono">
                   {formatarMoeda(despesasFiltradas.reduce((s, p) => s + Number(p.valor || 0), 0))}
                 </span>
               </div>
@@ -1081,9 +1132,9 @@ export default function Conciliacao() {
           </CardHeader>
 
           <CardContent className="p-0 flex-1 flex flex-col">
-            <div className="divide-y divide-slate-100 max-h-[580px] overflow-y-auto">
+            <div className="divide-y divide-[#222736]/70 max-h-[580px] overflow-y-auto scrollbar-thin">
               {despesasFiltradas.length === 0 ? (
-                <div className="py-12 px-4 text-center text-slate-400 text-xs">
+                <div className="py-12 px-4 text-center text-slate-500 text-xs">
                   Nenhuma saída encontrada para os filtros selecionados.
                 </div>
               ) : (
@@ -1096,27 +1147,31 @@ export default function Conciliacao() {
                   return (
                     <div
                       key={item.id}
-                      className={`p-3.5 transition-colors flex items-center justify-between gap-3 ${
+                      className={cn(
+                        'p-3.5 transition-colors flex items-center justify-between gap-3',
                         isConciliado
-                          ? 'bg-white hover:bg-slate-50/70'
-                          : 'bg-amber-50/20 hover:bg-amber-50/40'
-                      }`}
+                          ? 'bg-[#151821] hover:bg-[#1A1E29]'
+                          : 'bg-[#151821]/70 hover:bg-[#1A1E29]',
+                      )}
                     >
                       {/* Detalhes do Lançamento */}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className="font-semibold text-xs text-slate-800 truncate max-w-[220px]">
+                          <span className="font-semibold text-xs text-slate-200 truncate max-w-[220px]">
                             {item.descricao}
                           </span>
                           {/* Badge de Conciliação */}
                           {isConciliado ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px] px-2 py-0 border-0 flex items-center gap-1 font-medium">
-                              <Check className="h-3 w-3 text-emerald-600" /> Conciliado
+                            <Badge
+                              variant="outline"
+                              className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px] px-1.5 py-0 flex items-center gap-1 font-medium"
+                            >
+                              <Check className="h-3 w-3 text-emerald-400" /> Conciliado
                             </Badge>
                           ) : (
                             <Badge
                               variant="outline"
-                              className="border-amber-300 bg-amber-50 text-amber-800 text-[10px] px-2 py-0 font-medium"
+                              className="bg-amber-500/10 text-amber-400 border-amber-500/30 text-[10px] px-1.5 py-0 font-medium"
                             >
                               Não conciliado
                             </Badge>
@@ -1124,24 +1179,26 @@ export default function Conciliacao() {
                           {/* Setor */}
                           <Badge
                             variant="outline"
-                            className="text-[10px] px-1.5 py-0 border-slate-200 text-slate-500"
+                            className="text-[10px] px-1.5 py-0 border-[#222736] bg-[#0B0C11] text-slate-400"
                           >
                             {SETORES[item.setor]?.nome || item.setor}
                           </Badge>
                         </div>
 
                         {/* Metadados: Fornecedor / Conta / Data */}
-                        <div className="flex items-center gap-3 text-[11px] text-slate-400 flex-wrap">
-                          <span className="text-slate-600 truncate">{fornecedorNome}</span>
-                          <span>&bull;</span>
-                          <span className="flex items-center gap-1 text-slate-500 font-medium">
-                            <Landmark className="h-3 w-3 text-slate-400" />
+                        <div className="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap">
+                          <span className="text-slate-300 truncate max-w-[160px]">
+                            {fornecedorNome}
+                          </span>
+                          <span className="text-slate-600">&bull;</span>
+                          <span className="flex items-center gap-1 text-slate-400">
+                            <Landmark className="h-3 w-3 text-slate-500" />
                             {contaNome}
                           </span>
-                          <span>&bull;</span>
+                          <span className="text-slate-600">&bull;</span>
                           <span>Venc: {formatarData(item.data_vencimento)}</span>
                           {item.data_pagamento && (
-                            <span className="text-rose-600">
+                            <span className="text-rose-400">
                               (Pago em {formatarData(item.data_pagamento)})
                             </span>
                           )}
@@ -1151,10 +1208,10 @@ export default function Conciliacao() {
                       {/* Valor + Botão de Toggle */}
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
-                          <span className="block text-sm font-bold text-rose-700">
+                          <span className="block text-xs sm:text-sm font-bold text-rose-400 font-mono tabular-nums">
                             -{formatarMoeda(item.valor)}
                           </span>
-                          <span className="text-[10px] text-slate-400 uppercase">
+                          <span className="text-[10px] text-slate-500 uppercase font-mono">
                             {item.tipo_saida || 'Débito'}
                           </span>
                         </div>
@@ -1163,20 +1220,21 @@ export default function Conciliacao() {
                           <TooltipTrigger asChild>
                             <Button
                               size="sm"
-                              variant={isConciliado ? 'outline' : 'default'}
+                              variant="outline"
                               disabled={emProgresso}
                               onClick={() => handleToggleConciliarPagar(item)}
-                              className={`h-8 px-2.5 text-xs font-semibold transition-all ${
+                              className={cn(
+                                'h-7 px-2.5 text-xs font-semibold transition-all border',
                                 isConciliado
-                                  ? 'border-emerald-300 text-emerald-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'
-                                  : 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white shadow-xs'
-                              }`}
+                                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-rose-500/15 hover:text-rose-400 hover:border-rose-500/40'
+                                  : 'border-[#222736] bg-[#0B0C11] text-[#D4AF37] hover:bg-[#D4AF37]/15 hover:border-[#D4AF37]/50',
+                              )}
                             >
                               {emProgresso ? (
                                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                               ) : isConciliado ? (
                                 <>
-                                  <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                                  <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />
                                   Ok
                                 </>
                               ) : (
@@ -1187,7 +1245,7 @@ export default function Conciliacao() {
                               )}
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>
+                          <TooltipContent className="bg-[#151821] border-[#222736] text-slate-200">
                             {isConciliado
                               ? 'Clique para desmarcar como conciliado'
                               : 'Clique para confirmar a conciliação com o extrato'}
@@ -1201,7 +1259,7 @@ export default function Conciliacao() {
             </div>
 
             {/* Rodapé da Coluna com Resumo */}
-            <div className="p-3 bg-slate-50 border-t border-[#E5E9F0] flex items-center justify-between text-xs text-slate-600 mt-auto">
+            <div className="p-3 bg-[#11131B] border-t border-[#222736] flex items-center justify-between text-xs text-slate-400 mt-auto">
               <span>
                 {despesasFiltradas.filter((p) => p.conciliado).length} de {despesasFiltradas.length}{' '}
                 conciliados
@@ -1211,7 +1269,7 @@ export default function Conciliacao() {
                 size="sm"
                 disabled={conciliandoLote}
                 onClick={() => handleConciliarTodosVisiveis('saidas')}
-                className="h-7 text-xs text-[#0F4C81] hover:bg-slate-200/60 p-1 font-semibold"
+                className="h-7 text-xs text-[#D4AF37] hover:text-[#F3E5AB] hover:bg-[#151821] p-1 font-semibold"
               >
                 {conciliandoLote ? 'Conciliando...' : 'Conciliar todas saídas'}
               </Button>
@@ -1222,13 +1280,13 @@ export default function Conciliacao() {
 
       {/* 6. MODAL PARA VINCULAR CONTA BANCÁRIA AO CONCILIAR (CASO O LANÇAMENTO NÃO TENHA CONTA) */}
       <Dialog open={modalVincularContaAberto} onOpenChange={setModalVincularContaAberto}>
-        <DialogContent className="max-w-md bg-white">
+        <DialogContent className="max-w-md bg-[#151821] border-[#222736] text-slate-100">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <Landmark className="h-5 w-5 text-[#0F4C81]" />
+            <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
+              <Landmark className="h-5 w-5 text-[#D4AF37]" />
               Vincular Conta Bancária para Conciliação
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               O lançamento selecionado ainda não possui uma conta bancária ou caixa associado.
               Escolha em qual conta este valor transitou:
             </DialogDescription>
@@ -1236,12 +1294,12 @@ export default function Conciliacao() {
 
           {itemParaVincular && (
             <div className="space-y-4 py-2">
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-100 text-xs space-y-1">
-                <p className="font-semibold text-slate-800">{itemParaVincular.item.descricao}</p>
-                <div className="flex items-center justify-between text-slate-500">
+              <div className="p-3 bg-[#0B0C11] rounded-lg border border-[#222736] text-xs space-y-1">
+                <p className="font-semibold text-slate-200">{itemParaVincular.item.descricao}</p>
+                <div className="flex items-center justify-between text-slate-400">
                   <span>
                     Valor:{' '}
-                    <strong className="text-slate-800">
+                    <strong className="text-slate-100 font-mono">
                       {formatarMoeda(itemParaVincular.item.valor)}
                     </strong>
                   </span>
@@ -1250,24 +1308,28 @@ export default function Conciliacao() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                <label className="text-xs font-semibold text-slate-300 block mb-1.5">
                   Conta de Destino / Origem:
                 </label>
                 <Select
                   value={contaEscolhidaParaVincular}
                   onValueChange={setContaEscolhidaParaVincular}
                 >
-                  <SelectTrigger className="h-10 text-xs bg-slate-50 border-[#E5E9F0]">
+                  <SelectTrigger className="h-10 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                     <SelectValue placeholder="Selecione a conta bancária" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white border-[#E5E9F0]">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                     {contasBancarias.map((conta) => (
-                      <SelectItem key={conta.id} value={conta.id} className="text-xs">
+                      <SelectItem
+                        key={conta.id}
+                        value={conta.id}
+                        className="text-xs focus:bg-[#222736] focus:text-white"
+                      >
                         <div className="flex items-center gap-2">
                           {conta.tipo === 'caixa' ? (
-                            <Wallet className="h-3.5 w-3.5 text-[#00A3A1]" />
+                            <Wallet className="h-3.5 w-3.5 text-[#D4AF37]" />
                           ) : (
-                            <Building2 className="h-3.5 w-3.5 text-[#0F4C81]" />
+                            <Building2 className="h-3.5 w-3.5 text-sky-400" />
                           )}
                           <span>{conta.nome}</span>
                           <span className="text-[10px] text-slate-400">({conta.instituicao})</span>
@@ -1285,7 +1347,7 @@ export default function Conciliacao() {
               variant="outline"
               size="sm"
               onClick={() => setModalVincularContaAberto(false)}
-              className="text-xs"
+              className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1B1F2B] hover:text-white"
             >
               Cancelar
             </Button>
@@ -1293,7 +1355,7 @@ export default function Conciliacao() {
               size="sm"
               disabled={salvandoVinculo || !contaEscolhidaParaVincular}
               onClick={handleConfirmarVinculoEConciliar}
-              className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-medium"
+              className="bg-[#D4AF37] hover:bg-[#D4AF37]/90 text-[#0B0C11] text-xs font-bold"
             >
               {salvandoVinculo ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1.5" />
