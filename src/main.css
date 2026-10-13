@@ -117,6 +117,18 @@
     background-color: #151821 !important;
   }
 
+  /* Previne cabeçalhos de modal ou cards com gradientes claros que apagam textos */
+  [role='dialog'] [class*='from-slate-'],
+  [role='dialog'] [class*='from-white'],
+  [role='dialog'] [class*='from-gray-'],
+  [role='dialog'] [class*='via-white'],
+  [role='dialog'] [class*='via-slate-'],
+  [role='dialog'] [class*='to-white'],
+  [role='dialog'] [class*='to-blue-50'] {
+    background-image: none !important;
+    background-color: #11131b !important;
+  }
+
   .border-\[\#E5E9F0\],
   .border-\[\#E2E8F0\],
   .border-slate-100,

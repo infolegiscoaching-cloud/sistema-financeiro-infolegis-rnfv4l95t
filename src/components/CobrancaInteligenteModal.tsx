@@ -540,34 +540,34 @@ export function CobrancaInteligenteModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[94vh] flex flex-col bg-white border-[#E5E9F0] p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-4xl max-h-[94vh] flex flex-col bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl">
         {/* CABEÇALHO */}
-        <div className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-gradient-to-r from-slate-50 via-white to-blue-50/40">
-          <DialogHeader className="space-y-1">
+        <div className="p-4 sm:p-5 border-b border-[#222736] bg-[#11131B]">
+          <DialogHeader className="space-y-1 text-left">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0F4C81] text-white">
-                  <Sparkles className="h-3 w-3 text-[#00A3A1]" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                  <Sparkles className="h-3 w-3 text-[#D4AF37]" />
                   Cobrança Inteligente Infolegis
                 </span>
                 {analiseIA && analiseIA.prioridade === 'alta' && (
-                  <Badge className="bg-rose-500 text-white font-bold text-[10px] animate-pulse">
+                  <Badge className="bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold text-[10px] animate-pulse">
                     Prioridade Alta
                   </Badge>
                 )}
                 {analiseIA && analiseIA.deveCobrarHoje && (
-                  <Badge className="bg-amber-500 text-white font-bold text-[10px]">
-                    <Clock className="h-3 w-3 mr-1" />
+                  <Badge className="bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold text-[10px]">
+                    <Clock className="h-3 w-3 mr-1 text-amber-400" />
                     Ação recomendada para hoje
                   </Badge>
                 )}
               </div>
             </div>
 
-            <DialogTitle className="text-xl font-bold text-[#1F3864]">
-              Painel de Cobrança: {devedor.nome}
+            <DialogTitle className="text-xl font-bold text-slate-100 tracking-tight">
+              Painel de Cobrança: <span className="text-slate-100">{devedor.nome}</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Mensagens prontas nos 3 tons padrão, geração de notificação extrajudicial em PDF e
               registro cronológico de respostas com motor inteligente de IA.
             </DialogDescription>
@@ -576,14 +576,14 @@ export function CobrancaInteligenteModal({
 
         {/* ALERTA DE PAUSA NA RÉGUA POR PROMESSA DE PAGAMENTO */}
         {statusPausaRegua?.pausado && (
-          <div className="mx-4 sm:mx-5 mt-3 p-3 rounded-lg border border-indigo-200 bg-indigo-50/90 text-indigo-900 flex items-start gap-2.5 shadow-2xs">
-            <Clock className="h-4 w-4 text-indigo-600 mt-0.5 shrink-0" />
+          <div className="mx-4 sm:mx-5 mt-3 p-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 flex items-start gap-2.5 shadow-2xs">
+            <Clock className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
             <div className="text-xs leading-relaxed">
-              <span className="font-bold text-indigo-950">
+              <span className="font-bold text-indigo-200">
                 ⏸ Devedor pausado na Régua de Cobrança até {statusPausaRegua.dataFormatada}
               </span>{' '}
               ({statusPausaRegua.motivo}).
-              <p className="text-[11px] text-indigo-700 mt-0.5">
+              <p className="text-[11px] text-indigo-300/80 mt-0.5">
                 Nenhuma mensagem automática é enviada durante esse período. Caso não tenha quitado o
                 débito até a data prometida, o devedor retornará automaticamente à fila normal da
                 régua.
@@ -596,26 +596,26 @@ export function CobrancaInteligenteModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
           {/* PAINEL DE SUGESTÃO DA IA */}
           {analiseIA && (
-            <div className="p-3.5 rounded-lg border border-[#00A3A1]/30 bg-gradient-to-r from-teal-50/70 via-white to-blue-50/50 shadow-xs space-y-2">
+            <div className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] shadow-xs space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-md bg-[#00A3A1]/20 text-[#0F4C81] flex items-center justify-center font-bold">
-                    <Sparkles className="h-3.5 w-3.5 text-[#00A3A1]" />
+                  <div className="h-6 w-6 rounded-md bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center font-bold">
+                    <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
                   </div>
-                  <span className="font-bold text-xs text-slate-800">
+                  <span className="font-bold text-xs text-slate-200">
                     Sugestão do Motor de Cobrança com IA
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-slate-500">Prioridade da IA:</span>
+                  <span className="text-[11px] text-slate-400">Prioridade da IA:</span>
                   <Badge
                     variant="outline"
                     className={`text-[10px] font-bold ${
                       analiseIA.prioridade === 'alta'
-                        ? 'border-rose-300 bg-rose-50 text-rose-700'
+                        ? 'border-rose-500/30 bg-rose-500/15 text-rose-400'
                         : analiseIA.prioridade === 'media'
-                          ? 'border-amber-300 bg-amber-50 text-amber-800'
-                          : 'border-slate-300 bg-slate-50 text-slate-700'
+                          ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
+                          : 'border-slate-500/30 bg-slate-500/15 text-slate-300'
                     }`}
                   >
                     {analiseIA.prioridade.toUpperCase()} ({analiseIA.scorePrioridade} pts)
@@ -624,36 +624,36 @@ export function CobrancaInteligenteModal({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                <div className="bg-white/90 p-2 rounded border border-slate-200">
+                <div className="bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
                   <span className="text-[10px] text-slate-400 uppercase font-semibold">
                     Canal Recomendado
                   </span>
-                  <p className="font-bold text-slate-800 text-xs mt-0.5 flex items-center gap-1">
+                  <p className="font-bold text-slate-100 text-xs mt-1 flex items-center gap-1.5">
                     {analiseIA.canalSugerido === 'WhatsApp' ? (
-                      <Share2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <Share2 className="h-3.5 w-3.5 text-emerald-400" />
                     ) : analiseIA.canalSugerido === 'E-mail' ? (
-                      <Mail className="h-3.5 w-3.5 text-blue-600" />
+                      <Mail className="h-3.5 w-3.5 text-sky-400" />
                     ) : (
-                      <MessageSquare className="h-3.5 w-3.5 text-amber-600" />
+                      <MessageSquare className="h-3.5 w-3.5 text-amber-400" />
                     )}
                     {analiseIA.canalSugerido}
                   </p>
                 </div>
 
-                <div className="bg-white/90 p-2 rounded border border-slate-200">
+                <div className="bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
                   <span className="text-[10px] text-slate-400 uppercase font-semibold">
                     Tom Adequado
                   </span>
-                  <p className="font-bold text-[#0F4C81] text-xs mt-0.5">{analiseIA.tomSugerido}</p>
+                  <p className="font-bold text-[#D4AF37] text-xs mt-1">{analiseIA.tomSugerido}</p>
                 </div>
 
-                <div className="bg-white/90 p-2 rounded border border-slate-200">
+                <div className="bg-[#151821] p-2.5 rounded-lg border border-[#222736]">
                   <span className="text-[10px] text-slate-400 uppercase font-semibold">
                     Quando Contatar
                   </span>
-                  <p className="font-bold text-slate-800 text-xs mt-0.5">
+                  <p className="font-bold text-slate-100 text-xs mt-1">
                     {analiseIA.deveCobrarHoje ? (
-                      <span className="text-rose-600 font-extrabold">HOJE</span>
+                      <span className="text-rose-400 font-extrabold">HOJE</span>
                     ) : (
                       formatarData(analiseIA.dataSugerida)
                     )}
@@ -661,8 +661,9 @@ export function CobrancaInteligenteModal({
                 </div>
               </div>
 
-              <p className="text-[11px] text-slate-600 bg-white/70 p-2 rounded border border-slate-100">
-                <strong>Justificativa da IA:</strong> {analiseIA.motivoJustificativa}{' '}
+              <p className="text-[11px] text-slate-300 bg-[#151821] p-2.5 rounded-lg border border-[#222736] leading-relaxed">
+                <strong className="text-slate-100">Justificativa da IA:</strong>{' '}
+                {analiseIA.motivoJustificativa}{' '}
                 {analiseIA.historicoContatosTotal > 0
                   ? `(Devedor possui ${analiseIA.historicoContatosTotal} contato(s) registrado(s) anteriormente).`
                   : '(Devedor sem histórico de contatos anteriores).'}
@@ -671,21 +672,26 @@ export function CobrancaInteligenteModal({
           )}
 
           {/* CARD RESUMO DO DEVEDOR E DÉBITO */}
-          <div className="p-3 rounded-lg border border-[#E5E9F0] bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-sm text-slate-800">{devedor.nome}</span>
-                <Badge variant="outline" className="text-[10px]">
+                <span className="font-bold text-sm text-slate-100">{devedor.nome}</span>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] bg-[#151821] border-[#222736] text-slate-300"
+                >
                   {devedor.tipo}
                 </Badge>
-                <Badge className="bg-[#0F4C81] text-white text-[10px]">{devedor.setor}</Badge>
+                <Badge className="bg-sky-500/15 text-sky-400 border border-sky-500/30 text-[10px]">
+                  {devedor.setor}
+                </Badge>
                 <StatusContaBadge
                   status={devedor.status === 'Negociando' ? 'renegociada' : 'pendente'}
                   dataVencimento={devedor.data_vencimento}
                   tipo="receber"
                 />
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 {devedor.cpf_cnpj ? `CPF/CNPJ: ${devedor.cpf_cnpj} • ` : ''}
                 {devedor.telefone || devedor.whatsapp
                   ? `Tel/Whats: ${devedor.whatsapp || devedor.telefone}`
@@ -694,14 +700,14 @@ export function CobrancaInteligenteModal({
               </p>
             </div>
 
-            <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200">
+            <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-[#222736]">
               <span className="text-[10px] uppercase font-semibold text-slate-400">
                 Valor em Aberto
               </span>
-              <p className="text-lg font-black text-rose-600">
+              <p className="text-lg font-black text-rose-400 font-mono tabular-nums">
                 {formatarMoeda(devedor.valor_em_aberto)}
               </p>
-              <p className="text-[10px] text-slate-500">
+              <p className="text-[10px] text-slate-400">
                 Venc.: {devedor.data_vencimento ? formatarData(devedor.data_vencimento) : '-'} (
                 {devedor.parcelas_em_aberto || 1} parc.)
               </p>
@@ -711,8 +717,8 @@ export function CobrancaInteligenteModal({
           {/* SELETOR DE MENSAGENS PRONTAS POR TOM (3 TONS) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <MessageSquare className="h-3.5 w-3.5 text-[#0F4C81]" />
+              <Label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <MessageSquare className="h-3.5 w-3.5 text-[#D4AF37]" />
                 1. Escolha o Tom da Mensagem Pronta
               </Label>
               <span className="text-[11px] text-slate-400">
@@ -725,22 +731,22 @@ export function CobrancaInteligenteModal({
               <button
                 type="button"
                 onClick={() => handleSelecionarTom('leve')}
-                className={`p-3 rounded-lg border text-left transition-all ${
+                className={`p-3 rounded-xl border text-left transition-all ${
                   tomSelecionado === 'leve'
-                    ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500 shadow-xs'
-                    : 'border-[#E5E9F0] bg-white hover:bg-slate-50'
+                    ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500 shadow-xs'
+                    : 'border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-xs text-slate-800">1. Leve e Amigável</span>
+                  <span className="font-bold text-xs text-slate-100">1. Leve e Amigável</span>
                   <Badge
                     variant="outline"
-                    className="text-[9px] bg-emerald-50 text-emerald-700 border-emerald-300"
+                    className="text-[9px] bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                   >
                     1º Contato
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-snug">
+                <p className="text-[11px] text-slate-400 leading-snug">
                   Lembrete gentil e atencioso. Ideal para o primeiro contato ou vencimentos
                   recentes.
                 </p>
@@ -750,22 +756,22 @@ export function CobrancaInteligenteModal({
               <button
                 type="button"
                 onClick={() => handleSelecionarTom('formal')}
-                className={`p-3 rounded-lg border text-left transition-all ${
+                className={`p-3 rounded-xl border text-left transition-all ${
                   tomSelecionado === 'formal'
-                    ? 'border-[#0F4C81] bg-blue-50/60 ring-1 ring-[#0F4C81] shadow-xs'
-                    : 'border-[#E5E9F0] bg-white hover:bg-slate-50'
+                    ? 'border-sky-500 bg-sky-500/10 ring-1 ring-sky-500 shadow-xs'
+                    : 'border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-xs text-slate-800">2. Formal e Direto</span>
+                  <span className="font-bold text-xs text-slate-100">2. Formal e Direto</span>
                   <Badge
                     variant="outline"
-                    className="text-[9px] bg-blue-50 text-[#0F4C81] border-blue-300"
+                    className="text-[9px] bg-sky-500/10 text-sky-400 border-sky-500/30"
                   >
                     2º Contato
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-snug">
+                <p className="text-[11px] text-slate-400 leading-snug">
                   Estilo corporativo padrão financeiro. Solicita comprovante ou previsão formal.
                 </p>
               </button>
@@ -774,22 +780,22 @@ export function CobrancaInteligenteModal({
               <button
                 type="button"
                 onClick={() => handleSelecionarTom('firme')}
-                className={`p-3 rounded-lg border text-left transition-all ${
+                className={`p-3 rounded-xl border text-left transition-all ${
                   tomSelecionado === 'firme'
-                    ? 'border-rose-500 bg-rose-50/60 ring-1 ring-rose-500 shadow-xs'
-                    : 'border-[#E5E9F0] bg-white hover:bg-slate-50'
+                    ? 'border-rose-500 bg-rose-500/10 ring-1 ring-rose-500 shadow-xs'
+                    : 'border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-xs text-slate-800">3. Firme</span>
+                  <span className="font-bold text-xs text-slate-100">3. Firme</span>
                   <Badge
                     variant="outline"
-                    className="text-[9px] bg-rose-50 text-rose-700 border-rose-300"
+                    className="text-[9px] bg-rose-500/10 text-rose-400 border-rose-500/30"
                   >
                     3º Contato
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-snug">
+                <p className="text-[11px] text-slate-400 leading-snug">
                   Aviso incisivo com menção a prazo de 24h e medidas extrajudiciais cabíveis.
                 </p>
               </button>
@@ -799,9 +805,9 @@ export function CobrancaInteligenteModal({
           {/* VISUALIZAÇÃO E EDIÇÃO DA MENSAGEM */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-slate-200">
                 Texto Pronto para Enviar:
-                <span className="text-[11px] font-normal text-slate-500 ml-1.5">
+                <span className="text-[11px] font-normal text-slate-400 ml-1.5">
                   (editável — você pode personalizar antes de disparar)
                 </span>
               </Label>
@@ -815,7 +821,7 @@ export function CobrancaInteligenteModal({
                       setEditadoManualmente(false)
                       setTextoEditado(mensagemGerada)
                     }}
-                    className="h-7 text-xs text-slate-500 hover:text-slate-700 px-2 font-normal"
+                    className="h-7 text-xs text-slate-400 hover:text-slate-200 px-2 font-normal"
                     title="Restaura o texto original sugerido para o tom selecionado"
                   >
                     Restaurar padrão
@@ -826,16 +832,16 @@ export function CobrancaInteligenteModal({
                   variant="ghost"
                   size="sm"
                   onClick={handleCopiar}
-                  className="h-7 text-xs text-[#0F4C81] hover:bg-[#0F4C81]/10 px-2 font-semibold"
+                  className="h-7 text-xs text-slate-300 hover:text-[#D4AF37] hover:bg-[#11131B] px-2 font-semibold"
                 >
                   {copiado ? (
                     <>
-                      <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                      Copiado!
+                      <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />
+                      <span className="text-emerald-400">Copiado!</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5 mr-1" />
+                      <Copy className="h-3.5 w-3.5 mr-1 text-slate-400" />
                       Copiar texto
                     </>
                   )}
@@ -850,15 +856,15 @@ export function CobrancaInteligenteModal({
                 setEditadoManualmente(true)
               }}
               rows={8}
-              className="text-xs font-sans bg-white border-[#E5E9F0] resize-y leading-relaxed text-slate-800 focus-visible:ring-1 focus-visible:ring-[#0F4C81]"
+              className="text-xs font-sans bg-[#0B0C11] border-[#222736] resize-y leading-relaxed text-slate-100 focus-visible:ring-1 focus-visible:ring-[#D4AF37] focus:border-[#D4AF37]"
               placeholder="Digite ou personalize o texto a ser enviado..."
             />
           </div>
 
           {/* BARRA DE CANAIS RÁPIDOS */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-wrap items-center justify-between gap-2.5">
+          <div className="p-3 bg-[#0B0C11] border border-[#222736] rounded-xl flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-700 text-xs">Disparar agora via:</span>
+              <span className="font-semibold text-slate-300 text-xs">Disparar agora via:</span>
               <div className="flex items-center gap-1.5">
                 {/* BOTÃO PRINCIPAL DE WHATSAPP: Envio direto via API (Evolution API na VPS) */}
                 <Button
@@ -866,7 +872,7 @@ export function CobrancaInteligenteModal({
                   size="sm"
                   disabled={enviandoApi}
                   onClick={handleEnviarWhatsAppApi}
-                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-xs"
                   title="Envia direto pela instância WhatsApp conectada (Evolution API)"
                 >
                   {enviandoApi ? (
@@ -882,7 +888,7 @@ export function CobrancaInteligenteModal({
                   type="button"
                   size="sm"
                   onClick={handleEnviarWhatsApp}
-                  className="h-8 text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-white"
+                  className="h-8 text-xs border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 bg-[#151821]"
                   title="Abre o WhatsApp Web no navegador com a mensagem pronta (revisão manual)"
                 >
                   <Share2 className="h-3.5 w-3.5 mr-1.5" />
@@ -894,9 +900,9 @@ export function CobrancaInteligenteModal({
                   size="sm"
                   variant="outline"
                   onClick={handleEnviarEmail}
-                  className="h-8 text-xs border-slate-300 text-slate-700 hover:bg-slate-100 bg-white"
+                  className="h-8 text-xs border-[#222736] text-slate-300 hover:bg-[#151821] bg-[#0B0C11]"
                 >
-                  <Mail className="h-3.5 w-3.5 mr-1.5 text-blue-600" />
+                  <Mail className="h-3.5 w-3.5 mr-1.5 text-sky-400" />
                   E-mail
                 </Button>
               </div>
@@ -907,15 +913,15 @@ export function CobrancaInteligenteModal({
               variant="outline"
               size="sm"
               onClick={handleCopiar}
-              className="h-8 text-xs border-[#0F4C81] text-[#0F4C81] hover:bg-[#0F4C81]/10 font-semibold bg-white"
+              className="h-8 text-xs border-[#222736] text-slate-300 hover:text-[#D4AF37] hover:bg-[#151821] font-semibold bg-[#0B0C11]"
             >
-              <Copy className="h-3.5 w-3.5 mr-1.5" />
+              <Copy className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
               Copiar para Área de Transferência
             </Button>
           </div>
 
           {/* SEÇÃO INFERIOR: REGISTRAR O QUE O DEVEDOR RESPONDEU vs. LINHA DO TEMPO */}
-          <div className="pt-2 border-t border-[#E5E9F0] space-y-3">
+          <div className="pt-2 border-t border-[#222736] space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Button
@@ -925,8 +931,8 @@ export function CobrancaInteligenteModal({
                   onClick={() => setAbaInferior('registro')}
                   className={
                     abaInferior === 'registro'
-                      ? 'bg-[#0F4C81] text-white text-xs h-7'
-                      : 'text-xs h-7 text-slate-600'
+                      ? 'bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold text-xs h-7'
+                      : 'text-xs h-7 text-slate-300 bg-[#0B0C11] border-[#222736] hover:bg-[#151821]'
                   }
                 >
                   <Send className="h-3 w-3 mr-1.5" />
@@ -940,8 +946,8 @@ export function CobrancaInteligenteModal({
                   onClick={() => setAbaInferior('timeline')}
                   className={
                     abaInferior === 'timeline'
-                      ? 'bg-[#0F4C81] text-white text-xs h-7'
-                      : 'text-xs h-7 text-slate-600'
+                      ? 'bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold text-xs h-7'
+                      : 'text-xs h-7 text-slate-300 bg-[#0B0C11] border-[#222736] hover:bg-[#151821]'
                   }
                 >
                   <History className="h-3 w-3 mr-1.5" />
@@ -958,19 +964,19 @@ export function CobrancaInteligenteModal({
             {abaInferior === 'registro' && (
               <form
                 onSubmit={handleSalvarAnotacaoManual}
-                className="p-3.5 rounded-lg border border-[#E5E9F0] bg-slate-50/50 space-y-3"
+                className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] space-y-3"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <Label className="text-xs font-semibold text-slate-700">Canal Utilizado</Label>
+                    <Label className="text-xs font-semibold text-slate-300">Canal Utilizado</Label>
                     <Select
                       value={canalSelecionado}
                       onValueChange={(v) => setCanalSelecionado(v as CanalCobranca)}
                     >
-                      <SelectTrigger className="mt-1 h-8 text-xs bg-white border-[#E5E9F0]">
+                      <SelectTrigger className="mt-1 h-8 text-xs bg-[#151821] border-[#222736] text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white">
+                      <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                         <SelectItem value="WhatsApp" className="text-xs">
                           WhatsApp
                         </SelectItem>
@@ -985,17 +991,17 @@ export function CobrancaInteligenteModal({
                   </div>
 
                   <div>
-                    <Label className="text-xs font-semibold text-slate-700">
+                    <Label className="text-xs font-semibold text-slate-300">
                       Resultado do Contato
                     </Label>
                     <Select
                       value={resultadoContato}
                       onValueChange={(v) => setResultadoContato(v as ResultadoCobranca)}
                     >
-                      <SelectTrigger className="mt-1 h-8 text-xs bg-white border-[#E5E9F0]">
+                      <SelectTrigger className="mt-1 h-8 text-xs bg-[#151821] border-[#222736] text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white">
+                      <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                         <SelectItem value="prometeu_pagar" className="text-xs">
                           Prometeu pagar
                         </SelectItem>
@@ -1022,20 +1028,20 @@ export function CobrancaInteligenteModal({
                   </div>
 
                   <div>
-                    <Label className="text-xs font-semibold text-slate-700">
+                    <Label className="text-xs font-semibold text-slate-300">
                       Previsão de Próximo Contato
                     </Label>
                     <Input
                       type="date"
                       value={dataProximoContato}
                       onChange={(e) => setDataProximoContato(e.target.value)}
-                      className="mt-1 h-8 text-xs bg-white"
+                      className="mt-1 h-8 text-xs bg-[#151821] border-[#222736] text-slate-100"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-slate-300">
                     O que o devedor respondeu sobre a dívida? *
                   </Label>
                   <Textarea
@@ -1044,19 +1050,19 @@ export function CobrancaInteligenteModal({
                     value={respostaDevedor}
                     onChange={(e) => setRespostaDevedor(e.target.value)}
                     rows={2}
-                    className="mt-1 text-xs resize-none bg-white"
+                    className="mt-1 text-xs resize-none bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-slate-300">
                     Próximos passos / Observações internas da equipe
                   </Label>
                   <Input
                     placeholder="Ex: Cobrar comprovante na sexta de manhã; reenviar chave PIX atualizada..."
                     value={proximosPassos}
                     onChange={(e) => setProximosPassos(e.target.value)}
-                    className="mt-1 h-8 text-xs bg-white"
+                    className="mt-1 h-8 text-xs bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                 </div>
 
@@ -1065,7 +1071,7 @@ export function CobrancaInteligenteModal({
                     type="submit"
                     size="sm"
                     disabled={salvandoContato || !respostaDevedor.trim()}
-                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-semibold h-8 px-4"
+                    className="bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold text-xs h-8 px-4"
                   >
                     {salvandoContato ? (
                       <>
@@ -1085,10 +1091,10 @@ export function CobrancaInteligenteModal({
 
             {/* ABA 2: LINHA DO TEMPO CRONOLÓGICA */}
             {abaInferior === 'timeline' && (
-              <div className="p-3.5 rounded-lg border border-[#E5E9F0] bg-slate-50/50 max-h-[220px] overflow-y-auto space-y-2.5">
+              <div className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] max-h-[220px] overflow-y-auto space-y-2.5">
                 {carregandoHistorico ? (
                   <div className="py-6 text-center text-slate-400">
-                    <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2 text-[#0F4C81]" />
+                    <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2 text-[#D4AF37]" />
                     Carregando histórico...
                   </div>
                 ) : historicoDevedor.length === 0 ? (
@@ -1100,50 +1106,55 @@ export function CobrancaInteligenteModal({
                   historicoDevedor.map((item, idx) => (
                     <div
                       key={item.id || idx}
-                      className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs space-y-1.5"
+                      className="p-3 bg-[#151821] rounded-lg border border-[#222736] shadow-2xs space-y-1.5"
                     >
-                      <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                      <div className="flex items-center justify-between text-slate-400 text-[11px]">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-slate-200">
                             {item.canal || 'Contato'}
                           </span>
-                          <Badge variant="outline" className="text-[9px] px-1.5 py-0 font-medium">
+                          <Badge
+                            variant="outline"
+                            className="text-[9px] px-1.5 py-0 font-medium bg-[#0B0C11] border-[#222736] text-slate-300"
+                          >
                             {item.tom}
                           </Badge>
                           {item.resultado && (
                             <Badge
                               className={`text-[9px] px-1.5 py-0 font-bold ${
                                 item.resultado === 'pagou' || item.resultado === 'prometeu_pagar'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                                   : item.resultado === 'negou'
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : 'bg-amber-100 text-amber-800'
+                                    ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                                    : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                               }`}
                             >
                               {item.resultado.replace('_', ' ')}
                             </Badge>
                           )}
                         </div>
-                        <span className="font-mono text-[10px]">
+                        <span className="font-mono text-[10px] text-slate-400">
                           {formatarDataHora(item.data_hora)}
                         </span>
                       </div>
 
                       {item.teor_mensagem && (
-                        <p className="text-slate-700 text-xs bg-slate-50/80 p-2 rounded border border-slate-100 italic line-clamp-3 hover:line-clamp-none transition-all">
+                        <p className="text-slate-300 text-xs bg-[#0B0C11] p-2 rounded border border-[#222736] italic line-clamp-3 hover:line-clamp-none transition-all">
                           &ldquo;{item.teor_mensagem}&rdquo;
                         </p>
                       )}
 
                       {item.resposta_devedor && (
-                        <p className="text-slate-800 text-xs bg-amber-50/60 p-2 rounded border border-amber-200">
-                          <strong>Resposta do Devedor:</strong> {item.resposta_devedor}
+                        <p className="text-slate-200 text-xs bg-amber-500/10 p-2 rounded border border-amber-500/30">
+                          <strong className="text-amber-300">Resposta do Devedor:</strong>{' '}
+                          {item.resposta_devedor}
                         </p>
                       )}
 
                       {item.proximos_passos && (
-                        <p className="text-[11px] text-slate-600">
-                          <strong>Observação / Próximos passos:</strong> {item.proximos_passos}
+                        <p className="text-[11px] text-slate-400">
+                          <strong className="text-slate-300">Observação / Próximos passos:</strong>{' '}
+                          {item.proximos_passos}
                           {item.data_proximo_contato
                             ? ` (Previsão próximo contato: ${formatarData(item.data_proximo_contato)})`
                             : ''}
@@ -1158,13 +1169,13 @@ export function CobrancaInteligenteModal({
         </div>
 
         {/* RODAPÉ DO MODAL */}
-        <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex items-center justify-between">
+        <div className="p-3 sm:p-4 border-t border-[#222736] bg-[#11131B] flex items-center justify-between">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs border-[#E5E9F0]"
+            className="text-xs bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#151821]"
           >
             Fechar
           </Button>
@@ -1176,9 +1187,9 @@ export function CobrancaInteligenteModal({
               size="sm"
               disabled={gerandoPdf}
               onClick={handleGerarNotificacaoPdf}
-              className="text-xs border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold"
+              className="text-xs bg-[#0B0C11] border-rose-500/30 text-rose-400 hover:bg-rose-500/10 font-semibold"
             >
-              <FileDown className="h-3.5 w-3.5 mr-1 text-rose-600" />
+              <FileDown className="h-3.5 w-3.5 mr-1 text-rose-400" />
               Notificação Extrajudicial (PDF)
             </Button>
             {/* OPÇÃO SECUNDÁRIA: Abrir WhatsApp Web manual */}
@@ -1186,7 +1197,7 @@ export function CobrancaInteligenteModal({
               type="button"
               size="sm"
               onClick={handleEnviarWhatsApp}
-              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-white"
+              className="text-xs border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 bg-[#0B0C11]"
               title="Abre o WhatsApp Web no navegador (revisão manual)"
             >
               <Share2 className="h-3.5 w-3.5 mr-1" />

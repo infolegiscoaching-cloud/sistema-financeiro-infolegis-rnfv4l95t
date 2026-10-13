@@ -406,22 +406,25 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
       }}
     >
       <div
-        className="w-full max-w-xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-xl rounded-xl border border-[#222736] bg-[#151821] text-slate-100 shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => {
           e.stopPropagation()
         }}
       >
         {/* Cabeçalho */}
-        <div className="bg-[#0F4C81] text-white p-4 sm:p-5 flex items-center justify-between">
+        <div className="bg-[#11131B] border-b border-[#222736] text-slate-100 p-4 sm:p-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-white/10 flex items-center justify-center text-white shrink-0">
+            <div className="h-9 w-9 rounded-lg bg-[#D4AF37]/10 border border-[#D4AF37]/20 flex items-center justify-center text-[#D4AF37] shrink-0">
               <Edit3 className="h-5 w-5" />
             </div>
             <div>
-              <h2 id="edicao-lote-titulo" className="text-base font-bold text-white leading-tight">
+              <h2
+                id="edicao-lote-titulo"
+                className="text-base font-bold text-slate-100 leading-tight"
+              >
                 Alteração em Lote de Contas
               </h2>
-              <p className="text-xs text-blue-100 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5">
                 {quantidadeContas} {pluralContas} {tipoTexto} selecionadas
               </p>
             </div>
@@ -431,7 +434,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
             onClick={handleClose}
             disabled={carregando}
             aria-label="Fechar modal"
-            className="text-white/80 hover:text-white rounded-lg p-1 hover:bg-white/10 transition-colors disabled:opacity-50"
+            className="text-slate-400 hover:text-slate-100 rounded-lg p-1 hover:bg-[#222736] transition-colors disabled:opacity-50"
           >
             <X className="h-5 w-5" />
           </button>
@@ -440,15 +443,15 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
         {/* Corpo: Etapa 1 - Formulário */}
         {etapa === 'formulario' && (
           <form onSubmit={handleAvancarParaResumo} className="p-5 sm:p-6 space-y-4">
-            <div className="rounded-lg bg-blue-50/70 border border-blue-200/70 p-3 text-xs text-blue-900 leading-relaxed">
-              💡 <strong>Dica:</strong> Marque ou preencha <strong>apenas os campos</strong> que
-              você deseja modificar. Campos deixados desmarcados ou em branco não serão alterados
-              nas contas selecionadas.
+            <div className="rounded-xl bg-sky-500/10 border border-sky-500/20 p-3 text-xs text-sky-300 leading-relaxed">
+              💡 <strong className="text-sky-200">Dica:</strong> Marque ou preencha{' '}
+              <strong>apenas os campos</strong> que você deseja modificar. Campos deixados
+              desmarcados ou em branco não serão alterados nas contas selecionadas.
             </div>
 
             {erroValidacao && (
-              <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 flex items-center gap-2 animate-in fade-in">
-                <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+              <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-3 text-xs text-rose-300 flex items-center gap-2 animate-in fade-in">
+                <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
                 <span>{erroValidacao}</span>
               </div>
             )}
@@ -456,18 +459,18 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
             <div className="space-y-3.5 text-xs">
               {/* CAMPO 1: VALOR */}
               <div
-                className={`p-3 rounded-lg border transition-colors ${
-                  alterarValor ? 'bg-blue-50/30 border-blue-300' : 'bg-slate-50/50 border-slate-200'
+                className={`p-3 rounded-xl border transition-colors ${
+                  alterarValor ? 'bg-sky-500/10 border-sky-500/30' : 'bg-[#0B0C11] border-[#222736]'
                 }`}
               >
-                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-800">
+                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-200">
                   <input
                     type="checkbox"
                     checked={alterarValor}
                     onChange={(e) => setAlterarValor(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    className="h-4 w-4 rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                   />
-                  <DollarSign className="h-3.5 w-3.5 text-slate-500" />
+                  <DollarSign className="h-3.5 w-3.5 text-[#D4AF37]" />
                   <span>Alterar Valor (R$)</span>
                 </label>
                 {alterarValor && (
@@ -478,10 +481,10 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                       placeholder="Ex.: 350,00"
                       value={valor}
                       onChange={(e) => setValor(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                      className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                       autoFocus
                     />
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Nas contas com recebimento parcial, este valor será aplicado ao saldo
                       restante; nas integrais, ao valor total da conta.
                     </p>
@@ -491,20 +494,20 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
 
               {/* CAMPO 2: VENCIMENTO */}
               <div
-                className={`p-3 rounded-lg border transition-colors ${
+                className={`p-3 rounded-xl border transition-colors ${
                   alterarVencimento
-                    ? 'bg-blue-50/30 border-blue-300'
-                    : 'bg-slate-50/50 border-slate-200'
+                    ? 'bg-sky-500/10 border-sky-500/30'
+                    : 'bg-[#0B0C11] border-[#222736]'
                 }`}
               >
-                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-800">
+                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-200">
                   <input
                     type="checkbox"
                     checked={alterarVencimento}
                     onChange={(e) => setAlterarVencimento(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    className="h-4 w-4 rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                   />
-                  <Calendar className="h-3.5 w-3.5 text-slate-500" />
+                  <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
                   <span>Alterar Data de Vencimento</span>
                 </label>
                 {alterarVencimento && (
@@ -513,9 +516,9 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                       type="date"
                       value={dataVencimento}
                       onChange={(e) => setDataVencimento(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                      className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                     />
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Atualizará a data de vencimento de todas as {quantidadeContas} contas
                       selecionadas.
                     </p>
@@ -525,20 +528,20 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
 
               {/* CAMPO 3: CLIENTE / FORNECEDOR */}
               <div
-                className={`p-3 rounded-lg border transition-colors ${
+                className={`p-3 rounded-xl border transition-colors ${
                   alterarPessoa
-                    ? 'bg-blue-50/30 border-blue-300'
-                    : 'bg-slate-50/50 border-slate-200'
+                    ? 'bg-sky-500/10 border-sky-500/30'
+                    : 'bg-[#0B0C11] border-[#222736]'
                 }`}
               >
-                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-800">
+                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-200">
                   <input
                     type="checkbox"
                     checked={alterarPessoa}
                     onChange={(e) => setAlterarPessoa(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    className="h-4 w-4 rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                   />
-                  <User className="h-3.5 w-3.5 text-slate-500" />
+                  <User className="h-3.5 w-3.5 text-[#D4AF37]" />
                   <span>Alterar {rotuloPessoa}</span>
                 </label>
                 {alterarPessoa && (
@@ -546,7 +549,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                     <select
                       value={pessoaId}
                       onChange={(e) => setPessoaId(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                      className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                     >
                       <option value="nenhum">Nenhum (Sem vínculo)</option>
                       {tipo === 'receber'
@@ -561,7 +564,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                             </option>
                           ))}
                     </select>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Vinculará o mesmo {rotuloPessoa.toLowerCase()} a todas as contas selecionadas.
                     </p>
                   </div>
@@ -570,20 +573,20 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
 
               {/* CAMPO 4: DESCRIÇÃO */}
               <div
-                className={`p-3 rounded-lg border transition-colors ${
+                className={`p-3 rounded-xl border transition-colors ${
                   alterarDescricao
-                    ? 'bg-blue-50/30 border-blue-300'
-                    : 'bg-slate-50/50 border-slate-200'
+                    ? 'bg-sky-500/10 border-sky-500/30'
+                    : 'bg-[#0B0C11] border-[#222736]'
                 }`}
               >
-                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-800">
+                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-200">
                   <input
                     type="checkbox"
                     checked={alterarDescricao}
                     onChange={(e) => setAlterarDescricao(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    className="h-4 w-4 rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                   />
-                  <FileText className="h-3.5 w-3.5 text-slate-500" />
+                  <FileText className="h-3.5 w-3.5 text-[#D4AF37]" />
                   <span>Alterar Descrição</span>
                 </label>
                 {alterarDescricao && (
@@ -593,9 +596,9 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                       placeholder="Ex.: Mensalidade Curso - Lote Março"
                       value={descricao}
                       onChange={(e) => setDescricao(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                      className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                     />
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Substituirá a descrição de todas as {quantidadeContas} contas selecionadas.
                     </p>
                   </div>
@@ -604,18 +607,18 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
 
               {/* CAMPO 5: CONTA BANCÁRIA */}
               <div
-                className={`p-3 rounded-lg border transition-colors ${
-                  alterarConta ? 'bg-blue-50/30 border-blue-300' : 'bg-slate-50/50 border-slate-200'
+                className={`p-3 rounded-xl border transition-colors ${
+                  alterarConta ? 'bg-sky-500/10 border-sky-500/30' : 'bg-[#0B0C11] border-[#222736]'
                 }`}
               >
-                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-800">
+                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-200">
                   <input
                     type="checkbox"
                     checked={alterarConta}
                     onChange={(e) => setAlterarConta(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    className="h-4 w-4 rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                   />
-                  <Landmark className="h-3.5 w-3.5 text-slate-500" />
+                  <Landmark className="h-3.5 w-3.5 text-[#D4AF37]" />
                   <span>Alterar Conta Bancária</span>
                 </label>
                 {alterarConta && (
@@ -623,7 +626,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                     <select
                       value={contaId}
                       onChange={(e) => setContaId(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                      className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                     >
                       <option value="nenhuma">Nenhuma (Sem conta vinculada)</option>
                       {contasBancarias.map((cb) => (
@@ -632,7 +635,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                         </option>
                       ))}
                     </select>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       Define a conta bancária/caixa padrão para os lançamentos selecionados.
                     </p>
                   </div>
@@ -641,20 +644,20 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
 
               {/* CAMPO 6: SETOR / ORIGEM */}
               <div
-                className={`p-3 rounded-lg border transition-colors ${
+                className={`p-3 rounded-xl border transition-colors ${
                   alterarSetorOrigem
-                    ? 'bg-blue-50/30 border-blue-300'
-                    : 'bg-slate-50/50 border-slate-200'
+                    ? 'bg-sky-500/10 border-sky-500/30'
+                    : 'bg-[#0B0C11] border-[#222736]'
                 }`}
               >
-                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-800">
+                <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-200">
                   <input
                     type="checkbox"
                     checked={alterarSetorOrigem}
                     onChange={(e) => setAlterarSetorOrigem(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    className="h-4 w-4 rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                   />
-                  <Layers className="h-3.5 w-3.5 text-slate-500" />
+                  <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
                   <span>Alterar Setor/Origem</span>
                 </label>
                 {alterarSetorOrigem && (
@@ -663,16 +666,16 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                     <div className="space-y-1">
                       <label
                         htmlFor="select-novo-setor-edicao-lote"
-                        className="text-xs font-semibold text-slate-700 block"
+                        className="text-xs font-semibold text-slate-300 block"
                       >
-                        Novo setor <span className="text-rose-500">*</span>
+                        Novo setor <span className="text-rose-400">*</span>
                       </label>
                       <select
                         id="select-novo-setor-edicao-lote"
                         aria-label="Novo setor"
                         value={setorSelecionado}
                         onChange={(e) => handleSetorChange(e.target.value)}
-                        className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                        className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                       >
                         <option value="">Selecione o novo setor...</option>
                         {setoresLista.map((s) => (
@@ -690,9 +693,9 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                           <>
                             <label
                               htmlFor="select-curso-origem-edicao-lote"
-                              className="text-xs font-semibold text-slate-700 block"
+                              className="text-xs font-semibold text-slate-300 block"
                             >
-                              Curso específico (Origem) <span className="text-rose-500">*</span>
+                              Curso específico (Origem) <span className="text-rose-400">*</span>
                             </label>
                             <select
                               id="select-curso-origem-edicao-lote"
@@ -702,7 +705,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                                 setCursoSelecionado(e.target.value)
                                 setOrigemSelecionada(e.target.value)
                               }}
-                              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                              className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                             >
                               {CURSOS_OPCOES.map((c) => (
                                 <option key={c} value={c}>
@@ -715,7 +718,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                           <>
                             <label
                               htmlFor="select-subdivisao-origem-edicao-lote"
-                              className="text-xs font-semibold text-slate-700 block"
+                              className="text-xs font-semibold text-slate-300 block"
                             >
                               Origem / Subdivisão
                             </label>
@@ -724,7 +727,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                               aria-label="Origem / Subdivisão"
                               value={origemSelecionada}
                               onChange={(e) => setOrigemSelecionada(e.target.value)}
-                              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                              className="w-full rounded-md border border-[#222736] bg-[#151821] px-3 py-1.5 text-xs text-slate-100 focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37]"
                             >
                               {subdivisoesDoSetor.map((sub) => (
                                 <option key={sub} value={sub}>
@@ -734,7 +737,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                             </select>
                           </>
                         ) : (
-                          <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-500 italic">
+                          <div className="rounded-md border border-[#222736] bg-[#0B0C11] p-2.5 text-xs text-slate-400 italic">
                             Este setor não possui subdivisões cadastradas.
                           </div>
                         )}
@@ -746,7 +749,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                       (() => {
                         const corInfo = obterCorSetor(setorSelecionado)
                         return (
-                          <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500">
+                          <div className="pt-2 border-t border-[#222736] flex items-center justify-between text-xs text-slate-400">
                             <span>Prévia da etiqueta:</span>
                             <div className="flex items-center gap-1.5">
                               {corInfo && (
@@ -758,7 +761,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                                 </span>
                               )}
                               {(cursoSelecionado || origemSelecionada) && (
-                                <span className="inline-flex items-center text-[10px] text-slate-600 font-medium bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                                <span className="inline-flex items-center text-[10px] text-slate-300 font-medium bg-[#0B0C11] border border-[#222736] px-1.5 py-0.5 rounded">
                                   {ehCursos
                                     ? `🎓 ${cursoSelecionado}`
                                     : origemSelecionada || obterNomeSetor(setorSelecionado)}
@@ -769,7 +772,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
                         )
                       })()}
 
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-400">
                       O novo setor e origem selecionados serão aplicados a todas as{' '}
                       {quantidadeContas} contas selecionadas.
                     </p>
@@ -779,11 +782,11 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
             </div>
 
             {/* Rodapé Form */}
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#222736]">
               <button
                 type="button"
                 onClick={handleClose}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0F4C81] focus:ring-offset-2"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#222736] bg-[#0B0C11] px-4 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-[#151821] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Cancelar
@@ -791,7 +794,7 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
               <button
                 type="submit"
                 disabled={totalAlteracoesSelecionadas === 0}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F4C81] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0C3D68] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#c49f2f] px-4 py-2 text-xs font-bold text-slate-950 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Revisar resumo ({totalAlteracoesSelecionadas})
               </button>
@@ -803,37 +806,37 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
         {etapa === 'resumo' && (
           <div className="p-5 sm:p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-full bg-blue-100 text-[#0F4C81] flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                 <Check className="h-5 w-5" />
               </div>
               <div className="space-y-1 text-left">
-                <h3 className="text-base font-bold text-slate-800 leading-snug">
+                <h3 className="text-base font-bold text-slate-100 leading-snug">
                   Confirmar alteração de {quantidadeContas} {pluralContas}?
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-400">
                   Revise abaixo as modificações que serão aplicadas simultaneamente:
                 </p>
               </div>
             </div>
 
             {/* Lista com resumo visual */}
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2.5 text-xs">
-              <div className="font-semibold text-slate-700 pb-1.5 border-b border-slate-200">
+            <div className="rounded-xl border border-[#222736] bg-[#0B0C11] p-4 space-y-2.5 text-xs">
+              <div className="font-semibold text-slate-300 pb-1.5 border-b border-[#222736]">
                 {quantidadeContas} {pluralContas} {tipoTexto} serão alteradas com os seguintes novos
                 valores:
               </div>
               <ul className="space-y-2">
                 {resumoAlteracoes.map((item, idx) => (
-                  <li key={idx} className="flex items-center justify-between text-slate-700">
-                    <span className="font-medium text-slate-600">• {item.rotulo}:</span>
-                    <strong className="text-slate-900 font-semibold">{item.valorFormatado}</strong>
+                  <li key={idx} className="flex items-center justify-between text-slate-300">
+                    <span className="font-medium text-slate-400">• {item.rotulo}:</span>
+                    <strong className="text-slate-100 font-semibold">{item.valorFormatado}</strong>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="rounded-lg bg-amber-50 border border-amber-200/80 p-3 text-xs text-amber-900 leading-relaxed flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-300 leading-relaxed flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
                 Esta alteração substituirá os dados atuais das contas selecionadas. Deseja
                 continuar?
@@ -841,12 +844,12 @@ export const ModalEdicaoLote: React.FC<ModalEdicaoLoteProps> = ({
             </div>
 
             {/* Rodapé Resumo */}
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#222736]">
               <button
                 type="button"
                 disabled={carregando}
                 onClick={() => setEtapa('formulario')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0F4C81] focus:ring-offset-2 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#222736] bg-[#0B0C11] px-4 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-[#151821] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2 disabled:opacity-50"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Voltar e editar campos

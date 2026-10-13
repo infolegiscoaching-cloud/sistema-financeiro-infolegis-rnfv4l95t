@@ -434,21 +434,21 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-5xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto p-4 sm:p-6 text-slate-800">
-        <DialogHeader className="space-y-1.5 pb-3 border-b border-slate-100">
+      <DialogContent className="sm:max-w-5xl bg-[#151821] border-[#222736] max-h-[92vh] overflow-y-auto p-4 sm:p-6 text-slate-100 shadow-2xl">
+        <DialogHeader className="space-y-1.5 pb-3 border-b border-[#222736]">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#0F4C81] to-[#00A3A1] text-white flex items-center justify-center shadow-md">
+              <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/20 text-[#D4AF37] flex items-center justify-center shadow-md">
                 <Scale className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <DialogTitle className="text-lg font-bold text-slate-100 tracking-tight flex items-center gap-2">
                   Prestação de Contas
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">
                     Cruzamento Receita × Despesa
                   </span>
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
+                <DialogDescription className="text-xs text-slate-400">
                   Visão consolidada por setor e subsetor: cruze a despesa lançada com a receita do
                   mesmo centro, evitando retrabalho e lançamentos duplicados.
                 </DialogDescription>
@@ -460,7 +460,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
               size="sm"
               onClick={carregarDados}
               disabled={loading}
-              className="h-8 text-xs text-slate-600 border-slate-200"
+              className="h-8 text-xs text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#151821]"
             >
               <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
               Atualizar Dados
@@ -469,21 +469,21 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
         </DialogHeader>
 
         {/* BARRA DE FILTROS */}
-        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-3 mt-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-            <Filter className="h-3.5 w-3.5 text-[#0F4C81]" />
+        <div className="bg-[#0B0C11] p-3.5 rounded-xl border border-[#222736] space-y-3 mt-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+            <Filter className="h-3.5 w-3.5 text-[#D4AF37]" />
             <span>Filtros de Cruzamento</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
             {/* Setor */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-medium text-slate-600">Setor</Label>
+              <Label className="text-[11px] font-medium text-slate-300">Setor</Label>
               <Select value={filtroSetor} onValueChange={handleSetorFilterChange}>
-                <SelectTrigger className="h-8 bg-white border-slate-200 text-xs">
+                <SelectTrigger className="h-8 bg-[#151821] border-[#222736] text-slate-100 text-xs">
                   <SelectValue placeholder="Todos os Setores" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                   <SelectItem value="todos" className="text-xs">
                     Todos os Setores
                   </SelectItem>
@@ -498,12 +498,12 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
 
             {/* Subsetor dependente */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-medium text-slate-600">Subsetor / Origem</Label>
+              <Label className="text-[11px] font-medium text-slate-300">Subsetor / Origem</Label>
               <Select value={filtroSubsetor} onValueChange={setFiltroSubsetor}>
-                <SelectTrigger className="h-8 bg-white border-slate-200 text-xs">
+                <SelectTrigger className="h-8 bg-[#151821] border-[#222736] text-slate-100 text-xs">
                   <SelectValue placeholder="Todos os Subsetores" />
                 </SelectTrigger>
-                <SelectContent className="bg-white max-h-56">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-56">
                   <SelectItem value="todos" className="text-xs">
                     Todos os Subsetores
                   </SelectItem>
@@ -518,12 +518,12 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
 
             {/* Período */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-medium text-slate-600">Período</Label>
+              <Label className="text-[11px] font-medium text-slate-300">Período</Label>
               <Select value={filtroPeriodo} onValueChange={setFiltroPeriodo}>
-                <SelectTrigger className="h-8 bg-white border-slate-200 text-xs">
+                <SelectTrigger className="h-8 bg-[#151821] border-[#222736] text-slate-100 text-xs">
                   <SelectValue placeholder="Período" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                   <SelectItem value="mes" className="text-xs">
                     Mês Específico
                   </SelectItem>
@@ -540,23 +540,23 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
             {/* Seletor dinâmico de data */}
             {filtroPeriodo === 'mes' ? (
               <div className="space-y-1">
-                <Label className="text-[11px] font-medium text-slate-600">Mês de Referência</Label>
+                <Label className="text-[11px] font-medium text-slate-300">Mês de Referência</Label>
                 <Input
                   type="month"
                   value={mesSelecionado}
                   onChange={(e) => setMesSelecionado(e.target.value)}
-                  className="h-8 bg-white border-slate-200 text-xs"
+                  className="h-8 bg-[#151821] border-[#222736] text-slate-100 text-xs"
                 />
               </div>
             ) : filtroPeriodo === 'personalizado' ? (
               <div className="space-y-1">
-                <Label className="text-[11px] font-medium text-slate-600">Intervalo</Label>
+                <Label className="text-[11px] font-medium text-slate-300">Intervalo</Label>
                 <div className="flex items-center gap-1">
                   <Input
                     type="date"
                     value={dataInicio}
                     onChange={(e) => setDataInicio(e.target.value)}
-                    className="h-8 bg-white border-slate-200 text-xs p-1"
+                    className="h-8 bg-[#151821] border-[#222736] text-slate-100 text-xs p-1"
                     title="Data Início"
                   />
                   <span className="text-slate-400 text-xs">a</span>
@@ -564,21 +564,21 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                     type="date"
                     value={dataFim}
                     onChange={(e) => setDataFim(e.target.value)}
-                    className="h-8 bg-white border-slate-200 text-xs p-1"
+                    className="h-8 bg-[#151821] border-[#222736] text-slate-100 text-xs p-1"
                     title="Data Fim"
                   />
                 </div>
               </div>
             ) : (
               <div className="space-y-1">
-                <Label className="text-[11px] font-medium text-slate-600">Busca Textual</Label>
+                <Label className="text-[11px] font-medium text-slate-300">Busca Textual</Label>
                 <div className="relative">
                   <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2.5" />
                   <Input
                     placeholder="Descrição ou nome..."
                     value={busca}
                     onChange={(e) => setBusca(e.target.value)}
-                    className="h-8 pl-8 bg-white border-slate-200 text-xs"
+                    className="h-8 pl-8 bg-[#151821] border-[#222736] text-slate-100 text-xs placeholder:text-slate-500"
                   />
                 </div>
               </div>
@@ -587,14 +587,14 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
 
           {/* Segunda linha de busca se estiver em mês ou personalizado */}
           {filtroPeriodo !== 'todos' && (
-            <div className="pt-2 border-t border-slate-200/60 flex items-center gap-2">
+            <div className="pt-2 border-t border-[#222736] flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2.5" />
                 <Input
                   placeholder="Filtrar por texto na descrição, cliente ou fornecedor..."
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
-                  className="h-8 pl-8 bg-white border-slate-200 text-xs"
+                  className="h-8 pl-8 bg-[#151821] border-[#222736] text-slate-100 text-xs placeholder:text-slate-500"
                 />
               </div>
               {(filtroSetor !== 'todos' || filtroSubsetor !== 'todos' || busca.trim()) && (
@@ -606,7 +606,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                     setFiltroSubsetor('todos')
                     setBusca('')
                   }}
-                  className="h-8 text-[11px] text-slate-500 hover:text-slate-700"
+                  className="h-8 text-[11px] text-slate-400 hover:text-slate-200"
                 >
                   Limpar Filtros
                 </Button>
@@ -618,47 +618,47 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
         {/* CARDS COM TOTAIS CONSOLIDADOS */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 my-3">
           {/* Receitas */}
-          <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50/40 border border-emerald-200/80 shadow-2xs">
+          <div className="p-3.5 rounded-xl bg-[#0B0C11] border border-emerald-500/30 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wide flex items-center gap-1">
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+              <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wide flex items-center gap-1">
+                <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
                 Receita Lançada
               </span>
-              <Badge className="bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0 border-0">
+              <Badge className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] px-1.5 py-0">
                 {receitasFiltradas.length} itens
               </Badge>
             </div>
-            <p className="text-xl font-bold text-emerald-700 mt-1">
+            <p className="text-xl font-bold text-emerald-400 mt-1 font-mono tabular-nums">
               {formatarMoeda(totalReceitas)}
             </p>
-            <p className="text-[10px] text-emerald-600/90 mt-0.5">
-              Recebido: <strong>{formatarMoeda(totalReceitasRecebidas)}</strong>
+            <p className="text-[10px] text-emerald-400/80 mt-0.5">
+              Recebido: <strong className="text-slate-200">{formatarMoeda(totalReceitasRecebidas)}</strong>
             </p>
           </div>
 
           {/* Despesas */}
-          <div className="p-3.5 rounded-xl bg-gradient-to-br from-rose-50 to-orange-50/40 border border-rose-200/80 shadow-2xs">
+          <div className="p-3.5 rounded-xl bg-[#0B0C11] border border-rose-500/30 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-rose-800 uppercase tracking-wide flex items-center gap-1">
-                <TrendingDown className="h-3.5 w-3.5 text-rose-600" />
+              <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wide flex items-center gap-1">
+                <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
                 Despesa Lançada
               </span>
-              <Badge className="bg-rose-100 text-rose-800 text-[10px] px-1.5 py-0 border-0">
+              <Badge className="bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[10px] px-1.5 py-0">
                 {despesasFiltradas.length} itens
               </Badge>
             </div>
-            <p className="text-xl font-bold text-rose-700 mt-1">{formatarMoeda(totalDespesas)}</p>
-            <p className="text-[10px] text-rose-600/90 mt-0.5">
-              Pago: <strong>{formatarMoeda(totalDespesasPagas)}</strong>
+            <p className="text-xl font-bold text-rose-400 mt-1 font-mono tabular-nums">{formatarMoeda(totalDespesas)}</p>
+            <p className="text-[10px] text-rose-400/80 mt-0.5">
+              Pago: <strong className="text-slate-200">{formatarMoeda(totalDespesasPagas)}</strong>
             </p>
           </div>
 
           {/* Resultado Nominal */}
           <div
-            className={`p-3.5 rounded-xl border shadow-2xs ${
+            className={`p-3.5 rounded-xl border shadow-2xs bg-[#0B0C11] ${
               resultadoNominal >= 0
-                ? 'bg-gradient-to-br from-sky-50 to-blue-50/40 border-sky-200/80 text-sky-900'
-                : 'bg-gradient-to-br from-amber-50 to-red-50/40 border-amber-200/80 text-amber-900'
+                ? 'border-sky-500/30 text-sky-300'
+                : 'border-amber-500/30 text-amber-300'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -667,27 +667,27 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                 Resultado Projetado
               </span>
               {resultadoNominal >= 0 ? (
-                <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+                <ArrowUpRight className="h-4 w-4 text-emerald-400" />
               ) : (
-                <ArrowDownRight className="h-4 w-4 text-rose-600" />
+                <ArrowDownRight className="h-4 w-4 text-rose-400" />
               )}
             </div>
             <p
-              className={`text-xl font-bold mt-1 ${
-                resultadoNominal >= 0 ? 'text-[#0F4C81]' : 'text-rose-600'
+              className={`text-xl font-bold mt-1 font-mono tabular-nums ${
+                resultadoNominal >= 0 ? 'text-[#D4AF37]' : 'text-rose-400'
               }`}
             >
               {formatarMoeda(resultadoNominal)}
             </p>
-            <p className="text-[10px] opacity-80 mt-0.5">Receita Total − Despesa Total</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">Receita Total − Despesa Total</p>
           </div>
 
           {/* Resultado Realizado */}
           <div
-            className={`p-3.5 rounded-xl border shadow-2xs ${
+            className={`p-3.5 rounded-xl border shadow-2xs bg-[#0B0C11] ${
               resultadoRealizado >= 0
-                ? 'bg-gradient-to-br from-teal-50 to-emerald-50/40 border-teal-200/80 text-teal-900'
-                : 'bg-gradient-to-br from-rose-50 to-red-50/40 border-rose-200/80 text-rose-900'
+                ? 'border-teal-500/30 text-teal-300'
+                : 'border-rose-500/30 text-rose-300'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -696,35 +696,35 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                 Resultado Liquidado
               </span>
               {resultadoRealizado >= 0 ? (
-                <Badge className="bg-teal-100 text-teal-800 text-[10px] px-1.5 py-0 border-0">
+                <Badge className="bg-teal-500/15 text-teal-400 border border-teal-500/30 text-[10px] px-1.5 py-0">
                   Superávit
                 </Badge>
               ) : (
-                <Badge className="bg-rose-100 text-rose-800 text-[10px] px-1.5 py-0 border-0">
+                <Badge className="bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[10px] px-1.5 py-0">
                   Déficit
                 </Badge>
               )}
             </div>
             <p
-              className={`text-xl font-bold mt-1 ${
-                resultadoRealizado >= 0 ? 'text-[#00A3A1]' : 'text-rose-600'
+              className={`text-xl font-bold mt-1 font-mono tabular-nums ${
+                resultadoRealizado >= 0 ? 'text-teal-400' : 'text-rose-400'
               }`}
             >
               {formatarMoeda(resultadoRealizado)}
             </p>
-            <p className="text-[10px] opacity-80 mt-0.5">Efetivamente recebido − pago</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">Efetivamente recebido − pago</p>
           </div>
         </div>
 
         {/* NAVEGAÇÃO ENTRE ABAS DO RELATÓRIO */}
-        <div className="flex items-center gap-1 border-b border-slate-200 text-xs font-medium mt-2">
+        <div className="flex items-center gap-1 border-b border-[#222736] text-xs font-medium mt-2">
           <button
             type="button"
             onClick={() => setTabAtiva('geral')}
             className={`px-3 py-2 border-b-2 font-semibold transition-colors flex items-center gap-1.5 ${
               tabAtiva === 'geral'
-                ? 'border-[#0F4C81] text-[#0F4C81]'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-[#D4AF37] text-[#D4AF37]'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -735,8 +735,8 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
             onClick={() => setTabAtiva('comparativo')}
             className={`px-3 py-2 border-b-2 font-semibold transition-colors flex items-center gap-1.5 ${
               tabAtiva === 'comparativo'
-                ? 'border-[#0F4C81] text-[#0F4C81]'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-[#D4AF37] text-[#D4AF37]'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <Scale className="h-3.5 w-3.5" />
@@ -747,11 +747,11 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
             onClick={() => setTabAtiva('receitas')}
             className={`px-3 py-2 border-b-2 font-semibold transition-colors flex items-center gap-1.5 ${
               tabAtiva === 'receitas'
-                ? 'border-emerald-600 text-emerald-700'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-emerald-500 text-emerald-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+            <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
             Receitas Detalhadas ({receitasFiltradas.length})
           </button>
           <button
@@ -759,11 +759,11 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
             onClick={() => setTabAtiva('despesas')}
             className={`px-3 py-2 border-b-2 font-semibold transition-colors flex items-center gap-1.5 ${
               tabAtiva === 'despesas'
-                ? 'border-rose-600 text-rose-700'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-rose-500 text-rose-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <TrendingDown className="h-3.5 w-3.5 text-rose-600" />
+            <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
             Despesas Detalhadas ({despesasFiltradas.length})
           </button>
         </div>
@@ -772,22 +772,22 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
         <div className="pt-3">
           {/* TAB 1: CONSOLIDAÇÃO POR SUBSETOR */}
           {tabAtiva === 'geral' && (
-            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+            <div className="border border-[#222736] rounded-xl overflow-hidden bg-[#0B0C11] shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold">
                     <tr>
                       <th className="py-2.5 px-3 text-left">Setor</th>
                       <th className="py-2.5 px-3 text-left">Subsetor / Origem</th>
-                      <th className="py-2.5 px-3 text-right text-emerald-700">Receita Lançada</th>
-                      <th className="py-2.5 px-3 text-right text-rose-700">Despesa Lançada</th>
-                      <th className="py-2.5 px-3 text-right font-bold text-slate-800">
+                      <th className="py-2.5 px-3 text-right text-emerald-400">Receita Lançada</th>
+                      <th className="py-2.5 px-3 text-right text-rose-400">Despesa Lançada</th>
+                      <th className="py-2.5 px-3 text-right font-bold text-slate-200">
                         Saldo Projetado
                       </th>
-                      <th className="py-2.5 px-3 text-right text-teal-700">Saldo Liquidado</th>
+                      <th className="py-2.5 px-3 text-right text-teal-400">Saldo Liquidado</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#222736]">
                     {consolidacaoPorSubsetor.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-10 text-center text-slate-400">
@@ -803,7 +803,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                         const saldoRealizado = item.receitaRealizada - item.despesaRealizada
 
                         return (
-                          <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
+                          <tr key={idx} className="hover:bg-[#151821] transition-colors">
                             <td className="py-2.5 px-3 whitespace-nowrap">
                               <span
                                 className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
@@ -816,7 +816,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                                 {nomeSetor}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 font-semibold text-slate-800">
+                            <td className="py-2.5 px-3 font-semibold text-slate-200">
                               <div className="flex items-center gap-1.5">
                                 <span>{item.subsetor}</span>
                                 <span className="text-[10px] text-slate-400 font-normal">
@@ -824,32 +824,36 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                                 </span>
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-right font-semibold text-emerald-700 whitespace-nowrap">
+                            <td className="py-2.5 px-3 text-right font-semibold text-emerald-400 whitespace-nowrap font-mono tabular-nums">
                               {formatarMoeda(item.receitaTotal)}
                               {item.receitaRealizada > 0 && (
-                                <div className="text-[10px] text-emerald-600/80 font-normal">
+                                <div className="text-[10px] text-emerald-400/80 font-normal">
                                   Liq.: {formatarMoeda(item.receitaRealizada)}
                                 </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-semibold text-rose-700 whitespace-nowrap">
+                            <td className="py-2.5 px-3 text-right font-semibold text-rose-400 whitespace-nowrap font-mono tabular-nums">
                               {formatarMoeda(item.despesaTotal)}
                               {item.despesaRealizada > 0 && (
-                                <div className="text-[10px] text-rose-600/80 font-normal">
-                                  Liq.: {formatarMoeda(item.despesaRealizada)}
+                                <div className="text-[10px] text-rose-400/80 font-normal">
+                                  Pago: {formatarMoeda(item.despesaRealizada)}
                                 </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap">
+                            <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap font-mono tabular-nums">
                               <span
-                                className={saldoNominal >= 0 ? 'text-emerald-700' : 'text-rose-600'}
+                                className={
+                                  saldoNominal >= 0 ? 'text-[#D4AF37]' : 'text-rose-400'
+                                }
                               >
                                 {formatarMoeda(saldoNominal)}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap">
+                            <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap font-mono tabular-nums">
                               <span
-                                className={saldoRealizado >= 0 ? 'text-teal-700' : 'text-rose-600'}
+                                className={
+                                  saldoRealizado >= 0 ? 'text-teal-400' : 'text-rose-400'
+                                }
                               >
                                 {formatarMoeda(saldoRealizado)}
                               </span>
@@ -860,29 +864,21 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                     )}
                   </tbody>
                   {consolidacaoPorSubsetor.length > 0 && (
-                    <tfoot className="bg-slate-50 font-bold border-t border-slate-200 text-slate-900">
+                    <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-200">
                       <tr>
-                        <td colSpan={2} className="py-2.5 px-3 text-left">
-                          TOTAL CONSOLIDADO
+                        <td colSpan={2} className="py-2.5 px-3 text-right uppercase text-[11px] text-slate-400">
+                          Totais Consolidados:
                         </td>
-                        <td className="py-2.5 px-3 text-right text-emerald-700 whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right text-emerald-400 font-mono tabular-nums">
                           {formatarMoeda(totalReceitas)}
                         </td>
-                        <td className="py-2.5 px-3 text-right text-rose-700 whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right text-rose-400 font-mono tabular-nums">
                           {formatarMoeda(totalDespesas)}
                         </td>
-                        <td
-                          className={`py-2.5 px-3 text-right whitespace-nowrap ${
-                            resultadoNominal >= 0 ? 'text-emerald-700' : 'text-rose-600'
-                          }`}
-                        >
+                        <td className="py-2.5 px-3 text-right text-[#D4AF37] font-mono tabular-nums">
                           {formatarMoeda(resultadoNominal)}
                         </td>
-                        <td
-                          className={`py-2.5 px-3 text-right whitespace-nowrap ${
-                            resultadoRealizado >= 0 ? 'text-teal-700' : 'text-rose-600'
-                          }`}
-                        >
+                        <td className="py-2.5 px-3 text-right text-teal-400 font-mono tabular-nums">
                           {formatarMoeda(resultadoRealizado)}
                         </td>
                       </tr>
@@ -891,37 +887,40 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                 </table>
               </div>
             </div>
+          )}                </table>
+              </div>
+            </div>
           )}
 
           {/* TAB 2: LADO A LADO (RECEITA × DESPESA) */}
           {tabAtiva === 'comparativo' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Coluna Receitas */}
-              <div className="border border-emerald-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                <div className="bg-emerald-50/80 px-3.5 py-2.5 border-b border-emerald-200 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-emerald-800 font-bold text-xs">
-                    <TrendingUp className="h-4 w-4 text-emerald-600" />
+              <div className="border border-emerald-500/30 rounded-xl overflow-hidden bg-[#0B0C11] shadow-2xs">
+                <div className="bg-[#11131B] px-3.5 py-2.5 border-b border-[#222736] flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-xs">
+                    <TrendingUp className="h-4 w-4 text-emerald-400" />
                     <span>Receitas do Filtro</span>
                   </div>
-                  <span className="text-xs font-bold text-emerald-700">
+                  <span className="text-xs font-bold text-emerald-400 font-mono tabular-nums">
                     {formatarMoeda(totalReceitas)}
                   </span>
                 </div>
-                <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 text-xs">
+                <div className="max-h-[420px] overflow-y-auto divide-y divide-[#222736] text-xs">
                   {receitasFiltradas.length === 0 ? (
                     <p className="p-6 text-center text-slate-400">Nenhuma receita encontrada.</p>
                   ) : (
                     receitasFiltradas.map((r) => (
                       <div
                         key={r.id}
-                        className="p-2.5 hover:bg-slate-50 transition-colors flex items-center justify-between gap-2"
+                        className="p-2.5 hover:bg-[#151821] transition-colors flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-slate-800 truncate">{r.descricao}</p>
-                          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+                          <p className="font-semibold text-slate-200 truncate">{r.descricao}</p>
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
                             <span>{formatarData(r.data_vencimento)}</span>
                             <span>&bull;</span>
-                            <span className="text-teal-700 font-medium truncate">
+                            <span className="text-teal-400 font-medium truncate">
                               {getSubsetorReceita(r)}
                             </span>
                             {r.expand?.cliente && (
@@ -933,14 +932,14 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="font-bold text-emerald-600 block">
+                          <span className="font-bold text-emerald-400 block font-mono tabular-nums">
                             {formatarMoeda(Number(r.valor || 0))}
                           </span>
                           <span
                             className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${
                               r.status === 'recebido'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                             }`}
                           >
                             {r.status === 'recebido' ? 'Recebido' : 'Pendente'}
@@ -953,31 +952,31 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
               </div>
 
               {/* Coluna Despesas */}
-              <div className="border border-rose-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                <div className="bg-rose-50/80 px-3.5 py-2.5 border-b border-rose-200 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-rose-800 font-bold text-xs">
-                    <TrendingDown className="h-4 w-4 text-rose-600" />
+              <div className="border border-rose-500/30 rounded-xl overflow-hidden bg-[#0B0C11] shadow-2xs">
+                <div className="bg-[#11131B] px-3.5 py-2.5 border-b border-[#222736] flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-rose-400 font-bold text-xs">
+                    <TrendingDown className="h-4 w-4 text-rose-400" />
                     <span>Despesas do Filtro</span>
                   </div>
-                  <span className="text-xs font-bold text-rose-700">
+                  <span className="text-xs font-bold text-rose-400 font-mono tabular-nums">
                     {formatarMoeda(totalDespesas)}
                   </span>
                 </div>
-                <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 text-xs">
+                <div className="max-h-[420px] overflow-y-auto divide-y divide-[#222736] text-xs">
                   {despesasFiltradas.length === 0 ? (
                     <p className="p-6 text-center text-slate-400">Nenhuma despesa encontrada.</p>
                   ) : (
                     despesasFiltradas.map((d) => (
                       <div
                         key={d.id}
-                        className="p-2.5 hover:bg-slate-50 transition-colors flex items-center justify-between gap-2"
+                        className="p-2.5 hover:bg-[#151821] transition-colors flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-slate-800 truncate">{d.descricao}</p>
-                          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+                          <p className="font-semibold text-slate-200 truncate">{d.descricao}</p>
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
                             <span>{formatarData(d.data_vencimento)}</span>
                             <span>&bull;</span>
-                            <span className="text-rose-700 font-medium truncate">
+                            <span className="text-rose-400 font-medium truncate">
                               {getSubsetorDespesa(d)}
                             </span>
                             {d.expand?.fornecedor && (
@@ -989,14 +988,14 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="font-bold text-rose-600 block">
+                          <span className="font-bold text-rose-400 block font-mono tabular-nums">
                             {formatarMoeda(Number(d.valor || 0))}
                           </span>
                           <span
                             className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${
                               d.status === 'pago'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                             }`}
                           >
                             {d.status === 'pago' ? 'Pago' : 'Pendente'}
@@ -1012,10 +1011,10 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
 
           {/* TAB 3: RECEITAS DETALHADAS */}
           {tabAtiva === 'receitas' && (
-            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+            <div className="border border-[#222736] rounded-xl overflow-hidden bg-[#0B0C11] shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold">
                     <tr>
                       <th className="py-2.5 px-3 text-left">Vencimento</th>
                       <th className="py-2.5 px-3 text-left">Descrição</th>
@@ -1026,7 +1025,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                       <th className="py-2.5 px-3 text-right">Valor</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#222736]">
                     {receitasFiltradas.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-8 text-center text-slate-400">
@@ -1038,12 +1037,12 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                         const corInfo = obterCorSetor(r.setor)
                         const nomeSetor = obterNomeSetor(r.setor)
                         return (
-                          <tr key={r.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="py-2 px-3 whitespace-nowrap text-slate-600">
+                          <tr key={r.id} className="hover:bg-[#151821] transition-colors">
+                            <td className="py-2 px-3 whitespace-nowrap text-slate-300 font-mono">
                               {formatarData(r.data_vencimento)}
                             </td>
-                            <td className="py-2 px-3 font-medium text-slate-900">{r.descricao}</td>
-                            <td className="py-2 px-3 text-slate-600">
+                            <td className="py-2 px-3 font-medium text-slate-100">{r.descricao}</td>
+                            <td className="py-2 px-3 text-slate-400">
                               {r.expand?.cliente?.nome || '-'}
                             </td>
                             <td className="py-2 px-3 whitespace-nowrap">
@@ -1058,21 +1057,21 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                                 {nomeSetor}
                               </span>
                             </td>
-                            <td className="py-2 px-3 text-slate-700 font-medium">
+                            <td className="py-2 px-3 text-slate-300 font-medium">
                               {getSubsetorReceita(r)}
                             </td>
                             <td className="py-2 px-3 text-center whitespace-nowrap">
                               <span
                                 className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
                                   r.status === 'recebido'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-amber-100 text-amber-800'
+                                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                    : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                                 }`}
                               >
                                 {r.status === 'recebido' ? 'Recebido' : 'Pendente'}
                               </span>
                             </td>
-                            <td className="py-2 px-3 text-right font-bold text-emerald-600 whitespace-nowrap">
+                            <td className="py-2 px-3 text-right font-bold text-emerald-400 whitespace-nowrap font-mono tabular-nums">
                               {formatarMoeda(Number(r.valor || 0))}
                             </td>
                           </tr>
@@ -1087,10 +1086,10 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
 
           {/* TAB 4: DESPESAS DETALHADAS */}
           {tabAtiva === 'despesas' && (
-            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+            <div className="border border-[#222736] rounded-xl overflow-hidden bg-[#0B0C11] shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold">
                     <tr>
                       <th className="py-2.5 px-3 text-left">Vencimento</th>
                       <th className="py-2.5 px-3 text-left">Descrição</th>
@@ -1101,7 +1100,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                       <th className="py-2.5 px-3 text-right">Valor</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#222736]">
                     {despesasFiltradas.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-8 text-center text-slate-400">
@@ -1113,12 +1112,12 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                         const corInfo = obterCorSetor(d.setor)
                         const nomeSetor = obterNomeSetor(d.setor)
                         return (
-                          <tr key={d.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="py-2 px-3 whitespace-nowrap text-slate-600">
+                          <tr key={d.id} className="hover:bg-[#151821] transition-colors">
+                            <td className="py-2 px-3 whitespace-nowrap text-slate-300 font-mono">
                               {formatarData(d.data_vencimento)}
                             </td>
-                            <td className="py-2 px-3 font-medium text-slate-900">{d.descricao}</td>
-                            <td className="py-2 px-3 text-slate-600">
+                            <td className="py-2 px-3 font-medium text-slate-100">{d.descricao}</td>
+                            <td className="py-2 px-3 text-slate-400">
                               {d.expand?.fornecedor?.nome || '-'}
                             </td>
                             <td className="py-2 px-3 whitespace-nowrap">
@@ -1133,21 +1132,21 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
                                 {nomeSetor}
                               </span>
                             </td>
-                            <td className="py-2 px-3 text-slate-700 font-medium">
+                            <td className="py-2 px-3 text-slate-300 font-medium">
                               {getSubsetorDespesa(d)}
                             </td>
                             <td className="py-2 px-3 text-center whitespace-nowrap">
                               <span
                                 className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
                                   d.status === 'pago'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-amber-100 text-amber-800'
+                                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                    : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                                 }`}
                               >
                                 {d.status === 'pago' ? 'Pago' : 'Pendente'}
                               </span>
                             </td>
-                            <td className="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">
+                            <td className="py-2 px-3 text-right font-bold text-rose-400 whitespace-nowrap font-mono tabular-nums">
                               {formatarMoeda(Number(d.valor || 0))}
                             </td>
                           </tr>
@@ -1162,7 +1161,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
         </div>
 
         {/* FOOTER */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <div className="pt-3 border-t border-[#222736] flex items-center justify-between text-xs text-slate-400">
           <span>
             Mostrando <strong>{receitasFiltradas.length}</strong> receitas e{' '}
             <strong>{despesasFiltradas.length}</strong> despesas cruzadas.
@@ -1171,7 +1170,7 @@ export function PrestacaoContasModal({ open, onOpenChange, mesPadrao }: Prestaca
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="h-8 text-xs border-slate-200"
+            className="h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#151821]"
           >
             Fechar
           </Button>

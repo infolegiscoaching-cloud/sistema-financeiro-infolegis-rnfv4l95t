@@ -407,13 +407,13 @@ export function AvisoCobrancaModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[92vh] flex flex-col bg-white border-[#E5E9F0] p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-3xl max-h-[92vh] flex flex-col bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl">
         {/* Cabeçalho */}
-        <div className="p-5 sm:p-6 border-b border-[#E5E9F0] bg-gradient-to-r from-slate-50 to-white">
-          <DialogHeader className="space-y-1">
+        <div className="p-5 sm:p-6 border-b border-[#222736] bg-[#11131B]">
+          <DialogHeader className="space-y-1 text-left">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0F4C81]/10 text-[#0F4C81]">
-                <MessageSquare className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                <MessageSquare className="h-3.5 w-3.5 text-[#D4AF37]" />
                 Aviso de Cobrança Inteligente
               </span>
               {contaPrincipal && (
@@ -424,16 +424,16 @@ export function AvisoCobrancaModal({
                 />
               )}
               {infoContaUnica && infoContaUnica.jaVenceu && (
-                <Badge className="bg-rose-500 text-white font-bold text-[10px]">
+                <Badge className="bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold text-[10px]">
                   <Clock className="h-3 w-3 mr-1" />
                   {infoContaUnica.texto}
                 </Badge>
               )}
             </div>
-            <DialogTitle className="text-xl font-bold text-[#1F3864]">
+            <DialogTitle className="text-xl font-bold text-slate-100">
               Gerar Mensagem de Cobrança
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Mensagem pronta personalizada com dados de vencimento, valor e atraso. Escolha o tom
               ideal para cada cliente e envie por WhatsApp ou e-mail.
             </DialogDescription>
@@ -443,26 +443,26 @@ export function AvisoCobrancaModal({
         {/* Corpo rolável */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
           {/* Card Resumo do Cliente e Valores */}
-          <div className="p-3.5 rounded-lg border border-[#E5E9F0] bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Cliente Notificado
               </p>
-              <h4 className="text-sm font-bold text-slate-800 mt-0.5">{nomeDestinatario}</h4>
-              <p className="text-[11px] text-slate-500">
+              <h4 className="text-sm font-bold text-slate-100 mt-0.5">{nomeDestinatario}</h4>
+              <p className="text-[11px] text-slate-400">
                 {cliente?.cpf_cnpj ? `CPF/CNPJ: ${cliente.cpf_cnpj} • ` : ''}
                 {cliente?.telefone ? `Tel: ${cliente.telefone}` : 'Sem telefone cadastrado'}
               </p>
             </div>
 
-            <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200">
+            <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-[#222736]">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 {modoAgrupado && temMaisDeUma ? 'Total de Pendências' : 'Valor do Título'}
               </p>
-              <p className="text-lg font-black text-rose-600 tracking-tight">
+              <p className="text-lg font-black text-rose-400 font-mono tabular-nums tracking-tight">
                 {formatarMoeda(valorTotal)}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-400">
                 {pendenciasConsideradas.length === 1
                   ? `Venc.: ${contaPrincipal ? formatarData(contaPrincipal.data_vencimento) : '-'}`
                   : `${pendenciasConsideradas.length} títulos agrupados`}
@@ -472,14 +472,14 @@ export function AvisoCobrancaModal({
 
           {/* Opção de Agrupamento de Cobranças (quando houver mais de uma) */}
           {temMaisDeUma && (
-            <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-lg flex items-center justify-between gap-3">
+            <div className="p-3 bg-sky-500/10 border border-sky-500/20 rounded-xl flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#0F4C81] shrink-0" />
+                <Layers className="h-4 w-4 text-sky-400 shrink-0" />
                 <div>
-                  <p className="font-semibold text-slate-800 text-xs">
+                  <p className="font-semibold text-slate-200 text-xs">
                     Este cliente possui {todasPendenciasCliente.length} contas em aberto
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-400">
                     Deseja unificar todas as pendências em um único aviso de cobrança?
                   </p>
                 </div>
@@ -492,8 +492,8 @@ export function AvisoCobrancaModal({
                   onClick={() => setModoAgrupado(!modoAgrupado)}
                   className={
                     modoAgrupado
-                      ? 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-3 font-semibold'
-                      : 'text-xs h-7 px-3 border-blue-300 text-[#0F4C81] hover:bg-blue-100/50'
+                      ? 'bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 text-xs h-7 px-3 font-bold'
+                      : 'text-xs h-7 px-3 border-[#222736] text-slate-300 hover:bg-[#151821] bg-[#0B0C11]'
                   }
                 >
                   {modoAgrupado ? 'Agrupado (Todos)' : 'Apenas Esta Conta'}
@@ -505,8 +505,8 @@ export function AvisoCobrancaModal({
           {/* Seletor de Tons da Mensagem */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <Label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
                 Selecione o Tom da Mensagem
               </Label>
               <span className="text-[11px] text-slate-400">
@@ -524,24 +524,24 @@ export function AvisoCobrancaModal({
                 return (
                   <label
                     key={t.id}
-                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
                       ativo
-                        ? 'border-[#0F4C81] bg-[#0F4C81]/5 shadow-xs'
-                        : 'border-[#E5E9F0] bg-white hover:bg-slate-50/70'
+                        ? 'border-[#D4AF37] bg-[#D4AF37]/10 shadow-xs'
+                        : 'border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
                     }`}
                   >
-                    <RadioGroupItem value={t.id} id={t.id} className="mt-0.5 text-[#0F4C81]" />
+                    <RadioGroupItem value={t.id} id={t.id} className="mt-0.5 text-[#D4AF37]" />
                     <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-bold text-xs text-slate-800">{t.label}</span>
+                        <span className="font-bold text-xs text-slate-100">{t.label}</span>
                         <Badge
                           variant="outline"
-                          className={`text-[9px] px-1.5 py-0 font-medium ${t.badgeCor}`}
+                          className="text-[9px] px-1.5 py-0 font-medium bg-[#151821] border-[#222736] text-slate-300"
                         >
                           {t.destaque}
                         </Badge>
                       </div>
-                      <p className="text-[11px] text-slate-500 leading-relaxed">{t.descricao}</p>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">{t.descricao}</p>
                     </div>
                   </label>
                 )
@@ -552,7 +552,7 @@ export function AvisoCobrancaModal({
           {/* Área de Visualização e Edição da Mensagem */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="preview-mensagem" className="text-xs font-bold text-slate-700">
+              <Label htmlFor="preview-mensagem" className="text-xs font-bold text-slate-200">
                 Mensagem Pronta para Envio
               </Label>
               <div className="flex items-center gap-1.5">
@@ -565,7 +565,7 @@ export function AvisoCobrancaModal({
                       setEditadoManualmente(false)
                       setTextoEditado(mensagemGerada)
                     }}
-                    className="h-7 text-xs text-slate-500 hover:text-slate-700 px-2 font-normal"
+                    className="h-7 text-xs text-slate-400 hover:text-slate-200 px-2 font-normal"
                     title="Restaura o texto original sugerido"
                   >
                     Restaurar padrão
@@ -576,16 +576,16 @@ export function AvisoCobrancaModal({
                   variant="ghost"
                   size="sm"
                   onClick={handleCopiarMensagem}
-                  className="h-7 text-xs text-[#0F4C81] hover:bg-[#0F4C81]/10 px-2 font-semibold"
+                  className="h-7 text-xs text-slate-300 hover:text-[#D4AF37] hover:bg-[#11131B] px-2 font-semibold"
                 >
                   {copiado ? (
                     <>
-                      <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                      Copiado!
+                      <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />
+                      <span className="text-emerald-400">Copiado!</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5 mr-1" />
+                      <Copy className="h-3.5 w-3.5 mr-1 text-slate-400" />
                       Copiar texto
                     </>
                   )}
@@ -601,29 +601,30 @@ export function AvisoCobrancaModal({
                 setEditadoManualmente(true)
               }}
               rows={11}
-              className="font-sans text-xs bg-white border-[#E5E9F0] resize-y leading-relaxed text-slate-800 focus-visible:ring-1 focus-visible:ring-[#0F4C81]"
+              className="font-sans text-xs bg-[#0B0C11] border-[#222736] resize-y leading-relaxed text-slate-100 focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
               placeholder="Digite ou personalize o texto a ser enviado..."
             />
           </div>
 
           {/* Rodapé informativo do emitente */}
-          <div className="p-2.5 rounded bg-slate-50 border border-slate-100 flex items-start gap-2 text-[11px] text-slate-500">
-            <Info className="h-4 w-4 text-[#0F4C81] shrink-0 mt-0.5" />
+          <div className="p-2.5 rounded-xl bg-[#0B0C11] border border-[#222736] flex items-start gap-2 text-[11px] text-slate-400">
+            <Info className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5" />
             <p>
               Os dados de contato ({emitente.nomeFantasia}, telefones e e-mail) no rodapé da
-              mensagem são sincronizados a partir das <strong>Configurações do Emitente</strong>.
+              mensagem são sincronizados a partir das{' '}
+              <strong className="text-slate-300">Configurações do Emitente</strong>.
             </p>
           </div>
         </div>
 
         {/* Ações do Rodapé */}
-        <div className="p-4 sm:p-5 border-t border-[#E5E9F0] bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-t border-[#222736] bg-[#11131B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs border-[#E5E9F0]"
+            className="text-xs bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#151821]"
           >
             Fechar
           </Button>
@@ -634,16 +635,16 @@ export function AvisoCobrancaModal({
               variant="outline"
               size="sm"
               onClick={handleCopiarMensagem}
-              className="text-xs border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/5 font-semibold"
+              className="text-xs border-[#222736] text-slate-300 hover:text-[#D4AF37] hover:bg-[#151821] font-semibold bg-[#0B0C11]"
             >
               {copiado ? (
                 <>
-                  <Check className="h-3.5 w-3.5 mr-1.5 text-emerald-600" />
+                  <Check className="h-3.5 w-3.5 mr-1.5 text-emerald-400" />
                   Copiado para Área de Transferência
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5 mr-1.5" />
+                  <Copy className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
                   Copiar Mensagem
                 </>
               )}
@@ -654,10 +655,10 @@ export function AvisoCobrancaModal({
                 variant="outline"
                 size="sm"
                 onClick={handleEnviarEmail}
-                className="text-xs border-slate-200 text-slate-700 hover:bg-slate-100"
+                className="text-xs border-[#222736] text-slate-300 hover:bg-[#151821] bg-[#0B0C11]"
                 title={`Enviar e-mail para ${emailDestinatario}`}
               >
-                <Mail className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+                <Mail className="h-3.5 w-3.5 mr-1.5 text-sky-400" />
                 E-mail
               </Button>
             )}
@@ -666,7 +667,7 @@ export function AvisoCobrancaModal({
               size="sm"
               disabled={enviandoApi}
               onClick={handleEnviarWhatsAppApi}
-              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+              className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-xs"
               title="Envia direto pela instância WhatsApp conectada (Evolution API)"
             >
               {enviandoApi ? (
@@ -680,7 +681,7 @@ export function AvisoCobrancaModal({
               type="button"
               size="sm"
               onClick={handleEnviarWhatsApp}
-              className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 shadow-xs bg-white"
+              className="text-xs border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 shadow-xs bg-[#0B0C11]"
               title="Abrir no WhatsApp Web / App (manual)"
             >
               <Share2 className="h-3.5 w-3.5 mr-1" />

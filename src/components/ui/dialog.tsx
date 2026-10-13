@@ -102,7 +102,7 @@ const DialogContent = React.forwardRef<
             props.onCloseAutoFocus?.(e)
           }}
           className={cn(
-            'pointer-events-auto fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl transition-all duration-200 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] overflow-y-auto max-h-[90vh]',
+            'pointer-events-auto fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-[#222736] bg-[#151821] text-slate-100 p-5 sm:p-6 shadow-2xl transition-all duration-200 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] overflow-y-auto max-h-[90vh]',
             className,
           )}
           {...props}
@@ -113,13 +113,13 @@ const DialogContent = React.forwardRef<
               <button
                 type="button"
                 onClick={handleCloseButtonClick}
-                className="absolute right-3.5 top-3.5 rounded-lg p-1 text-slate-400 opacity-80 ring-offset-background transition-all hover:opacity-100 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0F4C81] focus:ring-offset-2 disabled:pointer-events-none"
+                className="absolute right-3.5 top-3.5 rounded-lg p-1 text-slate-400 opacity-80 ring-offset-background transition-all hover:opacity-100 hover:bg-[#222736] hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2 disabled:pointer-events-none"
               >
                 <X className="h-4 w-4" />
                 <span className="sr-only">Fechar</span>
               </button>
             ) : (
-              <DialogPrimitive.Close className="absolute right-3.5 top-3.5 rounded-lg p-1 text-slate-400 opacity-80 ring-offset-background transition-all hover:opacity-100 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0F4C81] focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+              <DialogPrimitive.Close className="absolute right-3.5 top-3.5 rounded-lg p-1 text-slate-400 opacity-80 ring-offset-background transition-all hover:opacity-100 hover:bg-[#222736] hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-[#222736] data-[state=open]:text-slate-200">
                 <X className="h-4 w-4" />
                 <span className="sr-only">Fechar</span>
               </DialogPrimitive.Close>
@@ -150,7 +150,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-lg font-semibold leading-none tracking-tight', className)}
+    className={cn('text-lg font-semibold leading-none tracking-tight text-slate-100', className)}
     {...props}
   />
 ))
@@ -162,7 +162,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-sm text-muted-foreground', className)}
+    className={cn('text-sm text-slate-400', className)}
     {...props}
   />
 ))

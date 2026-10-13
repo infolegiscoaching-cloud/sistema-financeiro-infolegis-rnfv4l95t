@@ -112,17 +112,17 @@ export const ConfirmarDescarteDialog: React.FC<ConfirmarDescarteDialogProps> = (
       }}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-[#E5E9F0] bg-white p-6 shadow-xl space-y-4"
+        className="w-full max-w-md rounded-xl border border-[#222736] bg-[#151821] text-slate-100 p-6 shadow-2xl space-y-4"
         onClick={(e) => {
           // Para propagação para não fechar o modal pai nem o overlay
           e.stopPropagation()
         }}
       >
         <div className="space-y-1.5 text-center sm:text-left">
-          <h2 id="confirmar-descarte-titulo" className="text-base font-bold text-slate-800">
+          <h2 id="confirmar-descarte-titulo" className="text-base font-bold text-slate-100">
             {titulo}
           </h2>
-          <p id="confirmar-descarte-descricao" className="text-xs sm:text-sm text-slate-600">
+          <p id="confirmar-descarte-descricao" className="text-xs sm:text-sm text-slate-400">
             {descricao}
           </p>
         </div>
@@ -131,7 +131,7 @@ export const ConfirmarDescarteDialog: React.FC<ConfirmarDescarteDialogProps> = (
           <button
             type="button"
             onClick={handleCancel}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0F4C81] focus:ring-offset-2"
+            className="inline-flex items-center justify-center rounded-lg border border-[#222736] bg-[#0B0C11] px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-[#151821] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-2"
           >
             {textoCancelar}
           </button>

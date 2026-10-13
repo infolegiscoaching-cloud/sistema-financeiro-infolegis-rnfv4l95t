@@ -300,20 +300,20 @@ export function DetalheAcordoModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-4xl max-h-[92vh] flex flex-col bg-white border-[#E5E9F0] p-0 overflow-hidden">
+        <DialogContent className="sm:max-w-4xl max-h-[92vh] flex flex-col bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl">
           {loading || !acordo ? (
-            <div className="py-20 text-center text-slate-500 text-xs">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0F4C81]" />
+            <div className="py-20 text-center text-slate-400 text-xs">
+              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-[#D4AF37]" />
               Carregando dados do acordo...
             </div>
           ) : (
             <>
               {/* Header */}
-              <div className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-slate-50/70">
-                <DialogHeader className="space-y-1">
+              <div className="p-4 sm:p-5 border-b border-[#222736] bg-[#11131B]">
+                <DialogHeader className="space-y-1 text-left">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm sm:text-base font-extrabold bg-[#0F4C81] text-white px-3 py-1 rounded-md shadow-xs">
+                      <span className="font-mono text-sm sm:text-base font-extrabold bg-[#D4AF37] text-slate-950 px-3 py-1 rounded-md shadow-xs">
                         {acordo.codigo}
                       </span>
                       <Badge className={badgeStatusAcordo(acordo.status)}>{acordo.status}</Badge>
@@ -325,7 +325,7 @@ export function DetalheAcordoModal({
                         variant="ghost"
                         size="sm"
                         onClick={() => setConfirmarCancelamentoAcordo(true)}
-                        className="text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700 h-7"
+                        className="text-xs text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 h-7"
                       >
                         <Ban className="h-3.5 w-3.5 mr-1" />
                         Cancelar Acordo Integral
@@ -333,10 +333,10 @@ export function DetalheAcordoModal({
                     )}
                   </div>
 
-                  <DialogTitle className="text-xl font-bold text-[#1F3864] pt-1">
+                  <DialogTitle className="text-xl font-bold text-slate-100 pt-1">
                     Devedor: {acordo.devedor_nome}
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500">
+                  <DialogDescription className="text-xs text-slate-400">
                     Acordo firmado em{' '}
                     {acordo.data_acordo
                       ? formatarDataHora(acordo.data_acordo)
@@ -347,12 +347,12 @@ export function DetalheAcordoModal({
               </div>
 
               {/* Informações Resumidas e Valores */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-100/60 border-b border-slate-200 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#0B0C11] border-b border-[#222736] text-xs">
                 <div>
                   <span className="text-[10px] uppercase font-semibold text-slate-400 block">
                     Total Original
                   </span>
-                  <span className="text-sm font-bold text-slate-700">
+                  <span className="text-sm font-bold text-slate-300 font-mono tabular-nums">
                     {formatarMoeda(acordo.valor_total_original)}
                   </span>
                 </div>
@@ -360,7 +360,7 @@ export function DetalheAcordoModal({
                   <span className="text-[10px] uppercase font-semibold text-slate-400 block">
                     Entrada
                   </span>
-                  <span className="text-sm font-bold text-emerald-700">
+                  <span className="text-sm font-bold text-emerald-400 font-mono tabular-nums">
                     {Number(acordo.valor_entrada || 0) > 0
                       ? formatarMoeda(Number(acordo.valor_entrada))
                       : 'Sem entrada'}
@@ -370,7 +370,7 @@ export function DetalheAcordoModal({
                   <span className="text-[10px] uppercase font-semibold text-slate-400 block">
                     Total Parcelado
                   </span>
-                  <span className="text-sm font-black text-[#0F4C81]">
+                  <span className="text-sm font-black text-[#D4AF37] font-mono tabular-nums">
                     {formatarMoeda(acordo.valor_renegociado)}
                   </span>
                 </div>
@@ -378,7 +378,7 @@ export function DetalheAcordoModal({
                   <span className="text-[10px] uppercase font-semibold text-slate-400 block">
                     Parcelamento
                   </span>
-                  <span className="text-sm font-bold text-slate-800">
+                  <span className="text-sm font-bold text-slate-100 font-mono tabular-nums">
                     {acordo.numero_parcelas}x de{' '}
                     {formatarMoeda(acordo.valor_renegociado / (acordo.numero_parcelas || 1))}
                   </span>
@@ -608,14 +608,16 @@ export function DetalheAcordoModal({
         open={Boolean(parcelaParaBaixar)}
         onOpenChange={(v) => !v && setParcelaParaBaixar(null)}
       >
-        <DialogContent className="sm:max-w-md bg-white border-[#E5E9F0]">
+        <DialogContent className="sm:max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#1F3864]">
+            <DialogTitle className="text-base font-bold text-slate-100">
               Registrar Recebimento de Parcela
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Título: <strong>{parcelaParaBaixar?.identificador_titulo}</strong> &bull; Valor:{' '}
-              <strong className="text-emerald-700">
+            <DialogDescription className="text-xs text-slate-400">
+              Título:{' '}
+              <strong className="text-slate-200">{parcelaParaBaixar?.identificador_titulo}</strong>{' '}
+              &bull; Valor:{' '}
+              <strong className="text-emerald-400 font-mono tabular-nums">
                 {parcelaParaBaixar ? formatarMoeda(parcelaParaBaixar.valor) : ''}
               </strong>
             </DialogDescription>
@@ -720,7 +722,7 @@ export function DetalheAcordoModal({
         open={Boolean(parcelaParaCancelar)}
         onOpenChange={(v) => !v && setParcelaParaCancelar(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base font-bold text-rose-700">
               Cancelar Parcela {parcelaParaCancelar?.numero} (
@@ -758,7 +760,7 @@ export function DetalheAcordoModal({
 
       {/* CONFIRMAÇÃO DE CANCELAMENTO DE ACORDO INTEGRAL */}
       <AlertDialog open={confirmarCancelamentoAcordo} onOpenChange={setConfirmarCancelamentoAcordo}>
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base font-bold text-rose-700">
               Cancelar Acordo Integral {acordo?.codigo}?

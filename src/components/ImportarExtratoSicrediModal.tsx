@@ -820,41 +820,41 @@ export function ImportarExtratoSicrediModal({
               e.preventDefault()
             }
           }}
-          className="w-[98vw] sm:w-[96vw] lg:w-[95vw] xl:w-[94vw] max-w-7xl h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden bg-white border-[#E5E9F0]"
+          className="w-[98vw] sm:w-[96vw] lg:w-[95vw] xl:w-[94vw] max-w-7xl h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           {/* Header Fixo */}
-          <div className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-slate-50/70 shrink-0">
+          <div className="p-4 sm:p-5 border-b border-[#222736] bg-[#11131B] shrink-0">
             <div className="flex items-start sm:items-center justify-between gap-3">
               <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold shrink-0 mt-0.5 sm:mt-0">
+                <div className="h-9 w-9 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center font-bold shrink-0 mt-0.5 sm:mt-0">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                  <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2 flex-wrap">
                     <span>Importar Extrato Sicredi</span>
                     <Badge
                       variant="outline"
-                      className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
+                      className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                     >
                       Bancário / Cobrança
                     </Badge>
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <DialogDescription className="text-xs text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
                     <span>
                       Upload de PDF bancário Sicredi, leitura resiliente e conciliação em 2 níveis
                       (Exato + Semelhança)
                     </span>
-                    <span className="text-slate-300 hidden sm:inline">•</span>
+                    <span className="text-slate-500 hidden sm:inline">•</span>
                     <span
                       className={`inline-flex items-center gap-1 font-medium px-2 py-0.5 rounded text-[11px] ${
                         contasPendentesBackend.length === 0 && !carregandoContasBackend
-                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                          : 'bg-slate-100 text-slate-700'
+                          ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                          : 'bg-[#151821] text-slate-300 border border-[#222736]'
                       }`}
                     >
                       {carregandoContasBackend ? (
                         <>
-                          <Loader2 className="h-3 w-3 animate-spin text-[#0F4C81]" />
+                          <Loader2 className="h-3 w-3 animate-spin text-[#D4AF37]" />
                           <span>Atualizando base de contas...</span>
                         </>
                       ) : (
@@ -870,7 +870,7 @@ export function ImportarExtratoSicrediModal({
                       <button
                         type="button"
                         onClick={() => recarregarBaseContas()}
-                        className="text-[11px] text-[#0F4C81] hover:underline flex items-center gap-1 font-medium"
+                        className="text-[11px] text-[#D4AF37] hover:underline flex items-center gap-1 font-medium"
                         title="Recarregar contas pendentes e já recebidas do backend"
                       >
                         <RefreshCw className="h-2.5 w-2.5" />
@@ -888,7 +888,7 @@ export function ImportarExtratoSicrediModal({
                   variant="outline"
                   size="sm"
                   onClick={() => setMostrarConfiguracoes(!mostrarConfiguracoes)}
-                  className={`h-8 text-xs border-[#E5E9F0] gap-1 ${mostrarConfiguracoes ? 'bg-slate-100 text-[#0F4C81] font-semibold' : 'text-slate-600'}`}
+                  className={`h-8 text-xs border-[#222736] gap-1 bg-[#0B0C11] ${mostrarConfiguracoes ? 'text-[#D4AF37] font-semibold' : 'text-slate-300 hover:bg-[#151821]'}`}
                   title="Configurar tolerância de valor e janela de vencimento"
                 >
                   <Settings2 className="h-3.5 w-3.5" />
@@ -915,14 +915,14 @@ export function ImportarExtratoSicrediModal({
 
             {/* Painel expansível de configurações de conciliação */}
             {mostrarConfiguracoes && (
-              <div className="mt-3 p-3 bg-white rounded-lg border border-[#E5E9F0] animate-fade-in text-xs space-y-3">
-                <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
-                  <SlidersHorizontal className="h-4 w-4 text-[#00A3A1]" />
+              <div className="mt-3 p-3 bg-[#0B0C11] rounded-xl border border-[#222736] animate-fade-in text-xs space-y-3">
+                <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
+                  <SlidersHorizontal className="h-4 w-4 text-[#D4AF37]" />
                   <span>Parâmetros de Tolerância e Calibração da Conciliação</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-[11px] text-slate-600 font-medium">
+                    <Label className="text-[11px] text-slate-300 font-medium">
                       Tolerância de Valor (± R$)
                     </Label>
                     <Input
@@ -930,7 +930,7 @@ export function ImportarExtratoSicrediModal({
                       step="0.01"
                       value={toleranciaValor}
                       onChange={(e) => setToleranciaValor(parseFloat(e.target.value) || 0)}
-                      className="h-8 text-xs bg-slate-50 mt-1"
+                      className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100 mt-1"
                       placeholder="0.05"
                     />
                     <p className="text-[10px] text-slate-400 mt-0.5">
@@ -940,14 +940,14 @@ export function ImportarExtratoSicrediModal({
                   </div>
 
                   <div>
-                    <Label className="text-[11px] text-slate-600 font-medium">
+                    <Label className="text-[11px] text-slate-300 font-medium">
                       Janela de Dias entre Vencimento e Crédito (± dias)
                     </Label>
                     <Input
                       type="number"
                       value={janelaDiasVencimento}
                       onChange={(e) => setJanelaDiasVencimento(parseInt(e.target.value, 10) || 0)}
-                      className="h-8 text-xs bg-slate-50 mt-1"
+                      className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100 mt-1"
                       placeholder="15"
                     />
                     <p className="text-[10px] text-slate-400 mt-0.5">
@@ -962,7 +962,7 @@ export function ImportarExtratoSicrediModal({
                       type="button"
                       size="sm"
                       onClick={() => handleRecalcularConciliacao()}
-                      className="h-7 text-xs bg-[#0F4C81] text-white hover:bg-[#0C3D68]"
+                      className="h-7 text-xs bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold"
                     >
                       <RefreshCw className="h-3 w-3 mr-1" />
                       Recalcular com Novos Parâmetros
@@ -1113,16 +1113,16 @@ export function ImportarExtratoSicrediModal({
           {etapa === 'conferencia' && (
             <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden">
               {/* Barra de Ações e Resumo - Quebra responsiva em linhas */}
-              <div className="p-3 sm:p-4 border-b border-[#E5E9F0] bg-white flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 shrink-0">
+              <div className="p-3 sm:p-4 border-b border-[#222736] bg-[#11131B] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 shrink-0">
                 {/* Indicadores rápidos */}
                 <div className="flex items-center gap-2 flex-wrap text-xs min-w-0">
-                  <span className="font-semibold text-slate-700 shrink-0">
+                  <span className="font-semibold text-slate-200 shrink-0">
                     Lançamentos: {resumo.total}
                   </span>
-                  <span className="text-slate-300">•</span>
+                  <span className="text-slate-500">•</span>
                   <Badge
                     variant="outline"
-                    className="bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold text-[10px] cursor-pointer hover:bg-emerald-100 transition-colors"
+                    className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 font-semibold text-[10px] cursor-pointer hover:bg-emerald-500/20 transition-colors"
                     onClick={() => {
                       setAbaConferencia('todos')
                       setFiltroNivel('fortes')
@@ -1132,7 +1132,7 @@ export function ImportarExtratoSicrediModal({
                   </Badge>
                   <Badge
                     variant="outline"
-                    className="bg-amber-50 text-amber-700 border-amber-300 font-semibold text-[10px] cursor-pointer hover:bg-amber-100 transition-colors"
+                    className="bg-amber-500/15 text-amber-300 border-amber-500/30 font-semibold text-[10px] cursor-pointer hover:bg-amber-500/20 transition-colors"
                     onClick={() => {
                       setAbaConferencia('todos')
                       setFiltroNivel('duvidosos')
@@ -1143,7 +1143,7 @@ export function ImportarExtratoSicrediModal({
                   {resumo.semMatch > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-rose-50 text-rose-700 border-rose-300 font-semibold text-[10px] cursor-pointer hover:bg-rose-100 transition-colors"
+                      className="bg-rose-500/15 text-rose-400 border-rose-500/30 font-semibold text-[10px] cursor-pointer hover:bg-rose-500/20 transition-colors"
                       onClick={() => {
                         setAbaConferencia('todos')
                         setFiltroNivel('sem_match')
@@ -1155,7 +1155,7 @@ export function ImportarExtratoSicrediModal({
                   {resumo.jaBaixados > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-slate-100 text-slate-700 border-slate-300 font-semibold text-[10px] cursor-pointer hover:bg-slate-200 transition-colors"
+                      className="bg-slate-500/15 text-slate-300 border-slate-500/30 font-semibold text-[10px] cursor-pointer hover:bg-slate-500/20 transition-colors"
                       onClick={() => {
                         setAbaConferencia('todos')
                         setFiltroNivel('ja_baixados')
@@ -1167,7 +1167,7 @@ export function ImportarExtratoSicrediModal({
                   {resumo.faltantes.length > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-orange-50 text-orange-700 border-orange-300 font-semibold text-[10px] cursor-pointer hover:bg-orange-100 transition-colors"
+                      className="bg-orange-500/15 text-orange-300 border-orange-500/30 font-semibold text-[10px] cursor-pointer hover:bg-orange-500/20 transition-colors"
                       onClick={() => {
                         setAbaConferencia('faltantes')
                         setFiltroNivel('todos')
@@ -1176,14 +1176,20 @@ export function ImportarExtratoSicrediModal({
                       ⚠️ {resumo.faltantes.length} Faltantes
                     </Badge>
                   )}
-                  <span className="text-slate-300">•</span>
-                  <span className="text-emerald-700 font-bold whitespace-nowrap">
+                  <span className="text-slate-500">•</span>
+                  <span className="text-emerald-400 font-bold whitespace-nowrap font-mono tabular-nums">
                     Prontos para baixa: {resumo.aceitos} ({formatarMoeda(resumo.valorTotalAceito)})
                   </span>
-                  <span className="text-slate-300 hidden md:inline">•</span>
-                  <span className="text-slate-500 text-[11px] bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                    Base: <strong>{contasPendentesBackend.length} pendentes</strong> •{' '}
-                    <strong>{contasRecebidasBackend.length} já baixadas</strong>
+                  <span className="text-slate-500 hidden md:inline">•</span>
+                  <span className="text-slate-400 text-[11px] bg-[#0B0C11] px-2 py-0.5 rounded border border-[#222736]">
+                    Base:{' '}
+                    <strong className="text-slate-200">
+                      {contasPendentesBackend.length} pendentes
+                    </strong>{' '}
+                    •{' '}
+                    <strong className="text-slate-200">
+                      {contasRecebidasBackend.length} já baixadas
+                    </strong>
                   </span>
                 </div>
 
@@ -1193,7 +1199,7 @@ export function ImportarExtratoSicrediModal({
                     type="button"
                     size="sm"
                     onClick={handleAceitarTodosFortes}
-                    className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-xs gap-1.5"
+                    className="h-8 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow-xs gap-1.5"
                   >
                     <Check className="h-3.5 w-3.5" />
                     Aceitar Todos os Fortes ({resumo.fortes})
@@ -1277,7 +1283,7 @@ export function ImportarExtratoSicrediModal({
               </div>
 
               {/* Abas e Filtros da tabela de conferência - Reorganizado responsivamente sem estourar largura */}
-              <div className="p-3 bg-slate-50 border-b border-[#E5E9F0] flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between shrink-0">
+              <div className="p-3 bg-[#0B0C11] border-b border-[#222736] flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between shrink-0">
                 {/* Abas Rápidas: Todos os Lançamentos vs Boletos Faltantes */}
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                   <Button
@@ -1290,8 +1296,8 @@ export function ImportarExtratoSicrediModal({
                     }}
                     className={`h-8 text-xs ${
                       abaConferencia === 'todos'
-                        ? 'bg-[#0F4C81] text-white'
-                        : 'bg-white border-[#E5E9F0] text-slate-700'
+                        ? 'bg-[#D4AF37] text-slate-950 font-bold'
+                        : 'bg-[#151821] border-[#222736] text-slate-300 hover:bg-[#222736]'
                     }`}
                   >
                     Todos ({resumo.total})
@@ -1306,8 +1312,8 @@ export function ImportarExtratoSicrediModal({
                     }}
                     className={`h-8 text-xs gap-1.5 ${
                       abaConferencia === 'faltantes'
-                        ? 'bg-orange-600 hover:bg-orange-700 text-white font-semibold'
-                        : 'bg-white border-orange-200 text-orange-700 hover:bg-orange-50'
+                        ? 'bg-orange-600 hover:bg-orange-500 text-white font-semibold'
+                        : 'bg-[#151821] border-orange-500/30 text-orange-300 hover:bg-orange-500/10'
                     }`}
                   >
                     <AlertTriangle className="h-3.5 w-3.5" />
@@ -1698,7 +1704,7 @@ export function ImportarExtratoSicrediModal({
               </div>
 
               {/* Parâmetros Finais de Baixa (Conta Destino e Recibo) - Sempre fixo antes do rodapé */}
-              <div className="p-3 sm:p-4 bg-slate-50 border-t border-[#E5E9F0] shrink-0">
+              <div className="p-3 sm:p-4 bg-[#11131B] border-t border-[#222736] shrink-0">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
                   <div>
                     <Label className="text-xs font-semibold text-slate-700">
@@ -1768,14 +1774,14 @@ export function ImportarExtratoSicrediModal({
           )}
 
           {/* Footer do Modal Principal - Sempre fixo, visível e sem corte horizontal */}
-          <DialogFooter className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-white gap-2 flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center shrink-0 w-full">
+          <DialogFooter className="p-3 sm:p-4 border-t border-[#222736] bg-[#11131B] gap-2 flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center shrink-0 w-full">
             {etapa === 'conferencia' ? (
               <>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setEtapa('upload')}
-                  className="text-xs border-[#E5E9F0] w-full sm:w-auto"
+                  className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821] w-full sm:w-auto"
                 >
                   Voltar ao Upload
                 </Button>
@@ -1785,7 +1791,7 @@ export function ImportarExtratoSicrediModal({
                     type="button"
                     variant="outline"
                     onClick={() => handleOpenChange(false)}
-                    className="text-xs border-[#E5E9F0] w-full sm:w-auto"
+                    className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821] w-full sm:w-auto"
                   >
                     Cancelar
                   </Button>
@@ -1793,7 +1799,7 @@ export function ImportarExtratoSicrediModal({
                     type="button"
                     onClick={handleConfirmarBaixaEmLote}
                     disabled={resumo.aceitos === 0}
-                    className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs w-full sm:w-auto px-4 py-2"
+                    className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-xs w-full sm:w-auto px-4 py-2"
                   >
                     Confirmar Baixa de {resumo.aceitos} Conta(s) (
                     {formatarMoeda(resumo.valorTotalAceito)})
@@ -1806,7 +1812,7 @@ export function ImportarExtratoSicrediModal({
                   type="button"
                   variant="outline"
                   onClick={() => handleOpenChange(false)}
-                  className="text-xs border-[#E5E9F0] w-full sm:w-auto"
+                  className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821] w-full sm:w-auto"
                 >
                   Cancelar
                 </Button>
@@ -1814,7 +1820,7 @@ export function ImportarExtratoSicrediModal({
                   type="button"
                   onClick={handleUploadPdf}
                   disabled={!arquivoSelecionado || processandoPdf}
-                  className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs w-full sm:w-auto"
+                  className="text-xs bg-[#D4AF37] hover:bg-[#c49f2f] text-slate-950 font-bold shadow-xs w-full sm:w-auto"
                 >
                   {processandoPdf ? (
                     <>
@@ -1836,7 +1842,7 @@ export function ImportarExtratoSicrediModal({
               role="dialog"
               aria-modal="true"
               aria-labelledby="dialog-trocar-conta-titulo"
-              className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 animate-in fade-in duration-150"
+              className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 animate-in fade-in duration-150"
               onPointerDown={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => {
@@ -1846,7 +1852,7 @@ export function ImportarExtratoSicrediModal({
               }}
             >
               <div
-                className="w-full max-w-xl rounded-xl border border-[#E5E9F0] bg-white p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+                className="w-full max-w-xl rounded-xl border border-[#222736] bg-[#151821] text-slate-100 p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
                 onPointerDown={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
@@ -1854,11 +1860,11 @@ export function ImportarExtratoSicrediModal({
                 }}
               >
                 {/* Cabeçalho */}
-                <div className="space-y-1 text-left border-b border-slate-100 pb-3">
+                <div className="space-y-1 text-left border-b border-[#222736] pb-3">
                   <div className="flex items-center justify-between">
                     <h3
                       id="dialog-trocar-conta-titulo"
-                      className="text-base font-bold text-slate-800 leading-snug"
+                      className="text-base font-bold text-slate-100 leading-snug"
                     >
                       Trocar Conta a Receber / Boleto Vinculado
                     </h3>
@@ -1868,21 +1874,24 @@ export function ImportarExtratoSicrediModal({
                         e.stopPropagation()
                         handleCancelarTroca()
                       }}
-                      className="text-slate-400 hover:text-slate-600 p-1 rounded-md transition-colors"
+                      className="text-slate-400 hover:text-slate-200 p-1 rounded-md transition-colors"
                       aria-label="Fechar"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-400">
                     Lançamento no extrato:{' '}
-                    <strong>{itemParaTrocar.item.lancamento.descricao}</strong> (
-                    <span className="text-emerald-700 font-bold">
+                    <strong className="text-slate-200">
+                      {itemParaTrocar.item.lancamento.descricao}
+                    </strong>{' '}
+                    (
+                    <span className="text-emerald-400 font-bold font-mono tabular-nums">
                       {formatarMoeda(itemParaTrocar.item.lancamento.valor || 0)}
                     </span>
                     )
                     {itemParaTrocar.item.lancamento.numeroDocumento && (
-                      <span className="ml-2 font-mono text-[11px] text-[#0F4C81] bg-sky-50 px-1.5 py-0.5 rounded border border-sky-100">
+                      <span className="ml-2 font-mono text-[11px] text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">
                         Doc: {itemParaTrocar.item.lancamento.numeroDocumento}
                       </span>
                     )}
@@ -1891,19 +1900,19 @@ export function ImportarExtratoSicrediModal({
 
                 {/* Conta atualmente selecionada para salvar */}
                 {contaSelecionadaNaTroca && (
-                  <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between text-xs">
+                  <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center justify-between text-xs">
                     <div className="truncate pr-2">
                       <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span className="font-semibold text-emerald-950">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                        <span className="font-semibold text-emerald-300">
                           Conta selecionada para salvar:
                         </span>
-                        <span className="font-bold text-slate-800">
+                        <span className="font-bold text-slate-100">
                           {contaSelecionadaNaTroca.expand?.cliente?.nome ||
                             contaSelecionadaNaTroca.descricao}
                         </span>
                       </div>
-                      <div className="text-[11px] text-emerald-800 mt-0.5 pl-5 truncate">
+                      <div className="text-[11px] text-emerald-400/80 mt-0.5 pl-5 truncate">
                         {contaSelecionadaNaTroca.numero_documento && (
                           <span className="font-mono mr-2">
                             Boleto: {contaSelecionadaNaTroca.numero_documento}
@@ -1929,7 +1938,7 @@ export function ImportarExtratoSicrediModal({
                     placeholder="Buscar por descrição, número do boleto ou cliente..."
                     value={termoBuscaTroca}
                     onChange={(e) => setTermoBuscaTroca(e.target.value)}
-                    className="pl-8 text-xs bg-slate-50 border-[#E5E9F0] h-9"
+                    className="pl-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 h-9"
                     autoFocus
                   />
                 </div>
@@ -1940,8 +1949,8 @@ export function ImportarExtratoSicrediModal({
                     itemParaTrocar.item.candidatosAlternativos.length > 0 &&
                     !termoBuscaTroca && (
                       <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                          <Info className="h-3 w-3 text-[#0F4C81]" />
+                        <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
+                          <Info className="h-3 w-3 text-[#D4AF37]" />
                           Outros candidatos sugeridos por similaridade:
                         </span>
                         <div className="space-y-1 max-h-36 overflow-y-auto">
@@ -1951,15 +1960,15 @@ export function ImportarExtratoSicrediModal({
                               <div
                                 key={alt.conta.id}
                                 onClick={() => setContaSelecionadaNaTroca(alt.conta)}
-                                className={`p-2 rounded-lg border cursor-pointer flex items-center justify-between text-xs transition-all ${
+                                className={`p-2 rounded-xl border cursor-pointer flex items-center justify-between text-xs transition-all ${
                                   selecionada
-                                    ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400 shadow-xs'
-                                    : 'border-[#E5E9F0] hover:bg-slate-50'
+                                    ? 'bg-emerald-500/10 border-emerald-500 ring-1 ring-emerald-500 shadow-xs'
+                                    : 'border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
                                 }`}
                               >
                                 <div className="truncate pr-2">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="font-semibold text-slate-800">
+                                    <span className="font-semibold text-slate-100">
                                       {alt.conta.expand?.cliente?.nome || alt.conta.descricao}
                                     </span>
                                     {selecionada && (
@@ -1968,17 +1977,17 @@ export function ImportarExtratoSicrediModal({
                                       </Badge>
                                     )}
                                   </div>
-                                  <div className="text-[10px] text-slate-500 truncate">
+                                  <div className="text-[10px] text-slate-400 truncate">
                                     {alt.conta.numero_documento &&
                                       `Doc: ${alt.conta.numero_documento} • `}
                                     Venc: {formatarData(alt.conta.data_vencimento)}
                                   </div>
                                 </div>
                                 <div className="text-right shrink-0">
-                                  <span className="font-bold text-slate-800">
+                                  <span className="font-bold text-slate-100 font-mono tabular-nums">
                                     {formatarMoeda(alt.conta.valor)}
                                   </span>
-                                  <div className="text-[9px] text-[#0F4C81] font-semibold">
+                                  <div className="text-[9px] text-[#D4AF37] font-semibold">
                                     Score: {alt.matchInfo.score} pts
                                   </div>
                                 </div>
@@ -1991,10 +2000,10 @@ export function ImportarExtratoSicrediModal({
 
                   {/* Lista geral de contas a receber em aberto */}
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-semibold text-slate-600">
+                    <span className="text-[11px] font-semibold text-slate-300">
                       Todas as Contas a Receber em Aberto ({contasDisponiveisParaTroca.length}):
                     </span>
-                    <div className="space-y-1 max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg p-1">
+                    <div className="space-y-1 max-h-56 overflow-y-auto divide-y divide-[#222736] border border-[#222736] rounded-xl p-1 bg-[#0B0C11]">
                       {contasDisponiveisParaTroca.length === 0 ? (
                         <div className="p-4 text-center text-slate-400 text-xs">
                           Nenhuma conta em aberto encontrada para o filtro.
@@ -2006,17 +2015,17 @@ export function ImportarExtratoSicrediModal({
                             <div
                               key={c.id}
                               onClick={() => setContaSelecionadaNaTroca(c)}
-                              className={`p-2 cursor-pointer flex items-center justify-between text-xs transition-colors rounded ${
+                              className={`p-2 cursor-pointer flex items-center justify-between text-xs transition-colors rounded-lg ${
                                 selecionada
-                                  ? 'bg-emerald-50 text-emerald-950 font-medium'
-                                  : 'hover:bg-slate-50'
+                                  ? 'bg-emerald-500/15 text-emerald-300 font-medium'
+                                  : 'hover:bg-[#151821]'
                               }`}
                             >
                               <div className="truncate pr-2">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span
                                     className={`font-semibold ${
-                                      selecionada ? 'text-emerald-950' : 'text-slate-800'
+                                      selecionada ? 'text-emerald-300' : 'text-slate-100'
                                     }`}
                                   >
                                     {c.expand?.cliente?.nome || c.descricao}
@@ -2024,7 +2033,7 @@ export function ImportarExtratoSicrediModal({
                                   {c.numero_documento && (
                                     <Badge
                                       variant="outline"
-                                      className="font-mono text-[9px] text-[#0F4C81] border-[#0F4C81]/30 py-0 px-1"
+                                      className="font-mono text-[9px] text-sky-400 border-sky-500/30 py-0 px-1"
                                     >
                                       {c.numero_documento}
                                     </Badge>
@@ -2035,11 +2044,11 @@ export function ImportarExtratoSicrediModal({
                                     </Badge>
                                   )}
                                 </div>
-                                <div className="text-[10px] text-slate-500 truncate">
+                                <div className="text-[10px] text-slate-400 truncate">
                                   {c.descricao} • Venc: {formatarData(c.data_vencimento)}
                                 </div>
                               </div>
-                              <div className="text-right shrink-0 font-bold text-slate-800">
+                              <div className="text-right shrink-0 font-bold text-slate-100 font-mono tabular-nums">
                                 {formatarMoeda(c.valor)}
                               </div>
                             </div>
@@ -2051,7 +2060,7 @@ export function ImportarExtratoSicrediModal({
                 </div>
 
                 {/* Rodapé com botões Cancelar e Salvar explícito */}
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-[#222736]">
                   <Button
                     type="button"
                     variant="outline"
@@ -2060,7 +2069,7 @@ export function ImportarExtratoSicrediModal({
                       e.stopPropagation()
                       handleCancelarTroca()
                     }}
-                    className="text-xs border-[#E5E9F0]"
+                    className="text-xs bg-[#0B0C11] border-[#222736] text-slate-300 hover:bg-[#151821]"
                   >
                     Cancelar
                   </Button>
@@ -2072,13 +2081,13 @@ export function ImportarExtratoSicrediModal({
                       e.stopPropagation()
                       handleConfirmarTrocaConta()
                     }}
-                    className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                    className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-xs"
                   >
                     <Check className="h-3.5 w-3.5 mr-1" />
                     Salvar Troca de Conta
                   </Button>
                 </div>
-              </div>
+              </div>{' '}
             </div>
           )}
         </DialogContent>
