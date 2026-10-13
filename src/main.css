@@ -120,7 +120,11 @@
   .border-\[\#E5E9F0\],
   .border-\[\#E2E8F0\],
   .border-slate-100,
-  .border-slate-200 {
+  .border-slate-200,
+  .border-slate-300,
+  .border-gray-100,
+  .border-gray-200,
+  .border-gray-300 {
     border-color: #222736 !important;
   }
 
@@ -143,11 +147,14 @@
   [class*='bg-slate-50/'],
   [class*='bg-slate-100/'],
   [class*='bg-slate-200/'],
+  [class*='bg-slate-300/'],
   [class*='bg-gray-50/'],
   [class*='bg-gray-100/'],
   [class*='bg-gray-200/'],
+  [class*='bg-gray-300/'],
   [class*='bg-zinc-50/'],
-  [class*='bg-zinc-100/'] {
+  [class*='bg-zinc-100/'],
+  [class*='bg-zinc-200/'] {
     background-color: #11131b !important;
   }
 

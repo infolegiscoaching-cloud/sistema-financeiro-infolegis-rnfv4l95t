@@ -725,33 +725,33 @@ export default function DashboardExecutivo() {
   if (loading) {
     return (
       <div className="space-y-8 animate-fade-in pb-12">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#151821] p-5 rounded-xl border border-[#222736] shadow-sm">
           <div className="space-y-2">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-7 w-64" />
-            <Skeleton className="h-4 w-80" />
+            <Skeleton className="h-4 w-32 bg-slate-800" />
+            <Skeleton className="h-7 w-64 bg-slate-800" />
+            <Skeleton className="h-4 w-80 bg-slate-800" />
           </div>
           <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-36" />
-            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-36 bg-slate-800" />
+            <Skeleton className="h-8 w-24 bg-slate-800" />
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <Card key={i} className="border-[#E5E9F0] bg-white p-4 space-y-3">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-8 w-36" />
-              <Skeleton className="h-3 w-full" />
+            <Card key={i} className="border-[#222736] bg-[#151821] p-4 space-y-3">
+              <Skeleton className="h-4 w-28 bg-slate-800" />
+              <Skeleton className="h-8 w-36 bg-slate-800" />
+              <Skeleton className="h-3 w-full bg-slate-800" />
             </Card>
           ))}
         </div>
 
-        <Card className="border-[#E5E9F0] bg-white p-5 space-y-4">
-          <Skeleton className="h-6 w-56" />
+        <Card className="border-[#222736] bg-[#151821] p-5 space-y-4">
+          <Skeleton className="h-6 w-56 bg-slate-800" />
           <div className="space-y-2">
             {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-12 w-full" />
+              <Skeleton key={i} className="h-12 w-full bg-slate-800" />
             ))}
           </div>
         </Card>

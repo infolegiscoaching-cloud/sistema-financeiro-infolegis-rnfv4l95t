@@ -785,24 +785,25 @@ export default function ContasEmAtraso() {
       {/* 2. CARDS DE RESUMO NO TOPO (TOTAL EM ATRASO, VENCE HOJE, PRÓXIMOS 7 DIAS, PRÓXIMOS 15 DIAS) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: TOTAL EM ATRASO (VENCIDOS PENDENTES) */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-rose-600 hover:shadow-sm transition-shadow relative overflow-hidden">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-rose-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
             <div>
-              <p className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">
+              <p className="text-[11px] font-bold text-rose-400 uppercase tracking-wider">
                 Total em Atraso
               </p>
-              <CardTitle className="text-2xl font-black text-rose-600 mt-1 tracking-tight">
+              <CardTitle className="text-2xl font-black text-rose-400 mt-1 tracking-tight font-mono tabular-nums">
                 {formatarMoeda(totalEmAtraso)}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
               <AlertTriangle className="h-5 w-5" />
             </div>
           </CardHeader>
           <CardContent className="px-4 pb-3 pt-0">
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Títulos vencidos:</span>
-              <span className="font-bold text-rose-700">
+              <span className="font-bold text-rose-400 font-mono tabular-nums">
                 {contasVencidasGerais.length}{' '}
                 {contasVencidasGerais.length === 1 ? 'conta' : 'contas'}
               </span>
@@ -811,24 +812,25 @@ export default function ContasEmAtraso() {
         </Card>
 
         {/* Card 2: VENCE HOJE (ÂMBAR PULSANTE) */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-amber-500 hover:shadow-sm transition-shadow relative overflow-hidden">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
             <div>
-              <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">
+              <p className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
                 Vence Hoje
               </p>
-              <CardTitle className="text-2xl font-black text-amber-600 mt-1 tracking-tight">
+              <CardTitle className="text-2xl font-black text-amber-400 mt-1 tracking-tight font-mono tabular-nums">
                 {formatarMoeda(totalVenceHoje)}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
               <Clock className="h-5 w-5 animate-pulse" />
             </div>
           </CardHeader>
           <CardContent className="px-4 pb-3 pt-0">
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Atenção máxima:</span>
-              <span className="font-bold text-amber-700">
+              <span className="font-bold text-amber-400 font-mono tabular-nums">
                 {contasVenceHojeGerais.length}{' '}
                 {contasVenceHojeGerais.length === 1 ? 'título hoje' : 'títulos hoje'}
               </span>
@@ -837,24 +839,25 @@ export default function ContasEmAtraso() {
         </Card>
 
         {/* Card 3: VENCE EM ATÉ 7 DIAS (URGÊNCIA PRÓXIMA) */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-amber-400 hover:shadow-sm transition-shadow relative overflow-hidden">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-400" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
             <div>
-              <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">
+              <p className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">
                 Próximos 7 Dias
               </p>
-              <CardTitle className="text-2xl font-black text-slate-800 mt-1 tracking-tight">
+              <CardTitle className="text-2xl font-black text-amber-300 mt-1 tracking-tight font-mono tabular-nums">
                 {formatarMoeda(totalProximos7Dias)}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
               <CalendarClock className="h-5 w-5" />
             </div>
           </CardHeader>
           <CardContent className="px-4 pb-3 pt-0">
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Cobrança preventiva:</span>
-              <span className="font-bold text-amber-800">
+              <span className="font-bold text-amber-300 font-mono tabular-nums">
                 {contasProximos7DiasGerais.length}{' '}
                 {contasProximos7DiasGerais.length === 1 ? 'título' : 'títulos'}
               </span>
@@ -863,24 +866,25 @@ export default function ContasEmAtraso() {
         </Card>
 
         {/* Card 4: TOTAL A VENCER (ATÉ 15 DIAS) */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-[#0F4C81] hover:shadow-sm transition-shadow relative overflow-hidden">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
             <div>
-              <p className="text-[11px] font-bold text-[#0F4C81] uppercase tracking-wider">
+              <p className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-wider">
                 Total a Vencer (15 Dias)
               </p>
-              <CardTitle className="text-2xl font-black text-[#0F4C81] mt-1 tracking-tight">
+              <CardTitle className="text-2xl font-black text-[#D4AF37] mt-1 tracking-tight font-mono tabular-nums">
                 {formatarMoeda(totalAVencer15Dias)}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center shrink-0">
               <Calendar className="h-5 w-5" />
             </div>
           </CardHeader>
           <CardContent className="px-4 pb-3 pt-0">
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Previsão de entrada:</span>
-              <span className="font-bold text-[#0F4C81]">
+              <span className="font-bold text-[#D4AF37] font-mono tabular-nums">
                 {contasProximos15DiasGerais.length}{' '}
                 {contasProximos15DiasGerais.length === 1 ? 'título' : 'títulos'}
               </span>

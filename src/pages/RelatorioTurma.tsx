@@ -709,8 +709,8 @@ export default function RelatorioTurma() {
                         </Badge>
                         {grupo.turma.ativa === false && (
                           <Badge
-                            variant="secondary"
-                            className="text-[10px] bg-slate-800 text-slate-400"
+                            variant="outline"
+                            className="text-[10px] bg-[#0B0C11] text-slate-400 border-[#222736]"
                           >
                             Inativa
                           </Badge>
@@ -755,7 +755,7 @@ export default function RelatorioTurma() {
                       <span className="text-[10px] text-amber-400 uppercase font-semibold block tracking-wider">
                         Valor em Aberto
                       </span>
-                      <span className="font-black text-rose-400 text-sm font-mono tabular-nums">
+                      <span className="font-black text-rose-500 text-sm font-mono tabular-nums">
                         {formatarMoeda(grupo.valorEmAbertoTotal)}
                       </span>
                     </div>

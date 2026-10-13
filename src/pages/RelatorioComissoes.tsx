@@ -478,28 +478,28 @@ export default function RelatorioComissoes() {
   return (
     <div className="space-y-6 animate-fade-in pb-16">
       {/* 1. SELETOR DE PERÍODO & CABEÇALHO */}
-      <div className="bg-white p-5 sm:p-6 rounded-xl border border-[#E5E9F0] shadow-xs space-y-4">
+      <div className="bg-[#151821] p-5 sm:p-6 rounded-xl border border-[#222736] shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#00A3A1]/10 text-[#00A3A1] flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center shrink-0">
               <Percent className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+                <h2 className="text-xl font-bold text-slate-100 tracking-tight">
                   Relatório de Comissões por Período
                 </h2>
                 {atualizando && (
                   <Badge
                     variant="outline"
-                    className="text-[10px] bg-slate-50 text-slate-500 border-slate-200"
+                    className="text-[10px] bg-[#0B0C11] text-slate-300 border-[#222736]"
                   >
-                    <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                    <Loader2 className="h-3 w-3 animate-spin mr-1 text-[#D4AF37]" />
                     Atualizando
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5">
                 Fechamento de comissões por colaborador, tipo de venda/indicação e controle de
                 quitação
               </p>
@@ -515,8 +515,8 @@ export default function RelatorioComissoes() {
               onClick={() => aplicarAtalho('mes_atual')}
               className={
                 atalhoAtivo === 'mes_atual'
-                  ? 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-8 px-3 font-medium'
-                  : 'text-xs h-8 px-3 text-slate-600 border-[#E5E9F0] hover:bg-slate-50'
+                  ? 'bg-[#D4AF37] hover:bg-[#b8952b] text-slate-950 font-bold text-xs h-8 px-3'
+                  : 'text-xs h-8 px-3 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
               }
             >
               Mês Atual
@@ -528,8 +528,8 @@ export default function RelatorioComissoes() {
               onClick={() => aplicarAtalho('mes_anterior')}
               className={
                 atalhoAtivo === 'mes_anterior'
-                  ? 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-8 px-3 font-medium'
-                  : 'text-xs h-8 px-3 text-slate-600 border-[#E5E9F0] hover:bg-slate-50'
+                  ? 'bg-[#D4AF37] hover:bg-[#b8952b] text-slate-950 font-bold text-xs h-8 px-3'
+                  : 'text-xs h-8 px-3 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
               }
             >
               Mês Anterior
@@ -541,8 +541,8 @@ export default function RelatorioComissoes() {
               onClick={() => aplicarAtalho('ano_atual')}
               className={
                 atalhoAtivo === 'ano_atual'
-                  ? 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-8 px-3 font-medium'
-                  : 'text-xs h-8 px-3 text-slate-600 border-[#E5E9F0] hover:bg-slate-50'
+                  ? 'bg-[#D4AF37] hover:bg-[#b8952b] text-slate-950 font-bold text-xs h-8 px-3'
+                  : 'text-xs h-8 px-3 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
               }
             >
               Ano Atual
@@ -551,14 +551,14 @@ export default function RelatorioComissoes() {
         </div>
 
         {/* Inputs de Data Inicial e Final */}
-        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="pt-3 border-t border-[#222736] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
               <Label
                 htmlFor="dataInicioComissao"
-                className="text-xs font-semibold text-slate-700 whitespace-nowrap flex items-center gap-1.5"
+                className="text-xs font-semibold text-slate-300 whitespace-nowrap flex items-center gap-1.5"
               >
-                <CalendarIcon className="h-3.5 w-3.5 text-[#0F4C81]" />
+                <CalendarIcon className="h-3.5 w-3.5 text-[#D4AF37]" />
                 Data Inicial:
               </Label>
               <Input
@@ -569,7 +569,7 @@ export default function RelatorioComissoes() {
                   setDataInicio(e.target.value)
                   setAtalhoAtivo('personalizado')
                 }}
-                className="w-36 h-8 text-xs bg-slate-50/70 border-[#E5E9F0]"
+                className="w-36 h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-200"
               />
             </div>
 
@@ -578,9 +578,9 @@ export default function RelatorioComissoes() {
             <div className="flex items-center gap-2">
               <Label
                 htmlFor="dataFimComissao"
-                className="text-xs font-semibold text-slate-700 whitespace-nowrap flex items-center gap-1.5"
+                className="text-xs font-semibold text-slate-300 whitespace-nowrap flex items-center gap-1.5"
               >
-                <CalendarIcon className="h-3.5 w-3.5 text-[#00A3A1]" />
+                <CalendarIcon className="h-3.5 w-3.5 text-emerald-400" />
                 Data Final:
               </Label>
               <Input
@@ -591,7 +591,7 @@ export default function RelatorioComissoes() {
                   setDataFim(e.target.value)
                   setAtalhoAtivo('personalizado')
                 }}
-                className="w-36 h-8 text-xs bg-slate-50/70 border-[#E5E9F0]"
+                className="w-36 h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-200"
               />
             </div>
 
@@ -599,11 +599,11 @@ export default function RelatorioComissoes() {
               variant="outline"
               size="sm"
               onClick={() => carregarDados()}
-              className="h-8 text-xs border-[#E5E9F0] text-slate-700 hover:bg-slate-50"
+              className="h-8 text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821]"
               title="Recarregar relatório"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 mr-1.5 text-slate-500 ${atualizando ? 'animate-spin' : ''}`}
+                className={`h-3.5 w-3.5 mr-1.5 text-slate-400 ${atualizando ? 'animate-spin' : ''}`}
               />
               Filtrar
             </Button>
@@ -611,7 +611,7 @@ export default function RelatorioComissoes() {
 
           <Badge
             variant="outline"
-            className="w-fit bg-[#0F4C81]/5 text-[#0F4C81] border-[#0F4C81]/20 font-medium text-[11px] py-1 px-3"
+            className="w-fit bg-[#0B0C11] text-[#D4AF37] border-[#222736] font-semibold text-[11px] py-1 px-3"
           >
             Intervalo: {formatarDataAmigavel(dataInicio)} a {formatarDataAmigavel(dataFim)}
           </Badge>
@@ -621,24 +621,25 @@ export default function RelatorioComissoes() {
       {/* 2. CARDS DE RESUMO (Total Geral, Total Pendente, Total Pago, Quantidade de Comissões) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Geral de Comissões */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-[#00A3A1] hover:shadow-sm transition-shadow">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-sky-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Total Geral do Período
               </p>
-              <CardTitle className="text-2xl font-bold text-[#00A3A1] mt-1">
+              <CardTitle className="text-2xl font-bold text-sky-400 mt-1 font-mono tabular-nums">
                 {formatarMoeda(totalGeralComissoes)}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#00A3A1]/10 text-[#00A3A1] flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center justify-center">
               <Percent className="h-5 w-5" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Volume Vendas Gerador:</span>
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-slate-200 font-mono tabular-nums">
                 {formatarMoeda(totalGeralVendas)}
               </span>
             </div>
@@ -646,24 +647,25 @@ export default function RelatorioComissoes() {
         </Card>
 
         {/* Total Pendente */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-amber-500 hover:shadow-sm transition-shadow">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
-              <p className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
+              <p className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">
                 Total Pendente
               </p>
-              <CardTitle className="text-2xl font-bold text-amber-600 mt-1">
+              <CardTitle className="text-2xl font-bold text-amber-400 mt-1 font-mono tabular-nums">
                 {formatarMoeda(totalPendente)}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center">
               <Clock className="h-5 w-5" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Aguardando pagamento:</span>
-              <span className="font-semibold text-amber-700">
+              <span className="font-semibold text-amber-400 font-mono tabular-nums">
                 {qtdPendentes} {qtdPendentes === 1 ? 'comissão' : 'comissões'}
               </span>
             </div>
@@ -671,24 +673,25 @@ export default function RelatorioComissoes() {
         </Card>
 
         {/* Total Pago */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-emerald-600 hover:shadow-sm transition-shadow">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
-              <p className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
+              <p className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
                 Total Pago
               </p>
-              <CardTitle className="text-2xl font-bold text-emerald-600 mt-1">
+              <CardTitle className="text-2xl font-bold text-emerald-400 mt-1 font-mono tabular-nums">
                 {formatarMoeda(totalPago)}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Quitadas no período:</span>
-              <span className="font-semibold text-emerald-700">
+              <span className="font-semibold text-emerald-400 font-mono tabular-nums">
                 {qtdPagas} {qtdPagas === 1 ? 'comissão' : 'comissões'}
               </span>
             </div>
@@ -696,24 +699,25 @@ export default function RelatorioComissoes() {
         </Card>
 
         {/* Quantidade de Comissões e Equipe */}
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-[#0F4C81] hover:shadow-sm transition-shadow">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Qtd. de Comissões
               </p>
-              <CardTitle className="text-2xl font-bold text-[#0F4C81] mt-1">
+              <CardTitle className="text-2xl font-bold text-[#D4AF37] mt-1 font-mono tabular-nums">
                 {comissoes.length}
               </CardTitle>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center">
               <Award className="h-5 w-5" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2 mt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 border-t border-[#222736] pt-2 mt-0.5">
               <span>Colaboradores comissionados:</span>
-              <span className="font-semibold text-[#0F4C81]">
+              <span className="font-semibold text-[#D4AF37]">
                 {breakdownPorColaborador.length} membros
               </span>
             </div>
@@ -722,26 +726,26 @@ export default function RelatorioComissoes() {
       </div>
 
       {/* 3. SEÇÃO "COMISSÕES POR COLABORADOR" (Breakdown por tipo + Total Geral de cada colaborador) */}
-      <Card className="border-[#E5E9F0] bg-white shadow-sm overflow-hidden">
-        <CardHeader className="p-5 border-b border-slate-100 bg-slate-50/50">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm overflow-hidden">
+        <CardHeader className="p-5 border-b border-[#222736] bg-[#151821]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+                <div className="h-8 w-8 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center">
                   <Award className="h-4 w-4" />
                 </div>
-                <CardTitle className="text-base font-bold text-slate-900">
+                <CardTitle className="text-base font-bold text-slate-100">
                   Comissões por Colaborador & Tipo
                 </CardTitle>
               </div>
-              <CardDescription className="text-xs text-slate-500 mt-1">
+              <CardDescription className="text-xs text-slate-400 mt-1">
                 Breakdown por tipo de comissão (Curso, Treinamento, Indicação e Serviço Contábil) e
                 total geral por colaborador
               </CardDescription>
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="text-xs font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-[#E5E9F0]">
+              <span className="text-xs font-semibold text-slate-300 bg-[#0B0C11] px-3 py-1.5 rounded-lg border border-[#222736] tabular-nums">
                 {breakdownPorColaborador.length}{' '}
                 {breakdownPorColaborador.length === 1 ? 'colaborador' : 'colaboradores'} no período
               </span>
@@ -751,25 +755,25 @@ export default function RelatorioComissoes() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+            <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-3 px-4 text-left">Colaborador / Setor</th>
                 <th className="py-3 px-3 text-right text-[#EA580C]">Venda de Curso</th>
                 <th className="py-3 px-3 text-right text-[#00A3A1]">Venda de Treinamento</th>
                 <th className="py-3 px-3 text-right text-[#7C3AED]">Indicação Cliente</th>
-                <th className="py-3 px-3 text-right text-[#0F4C81]">Serviço Contábil</th>
-                <th className="py-3 px-4 text-right text-slate-900 font-bold">
+                <th className="py-3 px-3 text-right text-sky-400">Serviço Contábil</th>
+                <th className="py-3 px-4 text-right text-slate-100 font-bold">
                   Total Geral Colaborador
                 </th>
-                <th className="py-3 px-3 text-right text-emerald-700">Pago</th>
-                <th className="py-3 px-3 text-right text-amber-700">Pendente</th>
+                <th className="py-3 px-3 text-right text-emerald-400">Pago</th>
+                <th className="py-3 px-3 text-right text-amber-400">Pendente</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#222736]">
               {breakdownPorColaborador.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
-                    <Percent className="h-8 w-8 mx-auto mb-2 opacity-40 text-slate-400" />
+                  <td colSpan={8} className="py-10 text-center text-slate-500">
+                    <Percent className="h-8 w-8 mx-auto mb-2 opacity-40 text-slate-500" />
                     Nenhuma comissão registrada no período de {formatarDataAmigavel(
                       dataInicio,
                     )} a{' '}
@@ -778,17 +782,17 @@ export default function RelatorioComissoes() {
                 </tr>
               ) : (
                 breakdownPorColaborador.map((b, idx) => (
-                  <tr key={b.colaborador.id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={b.colaborador.id} className="hover:bg-[#1a1f2b] transition-colors">
                     {/* Colaborador */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-7 w-7 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
+                        <div className="h-7 w-7 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
                           {b.colaborador.nome.charAt(0)}
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-900">
+                          <p className="font-semibold text-slate-200">
                             {b.colaborador.nome}
-                            <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                            <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#0B0C11] text-slate-400 border border-[#222736]">
                               #{idx + 1}
                             </span>
                           </p>
@@ -800,52 +804,52 @@ export default function RelatorioComissoes() {
                     </td>
 
                     {/* Venda de Curso */}
-                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-700">
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-300 font-mono tabular-nums">
                       {b.vendaCurso > 0 ? (
                         <span className="text-[#EA580C] font-semibold">
                           {formatarMoeda(b.vendaCurso)}
                         </span>
                       ) : (
-                        <span className="text-slate-300">-</span>
+                        <span className="text-slate-600">-</span>
                       )}
                     </td>
 
                     {/* Venda de Treinamento */}
-                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-700">
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-300 font-mono tabular-nums">
                       {b.vendaTreinamento > 0 ? (
                         <span className="text-[#00A3A1] font-semibold">
                           {formatarMoeda(b.vendaTreinamento)}
                         </span>
                       ) : (
-                        <span className="text-slate-300">-</span>
+                        <span className="text-slate-600">-</span>
                       )}
                     </td>
 
                     {/* Indicação de Cliente */}
-                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-700">
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-300 font-mono tabular-nums">
                       {b.indicacaoCliente > 0 ? (
                         <span className="text-[#7C3AED] font-semibold">
                           {formatarMoeda(b.indicacaoCliente)}
                         </span>
                       ) : (
-                        <span className="text-slate-300">-</span>
+                        <span className="text-slate-600">-</span>
                       )}
                     </td>
 
                     {/* Serviço Contábil */}
-                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-700">
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-medium text-slate-300 font-mono tabular-nums">
                       {b.vendaServicoContabil > 0 ? (
-                        <span className="text-[#0F4C81] font-semibold">
+                        <span className="text-sky-400 font-semibold">
                           {formatarMoeda(b.vendaServicoContabil)}
                         </span>
                       ) : (
-                        <span className="text-slate-300">-</span>
+                        <span className="text-slate-600">-</span>
                       )}
                     </td>
 
                     {/* Total Geral do Colaborador */}
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <span className="font-bold text-slate-900 text-sm">
+                      <span className="font-bold text-slate-100 text-sm font-mono tabular-nums">
                         {formatarMoeda(b.totalComissao)}
                       </span>
                       <span className="block text-[10px] text-slate-400 font-normal">
@@ -855,20 +859,20 @@ export default function RelatorioComissoes() {
                     </td>
 
                     {/* Pago */}
-                    <td className="py-3.5 px-3 text-right whitespace-nowrap text-emerald-600 font-medium">
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap text-emerald-400 font-medium font-mono tabular-nums">
                       {b.totalPago > 0 ? (
                         formatarMoeda(b.totalPago)
                       ) : (
-                        <span className="text-slate-300">-</span>
+                        <span className="text-slate-600">-</span>
                       )}
                     </td>
 
                     {/* Pendente */}
-                    <td className="py-3.5 px-3 text-right whitespace-nowrap text-amber-600 font-medium">
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap text-amber-400 font-medium font-mono tabular-nums">
                       {b.totalPendente > 0 ? (
                         formatarMoeda(b.totalPendente)
                       ) : (
-                        <span className="text-slate-300">-</span>
+                        <span className="text-slate-600">-</span>
                       )}
                     </td>
                   </tr>
@@ -878,28 +882,28 @@ export default function RelatorioComissoes() {
 
             {/* Linha de Total Geral Somando Todos os Colaboradores */}
             {breakdownPorColaborador.length > 0 && (
-              <tfoot className="bg-slate-50 font-bold border-t-2 border-[#E5E9F0] text-slate-800">
+              <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-200">
                 <tr>
                   <td className="py-3.5 px-4">TOTAL GERAL DO PERÍODO</td>
-                  <td className="py-3.5 px-3 text-right text-[#EA580C] text-sm">
+                  <td className="py-3.5 px-3 text-right text-[#EA580C] text-sm font-mono tabular-nums">
                     {formatarMoeda(totaisPorTipo.vendaCurso)}
                   </td>
-                  <td className="py-3.5 px-3 text-right text-[#00A3A1] text-sm">
+                  <td className="py-3.5 px-3 text-right text-[#00A3A1] text-sm font-mono tabular-nums">
                     {formatarMoeda(totaisPorTipo.vendaTreinamento)}
                   </td>
-                  <td className="py-3.5 px-3 text-right text-[#7C3AED] text-sm">
+                  <td className="py-3.5 px-3 text-right text-[#7C3AED] text-sm font-mono tabular-nums">
                     {formatarMoeda(totaisPorTipo.indicacaoCliente)}
                   </td>
-                  <td className="py-3.5 px-3 text-right text-[#0F4C81] text-sm">
+                  <td className="py-3.5 px-3 text-right text-sky-400 text-sm font-mono tabular-nums">
                     {formatarMoeda(totaisPorTipo.vendaServicoContabil)}
                   </td>
-                  <td className="py-3.5 px-4 text-right text-slate-900 text-base">
+                  <td className="py-3.5 px-4 text-right text-slate-100 text-base font-mono tabular-nums">
                     {formatarMoeda(totalGeralComissoes)}
                   </td>
-                  <td className="py-3.5 px-3 text-right text-emerald-700 text-sm">
+                  <td className="py-3.5 px-3 text-right text-emerald-400 text-sm font-mono tabular-nums">
                     {formatarMoeda(totalPago)}
                   </td>
-                  <td className="py-3.5 px-3 text-right text-amber-700 text-sm">
+                  <td className="py-3.5 px-3 text-right text-amber-400 text-sm font-mono tabular-nums">
                     {formatarMoeda(totalPendente)}
                   </td>
                 </tr>
@@ -910,27 +914,27 @@ export default function RelatorioComissoes() {
       </Card>
 
       {/* 4. FILTROS & LISTAGEM DETALHADA DAS COMISSÕES DO PERÍODO COM TOGGLE PAGO/PENDENTE */}
-      <Card className="border-[#E5E9F0] bg-white shadow-xs">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm">
         <CardContent className="p-4">
           <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
             {/* Input Busca */}
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
               <Input
                 placeholder="Buscar por colaborador, tipo de comissão, cargo ou observação..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
+                className="pl-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200 placeholder:text-slate-500 h-9"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Filtro por Colaborador */}
               <Select value={filtroColaborador} onValueChange={setFiltroColaborador}>
-                <SelectTrigger className="w-[180px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[180px] h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Colaborador" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   <SelectItem value="todos" className="text-xs">
                     Todos Colaboradores
                   </SelectItem>
@@ -944,10 +948,10 @@ export default function RelatorioComissoes() {
 
               {/* Filtro por Tipo */}
               <Select value={filtroTipo} onValueChange={setFiltroTipo}>
-                <SelectTrigger className="w-[180px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[180px] h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Tipo de Comissão" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   <SelectItem value="todos" className="text-xs">
                     Todos os Tipos
                   </SelectItem>
@@ -961,10 +965,10 @@ export default function RelatorioComissoes() {
 
               {/* Filtro por Status */}
               <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-                <SelectTrigger className="w-[140px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[140px] h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   <SelectItem value="todos" className="text-xs">
                     Todos Status
                   </SelectItem>
@@ -982,14 +986,14 @@ export default function RelatorioComissoes() {
       </Card>
 
       {/* Tabela de Lançamentos */}
-      <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
-        <div className="p-4 border-b border-[#E5E9F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/50">
+      <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden">
+        <div className="p-4 border-b border-[#222736] flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#151821]">
           <div>
-            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#0F4C81]" />
+            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <FileText className="h-4 w-4 text-[#D4AF37]" />
               Listagem de Comissões do Período ({comissoesFiltradas.length} encontradas)
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-400">
               Clique no botão de status para alternar entre Pago e Pendente e controlar as baixas
             </p>
           </div>
@@ -997,14 +1001,14 @@ export default function RelatorioComissoes() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+            <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-2.5 px-3 text-left w-24">Data</th>
                 <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[180px]">Colaborador</th>
                 <th className="py-2.5 px-3 text-left w-28">Tipo</th>
                 <th className="py-2.5 px-3 text-right w-24 whitespace-nowrap">Valor Venda</th>
                 <th className="py-2.5 px-3 text-center w-20 whitespace-nowrap">%</th>
-                <th className="py-2.5 px-3 text-right text-slate-900 font-bold w-24 whitespace-nowrap">
+                <th className="py-2.5 px-3 text-right text-slate-100 font-bold w-24 whitespace-nowrap">
                   Comissão
                 </th>
                 <th className="py-2.5 px-3 text-center w-28">Status / Quitação</th>
@@ -1012,11 +1016,11 @@ export default function RelatorioComissoes() {
                 <th className="py-2.5 px-3 text-right w-24">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E9F0]">
+            <tbody className="divide-y divide-[#222736]">
               {comissoesFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-slate-400">
-                    <Percent className="h-8 w-8 mx-auto mb-2 opacity-40 text-slate-400" />
+                  <td colSpan={9} className="py-10 text-center text-slate-500">
+                    <Percent className="h-8 w-8 mx-auto mb-2 opacity-40 text-slate-500" />
                     Nenhuma comissão encontrada para os filtros aplicados.
                   </td>
                 </tr>
@@ -1027,20 +1031,20 @@ export default function RelatorioComissoes() {
                   const isAtualizandoEste = atualizandoStatusId === item.id
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
+                    <tr key={item.id} className="hover:bg-[#1a1f2b] transition-colors">
                       {/* Data */}
-                      <td className="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3 font-medium text-slate-300 whitespace-nowrap font-mono">
                         {formatarData(item.data)}
                       </td>
 
                       {/* Colaborador */}
                       <td className="py-2.5 px-3 break-words">
                         <div className="flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
+                          <div className="h-7 w-7 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
                             {colab?.nome ? colab.nome.charAt(0) : '?'}
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-800 leading-snug">
+                            <p className="font-semibold text-slate-200 leading-snug">
                               {colab ? colab.nome : 'Colaborador não identificado'}
                             </p>
                             <span className="text-[11px] text-slate-400 block">
@@ -1054,7 +1058,7 @@ export default function RelatorioComissoes() {
                       <td className="py-2.5 px-3 whitespace-nowrap">{getTipoBadge(item.tipo)}</td>
 
                       {/* Valor Venda */}
-                      <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap text-xs">
+                      <td className="py-2.5 px-3 text-right font-medium text-slate-300 whitespace-nowrap text-xs font-mono tabular-nums">
                         {formatarMoeda(item.valor_venda)}
                       </td>
 
@@ -1063,16 +1067,16 @@ export default function RelatorioComissoes() {
                         {item.percentual !== null &&
                         item.percentual !== undefined &&
                         item.percentual > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-semibold text-[11px] font-mono tabular-nums">
                             {item.percentual}%
                           </span>
                         ) : (
-                          <span className="text-slate-400 italic text-[11px]">Fixo</span>
+                          <span className="text-slate-500 italic text-[11px]">Fixo</span>
                         )}
                       </td>
 
                       {/* Valor Comissão */}
-                      <td className="py-2.5 px-3 text-right font-bold text-[#00A3A1] whitespace-nowrap text-xs sm:text-sm">
+                      <td className="py-2.5 px-3 text-right font-bold text-emerald-400 whitespace-nowrap text-xs sm:text-sm font-mono tabular-nums">
                         {formatarMoeda(item.valor_comissao)}
                       </td>
 
@@ -1086,30 +1090,30 @@ export default function RelatorioComissoes() {
                           onClick={() => handleAlternarStatus(item)}
                           className={`h-7 px-2 rounded-full text-xs font-semibold border transition-all ${
                             isPago
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
-                              : 'bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-100'
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                              : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
                           }`}
                           title={`Clique para alternar para ${isPago ? 'Pendente' : 'Pago'}`}
                         >
                           {isAtualizandoEste ? (
                             <Loader2 className="h-3 w-3 animate-spin mr-1" />
                           ) : isPago ? (
-                            <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
+                            <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-400" />
                           ) : (
-                            <Clock className="h-3 w-3 mr-1 text-amber-600" />
+                            <Clock className="h-3 w-3 mr-1 text-amber-400" />
                           )}
                           {isPago ? 'Pago' : 'Pendente'}
                         </Button>
                       </td>
 
                       {/* Observação */}
-                      <td className="py-2.5 px-3 text-slate-500 break-words">
+                      <td className="py-2.5 px-3 text-slate-400 break-words">
                         {item.observacao ? (
                           <span title={item.observacao} className="leading-snug block">
                             {item.observacao}
                           </span>
                         ) : (
-                          <span className="text-slate-300 italic">-</span>
+                          <span className="text-slate-600 italic">-</span>
                         )}
                       </td>
 
@@ -1119,7 +1123,7 @@ export default function RelatorioComissoes() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleVerRecibo(item)}
-                          className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
+                          className="h-7 px-2 text-[11px] text-[#D4AF37] bg-[#0B0C11] border-[#222736] hover:bg-[#151821] font-semibold shrink-0"
                           title="Visualizar e Imprimir Recibo oficial"
                         >
                           <FileText className="h-3 w-3 mr-1" />
