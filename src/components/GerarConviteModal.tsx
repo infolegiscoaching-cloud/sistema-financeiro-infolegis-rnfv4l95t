@@ -275,15 +275,17 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                   </span>
                 </div>
               ) : (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-xs text-amber-800">
-                  <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-start gap-2 text-xs">
+                  <AlertCircle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
-                    <p className="font-semibold">Convite criado no sistema.</p>
-                    <p className="text-[11px] text-amber-700">
+                    <p className="font-semibold text-amber-300">Convite criado no sistema.</p>
+                    <p className="text-[11px] text-slate-300 leading-relaxed">
                       O envio automático por e-mail não pôde ser completado (
-                      {conviteGerado.email_erro || 'serviço de e-mail não configurado'}). Utilize os
-                      botões abaixo para enviar o link e o código diretamente por WhatsApp ou
-                      copiá-los.
+                      <span className="text-amber-200 font-medium">
+                        {conviteGerado.email_erro || 'serviço de e-mail não configurado'}
+                      </span>
+                      ). Utilize os botões abaixo para enviar o link e o código diretamente por
+                      WhatsApp ou copiá-los.
                     </p>
                   </div>
                 </div>

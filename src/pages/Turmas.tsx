@@ -1074,19 +1074,21 @@ export default function Turmas() {
           </div>
 
           {/* Banner explicativo de desativação x exclusão */}
-          <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-amber-900">
-            <div className="h-7 w-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-start gap-3 text-xs">
+            <div className="h-7 w-7 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0 mt-0.5">
               <Power className="h-4 w-4" />
             </div>
             <div>
-              <p className="font-semibold text-amber-950">
+              <p className="font-semibold text-amber-300">
                 Regra de Preservação Histórica do Catálogo
               </p>
-              <p className="text-amber-800 mt-0.5 leading-relaxed">
-                Neste catálogo, cursos e treinamentos <strong>nunca são excluídos</strong>, apenas{' '}
-                <strong>desativados</strong>. Um item desativado deixa imediatamente de aparecer no
-                formulário de matrículas e no bloco de cursos adicionais, mas todas as turmas,
-                matrículas passadas e parcelas a receber vinculadas permanecem 100% íntegras.
+              <p className="text-slate-300 mt-0.5 leading-relaxed">
+                Neste catálogo, cursos e treinamentos{' '}
+                <strong className="text-amber-200">nunca são excluídos</strong>, apenas{' '}
+                <strong className="text-amber-200">desativados</strong>. Um item desativado deixa
+                imediatamente de aparecer no formulário de matrículas e no bloco de cursos
+                adicionais, mas todas as turmas, matrículas passadas e parcelas a receber vinculadas
+                permanecem 100% íntegras.
               </p>
             </div>
           </div>
@@ -1636,11 +1638,11 @@ export default function Turmas() {
                   <strong className="text-slate-900">{itemParaDesativar?.nome}</strong>.
                   <br />
                   <br />
-                  <span className="text-amber-800 bg-amber-50 p-2 rounded block border border-amber-200">
-                    🛡️ <strong>Atenção:</strong> esta ação <strong>NÃO EXCLUI</strong> registros.
-                    Alunos já matriculados, turmas e histórico financeiro permanecerão intactos. O
-                    curso apenas deixará de aparecer nas opções de matrículas adicionais e novos
-                    alunos.
+                  <span className="text-amber-200 bg-amber-500/10 p-2.5 rounded-lg block border border-amber-500/30 leading-relaxed">
+                    🛡️ <strong className="text-amber-300">Atenção:</strong> esta ação{' '}
+                    <strong className="text-amber-300">NÃO EXCLUI</strong> registros. Alunos já
+                    matriculados, turmas e histórico financeiro permanecerão intactos. O curso
+                    apenas deixará de aparecer nas opções de matrículas adicionais e novos alunos.
                   </span>
                 </>
               ) : (

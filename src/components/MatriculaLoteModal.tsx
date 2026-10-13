@@ -1099,15 +1099,15 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
-                    <div className="flex items-center justify-between text-amber-800 text-[11px] font-semibold">
+                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                    <div className="flex items-center justify-between text-amber-300 text-[11px] font-semibold">
                       <span>Incompletos</span>
-                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                      <AlertTriangle className="h-4 w-4 text-amber-400" />
                     </div>
-                    <div className="text-xl font-bold text-amber-700 mt-1">
+                    <div className="text-xl font-bold text-amber-300 mt-1">
                       {metricasResumo.totalIncompletos}
                     </div>
-                    <div className="text-[10px] text-amber-600">Sem nome válido</div>
+                    <div className="text-[10px] text-amber-400/90">Sem nome válido</div>
                   </div>
 
                   <div className="p-3 rounded-lg bg-rose-50 border border-rose-200">
@@ -1137,15 +1137,16 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
 
                 {/* Avisos de Duplicados e Incompletos se houver */}
                 {(metricasResumo.totalDuplicados > 0 || metricasResumo.totalIncompletos > 0) && (
-                  <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 space-y-1.5 text-[11px]">
-                    <div className="font-semibold text-amber-900 flex items-center gap-1.5">
-                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-1.5 text-[11px]">
+                    <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+                      <AlertTriangle className="h-4 w-4 text-amber-400" />
                       Registros que serão ignorados automaticamente pelo sistema:
                     </div>
-                    <ul className="list-disc pl-5 text-amber-800 space-y-0.5">
+                    <ul className="list-disc pl-5 text-slate-300 space-y-0.5">
                       {metricasResumo.duplicados.map((d) => (
                         <li key={d.linhaOriginal}>
-                          Linha {d.linhaOriginal} (<strong>{d.nome || 'Sem nome'}</strong>):{' '}
+                          Linha {d.linhaOriginal} (
+                          <strong className="text-amber-200">{d.nome || 'Sem nome'}</strong>):{' '}
                           {d.motivoDuplicado}
                         </li>
                       ))}

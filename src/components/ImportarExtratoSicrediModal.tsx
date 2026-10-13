@@ -1010,29 +1010,30 @@ export function ImportarExtratoSicrediModal({
             <div className="p-6 flex-1 overflow-y-auto space-y-5">
               {/* Alerta caso a base de contas pendentes esteja vazia ou com erro */}
               {contasPendentesBackend.length === 0 && !carregandoContasBackend && (
-                <div className="p-4 bg-amber-50 rounded-xl border border-amber-300 text-xs text-amber-900 space-y-2">
+                <div className="p-4 bg-amber-500/10 rounded-xl border border-amber-500/30 text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 font-bold text-amber-800">
-                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                    <div className="flex items-center gap-2 font-bold text-amber-300">
+                      <AlertTriangle className="h-4 w-4 text-amber-400" />
                       <span>Atenção: Base de contas pendentes vazia no sistema</span>
                     </div>
                     <Button
                       type="button"
                       size="sm"
                       onClick={() => recarregarBaseContas()}
-                      className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white font-medium gap-1"
+                      className="h-7 text-xs bg-amber-600 hover:bg-amber-500 text-white font-medium gap-1"
                     >
                       <RefreshCw className="h-3 w-3" />
                       Recarregar Base
                     </Button>
                   </div>
-                  <p className="text-[11px] text-amber-800/90 leading-relaxed">
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
                     Não foram encontradas contas a receber com status "pendente" para conciliar. Se
                     você importar o extrato agora, os lançamentos ficarão como "sem
-                    correspondência". Clique em <strong>Recarregar Base</strong> antes de enviar o
+                    correspondência". Clique em{' '}
+                    <strong className="text-amber-200">Recarregar Base</strong> antes de enviar o
                     arquivo ou certifique-se de que há boletos cadastrados em aberto.
                     {erroCarregamentoBase && (
-                      <span className="block mt-1 font-mono text-[10px] text-rose-700">
+                      <span className="block mt-1 font-mono text-[10px] text-rose-400">
                         Detalhe do erro: {erroCarregamentoBase}
                       </span>
                     )}
@@ -1213,7 +1214,7 @@ export function ImportarExtratoSicrediModal({
                   resumo.bateComRelatorio && resumo.qtdEsperada
                     ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
                     : resumo.qtdEsperada
-                      ? 'bg-amber-50/80 border-amber-200 text-amber-900'
+                      ? 'bg-amber-500/10 border-amber-500/30 text-slate-300'
                       : 'bg-slate-50 border-slate-200 text-slate-700'
                 }`}
               >
@@ -1224,8 +1225,8 @@ export function ImportarExtratoSicrediModal({
                       <span>Conferência de Integridade: 100% dos boletos identificados</span>
                     </div>
                   ) : resumo.qtdEsperada ? (
-                    <div className="flex items-center gap-1.5 font-semibold text-amber-700 shrink-0">
-                      <AlertTriangle className="h-4 w-4" />
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-300 shrink-0">
+                      <AlertTriangle className="h-4 w-4 text-amber-400" />
                       <span>Divergência com os totais declarados no relatório</span>
                     </div>
                   ) : (
@@ -1274,7 +1275,7 @@ export function ImportarExtratoSicrediModal({
                   ) : resumo.qtdEsperada ? (
                     <Badge
                       variant="outline"
-                      className="bg-amber-100 text-amber-800 border-amber-300 text-[10px]"
+                      className="bg-amber-500/15 text-amber-300 border-amber-500/30 text-[10px]"
                     >
                       Diferença: {Math.abs(resumo.diferencaQtdTotal || 0)} item(ns)
                     </Badge>

@@ -166,7 +166,7 @@ export function AtualizarCnpjsModal({
               </div>
 
               {totalCnpjs === 0 ? (
-                <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-[11px]">
+                <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-200 text-[11px]">
                   Nenhum cliente com CNPJ válido encontrado na base.
                 </div>
               ) : null}

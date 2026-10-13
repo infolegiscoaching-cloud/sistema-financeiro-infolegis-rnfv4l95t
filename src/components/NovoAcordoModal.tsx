@@ -570,9 +570,11 @@ export function NovoAcordoModal({
                   Buscando títulos vencidos do devedor...
                 </div>
               ) : contasVencidas.length === 0 ? (
-                <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                  <span>Nenhum título em atraso localizado para este devedor no momento.</span>
+                <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+                  <span className="text-amber-200">
+                    Nenhum título em atraso localizado para este devedor no momento.
+                  </span>
                 </div>
               ) : (
                 <div className="border border-[#E5E9F0] rounded-lg overflow-hidden bg-white shadow-xs">
@@ -686,15 +688,17 @@ export function NovoAcordoModal({
               </div>
 
               {modoOperacao === 'refaturamento' && (
-                <div className="p-3 bg-amber-50/80 border border-amber-200/80 rounded-lg text-xs text-amber-900 flex items-start gap-2">
-                  <Info className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-xs flex items-start gap-2">
+                  <Info className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
                   <div>
-                    <strong className="font-semibold">Modo Refaturamento Agrupado:</strong>
-                    <p className="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                    <strong className="font-semibold text-amber-300">
+                      Modo Refaturamento Agrupado:
+                    </strong>
+                    <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
                       Todas as contas selecionadas serão somadas e liquidadas com o status{' '}
-                      <span className="font-semibold underline">renegociada</span>, gerando
-                      automaticamente uma nova conta a receber para cada parcela acordada (status
-                      pendente, vinculada ao devedor e com referência ao acordo).
+                      <span className="font-semibold underline text-amber-200">renegociada</span>,
+                      gerando automaticamente uma nova conta a receber para cada parcela acordada
+                      (status pendente, vinculada ao devedor e com referência ao acordo).
                     </p>
                   </div>
                 </div>
@@ -717,11 +721,11 @@ export function NovoAcordoModal({
                     <div className="flex items-center justify-between">
                       <Label
                         htmlFor="valorJurosInput"
-                        className="text-xs font-semibold text-amber-800 flex items-center gap-1"
+                        className="text-xs font-semibold text-amber-400 flex items-center gap-1"
                       >
                         <span>Juros / Acréscimo (+)</span>
                       </Label>
-                      <span className="text-[11px] text-amber-700 font-semibold">
+                      <span className="text-[11px] text-amber-300 font-semibold">
                         +{formatarMoeda(jurosCalculado)}
                       </span>
                     </div>
@@ -825,7 +829,7 @@ export function NovoAcordoModal({
                     Original: <strong>{formatarMoeda(totalSelecionado)}</strong>
                   </span>
                   <span className="text-slate-300">&bull;</span>
-                  <span className="text-amber-700 font-semibold">
+                  <span className="text-amber-300 font-semibold">
                     Juros: +{formatarMoeda(jurosCalculado)}{' '}
                     {modoJuros === 'percentual' && valorJurosInput ? `(${valorJurosInput}%)` : ''}
                   </span>
