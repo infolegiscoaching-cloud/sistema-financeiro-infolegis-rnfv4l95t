@@ -1234,14 +1234,14 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
         {etapa === 2 && (
           <div className="space-y-4 py-3 text-xs">
             {/* Resumo do Status do Lote */}
-            <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-200 space-y-2">
+            <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 space-y-2">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                <h3 className="font-bold text-slate-800 text-sm">
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                <h3 className="font-bold text-slate-100 text-sm">
                   Alunos Cadastrados com Sucesso (Status: Pendente)
                 </h3>
               </div>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-300">
                 Os alunos válidos foram vinculados à turma <strong>{turmaSelecionada?.nome}</strong>{' '}
                 como pendentes. Para que as contas a receber sejam geradas e os recebimentos entrem
                 no fluxo financeiro, clique em <strong>"Confirmar Matrículas"</strong> abaixo.

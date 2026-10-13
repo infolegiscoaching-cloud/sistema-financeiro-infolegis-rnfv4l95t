@@ -506,11 +506,11 @@ export function ProjecaoFluxoCaixa({
                     key={sem.numeroSemana}
                     onClick={() => toggleSemana(sem.numeroSemana)}
                     className={cn(
-                      'cursor-pointer transition-colors',
+                      'cursor-pointer transition-colors border-b border-[#222736]',
                       ehNegativa
-                        ? 'bg-rose-50/60 hover:bg-rose-100/60 border-l-4 border-l-rose-500'
-                        : 'hover:bg-slate-50/80 border-l-4 border-l-transparent',
-                      isAberta && !ehNegativa && 'bg-blue-50/40 border-l-[#0F4C81]',
+                        ? 'bg-rose-950/20 hover:bg-rose-900/30 border-l-4 border-l-rose-500'
+                        : 'hover:bg-[#1B1F2B] border-l-4 border-l-transparent',
+                      isAberta && !ehNegativa && 'bg-[#1B1F2B] border-l-[#D4AF37]',
                     )}
                   >
                     {/* Semana / Período */}
@@ -520,8 +520,8 @@ export function ProjecaoFluxoCaixa({
                           className={cn(
                             'h-6 w-6 rounded-md flex items-center justify-center font-bold text-xs',
                             ehNegativa
-                              ? 'bg-rose-200 text-rose-900'
-                              : 'bg-slate-100 text-slate-700',
+                              ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                              : 'bg-[#1B1F2B] text-slate-200 border border-[#222736]',
                           )}
                         >
                           {sem.numeroSemana}
@@ -530,19 +530,19 @@ export function ProjecaoFluxoCaixa({
                           <span
                             className={cn(
                               'font-bold block',
-                              ehNegativa ? 'text-rose-950' : 'text-slate-800',
+                              ehNegativa ? 'text-rose-300' : 'text-slate-100',
                             )}
                           >
                             Semana {sem.numeroSemana}
                           </span>
-                          <span className="text-[11px] text-slate-500">{sem.diasInicioFim}</span>
+                          <span className="text-[11px] text-slate-400">{sem.diasInicioFim}</span>
                         </div>
                       </div>
                     </td>
 
                     {/* Entradas */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <span className="font-bold text-emerald-600 block">
+                      <span className="font-bold text-emerald-400 block">
                         +{formatarMoeda(sem.entradasPrevistas)}
                       </span>
                       <span className="text-[10px] text-slate-400">
@@ -552,7 +552,7 @@ export function ProjecaoFluxoCaixa({
 
                     {/* Saídas */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <span className="font-bold text-rose-600 block">
+                      <span className="font-bold text-rose-400 block">
                         -{formatarMoeda(sem.saidasPrevistas)}
                       </span>
                       <span className="text-[10px] text-slate-400">
@@ -565,7 +565,7 @@ export function ProjecaoFluxoCaixa({
                       <span
                         className={cn(
                           'font-bold block',
-                          sem.resultadoSemana >= 0 ? 'text-emerald-700' : 'text-rose-700',
+                          sem.resultadoSemana >= 0 ? 'text-emerald-400' : 'text-rose-400',
                         )}
                       >
                         {sem.resultadoSemana >= 0 ? '+' : ''}
@@ -581,7 +581,7 @@ export function ProjecaoFluxoCaixa({
                       <span
                         className={cn(
                           'font-black text-sm block',
-                          ehNegativa ? 'text-rose-700' : 'text-slate-800',
+                          ehNegativa ? 'text-rose-400' : 'text-slate-100',
                         )}
                       >
                         {formatarMoeda(sem.saldoAcumuladoProjetado)}
@@ -592,13 +592,13 @@ export function ProjecaoFluxoCaixa({
                     {/* Status com Destaque */}
                     <td className="py-3 px-4 text-center whitespace-nowrap">
                       {ehNegativa ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-800 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-md shadow-2xs">
-                          <AlertTriangle className="h-3 w-3 text-rose-600" />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded-md shadow-2xs">
+                          <AlertTriangle className="h-3 w-3 text-rose-400" />
                           Saldo Negativo
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                          <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                          <CheckCircle2 className="h-3 w-3 text-emerald-400" />
                           Positivo
                         </span>
                       )}
@@ -609,7 +609,7 @@ export function ProjecaoFluxoCaixa({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 w-7 p-0 text-slate-500 hover:text-slate-800"
+                        className="h-7 w-7 p-0 text-slate-400 hover:text-slate-100"
                         title={isAberta ? 'Ocultar detalhes' : 'Ver títulos desta semana'}
                       >
                         {isAberta ? (
@@ -628,38 +628,38 @@ export function ProjecaoFluxoCaixa({
 
         {/* DETALHES DOS TÍTULOS DA SEMANA SELECIONADA */}
         {semanaSelecionada && (
-          <div className="p-5 border-t border-slate-200 bg-slate-50/70 space-y-4">
+          <div className="p-5 border-t border-[#222736] bg-[#11131B] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-slate-800">
+                  <h4 className="text-sm font-bold text-slate-100">
                     Títulos Previstos para a {semanaSelecionada.rotulo}
                   </h4>
                   <Badge
                     className={cn(
                       'text-[10px] font-bold',
                       semanaSelecionada.saldoNegativo
-                        ? 'bg-rose-100 text-rose-800 border-rose-300'
-                        : 'bg-blue-100 text-blue-800 border-blue-300',
+                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                        : 'bg-sky-500/15 text-sky-300 border-sky-500/30',
                     )}
                   >
                     Saldo Projetado: {formatarMoeda(semanaSelecionada.saldoAcumuladoProjetado)}
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-400 mt-0.5">
                   Lista detalhada dos títulos de entrada e saída com vencimento neste intervalo
                 </p>
               </div>
 
               {/* Botões de Filtro */}
-              <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1 bg-[#151821] p-1 rounded-lg border border-[#222736]">
                 <Button
                   size="sm"
                   variant={filtroTipoTitulo === 'todos' ? 'default' : 'ghost'}
                   onClick={() => setFiltroTipoTitulo('todos')}
                   className={cn(
                     'h-7 text-xs px-2.5',
-                    filtroTipoTitulo === 'todos' && 'bg-[#0F4C81] text-white',
+                    filtroTipoTitulo === 'todos' && 'bg-[#D4AF37] text-[#0B0C11] font-bold',
                   )}
                 >
                   Todos ({semanaSelecionada.qtdReceber + semanaSelecionada.qtdPagar})
@@ -669,8 +669,8 @@ export function ProjecaoFluxoCaixa({
                   variant={filtroTipoTitulo === 'receber' ? 'default' : 'ghost'}
                   onClick={() => setFiltroTipoTitulo('receber')}
                   className={cn(
-                    'h-7 text-xs px-2.5 text-emerald-700',
-                    filtroTipoTitulo === 'receber' && 'bg-emerald-600 text-white',
+                    'h-7 text-xs px-2.5 text-emerald-300',
+                    filtroTipoTitulo === 'receber' && 'bg-emerald-600 text-white font-bold',
                   )}
                 >
                   Entradas ({semanaSelecionada.qtdReceber})
@@ -680,8 +680,8 @@ export function ProjecaoFluxoCaixa({
                   variant={filtroTipoTitulo === 'pagar' ? 'default' : 'ghost'}
                   onClick={() => setFiltroTipoTitulo('pagar')}
                   className={cn(
-                    'h-7 text-xs px-2.5 text-rose-700',
-                    filtroTipoTitulo === 'pagar' && 'bg-rose-600 text-white',
+                    'h-7 text-xs px-2.5 text-rose-300',
+                    filtroTipoTitulo === 'pagar' && 'bg-rose-600 text-white font-bold',
                   )}
                 >
                   Saídas ({semanaSelecionada.qtdPagar})
@@ -702,16 +702,16 @@ export function ProjecaoFluxoCaixa({
 
               if (titulosExibicao.length === 0) {
                 return (
-                  <div className="bg-white p-6 rounded-lg border border-slate-200 text-center text-xs text-slate-400">
+                  <div className="bg-[#151821] p-6 rounded-lg border border-[#222736] text-center text-xs text-slate-400">
                     Nenhum título previsto para esta semana com o filtro selecionado.
                   </div>
                 )
               }
 
               return (
-                <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+                <div className="bg-[#151821] rounded-lg border border-[#222736] overflow-hidden">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                    <thead className="bg-[#11131B] text-slate-400 font-semibold border-b border-[#222736]">
                       <tr>
                         <th className="py-2.5 px-3 text-left">Tipo</th>
                         <th className="py-2.5 px-3 text-left">Descrição</th>
@@ -722,45 +722,45 @@ export function ProjecaoFluxoCaixa({
                         <th className="py-2.5 px-2 text-center">Origem</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#222736]">
                       {titulosExibicao.map((t) => {
                         const ehReceber = t.tipo === 'receber'
                         const corSetor = obterCorSetor(t.setor)
                         const nomeSetor = obterNomeSetor(t.setor)
 
                         return (
-                          <tr key={t.id} className="hover:bg-slate-50/70">
+                          <tr key={t.id} className="hover:bg-[#1B1F2B]">
                             <td className="py-2 px-3 whitespace-nowrap">
                               {ehReceber ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                  <ArrowUpCircle className="h-3 w-3 text-emerald-600" />
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30">
+                                  <ArrowUpCircle className="h-3 w-3 text-emerald-400" />
                                   Receber
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                                  <ArrowDownCircle className="h-3 w-3 text-rose-600" />
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300 bg-rose-500/15 px-2 py-0.5 rounded border border-rose-500/30">
+                                  <ArrowDownCircle className="h-3 w-3 text-rose-400" />
                                   Pagar
                                 </span>
                               )}
                             </td>
-                            <td className="py-2 px-3 text-slate-800 font-medium truncate max-w-[220px]">
+                            <td className="py-2 px-3 text-slate-200 font-medium truncate max-w-[220px]">
                               {t.descricao}
                             </td>
-                            <td className="py-2 px-3 text-slate-600 truncate max-w-[160px]">
+                            <td className="py-2 px-3 text-slate-300 truncate max-w-[160px]">
                               {t.entidadeNome}
                             </td>
                             <td className="py-2 px-3 whitespace-nowrap">
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border border-[#222736]"
                                 style={{
-                                  backgroundColor: corSetor.corBg,
+                                  backgroundColor: 'rgba(21, 24, 33, 0.9)',
                                   color: corSetor.cor,
                                 }}
                               >
                                 {nomeSetor}
                               </span>
                             </td>
-                            <td className="py-2 px-3 whitespace-nowrap text-slate-600 font-medium">
+                            <td className="py-2 px-3 whitespace-nowrap text-slate-300 font-medium">
                               {formatarData(t.dataVencimento)}
                               <span className="text-[10px] text-slate-400 ml-1">
                                 (em {t.diasAteVencimento}d)
@@ -770,7 +770,7 @@ export function ProjecaoFluxoCaixa({
                               <span
                                 className={cn(
                                   'font-bold',
-                                  ehReceber ? 'text-emerald-600' : 'text-rose-600',
+                                  ehReceber ? 'text-emerald-400' : 'text-rose-400',
                                 )}
                               >
                                 {ehReceber ? '+' : '-'}
@@ -782,7 +782,7 @@ export function ProjecaoFluxoCaixa({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-6 px-1.5 text-[11px] text-[#0F4C81]"
+                                  className="h-6 px-1.5 text-[11px] text-[#D4AF37] hover:bg-[#222736]"
                                 >
                                   Ver <ChevronRight className="h-3 w-3 ml-0.5" />
                                 </Button>

@@ -2519,21 +2519,21 @@ export default function DevedoresECobrancas() {
         {abaAtiva === 'inteligente' && (
           <div className="space-y-4 mt-4">
             {/* Banner explicativo */}
-            <Card className="border-[#00A3A1]/30 bg-gradient-to-r from-teal-50/80 via-white to-blue-50/60 shadow-xs">
+            <Card className="border-[#222736] bg-[#151821] shadow-xs">
               <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="p-1 rounded-md bg-[#0F4C81] text-white">
                       <Sparkles className="h-4 w-4 text-[#00A3A1]" />
                     </span>
-                    <h3 className="font-bold text-slate-800 text-sm sm:text-base">
+                    <h3 className="font-bold text-slate-100 text-sm sm:text-base">
                       Motor de Cobrança com Inteligência Adaptativa
                     </h3>
                     <Badge className="bg-[#00A3A1] text-white text-[10px] font-bold">
                       Alertas Diários
                     </Badge>
                   </div>
-                  <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
+                  <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
                     A IA analisa continuamente o histórico de cada devedor (dias de atraso, contatos
                     anteriores, respostas registradas e canais mais efetivos) e monta uma lista
                     priorizada de devedores que <strong>precisam de contato no dia de hoje</strong>.
@@ -2541,19 +2541,19 @@ export default function DevedoresECobrancas() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-center shadow-2xs">
+                  <div className="bg-[#0B0C11] px-3 py-2 rounded-lg border border-[#222736] text-center shadow-2xs">
                     <span className="text-[10px] text-slate-400 uppercase font-semibold block">
                       Prioridade Alta
                     </span>
-                    <span className="text-base font-black text-rose-600">
+                    <span className="text-base font-black text-rose-400">
                       {alertasDoDia.filter((a) => a.sugestao.prioridade === 'alta').length}
                     </span>
                   </div>
-                  <div className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-center shadow-2xs">
+                  <div className="bg-[#0B0C11] px-3 py-2 rounded-lg border border-[#222736] text-center shadow-2xs">
                     <span className="text-[10px] text-slate-400 uppercase font-semibold block">
                       Hoje
                     </span>
-                    <span className="text-base font-black text-[#0F4C81]">
+                    <span className="text-base font-black text-[#D4AF37]">
                       {alertasHoje.length}
                     </span>
                   </div>

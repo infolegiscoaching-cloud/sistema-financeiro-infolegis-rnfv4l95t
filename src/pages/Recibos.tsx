@@ -401,19 +401,19 @@ export default function Recibos() {
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       {/* Top Header com Identidade Visual Infolegis */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#151821] p-5 rounded-xl border border-[#222736] shadow-xs">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="bg-white p-1 rounded-lg border border-slate-200 shrink-0 shadow-2xs">
+          <div className="bg-[#0B0C11] p-1.5 rounded-lg border border-[#222736] shrink-0 shadow-2xs">
             <InfolegisLogo variant="horizontal" className="h-10 sm:h-12 w-auto" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-extrabold text-[#1F3864]">Recibos Oficiais</h2>
-              <Badge className="bg-[#B5A419]/15 text-[#857608] hover:bg-[#B5A419]/20 border border-[#B5A419]/30 text-[10px] font-semibold">
+              <h2 className="text-xl font-extrabold text-slate-100">Recibos Oficiais</h2>
+              <Badge className="bg-[#D4AF37]/15 text-[#D4AF37] hover:bg-[#D4AF37]/20 border border-[#D4AF37]/30 text-[10px] font-semibold">
                 Emitente: {emitente.cnpj}
               </Badge>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-400 mt-1">
               {emitente.razaoSocial} &bull; {emitente.cidadeUf} &bull; Emissão e impressão
               personalizada
             </p>
@@ -421,34 +421,34 @@ export default function Recibos() {
         </div>
         <Button
           onClick={handleNovoAvulso}
-          className="bg-[#1F3864] hover:bg-[#16294a] text-white font-semibold text-xs sm:text-sm h-10 px-4 shadow-sm shrink-0"
+          className="bg-[#D4AF37] hover:bg-[#D4AF37]/90 text-[#0B0C11] font-bold text-xs sm:text-sm h-10 px-4 shadow-sm shrink-0"
         >
-          <Plus className="h-4 w-4 mr-2 text-[#B5A419]" />
+          <Plus className="h-4 w-4 mr-2" />
           Emitir Recibo Avulso
         </Button>
       </div>
 
       {/* Cartão de Dados Cadastrais do Emitente para visualização rápida */}
-      <div className="bg-gradient-to-r from-slate-50 via-white to-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-[#151821] rounded-xl border border-[#222736] p-3.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Building className="h-4 w-4 text-[#B5A419]" />
-          <span className="font-bold text-slate-800">
+          <Building className="h-4 w-4 text-[#D4AF37]" />
+          <span className="font-bold text-slate-100">
             {emitente.nomeFantasia} ({emitente.razaoSocial})
           </span>
-          <span className="text-slate-400">|</span>
-          <span className="font-mono text-[11px] text-slate-700">CNPJ: {emitente.cnpj}</span>
+          <span className="text-slate-500">|</span>
+          <span className="font-mono text-[11px] text-slate-300">CNPJ: {emitente.cnpj}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-300">
           <span className="flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-[#B5A419]" />
+            <MapPin className="h-3 w-3 text-[#D4AF37]" />
             {emitente.endereco}
           </span>
           <span className="flex items-center gap-1">
-            <Phone className="h-3 w-3 text-[#B5A419]" />
+            <Phone className="h-3 w-3 text-[#D4AF37]" />
             {emitente.telefones}
           </span>
           <span className="flex items-center gap-1">
-            <Mail className="h-3 w-3 text-[#B5A419]" />
+            <Mail className="h-3 w-3 text-[#D4AF37]" />
             {emitente.email}
           </span>
         </div>
@@ -823,11 +823,11 @@ export default function Recibos() {
                     onClick={() => setFormNatureza('Entrada')}
                     className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                       formNatureza === 'Entrada'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-xs'
-                        : 'bg-slate-50 text-slate-600 border-[#E5E9F0] hover:bg-slate-100'
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 shadow-xs'
+                        : 'bg-[#151821] text-slate-300 border-[#222736] hover:bg-[#1B1F2B]'
                     }`}
                   >
-                    <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
+                    <ArrowDownLeft className="h-4 w-4 text-emerald-400" />
                     Entrada (Recebemos de...)
                   </button>
                   <button
@@ -835,11 +835,11 @@ export default function Recibos() {
                     onClick={() => setFormNatureza('Saída')}
                     className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                       formNatureza === 'Saída'
-                        ? 'bg-rose-50 text-rose-800 border-rose-300 shadow-xs'
-                        : 'bg-slate-50 text-slate-600 border-[#E5E9F0] hover:bg-slate-100'
+                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-xs'
+                        : 'bg-[#151821] text-slate-300 border-[#222736] hover:bg-[#1B1F2B]'
                     }`}
                   >
-                    <ArrowUpRight className="h-4 w-4 text-rose-600" />
+                    <ArrowUpRight className="h-4 w-4 text-rose-400" />
                     Saída (Pagamos a...)
                   </button>
                 </div>

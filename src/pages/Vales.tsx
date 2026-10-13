@@ -828,8 +828,8 @@ export default function Vales() {
                           <Badge
                             className={`text-[10px] font-semibold cursor-pointer py-0 px-2 border ${
                               isPendente
-                                ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                                : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+                                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
                             }`}
                           >
                             {isPendente ? (

@@ -409,7 +409,7 @@ export function SetoresSubdivisoesTab() {
   return (
     <div className="space-y-6">
       {/* Banner Explicativo com Ação de Criar Novo Setor */}
-      <div className="bg-gradient-to-r from-[#0F4C81]/10 via-sky-50 to-white border border-[#0F4C81]/20 rounded-xl p-5 shadow-xs">
+      <div className="bg-[#151821] border border-[#222736] rounded-xl p-5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="h-10 w-10 rounded-lg bg-[#0F4C81] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -417,14 +417,14 @@ export function SetoresSubdivisoesTab() {
             </div>
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm sm:text-base font-bold text-[#1F3864]">
+                <h3 className="text-sm sm:text-base font-bold text-slate-100">
                   Gerenciamento de Setores e Subdivisões
                 </h3>
                 <Badge className="bg-[#0F4C81] text-white text-[10px] font-semibold">
                   Personalização Dinâmica
                 </Badge>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
+              <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
                 Crie novos setores, altere as <strong>nomenclaturas</strong> de áreas existentes
                 (inclusive Contábil, Marketing, Cursos e Certificado Digital) e organize as
                 subdivisões de cada um. As alterações refletem imediatamente em formulários,
@@ -443,9 +443,9 @@ export function SetoresSubdivisoesTab() {
             </Button>
             <Badge
               variant="outline"
-              className="text-[11px] bg-emerald-50 text-emerald-800 border-emerald-300 gap-1.5 py-1 px-2.5 hidden sm:inline-flex"
+              className="text-[11px] bg-emerald-500/15 text-emerald-300 border-emerald-500/30 gap-1.5 py-1 px-2.5 hidden sm:inline-flex"
             >
-              <Sparkles className="h-3 w-3 text-emerald-600" />
+              <Sparkles className="h-3 w-3 text-emerald-400" />
               {setoresLista.length} setores ativos
             </Badge>
           </div>

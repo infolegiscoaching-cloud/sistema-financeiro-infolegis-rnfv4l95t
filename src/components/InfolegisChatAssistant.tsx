@@ -930,15 +930,15 @@ export function InfolegisChatAssistant() {
 
             {/* Banner de escuta ativa de voz */}
             {isListening && (
-              <div className="p-3 rounded-xl bg-gradient-to-r from-rose-50 via-red-50 to-amber-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between shadow-xs animate-in fade-in">
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between shadow-xs animate-in fade-in">
                 <div className="flex items-center gap-2.5">
                   <span className="relative flex h-3 w-3">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-600"></span>
                   </span>
                   <div>
-                    <p className="font-semibold text-rose-900">Ouvindo sua fala em tempo real...</p>
-                    <p className="text-[11px] text-rose-700">
+                    <p className="font-semibold text-rose-200">Ouvindo sua fala em tempo real...</p>
+                    <p className="text-[11px] text-rose-300">
                       {speechInterimText
                         ? `"${speechInterimText}"`
                         : 'Fale sua pergunta ou comando agora'}
@@ -949,7 +949,7 @@ export function InfolegisChatAssistant() {
                   size="sm"
                   variant="outline"
                   onClick={handleToggleVoiceRecognition}
-                  className="h-7 text-[11px] border-rose-300 text-rose-700 hover:bg-rose-100"
+                  className="h-7 text-[11px] border-rose-500/30 text-rose-300 hover:bg-rose-500/20"
                 >
                   Concluir
                 </Button>

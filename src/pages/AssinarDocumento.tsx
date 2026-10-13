@@ -549,10 +549,10 @@ export default function AssinarDocumento() {
               <Badge
                 className={`text-xs px-2.5 py-1 font-semibold ${
                   documentoAtual.status === 'assinado_aprovado'
-                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                     : documentoAtual.status === 'recusado'
-                      ? 'bg-rose-100 text-rose-800 border-rose-300'
-                      : 'bg-amber-100 text-amber-800 border-amber-300'
+                      ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                      : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                 }`}
               >
                 {documentoAtual.status === 'assinado_aprovado' && '✓ Assinado e Aprovado'}
@@ -661,10 +661,10 @@ export default function AssinarDocumento() {
                         isCurrent
                           ? 'bg-[#0F4C81] hover:bg-[#0C3D68] text-white shadow-xs'
                           : isAssinado
-                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
                             : isRecusado
-                              ? 'border-rose-300 bg-rose-50 text-rose-800'
-                              : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                              ? 'border-rose-500/30 bg-rose-500/15 text-rose-300'
+                              : 'border-[#222736] text-slate-300 hover:bg-[#1B1F2B]'
                       }`}
                     >
                       {isAssinado ? (

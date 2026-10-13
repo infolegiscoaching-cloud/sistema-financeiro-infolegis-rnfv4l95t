@@ -1405,7 +1405,7 @@ export default function PLR() {
                             variant="outline"
                             size="sm"
                             onClick={() => handleVerReciboPLR(d)}
-                            className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
+                            className="h-7 px-2 text-[11px] text-sky-300 bg-sky-500/15 border-sky-500/30 hover:bg-sky-500/25 font-semibold shrink-0"
                             title="Ver e Imprimir Recibo desta distribuição de PLR"
                           >
                             Recibo

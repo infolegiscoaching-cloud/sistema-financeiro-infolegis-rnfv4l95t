@@ -718,26 +718,26 @@ export default function ContasEmAtraso() {
   return (
     <div className="space-y-6 animate-fade-in pb-16">
       {/* 1. CABEÇALHO DO MÓDULO */}
-      <div className="bg-white p-5 sm:p-6 rounded-xl border border-[#E5E9F0] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#151821] p-5 sm:p-6 rounded-xl border border-[#222736] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
               Controle de Cobrança &bull; Infolegis
             </span>
             {atualizando && (
               <Badge
                 variant="outline"
-                className="text-[10px] bg-slate-50 text-slate-500 border-slate-200"
+                className="text-[10px] bg-[#11131B] text-slate-400 border-[#222736]"
               >
                 <Loader2 className="h-3 w-3 animate-spin mr-1" />
                 Atualizando
               </Badge>
             )}
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-[#1F3864] tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">
             Contas em Atraso & Cobrança
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-400">
             Painel operacional para antecipação de cobrança e liquidação imediata de títulos
             vencidos ou com vencimento próximo.
           </p>

@@ -2335,15 +2335,15 @@ export default function ContasReceber() {
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#151821] p-5 rounded-xl border border-[#222736] text-slate-100">
         <div>
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
               <ArrowUpCircle className="h-5 w-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-800">Contas a Receber</h2>
+            <h2 className="text-xl font-bold text-slate-100">Contas a Receber</h2>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             Gestão de receitas por setor, cursos específicos, tipo de pagamento e conta de destino
           </p>
         </div>
@@ -2351,17 +2351,17 @@ export default function ContasReceber() {
           <Button
             variant="outline"
             onClick={() => setModalImportarExtratoAberto(true)}
-            className="text-xs sm:text-sm h-10 border-emerald-300 text-emerald-800 bg-emerald-50/60 hover:bg-emerald-100 hover:text-emerald-900 shadow-xs font-semibold"
+            className="text-xs sm:text-sm h-10 border-emerald-500/30 text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 hover:text-emerald-200 shadow-xs font-semibold"
           >
-            <FileText className="h-4 w-4 mr-1.5 text-emerald-700" />
+            <FileText className="h-4 w-4 mr-1.5 text-emerald-400" />
             Importar Extrato Sicredi
           </Button>
           <Link to="/contas">
             <Button
               variant="outline"
-              className="text-xs sm:text-sm h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50 shadow-xs"
+              className="text-xs sm:text-sm h-10 border-[#222736] text-slate-300 hover:bg-[#1B1F2B] shadow-xs"
             >
-              <Landmark className="h-4 w-4 mr-1.5 text-[#0F4C81]" />
+              <Landmark className="h-4 w-4 mr-1.5 text-[#D4AF37]" />
               Gerenciar Contas
             </Button>
           </Link>
@@ -2996,9 +2996,9 @@ export default function ContasReceber() {
                             >
                               <Badge
                                 variant="outline"
-                                className="text-[9px] font-medium px-1.5 py-0 border bg-emerald-50 text-emerald-800 border-emerald-300 flex items-center gap-0.5"
+                                className="text-[9px] font-medium px-1.5 py-0 border bg-emerald-500/15 text-emerald-300 border-emerald-500/30 flex items-center gap-0.5"
                               >
-                                <Check className="h-2.5 w-2.5 text-emerald-600 stroke-[2.5]" />
+                                <Check className="h-2.5 w-2.5 text-emerald-400 stroke-[2.5]" />
                                 <span>Quitado via: {formatarLabelQuitacao(r.forma_quitacao)}</span>
                               </Badge>
                             </div>
@@ -3112,7 +3112,7 @@ export default function ContasReceber() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleVerReciboReceita(r)}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
+                                className="h-7 px-2 text-[11px] text-sky-300 bg-sky-500/15 border-sky-500/30 hover:bg-sky-500/25 font-semibold shrink-0"
                                 title="Ver e Imprimir Recibo desta receita"
                               >
                                 Recibo
@@ -3121,7 +3121,7 @@ export default function ContasReceber() {
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handleReabrirReceita(r)}
-                                className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded shrink-0"
+                                className="h-7 w-7 text-amber-400 hover:text-amber-300 hover:bg-amber-500/15 rounded shrink-0"
                                 title="Reabrir receita (tornar pendente)"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
@@ -3392,12 +3392,12 @@ export default function ContasReceber() {
               )}
 
               {/* Tipo de Conta / Caixa: Pessoa Jurídica vs Pessoa Física */}
-              <div className="space-y-1.5 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+              <div className="space-y-1.5 p-3 rounded-lg border border-[#222736] bg-[#151821]">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-slate-800">
+                  <Label className="text-xs font-semibold text-slate-200">
                     Tipo de Conta (Caixa Vinculado) *
                   </Label>
-                  <span className="text-[10px] text-slate-500 font-medium">
+                  <span className="text-[10px] text-slate-400 font-medium">
                     Padrão: Pessoa Jurídica
                   </span>
                 </div>
@@ -3408,7 +3408,7 @@ export default function ContasReceber() {
                     className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
                       tipoPessoa === 'pj'
                         ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                        : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
                     }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-blue-300 inline-block" />
@@ -3420,7 +3420,7 @@ export default function ContasReceber() {
                     className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
                       tipoPessoa === 'pf'
                         ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                        : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
                     }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
