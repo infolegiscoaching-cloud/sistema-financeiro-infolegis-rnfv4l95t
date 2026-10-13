@@ -27,7 +27,7 @@ interface PainelDecisaoFinanceiraProps {
 }
 
 export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisaoFinanceiraProps) {
-  // Renderizador de variação com setas e badges
+  // Renderizador de variação com setas e badges translúcidos dark premium
   const renderVariacao = (
     percent: number,
     direcao: 'up' | 'down' | 'equal',
@@ -35,8 +35,8 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
   ) => {
     if (direcao === 'equal' || percent === 0) {
       return (
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-          <Minus className="h-3 w-3" />
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-800/60 border border-slate-700/50 px-2 py-0.5 rounded-md tabular-nums">
+          <Minus className="h-3 w-3 text-slate-400" />
           0% vs. anterior
         </span>
       )
@@ -47,16 +47,16 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
 
     return (
       <span
-        className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md ${
+        className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md tabular-nums ${
           ehBom
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : 'bg-rose-50 text-rose-700 border border-rose-200'
+            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+            : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
         }`}
       >
         {subiu ? (
-          <ArrowUpRight className="h-3.5 w-3.5" />
+          <ArrowUpRight className="h-3.5 w-3.5 text-current" />
         ) : (
-          <ArrowDownRight className="h-3.5 w-3.5" />
+          <ArrowDownRight className="h-3.5 w-3.5 text-current" />
         )}
         {subiu ? '+' : '-'}
         {percent}% vs. {metricas.mesAnterior.label}
@@ -293,21 +293,24 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
         </CardContent>
       </Card>
       {/* 3. COMPARATIVO: Mês Atual vs Mês Anterior (Contas Pagas no mês, a Pagar e a Receber) */}
-      <Card className="border-[#E5E9F0] bg-white shadow-xs">
-        <CardHeader className="pb-3 pt-4 px-5 border-b border-slate-100">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm">
+        <CardHeader className="pb-3 pt-4 px-5 border-b border-[#222736]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#0F4C81]" />
+              <CardTitle className="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-[#D4AF37]" />
                 Comparativo Mensal: {metricas.mesAtual.label} vs. {metricas.mesAnterior.label}
               </CardTitle>
-              <CardDescription className="text-xs text-slate-500">
+              <CardDescription className="text-xs text-slate-400">
                 Análise de variação percentual dos principais fluxos financeiros entre o mês
                 corrente e o mês anterior
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="bg-slate-50 text-slate-600 text-[11px]">
+              <Badge
+                variant="outline"
+                className="bg-[#0B0C11] text-[#D4AF37] border-[#222736] text-[11px] font-semibold"
+              >
                 {metricas.mesAtual.chave} vs. {metricas.mesAnterior.chave}
               </Badge>
             </div>
@@ -317,35 +320,35 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
         <CardContent className="p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Indicador 1: Contas Pagas no Mês (Despesas quitadas) */}
-            <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col justify-between hover:border-[#353C50] transition-colors">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     Contas Pagas no Mês
                   </span>
-                  <div className="h-7 w-7 rounded-lg bg-teal-100/70 text-[#00A3A1] flex items-center justify-center">
+                  <div className="h-7 w-7 rounded-lg bg-teal-500/10 text-[#00A3A1] border border-teal-500/20 flex items-center justify-center">
                     <DollarSign className="h-4 w-4" />
                   </div>
                 </div>
 
-                <p className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                <p className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight tabular-nums font-mono">
                   {formatarMoeda(metricas.mesAtual.totalPago)}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   {metricas.mesAtual.qtdPago}{' '}
                   {metricas.mesAtual.qtdPago === 1 ? 'despesa paga' : 'despesas pagas'}
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="mt-4 pt-3 border-t border-[#222736] flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>Mês anterior:</span>
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-slate-200 tabular-nums font-mono">
                     {formatarMoeda(metricas.mesAnterior.totalPago)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Variação:</span>
+                  <span className="text-xs text-slate-400">Variação:</span>
                   {renderVariacao(
                     metricas.variacoes.pagoPercent,
                     metricas.variacoes.pagoDirecao,
@@ -356,35 +359,35 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
             </div>
 
             {/* Indicador 2: Total Recebido no Mês (Receitas quitadas) */}
-            <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col justify-between hover:border-[#353C50] transition-colors">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     Total Recebido no Mês
                   </span>
-                  <div className="h-7 w-7 rounded-lg bg-emerald-100/70 text-emerald-700 flex items-center justify-center">
+                  <div className="h-7 w-7 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
                     <DollarSign className="h-4 w-4" />
                   </div>
                 </div>
 
-                <p className="text-xl sm:text-2xl font-black text-emerald-700 tracking-tight">
+                <p className="text-xl sm:text-2xl font-black text-emerald-400 tracking-tight tabular-nums font-mono">
                   {formatarMoeda(metricas.mesAtual.totalRecebido)}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   {metricas.mesAtual.qtdRecebido}{' '}
                   {metricas.mesAtual.qtdRecebido === 1 ? 'receita quitada' : 'receitas quitadas'}
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="mt-4 pt-3 border-t border-[#222736] flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>Mês anterior:</span>
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-slate-200 tabular-nums font-mono">
                     {formatarMoeda(metricas.mesAnterior.totalRecebido)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Variação:</span>
+                  <span className="text-xs text-slate-400">Variação:</span>
                   {renderVariacao(
                     metricas.variacoes.recebidoPercent,
                     metricas.variacoes.recebidoDirecao,
@@ -395,35 +398,35 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
             </div>
 
             {/* Indicador 3: Contas a Pagar no Mês */}
-            <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col justify-between hover:border-[#353C50] transition-colors">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     A Pagar no Mês
                   </span>
-                  <div className="h-7 w-7 rounded-lg bg-rose-100/70 text-rose-700 flex items-center justify-center">
+                  <div className="h-7 w-7 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center">
                     <ArrowDownCircle className="h-4 w-4" />
                   </div>
                 </div>
 
-                <p className="text-xl sm:text-2xl font-black text-rose-600 tracking-tight">
+                <p className="text-xl sm:text-2xl font-black text-rose-400 tracking-tight tabular-nums font-mono">
                   {formatarMoeda(metricas.mesAtual.totalAPagar)}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   {metricas.mesAtual.qtdAPagar}{' '}
                   {metricas.mesAtual.qtdAPagar === 1 ? 'conta pendente' : 'contas pendentes'}
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="mt-4 pt-3 border-t border-[#222736] flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>Mês anterior:</span>
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-slate-200 tabular-nums font-mono">
                     {formatarMoeda(metricas.mesAnterior.totalAPagar)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Variação:</span>
+                  <span className="text-xs text-slate-400">Variação:</span>
                   {renderVariacao(
                     metricas.variacoes.aPagarPercent,
                     metricas.variacoes.aPagarDirecao,
@@ -434,35 +437,35 @@ export function PainelDecisaoFinanceira({ metricas, periodoLabel }: PainelDecisa
             </div>
 
             {/* Indicador 4: Contas a Receber no Mês */}
-            <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col justify-between hover:border-[#353C50] transition-colors">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     A Receber no Mês
                   </span>
-                  <div className="h-7 w-7 rounded-lg bg-blue-100/70 text-[#0F4C81] flex items-center justify-center">
+                  <div className="h-7 w-7 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center justify-center">
                     <ArrowUpCircle className="h-4 w-4" />
                   </div>
                 </div>
 
-                <p className="text-xl sm:text-2xl font-black text-[#0F4C81] tracking-tight">
+                <p className="text-xl sm:text-2xl font-black text-sky-400 tracking-tight tabular-nums font-mono">
                   {formatarMoeda(metricas.mesAtual.totalAReceber)}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   {metricas.mesAtual.qtdAReceber}{' '}
                   {metricas.mesAtual.qtdAReceber === 1 ? 'receita pendente' : 'receitas pendentes'}
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="mt-4 pt-3 border-t border-[#222736] flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>Mês anterior:</span>
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-slate-200 tabular-nums font-mono">
                     {formatarMoeda(metricas.mesAnterior.totalAReceber)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Variação:</span>
+                  <span className="text-xs text-slate-400">Variação:</span>
                   {renderVariacao(
                     metricas.variacoes.aReceberPercent,
                     metricas.variacoes.aReceberDirecao,

@@ -425,7 +425,7 @@ export default function RelatorioTurma() {
   const badgeSituacao = (sit: SituacaoFinanceiraAluno, diasAtraso: number) => {
     if (sit === 'adimplente') {
       return (
-        <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300">
+        <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
           <CheckCircle2 className="h-3 w-3 mr-1" />
           Adimplente
         </Badge>
@@ -433,14 +433,14 @@ export default function RelatorioTurma() {
     }
     if (sit === 'inadimplente') {
       return (
-        <Badge className="bg-rose-500 text-white font-bold">
+        <Badge className="bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold">
           <AlertTriangle className="h-3 w-3 mr-1" />
           Inadimplente ({diasAtraso}d)
         </Badge>
       )
     }
     return (
-      <Badge className="bg-amber-100 text-amber-900 border-amber-300 font-semibold">
+      <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/30 font-semibold">
         <Clock className="h-3 w-3 mr-1" />
         Pendente de Confirmação
       </Badge>
@@ -450,8 +450,8 @@ export default function RelatorioTurma() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
-        <p className="text-sm text-slate-500 font-medium">Carregando relatório por turma...</p>
+        <Loader2 className="h-8 w-8 text-[#D4AF37] animate-spin mb-3" />
+        <p className="text-sm text-slate-400 font-medium">Carregando relatório por turma...</p>
       </div>
     )
   }
@@ -459,17 +459,17 @@ export default function RelatorioTurma() {
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#151821] p-5 rounded-xl border border-[#222736]">
         <div>
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center">
               <GraduationCap className="h-5 w-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-800">
+            <h2 className="text-xl font-bold text-slate-100">
               Relatório por Turma — Alunos Ativos & Inadimplentes
             </h2>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             Visão consolidada por turma com situação financeira de cada aluno, totalizadores de
             inadimplência e ações imediatas de cobrança
           </p>
@@ -481,9 +481,11 @@ export default function RelatorioTurma() {
             size="sm"
             onClick={carregarDados}
             disabled={atualizando}
-            className="text-xs h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50"
+            className="text-xs h-10 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821] hover:text-slate-100"
           >
-            <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', atualizando && 'animate-spin')} />
+            <RefreshCw
+              className={cn('h-3.5 w-3.5 mr-1.5', atualizando && 'animate-spin text-[#D4AF37]')}
+            />
             Atualizar
           </Button>
 
@@ -491,15 +493,15 @@ export default function RelatorioTurma() {
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50"
+              className="text-xs h-10 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821] hover:text-slate-100"
             >
-              <AlertTriangle className="h-4 w-4 mr-1.5 text-rose-600" />
+              <AlertTriangle className="h-4 w-4 mr-1.5 text-rose-400" />
               Lista de Inadimplentes
             </Button>
           </Link>
 
           <Link to="/alunos">
-            <Button className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm">
+            <Button className="bg-[#D4AF37] hover:bg-[#b8952b] text-slate-950 font-bold text-xs sm:text-sm h-10 px-4 shadow-sm">
               <Users className="h-4 w-4 mr-2" />
               Gestão de Alunos
             </Button>
@@ -509,73 +511,73 @@ export default function RelatorioTurma() {
 
       {/* Cards de Métricas Gerais no Topo */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 uppercase">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 Alunos Ativos (Matriculados)
               </span>
-              <p className="text-2xl font-bold text-[#0F4C81] mt-1">
+              <p className="text-2xl font-black text-slate-100 mt-1 tabular-nums font-mono">
                 {totalizadoresGerais.totalAtivosGeral}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 De um total de {totalizadoresGerais.totalAlunosGeral} inscritos
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center justify-center">
               <Users className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-emerald-600 uppercase">
+              <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
                 Alunos Adimplentes
               </span>
-              <p className="text-2xl font-bold text-emerald-600 mt-1">
+              <p className="text-2xl font-black text-emerald-400 mt-1 tabular-nums font-mono">
                 {totalizadoresGerais.totalAdimplentesGeral}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">Com mensalidades em dia</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-rose-600 uppercase">
+              <span className="text-[11px] font-bold text-rose-400 uppercase tracking-wider">
                 Alunos Inadimplentes
               </span>
-              <p className="text-2xl font-bold text-rose-600 mt-1">
+              <p className="text-2xl font-black text-rose-400 mt-1 tabular-nums font-mono">
                 {totalizadoresGerais.totalInadimplentesGeral}
               </p>
-              <p className="text-[11px] text-rose-500 font-semibold mt-0.5">
+              <p className="text-[11px] text-rose-400/80 font-medium mt-0.5">
                 {totalizadoresGerais.taxaInadimplenciaGeral.toFixed(1)}% da base de alunos
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center">
               <AlertTriangle className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E9F0] bg-white shadow-xs">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-amber-600 uppercase">
+              <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
                 Valor Total em Aberto
               </span>
-              <p className="text-2xl font-bold text-amber-600 mt-1">
+              <p className="text-2xl font-black text-rose-400 mt-1 tabular-nums font-mono">
                 {formatarMoeda(totalizadoresGerais.valorEmAbertoGeral)}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">Dívidas ativas de cursos</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center">
               <DollarSign className="h-5 w-5" />
             </div>
           </CardContent>
@@ -583,25 +585,25 @@ export default function RelatorioTurma() {
       </div>
 
       {/* Barra de Filtros */}
-      <Card className="border-[#E5E9F0] bg-white shadow-xs">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm">
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="relative md:col-span-2">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
               <Input
                 placeholder="Buscar por nome do aluno, CPF ou e-mail..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
+                className="pl-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200 placeholder:text-slate-500 h-9"
               />
             </div>
 
             <div>
               <Select value={filtroTurmaId} onValueChange={setFiltroTurmaId}>
-                <SelectTrigger className="w-full h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-full h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Filtrar por Turma" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   <SelectItem value="todas" className="text-xs">
                     Todas as Turmas ({turmas.length})
                   </SelectItem>
@@ -616,20 +618,20 @@ export default function RelatorioTurma() {
 
             <div>
               <Select value={filtroSituacao} onValueChange={setFiltroSituacao}>
-                <SelectTrigger className="w-full h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-full h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Situação financeira" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   <SelectItem value="todas" className="text-xs">
                     Todas as Situações
                   </SelectItem>
-                  <SelectItem value="inadimplente" className="text-xs font-semibold text-rose-600">
+                  <SelectItem value="inadimplente" className="text-xs font-semibold text-rose-400">
                     Apenas Inadimplentes
                   </SelectItem>
-                  <SelectItem value="adimplente" className="text-xs text-emerald-600">
+                  <SelectItem value="adimplente" className="text-xs text-emerald-400">
                     Apenas Adimplentes
                   </SelectItem>
-                  <SelectItem value="pendente_confirmacao" className="text-xs text-amber-700">
+                  <SelectItem value="pendente_confirmacao" className="text-xs text-amber-400">
                     Pendentes de Confirmação
                   </SelectItem>
                 </SelectContent>
@@ -637,16 +639,17 @@ export default function RelatorioTurma() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-slate-100 mt-3 text-xs">
-            <span className="text-slate-500">
-              Listando <strong>{turmasFiltradas.length}</strong> turma(s) com dados consolidados
+          <div className="flex items-center justify-between pt-3 border-t border-[#222736] mt-3 text-xs">
+            <span className="text-slate-400">
+              Listando <strong className="text-slate-200">{turmasFiltradas.length}</strong> turma(s)
+              com dados consolidados
             </span>
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => expandirTodas(true)}
-                className="text-xs h-7 text-slate-600 hover:text-[#0F4C81]"
+                className="text-xs h-7 text-slate-400 hover:text-[#D4AF37] hover:bg-[#0B0C11]"
               >
                 Expandir todas
               </Button>
@@ -654,7 +657,7 @@ export default function RelatorioTurma() {
                 variant="ghost"
                 size="sm"
                 onClick={() => expandirTodas(false)}
-                className="text-xs h-7 text-slate-600 hover:text-[#0F4C81]"
+                className="text-xs h-7 text-slate-400 hover:text-[#D4AF37] hover:bg-[#0B0C11]"
               >
                 Recolher todas
               </Button>
@@ -666,7 +669,7 @@ export default function RelatorioTurma() {
       {/* Listagem de Grupos por Turma */}
       <div className="space-y-4">
         {turmasFiltradas.length === 0 ? (
-          <Card className="border-[#E5E9F0] bg-white p-12 text-center text-slate-400">
+          <Card className="border-[#222736] bg-[#151821] p-12 text-center text-slate-400">
             Nenhuma turma ou aluno localizado com os filtros selecionados.
           </Card>
         ) : (
@@ -677,74 +680,82 @@ export default function RelatorioTurma() {
             return (
               <Card
                 key={grupo.turma.id}
-                className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden"
+                className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden"
               >
                 {/* Cabeçalho da Turma */}
                 <div
                   onClick={() => alternarExpansaoTurma(grupo.turma.id)}
-                  className="p-4 bg-slate-50/70 hover:bg-slate-100/60 cursor-pointer transition-colors border-b border-[#E5E9F0] flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  className="p-4 bg-[#151821] hover:bg-[#1a1f2b] cursor-pointer transition-colors border-b border-[#222736] flex flex-col md:flex-row md:items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      className="text-slate-500 hover:text-slate-800 focus:outline-none"
+                      className="text-slate-400 hover:text-slate-200 focus:outline-none"
                     >
                       {expandido ? (
-                        <ChevronDown className="h-5 w-5" />
+                        <ChevronDown className="h-5 w-5 text-[#D4AF37]" />
                       ) : (
-                        <ChevronRight className="h-5 w-5" />
+                        <ChevronRight className="h-5 w-5 text-slate-400" />
                       )}
                     </button>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-slate-800">{grupo.turma.nome}</h3>
-                        <Badge variant="outline" className="text-[10px] bg-white border-slate-200">
+                        <h3 className="text-base font-bold text-slate-100">{grupo.turma.nome}</h3>
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] bg-[#0B0C11] text-slate-300 border-[#222736]"
+                        >
                           {grupo.turma.tipo === 'treinamento' ? 'Treinamento' : 'Curso'}
                         </Badge>
                         {grupo.turma.ativa === false && (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge
+                            variant="secondary"
+                            className="text-[10px] bg-slate-800 text-slate-400"
+                          >
                             Inativa
                           </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Curso: <strong className="text-slate-700">{grupo.turma.curso}</strong>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Curso: <strong className="text-slate-200">{grupo.turma.curso}</strong>
                       </p>
                     </div>
                   </div>
 
-                  {/* Totalizadores da Turma (Exigência do Requisito 3) */}
+                  {/* Totalizadores da Turma (Chips translúcidos dark premium) */}
                   <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs">
-                    <div className="bg-white px-3 py-1.5 rounded-lg border border-[#E5E9F0] text-center">
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                    <div className="bg-[#0B0C11] px-3 py-1.5 rounded-lg border border-sky-500/20 text-center">
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold block tracking-wider">
                         Ativos
                       </span>
-                      <span className="font-bold text-[#0F4C81] text-sm">{grupo.totalAtivos}</span>
+                      <span className="font-black text-sky-400 text-sm font-mono tabular-nums">
+                        {grupo.totalAtivos}
+                      </span>
                     </div>
 
-                    <div className="bg-white px-3 py-1.5 rounded-lg border border-emerald-200 text-center">
-                      <span className="text-[10px] text-emerald-600 uppercase font-semibold block">
+                    <div className="bg-[#0B0C11] px-3 py-1.5 rounded-lg border border-emerald-500/30 text-center">
+                      <span className="text-[10px] text-emerald-400 uppercase font-semibold block tracking-wider">
                         Adimplentes
                       </span>
-                      <span className="font-bold text-emerald-700 text-sm">
+                      <span className="font-black text-emerald-400 text-sm font-mono tabular-nums">
                         {grupo.totalAdimplentes}
                       </span>
                     </div>
 
-                    <div className="bg-white px-3 py-1.5 rounded-lg border border-rose-200 text-center">
-                      <span className="text-[10px] text-rose-600 uppercase font-semibold block">
+                    <div className="bg-[#0B0C11] px-3 py-1.5 rounded-lg border border-rose-500/30 text-center">
+                      <span className="text-[10px] text-rose-400 uppercase font-semibold block tracking-wider">
                         Inadimplentes
                       </span>
-                      <span className="font-bold text-rose-600 text-sm">
+                      <span className="font-black text-rose-400 text-sm font-mono tabular-nums">
                         {grupo.totalInadimplentes}
                       </span>
                     </div>
 
-                    <div className="bg-white px-3 py-1.5 rounded-lg border border-amber-200 text-center">
-                      <span className="text-[10px] text-amber-700 uppercase font-semibold block">
+                    <div className="bg-[#0B0C11] px-3 py-1.5 rounded-lg border border-amber-500/30 text-center">
+                      <span className="text-[10px] text-amber-400 uppercase font-semibold block tracking-wider">
                         Valor em Aberto
                       </span>
-                      <span className="font-black text-rose-600 text-sm">
+                      <span className="font-black text-rose-400 text-sm font-mono tabular-nums">
                         {formatarMoeda(grupo.valorEmAbertoTotal)}
                       </span>
                     </div>
@@ -755,7 +766,7 @@ export default function RelatorioTurma() {
                 {expandido && (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
-                      <thead className="bg-white border-b border-[#E5E9F0] text-slate-500 font-semibold">
+                      <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
                         <tr>
                           <th className="py-2.5 px-3 text-left min-w-[150px]">Aluno</th>
                           <th className="py-2.5 px-3 text-left w-36">CPF & Contato</th>
@@ -768,10 +779,10 @@ export default function RelatorioTurma() {
                           <th className="py-2.5 px-3 text-right w-28">Ação</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[#222736]">
                         {alunosParaMostrar.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-6 text-center text-slate-400">
+                            <td colSpan={7} className="py-6 text-center text-slate-500">
                               Nenhum aluno cadastrado nesta turma com os critérios selecionados.
                             </td>
                           </tr>
@@ -780,19 +791,19 @@ export default function RelatorioTurma() {
                             <tr
                               key={item.aluno.id}
                               className={cn(
-                                'hover:bg-slate-50/70 transition-colors',
+                                'hover:bg-[#1a1f2b] transition-colors',
                                 item.situacao === 'inadimplente' &&
-                                  'border-l-4 border-l-rose-500 bg-rose-50/15',
+                                  'border-l-4 border-l-rose-500 bg-rose-500/5',
                               )}
                             >
-                              <td className="py-2.5 px-3 font-semibold text-slate-800 break-words">
+                              <td className="py-2.5 px-3 font-semibold text-slate-200 break-words">
                                 <div className="leading-snug">{item.aluno.nome}</div>
                                 <span className="text-[11px] font-normal text-slate-400 block break-words">
                                   {item.detalhesStatus}
                                 </span>
                               </td>
                               <td className="py-2.5 px-3">
-                                <div className="font-mono text-slate-600">
+                                <div className="font-mono text-slate-300">
                                   {item.aluno.cpf || 'Sem CPF'}
                                 </div>
                                 <div className="text-[11px] text-slate-400 truncate max-w-[140px]">
@@ -803,10 +814,10 @@ export default function RelatorioTurma() {
                                 <Badge
                                   variant="outline"
                                   className={cn(
-                                    'text-[10px] py-0 px-2',
+                                    'text-[10px] py-0 px-2 font-medium',
                                     item.aluno.status === 'matriculado'
-                                      ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold'
-                                      : 'bg-amber-50 text-amber-800 border-amber-200',
+                                      ? 'bg-sky-500/10 text-sky-400 border-sky-500/30'
+                                      : 'bg-amber-500/10 text-amber-400 border-amber-500/30',
                                   )}
                                 >
                                   {item.aluno.status === 'matriculado' ? 'Matriculado' : 'Pendente'}
@@ -817,25 +828,25 @@ export default function RelatorioTurma() {
                               </td>
                               <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                 {item.diasAtraso > 0 ? (
-                                  <span className="font-bold text-rose-600">
+                                  <span className="font-bold text-rose-400 font-mono tabular-nums">
                                     {item.diasAtraso} {item.diasAtraso === 1 ? 'dia' : 'dias'}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400">-</span>
+                                  <span className="text-slate-500">-</span>
                                 )}
                               </td>
-                              <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                              <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums">
                                 <span
                                   className={cn(
                                     'font-bold block text-xs sm:text-sm',
                                     item.valorEmAberto > 0
-                                      ? 'text-rose-600 font-black'
-                                      : 'text-slate-600',
+                                      ? 'text-rose-400 font-black'
+                                      : 'text-slate-300',
                                   )}
                                 >
                                   {formatarMoeda(item.valorEmAberto)}
                                 </span>
-                                <span className="text-[10px] text-slate-400 block">
+                                <span className="text-[10px] text-slate-400 block font-sans">
                                   Total: {formatarMoeda(item.valorTotal)}
                                 </span>
                               </td>
@@ -844,9 +855,9 @@ export default function RelatorioTurma() {
                                   <Button
                                     size="sm"
                                     onClick={() => handleAbrirAvisoAluno(item, grupo.turma.nome)}
-                                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-7 px-2.5 font-semibold shadow-xs shrink-0"
+                                    className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-7 px-2.5 font-bold shadow-xs shrink-0"
                                   >
-                                    <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
+                                    <MessageSquare className="h-3 w-3 mr-1 text-white" />
                                     Cobrar
                                   </Button>
                                 ) : (
@@ -854,7 +865,7 @@ export default function RelatorioTurma() {
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      className="text-xs h-7 px-2 text-slate-500 hover:text-[#0F4C81] shrink-0"
+                                      className="text-xs h-7 px-2 text-slate-400 hover:text-[#D4AF37] hover:bg-[#0B0C11] shrink-0"
                                     >
                                       Ver Aluno
                                       <ArrowRight className="h-3 w-3 ml-1" />

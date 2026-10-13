@@ -125,8 +125,30 @@
   }
 
   .bg-slate-50,
-  .bg-slate-100 {
+  .bg-slate-100,
+  .bg-slate-200,
+  .bg-slate-300,
+  .bg-gray-50,
+  .bg-gray-100,
+  .bg-gray-200,
+  .bg-gray-300,
+  .bg-zinc-50,
+  .bg-zinc-100,
+  .bg-zinc-200,
+  .bg-zinc-300 {
     background-color: #0b0c11 !important;
+  }
+
+  /* Classes com opacidade do Tailwind: ex. bg-slate-50/50, bg-slate-50/70, bg-slate-100/60 */
+  [class*='bg-slate-50/'],
+  [class*='bg-slate-100/'],
+  [class*='bg-slate-200/'],
+  [class*='bg-gray-50/'],
+  [class*='bg-gray-100/'],
+  [class*='bg-gray-200/'],
+  [class*='bg-zinc-50/'],
+  [class*='bg-zinc-100/'] {
+    background-color: #11131b !important;
   }
 
   .text-slate-900,

@@ -534,21 +534,21 @@ export default function Comissoes() {
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       {/* Header Principal */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#151821] p-5 rounded-xl border border-[#222736]">
         <div>
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-[#00A3A1]/10 text-[#00A3A1] flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center">
               <Percent className="h-5 w-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-800">Controle de Comissões</h2>
+            <h2 className="text-xl font-bold text-slate-100">Controle de Comissões</h2>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             Gestão, cálculo automático e fechamento de comissões por colaborador e período
           </p>
         </div>
         <Button
           onClick={handleNovo}
-          className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+          className="bg-[#D4AF37] hover:bg-[#b8952b] text-slate-950 font-bold text-xs sm:text-sm h-10 px-4 shadow-sm"
         >
           <Plus className="h-4 w-4 mr-2" />
           Lançar Comissão
@@ -556,11 +556,11 @@ export default function Comissoes() {
       </div>
 
       {/* Barra de Filtro de Período */}
-      <Card className="border-[#E5E9F0] bg-white shadow-xs">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm">
         <CardContent className="p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5 mr-2">
-              <CalendarIcon className="h-4 w-4 text-[#0F4C81]" />
+            <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5 mr-2">
+              <CalendarIcon className="h-4 w-4 text-[#D4AF37]" />
               Período:
             </span>
             <Button
@@ -569,8 +569,8 @@ export default function Comissoes() {
               onClick={() => setModoPeriodo('mensal')}
               className={
                 modoPeriodo === 'mensal'
-                  ? 'bg-[#0F4C81] text-white text-xs h-8'
-                  : 'text-xs h-8 text-slate-600 border-[#E5E9F0]'
+                  ? 'bg-[#D4AF37] text-slate-950 font-bold text-xs h-8 hover:bg-[#b8952b]'
+                  : 'text-xs h-8 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
               }
             >
               Mês Selecionado ({currentOption.label})
@@ -581,8 +581,8 @@ export default function Comissoes() {
               onClick={() => setModoPeriodo('todos')}
               className={
                 modoPeriodo === 'todos'
-                  ? 'bg-[#0F4C81] text-white text-xs h-8'
-                  : 'text-xs h-8 text-slate-600 border-[#E5E9F0]'
+                  ? 'bg-[#D4AF37] text-slate-950 font-bold text-xs h-8 hover:bg-[#b8952b]'
+                  : 'text-xs h-8 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
               }
             >
               Todo o Histórico
@@ -593,8 +593,8 @@ export default function Comissoes() {
               onClick={() => setModoPeriodo('personalizado')}
               className={
                 modoPeriodo === 'personalizado'
-                  ? 'bg-[#0F4C81] text-white text-xs h-8'
-                  : 'text-xs h-8 text-slate-600 border-[#E5E9F0]'
+                  ? 'bg-[#D4AF37] text-slate-950 font-bold text-xs h-8 hover:bg-[#b8952b]'
+                  : 'text-xs h-8 text-slate-300 border-[#222736] bg-[#0B0C11] hover:bg-[#151821]'
               }
             >
               Personalizado
@@ -605,10 +605,10 @@ export default function Comissoes() {
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-400">Trocar mês:</span>
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[180px] h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[180px] h-8 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   {options.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value} className="text-xs">
                       {opt.label}
@@ -622,21 +622,21 @@ export default function Comissoes() {
           {modoPeriodo === 'personalizado' && (
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-500">De:</span>
+                <span className="text-xs text-slate-400">De:</span>
                 <Input
                   type="date"
                   value={dataInicioPersonalizada}
                   onChange={(e) => setDataInicioPersonalizada(e.target.value)}
-                  className="h-8 text-xs w-[135px] bg-slate-50 border-[#E5E9F0]"
+                  className="h-8 text-xs w-[135px] bg-[#0B0C11] border-[#222736] text-slate-200"
                 />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-500">Até:</span>
+                <span className="text-xs text-slate-400">Até:</span>
                 <Input
                   type="date"
                   value={dataFimPersonalizada}
                   onChange={(e) => setDataFimPersonalizada(e.target.value)}
-                  className="h-8 text-xs w-[135px] bg-slate-50 border-[#E5E9F0]"
+                  className="h-8 text-xs w-[135px] bg-[#0B0C11] border-[#222736] text-slate-200"
                 />
               </div>
             </div>
@@ -646,58 +646,61 @@ export default function Comissoes() {
 
       {/* Cards de Métricas e Totais do Período */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-[#00A3A1]">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-500" />
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 uppercase">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 Total de Comissões
               </span>
-              <p className="text-2xl font-bold text-[#00A3A1] mt-1">
+              <p className="text-2xl font-black text-emerald-400 mt-1 tabular-nums font-mono">
                 {formatarMoeda(totalGeralComissoes)}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 A pagar no período ({totalRegistros} lançamentos)
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#00A3A1]/10 text-[#00A3A1] flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
               <Percent className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-[#0F4C81]">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-sky-500" />
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 uppercase">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 Volume Total de Vendas
               </span>
-              <p className="text-2xl font-bold text-[#0F4C81] mt-1">
+              <p className="text-2xl font-black text-slate-100 mt-1 tabular-nums font-mono">
                 {formatarMoeda(totalGeralVendas)}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 Vendas e serviços geradores de comissão
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center justify-center">
               <DollarSign className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E5E9F0] bg-white shadow-xs border-l-4 border-l-[#EA580C]">
+        <Card className="border-[#222736] bg-[#151821] shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500" />
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 uppercase">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 Colaboradores Comissionados
               </span>
-              <p className="text-2xl font-bold text-[#EA580C] mt-1">
+              <p className="text-2xl font-black text-[#D4AF37] mt-1 tabular-nums font-mono">
                 {resumoPorColaborador.length}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 Equipe com comissões geradas no período
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#EA580C]/10 text-[#EA580C] flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center">
               <Award className="h-5 w-5" />
             </div>
           </CardContent>
@@ -705,25 +708,25 @@ export default function Comissoes() {
       </div>
 
       {/* SEÇÃO / LISTA: COMISSÕES POR COLABORADOR NO PERÍODO */}
-      <Card className="border-[#E5E9F0] bg-white shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-[#E5E9F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/50">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-[#222736] flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#151821]">
           <div>
-            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <Award className="h-4 w-4 text-[#0F4C81]" />
+            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <Award className="h-4 w-4 text-[#D4AF37]" />
               Comissões por Colaborador no Período
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-400">
               Total acumulado de comissões e volume de vendas de cada membro da equipe
             </p>
           </div>
-          <span className="text-xs font-semibold text-slate-600 bg-white px-2.5 py-1 rounded-md border border-[#E5E9F0] self-start sm:self-auto">
+          <span className="text-xs font-semibold text-slate-300 bg-[#0B0C11] px-2.5 py-1 rounded-md border border-[#222736] self-start sm:self-auto tabular-nums">
             {resumoPorColaborador.length} colaboradores no período
           </span>
         </div>
 
         <div className="p-4">
           {resumoPorColaborador.length === 0 ? (
-            <div className="py-6 text-center text-slate-400 text-xs">
+            <div className="py-6 text-center text-slate-500 text-xs">
               Nenhuma comissão registrada no período selecionado.
             </div>
           ) : (
@@ -731,15 +734,15 @@ export default function Comissoes() {
               {resumoPorColaborador.map((item, idx) => (
                 <div
                   key={item.colaborador.id}
-                  className="p-3.5 rounded-xl border border-[#E5E9F0] bg-white hover:border-[#00A3A1]/50 hover:shadow-xs transition-all relative"
+                  className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] hover:border-emerald-500/40 transition-all relative"
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="h-8 w-8 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                      <div className="h-8 w-8 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center font-bold text-xs uppercase shrink-0">
                         {item.colaborador.nome.charAt(0)}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-800 truncate">
+                        <p className="text-xs font-bold text-slate-200 truncate">
                           {item.colaborador.nome}
                         </p>
                         <p className="text-[11px] text-slate-400 truncate">
@@ -747,25 +750,25 @@ export default function Comissoes() {
                         </p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#151821] text-slate-300 border border-[#222736]">
                       #{idx + 1}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#222736] text-xs">
                     <div>
-                      <span className="text-[10px] text-slate-400 block uppercase">
+                      <span className="text-[10px] text-slate-400 block uppercase tracking-wider">
                         Comissão a Pagar
                       </span>
-                      <span className="font-bold text-[#00A3A1] text-sm">
+                      <span className="font-bold text-emerald-400 text-sm font-mono tabular-nums">
                         {formatarMoeda(item.totalComissao)}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] text-slate-400 block uppercase">
+                      <span className="text-[10px] text-slate-400 block uppercase tracking-wider">
                         Vendas ({item.quantidade})
                       </span>
-                      <span className="font-semibold text-slate-700">
+                      <span className="font-semibold text-slate-200 font-mono tabular-nums">
                         {formatarMoeda(item.totalVendas)}
                       </span>
                     </div>
@@ -778,27 +781,27 @@ export default function Comissoes() {
       </Card>
 
       {/* Barra de Busca e Filtros da Tabela */}
-      <Card className="border-[#E5E9F0] bg-white shadow-xs">
+      <Card className="border-[#222736] bg-[#151821] shadow-sm">
         <CardContent className="p-4">
           <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
             {/* Input Busca */}
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
               <Input
                 placeholder="Buscar por colaborador, cargo, tipo de comissão ou observação..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                className="pl-9 text-xs bg-slate-50/50 border-[#E5E9F0] h-9"
+                className="pl-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200 placeholder:text-slate-500 h-9"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Filtro por Colaborador */}
               <Select value={filtroColaborador} onValueChange={setFiltroColaborador}>
-                <SelectTrigger className="w-[190px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[190px] h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Filtrar por colaborador" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   <SelectItem value="todos" className="text-xs">
                     Todos os Colaboradores
                   </SelectItem>
@@ -812,10 +815,10 @@ export default function Comissoes() {
 
               {/* Filtro por Tipo de Comissão */}
               <Select value={filtroTipo} onValueChange={setFiltroTipo}>
-                <SelectTrigger className="w-[190px] h-9 text-xs bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="w-[190px] h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Filtrar por tipo" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   <SelectItem value="todos" className="text-xs">
                     Todos os Tipos
                   </SelectItem>
@@ -832,10 +835,10 @@ export default function Comissoes() {
       </Card>
 
       {/* Tabela de Lançamentos de Comissões */}
-      <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
+      <Card className="border-[#222736] shadow-sm bg-[#151821] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
+            <thead className="bg-[#11131B] border-b border-[#222736] text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-2.5 px-3 text-left w-24">Data</th>
                 <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[180px]">Colaborador</th>
@@ -847,11 +850,11 @@ export default function Comissoes() {
                 <th className="py-2.5 px-3 text-right w-36">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E9F0]">
+            <tbody className="divide-y divide-[#222736]">
               {comissoesFiltradas.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-400">
-                    <Percent className="h-8 w-8 mx-auto mb-2 opacity-40" />
+                  <td colSpan={8} className="py-8 text-center text-slate-500">
+                    <Percent className="h-8 w-8 mx-auto mb-2 opacity-40 text-slate-500" />
                     Nenhum registro de comissão encontrado com os filtros aplicados.
                   </td>
                 </tr>
@@ -859,17 +862,17 @@ export default function Comissoes() {
                 comissoesFiltradas.map((item) => {
                   const colab = item.expand?.colaborador || colaboradoresMap.get(item.colaborador)
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">
+                    <tr key={item.id} className="hover:bg-[#1a1f2b] transition-colors">
+                      <td className="py-2.5 px-3 font-medium text-slate-300 whitespace-nowrap font-mono">
                         {formatarData(item.data)}
                       </td>
                       <td className="py-2.5 px-3 break-words">
                         <div className="flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
+                          <div className="h-7 w-7 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
                             {colab?.nome ? colab.nome.charAt(0) : '?'}
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-800 leading-snug">
+                            <p className="font-semibold text-slate-200 leading-snug">
                               {colab ? colab.nome : 'Colaborador não encontrado'}
                             </p>
                             <span className="text-[11px] text-slate-400 block">
@@ -879,30 +882,30 @@ export default function Comissoes() {
                         </div>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">{getTipoBadge(item.tipo)}</td>
-                      <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap text-xs">
+                      <td className="py-2.5 px-3 text-right font-medium text-slate-300 whitespace-nowrap text-xs font-mono tabular-nums">
                         {formatarMoeda(item.valor_venda)}
                       </td>
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         {item.percentual !== null &&
                         item.percentual !== undefined &&
                         item.percentual > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-semibold text-[11px] font-mono tabular-nums">
                             {item.percentual}%
                           </span>
                         ) : (
-                          <span className="text-slate-400 italic text-[11px]">Fixo</span>
+                          <span className="text-slate-500 italic text-[11px]">Fixo</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-[#00A3A1] whitespace-nowrap text-xs sm:text-sm">
+                      <td className="py-2.5 px-3 text-right font-bold text-emerald-400 whitespace-nowrap text-xs sm:text-sm font-mono tabular-nums">
                         {formatarMoeda(item.valor_comissao)}
                       </td>
-                      <td className="py-2.5 px-3 text-slate-500 break-words">
+                      <td className="py-2.5 px-3 text-slate-400 break-words">
                         {item.observacao ? (
                           <span title={item.observacao} className="leading-snug block">
                             {item.observacao}
                           </span>
                         ) : (
-                          <span className="text-slate-300 italic">-</span>
+                          <span className="text-slate-600 italic">-</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -911,7 +914,7 @@ export default function Comissoes() {
                             variant="outline"
                             size="sm"
                             onClick={() => handleVerReciboComissao(item)}
-                            className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/70 border-blue-200 hover:bg-blue-100 font-semibold shrink-0"
+                            className="h-7 px-2 text-[11px] text-[#D4AF37] bg-[#0B0C11] border-[#222736] hover:bg-[#151821] font-semibold shrink-0"
                             title="Ver e Imprimir Recibo desta comissão"
                           >
                             Recibo
@@ -920,7 +923,7 @@ export default function Comissoes() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(item)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
+                            className="h-7 w-7 text-slate-400 hover:text-[#D4AF37] hover:bg-[#0B0C11] rounded shrink-0"
                             title="Editar comissão"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -929,7 +932,7 @@ export default function Comissoes() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setItemParaExcluir(item)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
+                            className="h-7 w-7 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded shrink-0"
                             title="Excluir comissão"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -969,13 +972,13 @@ export default function Comissoes() {
         <DialogContent
           preventClose={isComissaoDirty}
           onCloseAttempt={tentarFecharModal}
-          className="max-w-lg bg-white"
+          className="max-w-lg bg-[#151821] border-[#222736] text-slate-100"
         >
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-800">
+            <DialogTitle className="text-base font-bold text-slate-100">
               {itemEmEdicao ? 'Editar Registro de Comissão' : 'Lançar Nova Comissão'}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Informe os dados da venda. O sistema calcula a comissão em tempo real ao preencher o
               percentual ou permite inserir um valor fixo direto.
             </DialogDescription>
@@ -983,12 +986,12 @@ export default function Comissoes() {
 
           <form onSubmit={handleSalvar} className="space-y-4 py-2">
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Colaborador *</Label>
+              <Label className="text-xs font-semibold text-slate-300">Colaborador *</Label>
               <Select value={formColaborador} onValueChange={setFormColaborador}>
-                <SelectTrigger className="mt-1 text-xs bg-white border-[#E5E9F0]">
+                <SelectTrigger className="mt-1 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                   <SelectValue placeholder="Selecione o colaborador" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                   {colaboradores.map((colab) => (
                     <SelectItem key={colab.id} value={colab.id} className="text-xs">
                       {colab.nome} — {colab.cargo} ({colab.setor})
@@ -1000,12 +1003,12 @@ export default function Comissoes() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Tipo de Comissão *</Label>
+                <Label className="text-xs font-semibold text-slate-300">Tipo de Comissão *</Label>
                 <Select value={formTipo} onValueChange={(val) => setFormTipo(val as TipoComissao)}>
-                  <SelectTrigger className="mt-1 text-xs bg-white border-[#E5E9F0]">
+                  <SelectTrigger className="mt-1 text-xs bg-[#0B0C11] border-[#222736] text-slate-200">
                     <SelectValue placeholder="Selecione o tipo" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-200">
                     {TIPOS_COMISSAO.map((tp) => (
                       <SelectItem key={tp} value={tp} className="text-xs">
                         {tp}
@@ -1016,22 +1019,22 @@ export default function Comissoes() {
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Data do Evento *</Label>
+                <Label className="text-xs font-semibold text-slate-300">Data do Evento *</Label>
                 <Input
                   type="date"
                   value={formData}
                   onChange={(e) => setFormData(e.target.value)}
-                  className="mt-1 text-xs"
+                  className="mt-1 text-xs bg-[#0B0C11] border-[#222736] text-slate-200"
                   required
                 />
               </div>
             </div>
 
             {/* Bloco de Valores com Cálculo Automático */}
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-[#E5E9F0] space-y-3">
+            <div className="p-3.5 rounded-lg bg-[#0B0C11] border border-[#222736] space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-[#00A3A1]" />
+                <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
                   Valores & Cálculo Automático
                 </span>
                 <span className="text-[11px] text-slate-400">
@@ -1041,7 +1044,7 @@ export default function Comissoes() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-slate-300">
                     Valor da Venda (R$) *
                   </Label>
                   <Input
@@ -1051,13 +1054,13 @@ export default function Comissoes() {
                     placeholder="Ex: 2400.00"
                     value={formValorVenda}
                     onChange={handleValorVendaChange}
-                    className="mt-1 text-xs font-medium"
+                    className="mt-1 text-xs font-medium bg-[#151821] border-[#222736] text-slate-100"
                     required
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Percentual (%)</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Percentual (%)</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -1066,12 +1069,12 @@ export default function Comissoes() {
                     placeholder="Ex: 10"
                     value={formPercentual}
                     onChange={handlePercentualChange}
-                    className="mt-1 text-xs font-medium"
+                    className="mt-1 text-xs font-medium bg-[#151821] border-[#222736] text-slate-100"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-[#00A3A1]">
+                  <Label className="text-xs font-semibold text-emerald-400">
                     Valor da Comissão (R$) *
                   </Label>
                   <Input
@@ -1081,7 +1084,7 @@ export default function Comissoes() {
                     placeholder="Ex: 240.00"
                     value={formValorComissao}
                     onChange={handleValorComissaoChange}
-                    className="mt-1 text-xs font-bold text-[#00A3A1] border-[#00A3A1]/40 focus:border-[#00A3A1]"
+                    className="mt-1 text-xs font-bold text-emerald-400 bg-[#151821] border-emerald-500/40 focus:border-emerald-500"
                     required
                   />
                 </div>
@@ -1094,12 +1097,12 @@ export default function Comissoes() {
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Observações</Label>
+              <Label className="text-xs font-semibold text-slate-300">Observações</Label>
               <Textarea
                 placeholder="Detalhes da venda, número de contrato, aluno matriculado ou notas..."
                 value={formObservacao}
                 onChange={(e) => setFormObservacao(e.target.value)}
-                className="mt-1 text-xs resize-none"
+                className="mt-1 text-xs resize-none bg-[#0B0C11] border-[#222736] text-slate-200 placeholder:text-slate-500"
                 rows={3}
               />
             </div>
@@ -1109,14 +1112,14 @@ export default function Comissoes() {
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModal}
-                className="text-xs h-9"
+                className="text-xs h-9 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821]"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={salvando}
-                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9"
+                className="bg-[#D4AF37] hover:bg-[#b8952b] text-slate-950 font-bold text-xs h-9"
               >
                 {salvando ? (
                   <>
@@ -1139,21 +1142,23 @@ export default function Comissoes() {
         open={Boolean(itemParaExcluir)}
         onOpenChange={(open) => !open && setItemParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white max-w-md">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-slate-800">
+            <AlertDialogTitle className="text-base font-bold text-slate-100">
               Confirmar exclusão de comissão?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Tem certeza que deseja excluir esta comissão no valor de{' '}
-              <strong className="text-rose-600">
+              <strong className="text-rose-400 font-mono">
                 {formatarMoeda(itemParaExcluir?.valor_comissao || 0)}
               </strong>
               ? Esta ação removerá o registro financeiro de forma permanente.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs h-9">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs h-9 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#151821]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusao}
               className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-9"
