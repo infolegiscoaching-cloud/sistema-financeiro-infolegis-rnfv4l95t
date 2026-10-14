@@ -820,7 +820,7 @@ export function ImportarExtratoSicrediModal({
               e.preventDefault()
             }
           }}
-          className="w-[98vw] sm:w-[96vw] lg:w-[95vw] xl:w-[94vw] max-w-7xl h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
+          className="w-[98vw] sm:w-[96vw] lg:w-[95vw] xl:w-[94vw] max-w-[1680px] h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           {/* Header Fixo */}
           <div className="p-4 sm:p-5 border-b border-[#222736] bg-[#11131B] shrink-0">
