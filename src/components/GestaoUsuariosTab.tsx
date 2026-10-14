@@ -349,19 +349,19 @@ export function GestaoUsuariosTab() {
           <TabsList className="bg-slate-100 p-1 h-9 rounded-lg">
             <TabsTrigger
               value="usuarios"
-              className="text-xs font-semibold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0F4C81] data-[state=active]:shadow-xs rounded-md gap-1.5"
+              className="text-xs font-semibold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-sky-500 data-[state=active]:shadow-xs rounded-md gap-1.5"
             >
               <Users className="h-3.5 w-3.5" />
               Usuários Cadastrados ({usuariosEfetivos.length})
             </TabsTrigger>
             <TabsTrigger
               value="convites"
-              className="text-xs font-semibold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-[#0F4C81] data-[state=active]:shadow-xs rounded-md gap-1.5"
+              className="text-xs font-semibold px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-sky-500 data-[state=active]:shadow-xs rounded-md gap-1.5"
             >
               <LinkIcon className="h-3.5 w-3.5" />
               Convites por Link ({convites.length})
               {totalConvitesPendentes > 0 && (
-                <Badge className="bg-[#0F4C81] text-white text-[9px] px-1.5 py-0 h-4 ml-1">
+                <Badge className="bg-sky-500 text-slate-950 font-bold text-[9px] px-1.5 py-0 h-4 ml-1">
                   {totalConvitesPendentes} pendente(s)
                 </Badge>
               )}
@@ -388,7 +388,7 @@ export function GestaoUsuariosTab() {
             size="sm"
             variant="outline"
             onClick={() => setModalGerarConviteOpen(true)}
-            className="border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/5 text-xs h-9 font-semibold"
+            className="border-sky-400/40 text-sky-400 hover:bg-sky-400/10 text-xs h-9 font-semibold"
           >
             <LinkIcon className="h-3.5 w-3.5 mr-1.5" />
             Gerar Link de Convite
@@ -397,7 +397,7 @@ export function GestaoUsuariosTab() {
           <Button
             size="sm"
             onClick={() => setModalNovoOpen(true)}
-            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+            className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs h-9 shadow-xs"
           >
             <UserPlus className="h-3.5 w-3.5 mr-1.5" />
             Cadastrar Usuário
@@ -406,10 +406,10 @@ export function GestaoUsuariosTab() {
       </div>
 
       {/* Regra de Ouro em Destaque */}
-      <div className="p-3.5 bg-blue-50/80 border border-blue-200/80 rounded-xl text-xs text-blue-900 flex items-start gap-3">
-        <ShieldCheck className="h-5 w-5 text-[#0F4C81] shrink-0 mt-0.5" />
+      <div className="p-3.5 bg-sky-400/10 border border-sky-400/30 rounded-xl text-xs text-sky-300 flex items-start gap-3">
+        <ShieldCheck className="h-5 w-5 text-sky-400 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="font-bold text-[#0F4C81]">
+          <p className="font-bold text-sky-300">
             Convites Seguros por E-mail com Código de Segurança
           </p>
           <p className="text-slate-600 leading-relaxed text-[11.5px]">
@@ -427,8 +427,8 @@ export function GestaoUsuariosTab() {
           <CardHeader className="pb-3 border-b border-slate-100">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-sm font-bold text-[#1F3864] flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#0F4C81]" />
+                <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <Users className="h-4 w-4 text-sky-400" />
                   Usuários Ativos e Cadastrados ({usuariosFiltrados.length})
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500">
@@ -451,7 +451,7 @@ export function GestaoUsuariosTab() {
           <CardContent className="p-0">
             {loading ? (
               <div className="flex flex-col items-center justify-center p-12">
-                <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+                <Loader2 className="h-8 w-8 text-sky-400 animate-spin mb-3" />
                 <p className="text-xs text-slate-500">Carregando lista de usuários...</p>
               </div>
             ) : usuariosFiltrados.length === 0 ? (
@@ -486,7 +486,7 @@ export function GestaoUsuariosTab() {
                         <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2.5">
-                              <div className="h-8 w-8 rounded-full bg-[#0F4C81] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                              <div className="h-8 w-8 rounded-full bg-sky-400/20 border border-sky-400/40 text-sky-300 flex items-center justify-center font-bold text-xs shrink-0">
                                 {u.name ? u.name.charAt(0).toUpperCase() : 'U'}
                               </div>
                               <div>
@@ -512,12 +512,12 @@ export function GestaoUsuariosTab() {
                               variant="outline"
                               className={
                                 isAdmin
-                                  ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold'
+                                  ? 'bg-sky-400/10 text-sky-300 border-sky-400/30 font-semibold'
                                   : 'bg-slate-50 text-slate-700 border-slate-200'
                               }
                             >
                               {isAdmin ? (
-                                <ShieldCheck className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                                <ShieldCheck className="h-3 w-3 mr-1 text-sky-400" />
                               ) : (
                                 <Shield className="h-3 w-3 mr-1 text-slate-400" />
                               )}
@@ -582,7 +582,7 @@ export function GestaoUsuariosTab() {
                                   setModalEditarOpen(true)
                                 }}
                                 title="Editar dados, permissões ou redefinir senha"
-                                className="h-7 w-7 text-slate-600 hover:text-[#0F4C81] hover:bg-slate-100"
+                                className="h-7 w-7 text-slate-600 hover:text-sky-400 hover:bg-slate-100"
                               >
                                 <Edit2 className="h-3.5 w-3.5" />
                               </Button>
@@ -624,8 +624,8 @@ export function GestaoUsuariosTab() {
           <CardHeader className="pb-3 border-b border-slate-100">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-sm font-bold text-[#1F3864] flex items-center gap-2">
-                  <LinkIcon className="h-4 w-4 text-[#0F4C81]" />
+                <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <LinkIcon className="h-4 w-4 text-sky-400" />
                   Links de Convite Enviados ({convitesFiltrados.length})
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500">
@@ -647,7 +647,7 @@ export function GestaoUsuariosTab() {
                 <Button
                   size="sm"
                   onClick={() => setModalGerarConviteOpen(true)}
-                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-8 font-semibold shrink-0"
+                  className="bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs h-8 font-semibold shrink-0"
                 >
                   <LinkIcon className="h-3.5 w-3.5 mr-1.5" />
                   Gerar Convite
@@ -659,7 +659,7 @@ export function GestaoUsuariosTab() {
           <CardContent className="p-0">
             {loadingConvites ? (
               <div className="flex flex-col items-center justify-center p-12">
-                <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+                <Loader2 className="h-8 w-8 text-sky-400 animate-spin mb-3" />
                 <p className="text-xs text-slate-500">Carregando links de convite...</p>
               </div>
             ) : convitesFiltrados.length === 0 ? (
@@ -673,7 +673,7 @@ export function GestaoUsuariosTab() {
                 <Button
                   size="sm"
                   onClick={() => setModalGerarConviteOpen(true)}
-                  className="mt-4 bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+                  className="mt-4 bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs h-9 font-semibold"
                 >
                   <LinkIcon className="h-3.5 w-3.5 mr-1.5" />
                   Gerar Primeiro Convite
@@ -706,7 +706,7 @@ export function GestaoUsuariosTab() {
                           {/* Destinatário */}
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
-                              <Mail className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                              <Mail className="h-3.5 w-3.5 text-sky-400 shrink-0" />
                               <span className="font-mono font-semibold text-slate-800">
                                 {c.email || 'Não informado'}
                               </span>
@@ -716,7 +716,7 @@ export function GestaoUsuariosTab() {
                           {/* Código de Segurança */}
                           <td className="py-3 px-4">
                             {c.security_code ? (
-                              <span className="font-mono font-bold text-xs bg-slate-100 text-[#0F4C81] px-2 py-0.5 rounded border border-slate-200">
+                              <span className="font-mono font-bold text-xs bg-sky-400/10 text-sky-300 px-2 py-0.5 rounded border border-sky-400/30">
                                 {c.security_code}
                               </span>
                             ) : (
@@ -730,12 +730,12 @@ export function GestaoUsuariosTab() {
                               variant="outline"
                               className={
                                 c.role === 'Administrador'
-                                  ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold'
+                                  ? 'bg-sky-400/10 text-sky-300 border-sky-400/30 font-semibold'
                                   : 'bg-slate-50 text-slate-700 border-slate-200'
                               }
                             >
                               {c.role === 'Administrador' ? (
-                                <ShieldCheck className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                                <ShieldCheck className="h-3 w-3 mr-1 text-sky-400" />
                               ) : (
                                 <Shield className="h-3 w-3 mr-1 text-slate-400" />
                               )}
@@ -799,7 +799,7 @@ export function GestaoUsuariosTab() {
                                   disabled={isReenviando}
                                   onClick={() => handleReenviarEmail(c)}
                                   title="Reenviar e-mail de convite com link e código"
-                                  className="h-7 px-2 text-xs text-[#0F4C81] hover:bg-blue-50"
+                                  className="h-7 px-2 text-xs text-sky-400 hover:bg-sky-400/10"
                                 >
                                   {isReenviando ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -818,7 +818,7 @@ export function GestaoUsuariosTab() {
                                 size="sm"
                                 onClick={() => handleCopiarLinkConvite(c)}
                                 title="Copiar link do convite"
-                                className="h-7 px-2 text-xs text-slate-600 hover:text-[#0F4C81] hover:bg-slate-100"
+                                className="h-7 px-2 text-xs text-slate-600 hover:text-sky-400 hover:bg-slate-100"
                               >
                                 <Copy className="h-3.5 w-3.5 mr-1" />
                                 {copiandoId === c.id ? 'Copiado!' : 'Copiar'}

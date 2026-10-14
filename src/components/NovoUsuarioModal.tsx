@@ -201,7 +201,7 @@ export function NovoUsuarioModal({ open, onOpenChange, onSuccess }: NovoUsuarioM
         >
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+              <div className="h-9 w-9 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
                 <UserCheck className="h-5 w-5" />
               </div>
               <div>
@@ -273,7 +273,7 @@ export function NovoUsuarioModal({ open, onOpenChange, onSuccess }: NovoUsuarioM
                       </span>
                     </SelectItem>
                     <SelectItem value="Administrador">
-                      <span className="font-semibold text-[#0F4C81]">Administrador</span>
+                      <span className="font-semibold text-sky-400">Administrador</span>
                       <span className="text-[10px] text-slate-400 block">
                         Acesso total, configurações e gestão de usuários
                       </span>
@@ -299,7 +299,7 @@ export function NovoUsuarioModal({ open, onOpenChange, onSuccess }: NovoUsuarioM
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <SlidersHorizontal className="h-3.5 w-3.5 text-[#0F4C81]" />
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
                       Limites de Acesso Individuais por Área
                     </h4>
                     <p className="text-[11px] text-slate-500">
@@ -400,11 +400,12 @@ export function NovoUsuarioModal({ open, onOpenChange, onSuccess }: NovoUsuarioM
             )}
 
             {role === 'Administrador' && (
-              <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#0F4C81] shrink-0" />
+              <div className="p-3 bg-sky-400/10 border border-sky-400/30 rounded-lg text-xs text-sky-300 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-sky-400 shrink-0" />
                 <span>
-                  Usuários com perfil <strong>Administrador</strong> têm acesso total irrestrito a
-                  todas as áreas, relatórios, configurações e gestão de usuários.
+                  Usuários com perfil <strong className="text-sky-200">Administrador</strong> têm
+                  acesso total irrestrito a todas as áreas, relatórios, configurações e gestão de
+                  usuários.
                 </span>
               </div>
             )}
@@ -422,7 +423,7 @@ export function NovoUsuarioModal({ open, onOpenChange, onSuccess }: NovoUsuarioM
               <Button
                 type="submit"
                 disabled={salvando}
-                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+                className="bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs h-9 font-semibold"
               >
                 {salvando ? (
                   <>

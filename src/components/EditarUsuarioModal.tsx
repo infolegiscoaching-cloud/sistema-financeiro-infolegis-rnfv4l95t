@@ -247,7 +247,7 @@ export function EditarUsuarioModal({
         >
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+              <div className="h-9 w-9 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
                 <Edit3 className="h-5 w-5" />
               </div>
               <div>
@@ -323,7 +323,7 @@ export function EditarUsuarioModal({
                       </span>
                     </SelectItem>
                     <SelectItem value="Administrador">
-                      <span className="font-semibold text-[#0F4C81]">Administrador</span>
+                      <span className="font-semibold text-sky-400">Administrador</span>
                       <span className="text-[10px] text-slate-400 block">
                         Acesso total, configurações e gestão de usuários
                       </span>
@@ -348,7 +348,7 @@ export function EditarUsuarioModal({
               <div className="space-y-3 pt-2">
                 <div>
                   <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#0F4C81]" />
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
                     Limites de Acesso Individuais por Área
                   </h4>
                   <p className="text-[11px] text-slate-500">
@@ -437,11 +437,11 @@ export function EditarUsuarioModal({
             )}
 
             {role === 'Administrador' && (
-              <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#0F4C81] shrink-0" />
+              <div className="p-3 bg-sky-400/10 border border-sky-400/30 rounded-lg text-xs text-sky-300 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-sky-400 shrink-0" />
                 <span>
-                  Usuários <strong>Administradores</strong> têm controle irrestrito a todas as
-                  áreas, finanças, configurações e auditoria.
+                  Usuários <strong className="text-sky-200">Administradores</strong> têm controle
+                  irrestrito a todas as áreas, finanças, configurações e auditoria.
                 </span>
               </div>
             )}
@@ -452,7 +452,7 @@ export function EditarUsuarioModal({
                 variant="outline"
                 size="sm"
                 onClick={() => setRedefinindoSenha(!redefinindoSenha)}
-                className="text-xs h-9 text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5"
+                className="text-xs h-9 text-sky-400 border-sky-400/30 hover:bg-sky-400/10"
               >
                 <KeyRound className="h-3.5 w-3.5 mr-1.5" />
                 {redefinindoSenha ? 'Fechar Redefinição de Senha' : 'Redefinir Senha do Usuário'}
@@ -471,7 +471,7 @@ export function EditarUsuarioModal({
                 <Button
                   type="submit"
                   disabled={salvando}
-                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+                  className="bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs h-9 font-semibold"
                 >
                   {salvando ? (
                     <>
@@ -490,7 +490,7 @@ export function EditarUsuarioModal({
           {redefinindoSenha && (
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 mt-3 animate-fade-in">
               <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[#0F4C81]" />
+                <KeyRound className="h-4 w-4 text-sky-400" />
                 <h4 className="text-xs font-bold text-slate-800">
                   Redefinir Senha de {usuario.name}
                 </h4>

@@ -246,7 +246,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
         >
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+              <div className="h-9 w-9 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
                 <Mail className="h-5 w-5" />
               </div>
               <div>
@@ -294,11 +294,11 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
                   <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4 text-[#0F4C81]" />
+                    <Sparkles className="h-4 w-4 text-sky-400" />
                     Dados do Convite Vinculado
                   </span>
                   <span className="text-[11px] text-slate-600">
-                    Perfil: <strong className="text-[#0F4C81]">{conviteGerado.role}</strong> &bull;
+                    Perfil: <strong className="text-sky-400">{conviteGerado.role}</strong> &bull;
                     Válido por {diasValidade} dias
                   </span>
                 </div>
@@ -321,7 +321,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                     </Label>
                     <div className="flex items-center gap-2">
                       <div className="flex-1 bg-white border border-emerald-300 rounded-md p-2 flex items-center justify-between">
-                        <span className="font-mono text-lg font-bold tracking-widest text-[#0F4C81]">
+                        <span className="font-mono text-lg font-bold tracking-widest text-sky-400">
                           {conviteGerado.security_code}
                         </span>
                         <span className="text-[10px] text-emerald-700 font-medium">
@@ -364,7 +364,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                       type="button"
                       onClick={handleCopiarLink}
                       size="sm"
-                      className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 px-3 shrink-0"
+                      className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs h-9 px-3 shrink-0"
                     >
                       {copiadoLink ? (
                         <>
@@ -413,7 +413,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                   <Button
                     type="button"
                     onClick={handleResetFechar}
-                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+                    className="bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs h-9 font-semibold"
                   >
                     Concluir
                   </Button>
@@ -424,10 +424,10 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
             /* FORMULÁRIO DE GERAÇÃO */
             <form onSubmit={handleGerar} className="space-y-4 pt-2">
               {/* Campo E-mail do Destinatário — Primeira coisa */}
-              <div className="space-y-1.5 p-3 bg-blue-50/50 rounded-lg border border-blue-200">
+              <div className="space-y-1.5 p-3 bg-sky-400/10 rounded-lg border border-sky-400/30">
                 <Label
                   htmlFor="convite-email"
-                  className="text-xs font-bold text-[#0F4C81] flex items-center gap-1.5"
+                  className="text-xs font-bold text-sky-400 flex items-center gap-1.5"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   E-mail do Convidado *
@@ -438,7 +438,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                   placeholder="Ex.: novo.colaborador@infolegis.com.br"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="text-xs bg-white border-blue-200 focus-visible:ring-[#0F4C81]"
+                  className="text-xs bg-white border-sky-300 focus-visible:ring-sky-400"
                   required
                 />
                 <p className="text-[11px] text-slate-500">
@@ -465,7 +465,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                         </span>
                       </SelectItem>
                       <SelectItem value="Administrador">
-                        <span className="font-semibold text-[#0F4C81]">Administrador</span>
+                        <span className="font-semibold text-sky-400">Administrador</span>
                         <span className="text-[10px] text-slate-400 block">
                           Acesso total, configurações e gestão de usuários
                         </span>
@@ -501,7 +501,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <SlidersHorizontal className="h-3.5 w-3.5 text-[#0F4C81]" />
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
                         Limites de Acesso do Convidado
                       </h4>
                       <p className="text-[11px] text-slate-500">
@@ -603,11 +603,11 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
               )}
 
               {role === 'Administrador' && (
-                <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#0F4C81] shrink-0" />
+                <div className="p-3 bg-sky-400/10 border border-sky-400/30 rounded-lg text-xs text-sky-300 flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-sky-400 shrink-0" />
                   <span>
-                    O convidado terá perfil <strong>Administrador</strong> com acesso pleno a todas
-                    as funções, cadastros, relatórios e configurações.
+                    O convidado terá perfil <strong className="text-sky-200">Administrador</strong>{' '}
+                    com acesso pleno a todas as funções, cadastros, relatórios e configurações.
                   </span>
                 </div>
               )}
@@ -625,7 +625,7 @@ export function GerarConviteModal({ open, onOpenChange, onSuccess }: GerarConvit
                 <Button
                   type="submit"
                   disabled={salvando}
-                  className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+                  className="bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs h-9 font-semibold"
                 >
                   {salvando ? (
                     <>

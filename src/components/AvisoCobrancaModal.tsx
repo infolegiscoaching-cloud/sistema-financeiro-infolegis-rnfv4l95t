@@ -58,7 +58,7 @@ const TONS_DISPONIVEIS: TomConfig[] = [
     id: 'profissional',
     label: 'Neutro / Corporativo',
     descricao: 'Tom formal equilibrado e objetivo para o setor financeiro.',
-    badgeCor: 'bg-blue-50 text-[#0F4C81] border-blue-200',
+    badgeCor: 'bg-sky-400/10 text-sky-300 border-sky-400/30',
     destaque: 'Padrão profissional recomendado',
   },
   {

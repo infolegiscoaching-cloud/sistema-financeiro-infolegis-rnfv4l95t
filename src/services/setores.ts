@@ -30,7 +30,11 @@ export interface ImpactoRemocaoSetor {
 }
 
 export const PALETA_CORES_PADRAO = [
-  { cor: '#0F4C81', bg: 'bg-[#0F4C81]/10', badge: 'bg-[#0F4C81] text-white' },
+  {
+    cor: '#7DB8FF',
+    bg: 'bg-sky-400/10',
+    badge: 'bg-sky-400/20 text-sky-300 border border-sky-400/30',
+  },
   { cor: '#7C3AED', bg: 'bg-[#7C3AED]/10', badge: 'bg-[#7C3AED] text-white' },
   { cor: '#EA580C', bg: 'bg-[#EA580C]/10', badge: 'bg-[#EA580C] text-white' },
   { cor: '#059669', bg: 'bg-[#059669]/10', badge: 'bg-[#059669] text-white' },
@@ -278,9 +282,12 @@ export const setoresService = {
               : setorKey === 'certificado_digital'
                 ? 4
                 : todos.length + 1,
-      cor: opcoes?.cor || fallbackInfo?.cor || '#0F4C81',
-      cor_bg: opcoes?.cor_bg || fallbackInfo?.corBg || 'bg-[#0F4C81]/10',
-      cor_badge: opcoes?.cor_badge || fallbackInfo?.corBadge || 'bg-[#0F4C81] text-white',
+      cor: opcoes?.cor || fallbackInfo?.cor || '#7DB8FF',
+      cor_bg: opcoes?.cor_bg || fallbackInfo?.corBg || 'bg-sky-400/10',
+      cor_badge:
+        opcoes?.cor_badge ||
+        fallbackInfo?.corBadge ||
+        'bg-sky-400/20 text-sky-300 border border-sky-400/30',
     })
 
     return record

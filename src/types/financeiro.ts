@@ -418,9 +418,9 @@ export const SETORES: Record<SetorPadrao, SetorInfo> & Record<string, SetorInfo>
   contabil: {
     id: 'contabil',
     nome: 'Contábil',
-    cor: '#0F4C81',
-    corBg: 'bg-[#0F4C81]/10',
-    corBadge: 'bg-[#0F4C81] text-white',
+    cor: '#7DB8FF',
+    corBg: 'bg-sky-400/10',
+    corBadge: 'bg-sky-400/20 text-sky-300 border border-sky-400/30',
     subdivisoes: ['Honorários', 'Consultoria', 'Serviços Contábeis'],
   },
   marketing: {

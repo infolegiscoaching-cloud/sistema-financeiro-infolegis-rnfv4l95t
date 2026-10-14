@@ -2293,7 +2293,7 @@ export default function ContasReceber() {
     const tipoNormalizado = String(tipo).toLowerCase() as TipoPagamentoReceber
     const labelMap: Record<TipoPagamentoReceber, { label: string; color: string }> = {
       pix: { label: 'PIX', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-      cartao: { label: 'Cartão', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+      cartao: { label: 'Cartão', color: 'bg-sky-400/10 text-sky-300 border-sky-400/30' },
       dinheiro: { label: 'Dinheiro', color: 'bg-teal-50 text-teal-700 border-teal-200' },
       boleto: { label: 'Boleto', color: 'bg-amber-50 text-amber-700 border-amber-200' },
       transferencia: { label: 'Transf.', color: 'bg-purple-50 text-purple-700 border-purple-200' },
@@ -2326,8 +2326,8 @@ export default function ContasReceber() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
-        <p className="text-sm text-slate-500">Carregando contas a receber...</p>
+        <Loader2 className="h-8 w-8 text-sky-400 animate-spin mb-3" />
+        <p className="text-sm text-slate-400">Carregando contas a receber...</p>
       </div>
     )
   }
@@ -2367,9 +2367,9 @@ export default function ContasReceber() {
           </Link>
           <Button
             onClick={handleNovo}
-            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+            className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs sm:text-sm h-10 px-4 shadow-sm"
           >
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 mr-2 text-slate-950" />
             Nova Receita
           </Button>
         </div>
@@ -2382,7 +2382,7 @@ export default function ContasReceber() {
             <span className="text-[11px] font-semibold text-slate-400 uppercase">
               Total Faturado
             </span>
-            <p className="text-xl font-bold text-[#0F4C81] mt-1">{formatarMoeda(totalReceitas)}</p>
+            <p className="text-xl font-bold text-sky-300 mt-1">{formatarMoeda(totalReceitas)}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {receitasFiltradas.length} entradas no período
             </p>
@@ -2589,7 +2589,7 @@ export default function ContasReceber() {
 
       {/* Toolbar de Baixa em Lote (F1) */}
       {selecionadasIds.length > 0 && (
-        <div className="bg-[#0F4C81] text-white p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-md animate-fade-in">
+        <div className="bg-[#1E293B] border border-sky-400/30 text-white p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-md animate-fade-in">
           <div className="flex items-center gap-2">
             <CheckSquare className="h-5 w-5 text-emerald-300" />
             <span className="font-semibold text-sm">
@@ -2655,7 +2655,7 @@ export default function ContasReceber() {
                     onCheckedChange={toggleSelecionarTodas}
                     disabled={contasElegiveisSelecaoVisiveis.length === 0}
                     aria-label="Marcar todas as contas a receber visíveis"
-                    className="border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]"
+                    className="border-slate-400 data-[state=checked]:bg-sky-500 data-[state=checked]:border-sky-500"
                   />
                 </th>
 
@@ -2669,9 +2669,9 @@ export default function ContasReceber() {
                     <span>Data</span>
                     {colunaOrdenacao === 'data' ? (
                       direcaoOrdenacao === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowUp className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       ) : (
-                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       )
                     ) : (
                       <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
@@ -2689,9 +2689,9 @@ export default function ContasReceber() {
                     <span>Descrição da Receita</span>
                     {colunaOrdenacao === 'descricao' ? (
                       direcaoOrdenacao === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowUp className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       ) : (
-                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       )
                     ) : (
                       <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
@@ -2709,9 +2709,9 @@ export default function ContasReceber() {
                     <span>Cliente / Empresa</span>
                     {colunaOrdenacao === 'cliente' ? (
                       direcaoOrdenacao === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowUp className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       ) : (
-                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       )
                     ) : (
                       <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
@@ -2729,9 +2729,9 @@ export default function ContasReceber() {
                     <span>Setor / Origem</span>
                     {colunaOrdenacao === 'setor' ? (
                       direcaoOrdenacao === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowUp className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       ) : (
-                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       )
                     ) : (
                       <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
@@ -2749,9 +2749,9 @@ export default function ContasReceber() {
                     <span>Forma / Conta</span>
                     {colunaOrdenacao === 'forma_conta' ? (
                       direcaoOrdenacao === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowUp className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       ) : (
-                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       )
                     ) : (
                       <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
@@ -2769,9 +2769,9 @@ export default function ContasReceber() {
                     <span>Situação</span>
                     {colunaOrdenacao === 'situacao' ? (
                       direcaoOrdenacao === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowUp className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       ) : (
-                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       )
                     ) : (
                       <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
@@ -2789,9 +2789,9 @@ export default function ContasReceber() {
                     <span>Valor (R$)</span>
                     {colunaOrdenacao === 'valor' ? (
                       direcaoOrdenacao === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowUp className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       ) : (
-                        <ArrowDown className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                        <ArrowDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                       )
                     ) : (
                       <ArrowUpDown className="h-3 w-3 text-slate-400 opacity-60 hover:opacity-100 shrink-0" />
@@ -2827,7 +2827,7 @@ export default function ContasReceber() {
                   return (
                     <tr
                       key={r.id}
-                      className={`hover:bg-slate-50/70 transition-colors ${isChecked ? 'bg-blue-50/40' : ''}`}
+                      className={`hover:bg-slate-50/70 transition-colors ${isChecked ? 'bg-sky-500/10' : ''}`}
                     >
                       {/* Checkbox de Linha */}
                       <td className="py-2.5 px-3 text-center">
@@ -2839,7 +2839,7 @@ export default function ContasReceber() {
                           className={
                             !elegivelSelecao
                               ? 'opacity-40 cursor-not-allowed border-slate-300'
-                              : 'border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]'
+                              : 'border-slate-400 data-[state=checked]:bg-sky-500 data-[state=checked]:border-sky-500'
                           }
                         />
                       </td>
@@ -2861,7 +2861,7 @@ export default function ContasReceber() {
                           {r.identificador_titulo && (
                             <Badge
                               variant="outline"
-                              className="font-mono text-[10px] font-bold text-[#0F4C81] border-[#0F4C81]/30 bg-[#0F4C81]/5 px-1.5 py-0"
+                              className="font-mono text-[10px] font-bold text-sky-300 border-sky-400/30 bg-sky-400/10 px-1.5 py-0"
                               title={`Identificador do Título / Boleto: ${r.identificador_titulo}`}
                             >
                               🏷️ {r.identificador_titulo}
@@ -2896,7 +2896,7 @@ export default function ContasReceber() {
                             <span
                               className={`inline-flex items-center justify-center h-4 w-4 rounded-full text-[9px] font-bold shrink-0 ${
                                 clienteVinculado.tipo === 'pj'
-                                  ? 'bg-[#0F4C81]/15 text-[#0F4C81]'
+                                  ? 'bg-sky-400/15 text-sky-300'
                                   : 'bg-[#00A3A1]/15 text-[#00A3A1]'
                               }`}
                               title={clienteVinculado.tipo === 'pj' ? 'Empresa' : 'Pessoa Física'}
@@ -2912,7 +2912,7 @@ export default function ContasReceber() {
                                 setClienteHistorico(cliCompleto)
                                 setModalHistoricoAberto(true)
                               }}
-                              className="font-semibold text-slate-800 hover:text-[#0F4C81] hover:underline text-[11px] break-words text-left transition-colors cursor-pointer"
+                              className="font-semibold text-slate-800 hover:text-sky-400 hover:underline text-[11px] break-words text-left transition-colors cursor-pointer"
                               title={`Ver histórico geral de ${clienteVinculado.nome}`}
                             >
                               {clienteVinculado.nome}
@@ -2959,10 +2959,10 @@ export default function ContasReceber() {
                               ).trim()
                               return docBoleto ? (
                                 <div
-                                  className="flex items-center gap-1 text-[11px] font-mono font-medium text-[#0F4C81] truncate max-w-[150px]"
+                                  className="flex items-center gap-1 text-[11px] font-mono font-medium text-sky-300 truncate max-w-[150px]"
                                   title={`Boleto: ${docBoleto}`}
                                 >
-                                  <FileText className="h-3 w-3 text-[#0F4C81] shrink-0" />
+                                  <FileText className="h-3 w-3 text-sky-300 shrink-0" />
                                   <span className="truncate">{docBoleto}</span>
                                 </div>
                               ) : (
@@ -2979,7 +2979,7 @@ export default function ContasReceber() {
                               {contaVinculada.tipo === 'caixa' ? (
                                 <Coins className="h-3 w-3 text-[#00A3A1] shrink-0" />
                               ) : (
-                                <Landmark className="h-3 w-3 text-[#0F4C81] shrink-0" />
+                                <Landmark className="h-3 w-3 text-sky-300 shrink-0" />
                               )}
                               <span className="truncate">{contaVinculada.nome}</span>
                             </div>
@@ -3046,7 +3046,7 @@ export default function ContasReceber() {
                               className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold tracking-tight uppercase border shrink-0 ${
                                 isPf
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-blue-50 text-[#0F4C81] border-blue-200'
+                                  : 'bg-sky-400/10 text-sky-300 border-sky-400/30'
                               }`}
                               title={isPf ? 'Pessoa Física (PF)' : 'Pessoa Jurídica (PJ)'}
                             >
@@ -3133,7 +3133,7 @@ export default function ContasReceber() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(r)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
+                            className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-sky-400/10 rounded shrink-0"
                             title="Editar receita"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -3333,7 +3333,7 @@ export default function ContasReceber() {
                     onClick={() => setModalidadeReceita('unica')}
                     className={`py-1.5 px-2 rounded-md text-xs font-medium transition-all text-center ${
                       modalidadeReceita === 'unica'
-                        ? 'bg-white text-[#0F4C81] shadow-xs font-semibold border border-slate-200/80'
+                        ? 'bg-white text-sky-400 shadow-xs font-semibold border border-slate-200/80'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -3344,7 +3344,7 @@ export default function ContasReceber() {
                     onClick={() => setModalidadeReceita('parcelada')}
                     className={`py-1.5 px-2 rounded-md text-xs font-medium transition-all text-center ${
                       modalidadeReceita === 'parcelada'
-                        ? 'bg-white text-[#0F4C81] shadow-xs font-semibold border border-slate-200/80'
+                        ? 'bg-white text-sky-400 shadow-xs font-semibold border border-slate-200/80'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -3355,7 +3355,7 @@ export default function ContasReceber() {
                     onClick={() => setModalidadeReceita('recorrente')}
                     className={`py-1.5 px-2 rounded-md text-xs font-medium transition-all text-center ${
                       modalidadeReceita === 'recorrente'
-                        ? 'bg-white text-[#0F4C81] shadow-xs font-semibold border border-slate-200/80'
+                        ? 'bg-white text-sky-400 shadow-xs font-semibold border border-slate-200/80'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -3407,11 +3407,11 @@ export default function ContasReceber() {
                     onClick={() => setTipoPessoa('pj')}
                     className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
                       tipoPessoa === 'pj'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400/40 shadow-xs'
                         : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
                     }`}
                   >
-                    <span className="w-2 h-2 rounded-full bg-blue-300 inline-block" />
+                    <span className="w-2 h-2 rounded-full bg-sky-300 inline-block" />
                     Pessoa Jurídica (PJ)
                   </button>
                   <button
@@ -3419,7 +3419,7 @@ export default function ContasReceber() {
                     onClick={() => setTipoPessoa('pf')}
                     className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
                       tipoPessoa === 'pf'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 shadow-xs'
                         : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
                     }`}
                   >
@@ -3438,7 +3438,7 @@ export default function ContasReceber() {
                   <Link
                     to="/clientes"
                     target="_blank"
-                    className="text-[11px] text-[#0F4C81] hover:underline font-medium"
+                    className="text-[11px] text-sky-400 hover:underline font-medium"
                   >
                     + Gerenciar clientes
                   </Link>
@@ -3468,7 +3468,7 @@ export default function ContasReceber() {
                       Setor de Origem *
                     </Label>
                     {!itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada && (
-                      <span className="text-[10px] text-sky-700 font-semibold bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">
+                      <span className="text-[10px] text-sky-300 font-semibold bg-sky-400/10 px-1.5 py-0.5 rounded border border-sky-400/30">
                         Sugerido automaticamente
                       </span>
                     )}
@@ -3484,7 +3484,7 @@ export default function ContasReceber() {
                       id="setor"
                       className={`bg-slate-50 border-[#E5E9F0] ${
                         !itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada
-                          ? 'ring-1 ring-sky-300 bg-sky-50/20'
+                          ? 'ring-1 ring-sky-400/50 bg-sky-400/10'
                           : ''
                       }`}
                     >
@@ -3577,9 +3577,9 @@ export default function ContasReceber() {
               {/* BLOCO ESPECÍFICO CONFORME A MODALIDADE */}
               {/* CASO 1: PARCELADA */}
               {!itemEmEdicao && modalidadeReceita === 'parcelada' ? (
-                <div className="p-3 bg-blue-50/60 border border-blue-200/80 rounded-lg space-y-3 animate-fade-in">
+                <div className="p-3 bg-sky-400/10 border border-sky-400/30 rounded-lg space-y-3 animate-fade-in">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F4C81] flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
                       <Layers className="h-3.5 w-3.5" />
                       Configuração do Parcelamento
                     </span>
@@ -3853,7 +3853,7 @@ export default function ContasReceber() {
                     <Link
                       to="/contas"
                       target="_blank"
-                      className="text-[11px] text-[#0F4C81] hover:underline font-medium"
+                      className="text-[11px] text-sky-400 hover:underline font-medium"
                     >
                       + Cadastrar conta
                     </Link>
@@ -3878,16 +3878,16 @@ export default function ContasReceber() {
 
               {/* Bloco de Boleto: Nomenclatura por curso + Número do documento */}
               {tipoPagamento === 'boleto' && (
-                <div className="p-3.5 bg-blue-50/60 border border-blue-200/80 rounded-lg space-y-3 animate-fade-in">
+                <div className="p-3.5 bg-sky-400/10 border border-sky-400/30 rounded-lg space-y-3 animate-fade-in">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-[#0F4C81] flex items-center gap-1">
+                      <span className="text-xs font-bold text-sky-300 flex items-center gap-1">
                         <FileText className="h-3.5 w-3.5" />
                         Identificação do Boleto Bancário
                       </span>
                     </div>
                     {numeroDocBoleto.trim() && (
-                      <span className="text-[11px] font-mono text-blue-900 bg-white/80 border border-blue-200 px-2 py-0.5 rounded">
+                      <span className="text-[11px] font-mono text-sky-300 bg-slate-900/80 border border-sky-400/30 px-2 py-0.5 rounded">
                         Identificador:{' '}
                         <strong>
                           {nomenclaturaBoleto ? `${nomenclaturaBoleto} ` : ''}
@@ -3922,7 +3922,7 @@ export default function ContasReceber() {
                         <SelectContent className="bg-white max-h-56">
                           {opcoesNomenclaturas.map((op) => (
                             <SelectItem key={op.prefixo} value={op.prefixo} className="text-xs">
-                              <span className="font-mono font-bold text-[#0F4C81] mr-1.5">
+                              <span className="font-mono font-bold text-sky-400 mr-1.5">
                                 {op.prefixo}
                               </span>
                               <span className="text-slate-500">({op.label})</span>
@@ -4008,7 +4008,7 @@ export default function ContasReceber() {
                 <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5 animate-fade-in">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <CalendarDays className="h-4 w-4 text-[#0F4C81]" />
+                      <CalendarDays className="h-4 w-4 text-sky-400" />
                       Prévia dos Lançamentos a Gerar ({listaPreviaGerada.length})
                     </span>
                     {listaPreviaGerada.length > 0 && (
@@ -4037,7 +4037,7 @@ export default function ContasReceber() {
                             className="flex items-center justify-between py-1.5 px-2.5 rounded bg-slate-50 hover:bg-slate-100 text-xs border border-slate-100"
                           >
                             <div className="flex items-center gap-2 min-w-0 pr-2">
-                              <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-full bg-blue-100 text-[#0F4C81] text-[10px] font-bold">
+                              <span className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-full bg-sky-400/20 text-sky-300 text-[10px] font-bold border border-sky-400/30">
                                 {itemG.numero}
                               </span>
                               <div className="flex flex-col min-w-0">
@@ -4048,7 +4048,7 @@ export default function ContasReceber() {
                                   {itemG.descricao}
                                 </span>
                                 {itemG.numeroDocumento && (
-                                  <span className="text-[10px] font-mono text-[#0F4C81]">
+                                  <span className="text-[10px] font-mono text-sky-400">
                                     Doc: {itemG.numeroDocumento}
                                   </span>
                                 )}
@@ -4088,7 +4088,7 @@ export default function ContasReceber() {
               <Button
                 type="submit"
                 disabled={salvando}
-                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+                className="text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
               >
                 {salvando ? (
                   <>
@@ -4237,7 +4237,7 @@ export default function ContasReceber() {
                           }}
                           className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
                             modoAjusteModal === 'reais'
-                              ? 'bg-[#0F4C81] text-white'
+                              ? 'bg-sky-500 text-slate-950 font-bold'
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
@@ -4255,7 +4255,7 @@ export default function ContasReceber() {
                           }}
                           className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
                             modoAjusteModal === 'percentual'
-                              ? 'bg-[#0F4C81] text-white'
+                              ? 'bg-sky-500 text-slate-950 font-bold'
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
@@ -4350,7 +4350,7 @@ export default function ContasReceber() {
                       onClick={() => setTipoPagamentoModal(tp.id)}
                       className={`py-2 px-2 rounded-lg border text-xs font-medium text-center transition-colors ${
                         tipoPagamentoModal === tp.id
-                          ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs font-semibold'
+                          ? 'bg-sky-500/20 text-sky-300 border-sky-400/40 shadow-xs font-semibold'
                           : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
                       }`}
                     >
@@ -4428,9 +4428,9 @@ export default function ContasReceber() {
                   type="checkbox"
                   checked={gerarReciboAoReceber}
                   onChange={(e) => setGerarReciboAoReceber(e.target.checked)}
-                  className="rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                  className="rounded border-slate-300 text-sky-400 focus:ring-sky-400"
                 />
-                <span className="font-semibold text-[#0F4C81]">
+                <span className="font-semibold text-sky-400">
                   Gerar recibo oficial imediatamente e abrir visualização para impressão
                 </span>
               </label>

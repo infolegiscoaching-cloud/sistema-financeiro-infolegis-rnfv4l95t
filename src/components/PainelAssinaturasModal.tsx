@@ -225,14 +225,14 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
         <DialogHeader className="p-4 sm:p-5 bg-slate-50 border-b border-[#E5E9F0] shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-sky-400/10 text-sky-400 flex items-center justify-center shrink-0">
                 <FileCheck className="h-5 w-5" />
               </div>
               <div>
                 <DialogTitle className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                   Acompanhamento de Assinaturas Digitais
                   {alunoFiltro && (
-                    <Badge variant="outline" className="text-xs border-[#0F4C81] text-[#0F4C81]">
+                    <Badge variant="outline" className="text-xs border-sky-400/40 text-sky-400">
                       {alunoFiltro.nome}
                     </Badge>
                   )}
@@ -280,7 +280,7 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
         <div className="flex-1 overflow-y-auto p-2 sm:p-4">
           {carregando ? (
             <div className="p-12 text-center">
-              <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-2" />
+              <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-2" />
               <p className="text-xs text-slate-500">Carregando lista de assinaturas...</p>
             </div>
           ) : registrosFiltrados.length === 0 ? (
@@ -417,7 +417,7 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-7 w-7 p-0 text-[#0F4C81] hover:bg-blue-50"
+                              className="h-7 w-7 p-0 text-sky-400 hover:bg-sky-400/10"
                             >
                               <ExternalLink className="h-3 w-3" />
                             </Button>

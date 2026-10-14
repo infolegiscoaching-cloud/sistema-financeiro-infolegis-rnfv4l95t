@@ -1297,8 +1297,8 @@ export default function ContasPagar() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
-        <p className="text-sm text-slate-500">Carregando contas a pagar...</p>
+        <Loader2 className="h-8 w-8 text-sky-400 animate-spin mb-3" />
+        <p className="text-sm text-slate-400">Carregando contas a pagar...</p>
       </div>
     )
   }
@@ -1321,9 +1321,9 @@ export default function ContasPagar() {
         </div>
         <Button
           onClick={handleNovo}
-          className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+          className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs sm:text-sm h-10 px-4 shadow-sm"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 mr-2 text-slate-950" />
           Nova Conta
         </Button>
       </div>
@@ -1506,7 +1506,7 @@ export default function ContasPagar() {
 
       {/* Toolbar de Baixa em Lote (F1) */}
       {selecionadasIds.length > 0 && (
-        <div className="bg-[#0F4C81] text-white p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-md animate-fade-in">
+        <div className="bg-[#1E293B] border border-sky-400/30 text-white p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-md animate-fade-in">
           <div className="flex items-center gap-2">
             <CheckSquare className="h-5 w-5 text-emerald-300" />
             <span className="font-semibold text-sm">
@@ -1572,7 +1572,7 @@ export default function ContasPagar() {
                     onCheckedChange={toggleSelecionarTodas}
                     disabled={contasElegiveisPagarVisiveis.length === 0}
                     aria-label="Marcar todas as contas a pagar elegíveis visíveis"
-                    className="border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]"
+                    className="border-slate-400 data-[state=checked]:bg-sky-500 data-[state=checked]:border-sky-500"
                   />
                 </th>
                 <th className="py-2.5 px-3 text-left w-24">Vencimento</th>
@@ -1606,7 +1606,7 @@ export default function ContasPagar() {
                   return (
                     <tr
                       key={conta.id}
-                      className={`hover:bg-slate-50/70 transition-colors ${isChecked ? 'bg-blue-50/40' : ''}`}
+                      className={`hover:bg-slate-50/70 transition-colors ${isChecked ? 'bg-sky-500/10' : ''}`}
                     >
                       {/* Checkbox da Linha */}
                       <td className="py-2.5 px-3 text-center">
@@ -1618,7 +1618,7 @@ export default function ContasPagar() {
                           className={
                             !elegivel
                               ? 'opacity-40 cursor-not-allowed border-slate-300'
-                              : 'border-slate-400 data-[state=checked]:bg-[#0F4C81] data-[state=checked]:border-[#0F4C81]'
+                              : 'border-slate-400 data-[state=checked]:bg-sky-500 data-[state=checked]:border-sky-500'
                           }
                         />
                       </td>
@@ -1680,7 +1680,7 @@ export default function ContasPagar() {
                       <td className="py-2.5 px-3 break-words">
                         {fornecedorNome ? (
                           <div className="flex items-center gap-1.5 text-slate-800 font-medium">
-                            <Truck className="h-3.5 w-3.5 text-[#0F4C81] shrink-0" />
+                            <Truck className="h-3.5 w-3.5 text-sky-400 shrink-0" />
                             <span className="break-words" title={fornecedorNome}>
                               {fornecedorNome}
                             </span>
@@ -1717,7 +1717,7 @@ export default function ContasPagar() {
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border ${
                             isPf
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-blue-50 text-[#0F4C81] border-blue-200'
+                              : 'bg-sky-400/10 text-sky-300 border-sky-400/30'
                           }`}
                         >
                           {isPf ? 'PF' : 'PJ'}
@@ -1814,7 +1814,7 @@ export default function ContasPagar() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(conta)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
+                            className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-sky-400/10 rounded shrink-0"
                             title="Editar conta"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1935,11 +1935,11 @@ export default function ContasPagar() {
                     onClick={() => setTipoPessoa('pj')}
                     className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
                       tipoPessoa === 'pj'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400/40 shadow-xs'
                         : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
                     }`}
                   >
-                    <span className="w-2 h-2 rounded-full bg-blue-300 inline-block" />
+                    <span className="w-2 h-2 rounded-full bg-sky-300 inline-block" />
                     Pessoa Jurídica (PJ)
                   </button>
                   <button
@@ -1947,7 +1947,7 @@ export default function ContasPagar() {
                     onClick={() => setTipoPessoa('pf')}
                     className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md text-xs font-semibold border transition-all ${
                       tipoPessoa === 'pf'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 shadow-xs'
                         : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
                     }`}
                   >
@@ -1966,7 +1966,7 @@ export default function ContasPagar() {
                       Setor responsável *
                     </Label>
                     {!itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada && (
-                      <span className="text-[10px] text-sky-700 font-semibold bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">
+                      <span className="text-[10px] text-sky-300 font-semibold bg-sky-400/10 px-1.5 py-0.5 rounded border border-sky-400/30">
                         Sugerido automaticamente
                       </span>
                     )}
@@ -1982,7 +1982,7 @@ export default function ContasPagar() {
                       id="setor"
                       className={`bg-slate-50 border-[#E5E9F0] ${
                         !itemEmEdicao && sugestaoAtual && sugestaoFoiAplicada
-                          ? 'ring-1 ring-sky-300 bg-sky-50/20'
+                          ? 'ring-1 ring-sky-400/50 bg-sky-400/10'
                           : ''
                       }`}
                     >
@@ -2236,7 +2236,7 @@ export default function ContasPagar() {
               <Button
                 type="submit"
                 disabled={salvando}
-                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+                className="text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
               >
                 {salvando ? (
                   <>
@@ -2296,7 +2296,7 @@ export default function ContasPagar() {
                     onClick={() => setTipoSaidaModal('pagamento')}
                     className={`py-2 px-3 rounded-lg border text-xs font-medium text-center transition-colors ${
                       tipoSaidaModal === 'pagamento'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400/40 shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
                     }`}
                   >
@@ -2307,7 +2307,7 @@ export default function ContasPagar() {
                     onClick={() => setTipoSaidaModal('adiantamento')}
                     className={`py-2 px-3 rounded-lg border text-xs font-medium text-center transition-colors ${
                       tipoSaidaModal === 'adiantamento'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400/40 shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
                     }`}
                   >
@@ -2318,7 +2318,7 @@ export default function ContasPagar() {
                     onClick={() => setTipoSaidaModal('vale')}
                     className={`py-2 px-3 rounded-lg border text-xs font-medium text-center transition-colors ${
                       tipoSaidaModal === 'vale'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400/40 shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
                     }`}
                   >
@@ -2461,9 +2461,9 @@ export default function ContasPagar() {
                   type="checkbox"
                   checked={gerarReciboAoPagar}
                   onChange={(e) => setGerarReciboAoPagar(e.target.checked)}
-                  className="rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                  className="rounded border-slate-300 text-sky-400 focus:ring-sky-400"
                 />
-                <span className="font-semibold text-[#0F4C81]">
+                <span className="font-semibold text-sky-400">
                   Gerar recibo oficial de quitação para o fornecedor
                 </span>
               </label>

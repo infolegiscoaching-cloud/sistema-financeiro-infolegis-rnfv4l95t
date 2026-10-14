@@ -102,7 +102,7 @@ export function AuditoriaTab() {
       return 'bg-amber-50 text-amber-700 border-amber-200'
     }
     if (a.includes('login') || a.includes('logout') || a.includes('senha')) {
-      return 'bg-blue-50 text-[#0F4C81] border-blue-200'
+      return 'bg-sky-400/10 text-sky-300 border-sky-400/30'
     }
     return 'bg-slate-50 text-slate-700 border-slate-200'
   }
@@ -153,7 +153,7 @@ export function AuditoriaTab() {
 
       {/* Informativo de Auditoria */}
       <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 flex items-start gap-3">
-        <Info className="h-4 w-4 text-[#0F4C81] shrink-0 mt-0.5" />
+        <Info className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
         <div className="space-y-0.5">
           <p className="font-semibold text-slate-800">Rastreabilidade e Conformidade Corporativa</p>
           <p className="text-[11.5px] text-slate-500 leading-relaxed">
@@ -169,8 +169,8 @@ export function AuditoriaTab() {
         <CardHeader className="pb-3 border-b border-slate-100">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-sm font-bold text-[#1F3864] flex items-center gap-2">
-                <FileClock className="h-4 w-4 text-[#0F4C81]" />
+              <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <FileClock className="h-4 w-4 text-sky-400" />
                 Histórico de Ações Registradas ({logsFiltrados.length})
               </CardTitle>
               <CardDescription className="text-xs text-slate-500">
@@ -183,7 +183,7 @@ export function AuditoriaTab() {
         <CardContent className="p-0">
           {loading ? (
             <div className="flex flex-col items-center justify-center p-12">
-              <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+              <Loader2 className="h-8 w-8 text-sky-400 animate-spin mb-3" />
               <p className="text-xs text-slate-500">Carregando trilha de auditoria...</p>
             </div>
           ) : logsFiltrados.length === 0 ? (

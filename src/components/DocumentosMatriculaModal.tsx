@@ -382,7 +382,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
         <DialogHeader className="p-4 sm:p-5 bg-white border-b border-[#E5E9F0] shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-sky-400/10 text-sky-400 flex items-center justify-center shrink-0">
                 <FileCheck className="h-5 w-5" />
               </div>
               <div>
@@ -416,7 +416,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                 size="sm"
                 onClick={handleBaixarTodos}
                 disabled={Boolean(baixando)}
-                className="text-xs border-[#0F4C81]/40 text-[#0F4C81] hover:bg-[#0F4C81]/5 font-semibold h-9 shadow-xs"
+                className="text-xs border-sky-400/40 text-sky-400 hover:bg-sky-400/10 font-semibold h-9 shadow-xs"
               >
                 {baixando === 'todos' ? (
                   <>
@@ -445,15 +445,15 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
             <TabsList className="bg-slate-100 p-1 rounded-lg">
               <TabsTrigger
                 value="ficha"
-                className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-[#0F4C81] data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
+                className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-sky-600 data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
               >
-                <FileText className="h-3.5 w-3.5 text-[#0F4C81]" />
+                <FileText className="h-3.5 w-3.5 text-sky-500" />
                 1. Ficha Cadastral
               </TabsTrigger>
 
               <TabsTrigger
                 value="contrato"
-                className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-[#0F4C81] data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
+                className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-sky-600 data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
               >
                 <GraduationCap className="h-3.5 w-3.5 text-[#EA580C]" />
                 2. Contrato (
@@ -468,7 +468,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               {isBoleto && (
                 <TabsTrigger
                   value="termo"
-                  className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-[#0F4C81] data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
+                  className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-sky-600 data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
                 >
                   <CreditCard className="h-3.5 w-3.5 text-[#00A3A1]" />
                   3. Termo de Boletos
@@ -517,7 +517,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     size="sm"
                     onClick={handleBaixarFicha}
                     disabled={baixando === 'ficha'}
-                    className="h-8 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold"
+                    className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
                   >
                     {baixando === 'ficha' ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
@@ -532,7 +532,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               {/* Prévia da Ficha */}
               {carregandoFicha ? (
                 <div className="p-12 text-center bg-white rounded-lg border border-slate-200 w-full max-w-[820px]">
-                  <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-2" />
+                  <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-2" />
                   <p className="text-xs text-slate-500">Carregando Ficha Cadastral...</p>
                 </div>
               ) : (
@@ -549,7 +549,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
             >
               <div className="w-full max-w-[820px] flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-[#E5E9F0] shadow-xs">
                 <div className="flex items-center gap-2">
-                  <Badge className="bg-[#0F4C81] text-white border-0 text-[11px] font-medium">
+                  <Badge className="bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[11px] font-medium">
                     Contrato &bull; Modelo: {variante.tituloObjeto}
                   </Badge>
                   <span className="text-xs text-slate-500 hidden sm:inline flex items-center gap-1">
@@ -581,7 +581,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     size="sm"
                     onClick={handleBaixarContrato}
                     disabled={baixando === 'contrato'}
-                    className="h-8 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold"
+                    className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
                   >
                     {baixando === 'contrato' ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
@@ -595,7 +595,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
 
               {carregandoContrato ? (
                 <div className="p-12 text-center bg-white rounded-lg border border-slate-200">
-                  <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-2" />
+                  <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-2" />
                   <p className="text-xs text-slate-500">
                     Processando cláusulas e assinatura digital...
                   </p>
@@ -650,7 +650,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                       size="sm"
                       onClick={handleBaixarTermo}
                       disabled={baixando === 'termo'}
-                      className="h-8 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold"
+                      className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
                     >
                       {baixando === 'termo' ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
@@ -665,7 +665,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                 {/* Prévia do Termo */}
                 {carregandoTermo ? (
                   <div className="p-12 text-center bg-white rounded-lg border border-slate-200 w-full max-w-[820px]">
-                    <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-2" />
+                    <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-2" />
                     <p className="text-xs text-slate-500">Carregando Termo de Boletos...</p>
                   </div>
                 ) : (

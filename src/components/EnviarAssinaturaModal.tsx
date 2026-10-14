@@ -309,13 +309,13 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
       <DialogContent className="max-w-xl bg-white border-[#E5E9F0] p-0 overflow-hidden">
         <DialogHeader className="p-5 pb-4 bg-slate-50 border-b border-[#E5E9F0]">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-sky-400/10 text-sky-400 flex items-center justify-center shrink-0">
               <Share2 className="h-5 w-5" />
             </div>
             <div>
               <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
                 Enviar para Assinatura Digital
-                <Badge className="bg-blue-100 text-[#0F4C81] border-0 text-[10px] font-semibold">
+                <Badge className="bg-sky-400/15 text-sky-400 border border-sky-400/30 text-[10px] font-semibold">
                   {isLote ? 'Link Único de Pacote' : 'WhatsApp & E-mail'}
                 </Badge>
               </DialogTitle>
@@ -343,8 +343,8 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
           {/* Se ainda não gerou o link */}
           {!linkGerado && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-blue-50/60 rounded-lg border border-blue-200 text-xs text-slate-700 space-y-1 leading-relaxed">
-                <span className="font-semibold text-[#0F4C81] block">
+              <div className="p-3.5 bg-sky-400/10 rounded-lg border border-sky-400/30 text-xs text-slate-700 space-y-1 leading-relaxed">
+                <span className="font-semibold text-sky-400 block">
                   {isLote
                     ? 'Como funciona o Link Único do Pacote:'
                     : 'Como funciona o envio sem integração externa:'}
@@ -453,7 +453,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
               <Button
                 onClick={handleGerarLink}
                 disabled={gerandoLink}
-                className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold text-xs h-10 shadow-xs gap-2"
+                className="w-full bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs h-10 shadow-xs gap-2"
               >
                 {gerandoLink ? (
                   <>
@@ -486,23 +486,23 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
               </div>
 
               {/* CARD DESTAQUE: LINK ÚNICO DO PACOTE */}
-              <div className="p-3.5 bg-blue-50/70 border-2 border-[#0F4C81]/30 rounded-lg space-y-2">
+              <div className="p-3.5 bg-sky-400/10 border-2 border-sky-400/30 rounded-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <LinkIcon className="h-4 w-4 text-[#0F4C81]" />
+                    <LinkIcon className="h-4 w-4 text-sky-400" />
                     <span className="text-xs font-bold text-slate-900">
                       {isLote ? 'Link Único do Pacote (Sequencial)' : 'Link Direto de Assinatura'}
                     </span>
                   </div>
                   <Badge
                     variant="outline"
-                    className="text-[10px] border-[#0F4C81] text-[#0F4C81] font-semibold"
+                    className="text-[10px] border-sky-400/40 text-sky-400 font-semibold"
                   >
                     1 Tela &bull; {isLote ? `${itensPacoteGerados.length} Docs` : '1 Doc'}
                   </Badge>
                 </div>
 
-                <div className="p-2.5 bg-white rounded border border-blue-200 flex items-center justify-between gap-2">
+                <div className="p-2.5 bg-white rounded border border-sky-300/40 flex items-center justify-between gap-2">
                   <span className="text-xs font-mono text-slate-700 truncate select-all">
                     {linkGerado}
                   </span>
@@ -526,7 +526,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                       )}
                     </Button>
                     <a href={linkGerado} target="_blank" rel="noreferrer">
-                      <Button size="sm" variant="ghost" className="h-8 text-xs text-[#0F4C81]">
+                      <Button size="sm" variant="ghost" className="h-8 text-xs text-sky-400">
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
                     </a>
@@ -590,7 +590,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-[#0F4C81]" />
+                    <Mail className="h-4 w-4 text-sky-400" />
                     <span className="text-xs font-bold text-slate-800">
                       Mensagem Pronta para E-mail
                     </span>
@@ -599,7 +599,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                     size="sm"
                     variant="ghost"
                     onClick={handleCopiarEmail}
-                    className="h-7 text-xs text-[#0F4C81] hover:bg-blue-50 font-medium"
+                    className="h-7 text-xs text-sky-400 hover:bg-sky-400/10 font-medium"
                   >
                     {copiadoEmail ? (
                       <>
@@ -662,13 +662,9 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                             )}
                           </Button>
                           <a href={item.linkLeitura} target="_blank" rel="noreferrer">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0 text-[#0F4C81]"
-                            >
-                              <ExternalLink className="h-3 w-3" />
-                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-sky-400">
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Button>{' '}
                           </a>
                         </div>
                       </div>

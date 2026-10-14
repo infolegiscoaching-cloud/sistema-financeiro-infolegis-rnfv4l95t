@@ -118,7 +118,7 @@ export function AtualizarCnpjsModal({
     <Dialog open={aberto} onOpenChange={handleFechar}>
       <DialogContent className="sm:max-w-xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center gap-2 text-[#0F4C81]">
+          <div className="flex items-center gap-2 text-sky-400">
             <RefreshCw className={`h-5 w-5 ${emExecucao ? 'animate-spin' : ''}`} />
             <DialogTitle className="text-base font-bold text-slate-800">
               Atualização Cadastral em Lote (CNPJs)
@@ -137,12 +137,12 @@ export function AtualizarCnpjsModal({
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-slate-700 text-xs flex items-center gap-1.5">
-                  <Building className="h-4 w-4 text-[#0F4C81]" />
+                  <Building className="h-4 w-4 text-sky-400" />
                   Empresas aptas para consulta
                 </span>
                 <Badge
                   variant="outline"
-                  className="font-mono bg-white text-[#0F4C81] border-[#0F4C81]/30"
+                  className="font-mono bg-white text-sky-400 border-sky-400/30"
                 >
                   {totalCnpjs} CNPJs localizados
                 </Badge>
@@ -177,7 +177,7 @@ export function AtualizarCnpjsModal({
           {emExecucao && progresso && (
             <div className="space-y-3.5 p-4 bg-slate-50 border border-slate-200 rounded-xl">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#0F4C81] flex items-center gap-2">
+                <span className="font-semibold text-sky-400 flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin text-[#00A3A1]" />
                   Processando {progresso.atual} de {progresso.total} CNPJs
                 </span>
@@ -194,7 +194,7 @@ export function AtualizarCnpjsModal({
                   {progresso.clienteAtualNome}
                 </div>
                 {progresso.cnpjAtual && (
-                  <div className="font-mono text-[11px] text-[#0F4C81]">
+                  <div className="font-mono text-[11px] text-sky-400">
                     {formatarCnpj(progresso.cnpjAtual)}
                   </div>
                 )}
@@ -332,7 +332,7 @@ export function AtualizarCnpjsModal({
             <Button
               type="button"
               onClick={handleFechar}
-              className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white h-9"
+              className="text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold h-9"
             >
               Concluir
             </Button>
@@ -350,7 +350,7 @@ export function AtualizarCnpjsModal({
                 type="button"
                 onClick={handleIniciar}
                 disabled={totalCnpjs === 0}
-                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white h-9 shadow-xs"
+                className="text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold h-9 shadow-xs"
               >
                 <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                 Iniciar Atualização ({totalCnpjs})
