@@ -319,7 +319,7 @@ export default function ImportarDados() {
   const getIconeTipo = (t: TipoImportacao) => {
     switch (t) {
       case 'clientes':
-        return <Users className="h-5 w-5 text-[#0F4C81]" />
+        return <Users className="h-5 w-5 text-sky-400" />
       case 'fornecedores':
         return <Truck className="h-5 w-5 text-[#00A3A1]" />
       case 'contas_pagar':
@@ -329,7 +329,7 @@ export default function ImportarDados() {
       case 'contas_receber':
         return <ArrowUpCircle className="h-5 w-5 text-emerald-600" />
       case 'contas_recebidas':
-        return <CheckCircle2 className="h-5 w-5 text-[#0F4C81]" />
+        return <CheckCircle2 className="h-5 w-5 text-sky-400" />
     }
   }
 
@@ -339,7 +339,7 @@ export default function ImportarDados() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-xl border border-[#E5E9F0] shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81]">
+            <span className="p-2 rounded-lg bg-sky-400/10 text-sky-400">
               <UploadCloud className="h-6 w-6" />
             </span>
             <div>
@@ -397,7 +397,7 @@ export default function ImportarDados() {
               onClick={() => handleTrocarTipo(t)}
               className={`p-3.5 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between ${
                 isAtivo
-                  ? 'bg-white border-[#0F4C81] shadow-md ring-2 ring-[#0F4C81]/20'
+                  ? 'bg-white border-sky-400 shadow-md ring-2 ring-sky-400/20'
                   : 'bg-white/80 border-[#E5E9F0] hover:bg-white hover:border-slate-300'
               }`}
             >
@@ -406,7 +406,7 @@ export default function ImportarDados() {
                   {getIconeTipo(t)}
                 </span>
                 {isAtivo && (
-                  <Badge className="bg-[#0F4C81] text-white text-[10px] px-1.5 py-0">Ativo</Badge>
+                  <Badge className="bg-sky-500 text-white text-[10px] px-1.5 py-0">Ativo</Badge>
                 )}
               </div>
               <div>
@@ -481,7 +481,7 @@ export default function ImportarDados() {
                 <Button
                   variant="outline"
                   onClick={() => baixarModeloCsv(tipoSelecionado)}
-                  className="w-full flex items-center justify-center gap-2 text-xs font-semibold h-10 border-blue-200 hover:bg-blue-50 hover:text-blue-800 text-blue-700"
+                  className="w-full flex items-center justify-center gap-2 text-xs font-semibold h-10 border-sky-400/30 hover:bg-sky-400/10 text-sky-400"
                 >
                   <Download className="h-4 w-4" />
                   Modelo CSV (.csv pt-BR)
@@ -494,12 +494,12 @@ export default function ImportarDados() {
             </div>
 
             {/* DICAS DE VALIDAÇÃO */}
-            <div className="p-3 bg-blue-50/70 rounded-lg border border-blue-100 text-xs text-blue-900 space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-xs text-[#0F4C81]">
+            <div className="p-3 bg-sky-400/10 rounded-lg border border-sky-400/30 text-xs text-sky-300 space-y-1">
+              <div className="flex items-center gap-1.5 font-bold text-xs text-sky-400">
                 <Info className="h-3.5 w-3.5" />
                 Regras de Validação Automática:
               </div>
-              <ul className="list-disc list-inside text-[11px] text-blue-800 space-y-0.5 pl-1">
+              <ul className="list-disc list-inside text-[11px] text-sky-300 space-y-0.5 pl-1">
                 <li>
                   Valores aceitam padrão brasileiro (ex: <strong>1.234,56</strong> ou{' '}
                   <strong>1234,56</strong>).
@@ -522,7 +522,7 @@ export default function ImportarDados() {
           <CardHeader className="pb-3 border-b border-[#E5E9F0]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-md bg-[#0F4C81]/10 text-[#0F4C81]">
+                <span className="p-1.5 rounded-md bg-sky-400/10 text-sky-400">
                   <UploadCloud className="h-4 w-4" />
                 </span>
                 <div>
@@ -571,15 +571,15 @@ export default function ImportarDados() {
               onClick={() => inputArquivoRef.current?.click()}
               className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-3 ${
                 estaArrastando
-                  ? 'border-[#0F4C81] bg-[#0F4C81]/5 scale-[1.01]'
+                  ? 'border-sky-400 bg-sky-400/10 scale-[1.01]'
                   : arquivoAtual
                     ? 'border-emerald-300 bg-emerald-50/40'
-                    : 'border-slate-300 hover:border-[#0F4C81] hover:bg-slate-50/70'
+                    : 'border-slate-300 hover:border-sky-400 hover:bg-slate-50/70'
               }`}
             >
               {lendoArquivo ? (
                 <div className="py-6 flex flex-col items-center gap-2">
-                  <Loader2 className="h-10 w-10 text-[#0F4C81] animate-spin" />
+                  <Loader2 className="h-10 w-10 text-sky-400 animate-spin" />
                   <p className="text-sm font-bold text-slate-700">Lendo e validando linhas...</p>
                   <p className="text-xs text-slate-500">
                     Verificando colunas, cálculos e duplicidades
@@ -605,13 +605,13 @@ export default function ImportarDados() {
                 </div>
               ) : (
                 <>
-                  <div className="p-4 rounded-full bg-slate-100 text-[#0F4C81]">
+                  <div className="p-4 rounded-full bg-slate-100 text-sky-400">
                     <UploadCloud className="h-8 w-8" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm font-bold text-slate-700">
                       Arraste e solte o arquivo aqui, ou{' '}
-                      <span className="text-[#0F4C81] underline">procure no computador</span>
+                      <span className="text-sky-400 underline">procure no computador</span>
                     </p>
                     <p className="text-xs text-slate-500">
                       Formatos aceitos: Microsoft Excel (.xlsx, .xls) ou Texto delimitado (.csv)
@@ -704,7 +704,7 @@ export default function ImportarDados() {
                     variant={filtroTabela === 'todos' ? 'default' : 'ghost'}
                     onClick={() => setFiltroTabela('todos')}
                     className={`h-7 text-xs ${
-                      filtroTabela === 'todos' ? 'bg-[#0F4C81] text-white' : 'text-slate-600'
+                      filtroTabela === 'todos' ? 'bg-sky-500 text-white' : 'text-slate-600'
                     }`}
                   >
                     Todos ({resultadoParse.totalLidas})
@@ -1009,7 +1009,7 @@ export default function ImportarDados() {
                 <Button
                   onClick={handleConfirmarImportacao}
                   disabled={importando || resultadoParse.linhasValidas === 0}
-                  className="bg-[#0F4C81] hover:bg-[#0c3c66] text-white font-bold text-xs flex items-center gap-2"
+                  className="bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center gap-2"
                 >
                   {importando ? (
                     <>
@@ -1058,9 +1058,9 @@ export default function ImportarDados() {
                     {resumoFinal.totalImportadas}
                   </p>
                 </div>
-                <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-                  <p className="text-[11px] font-semibold text-blue-700">Atualizados</p>
-                  <p className="text-xl font-bold text-blue-800">{resumoFinal.totalAtualizadas}</p>
+                <div className="p-3 bg-sky-400/10 rounded-lg border border-sky-400/30">
+                  <p className="text-[11px] font-semibold text-sky-400">Atualizados</p>
+                  <p className="text-xl font-bold text-sky-400">{resumoFinal.totalAtualizadas}</p>
                 </div>
                 <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
                   <p className="text-[11px] font-semibold text-amber-700">Pulados (Duplicados)</p>
@@ -1100,7 +1100,7 @@ export default function ImportarDados() {
                           it.status === 'importado'
                             ? 'bg-emerald-100 text-emerald-800'
                             : it.status === 'atualizado'
-                              ? 'bg-blue-100 text-blue-800'
+                              ? 'bg-sky-400/20 text-sky-400'
                               : it.status === 'ignorado_duplicado'
                                 ? 'bg-amber-100 text-amber-800'
                                 : 'bg-rose-100 text-rose-800'
@@ -1124,7 +1124,7 @@ export default function ImportarDados() {
           <DialogFooter>
             <Button
               onClick={() => setModalResumoAberto(false)}
-              className="bg-[#0F4C81] text-white hover:bg-[#0c3c66] text-xs font-bold"
+              className="bg-sky-500 text-white hover:bg-sky-600 text-xs font-bold"
             >
               Fechar Resumo
             </Button>

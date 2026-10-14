@@ -1485,7 +1485,7 @@ export default function DevedoresECobrancas() {
       case 'Em aberto':
         return 'bg-amber-100 text-amber-900 border-amber-300 font-semibold'
       case 'Negociando':
-        return 'bg-blue-100 text-blue-900 border-blue-300 font-semibold'
+        return 'bg-sky-400/20 text-sky-300 border-sky-400/40 font-semibold'
       case 'Pago/Quitado':
         return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-semibold'
       default:
@@ -1511,7 +1511,7 @@ export default function DevedoresECobrancas() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[420px]">
-        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+        <Loader2 className="h-8 w-8 text-sky-400 animate-spin mb-3" />
         <p className="text-sm text-slate-600 font-semibold">
           Carregando módulo integrado de Devedores e Cobranças...
         </p>
@@ -1528,8 +1528,8 @@ export default function DevedoresECobrancas() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E9F0] shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
-              <Users className="h-5 w-5 text-[#0F4C81]" />
+            <div className="h-9 w-9 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
+              <Users className="h-5 w-5 text-sky-400" />
             </div>
             <div>
               <h2 className="text-xl font-bold text-[#1F3864]">Devedores e Cobranças</h2>
@@ -1572,16 +1572,16 @@ export default function DevedoresECobrancas() {
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-9 border-[#0F4C81]/30 text-[#0F4C81] hover:bg-[#0F4C81]/5 font-semibold"
+              className="text-xs h-9 border-sky-400/30 text-sky-400 hover:bg-sky-400/10 font-semibold"
             >
-              <Handshake className="h-4 w-4 mr-1.5 text-[#0F4C81]" />
+              <Handshake className="h-4 w-4 mr-1.5 text-sky-400" />
               Módulo RENEG
             </Button>
           </Link>
 
           <Button
             onClick={handleNovoDevedor}
-            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold text-xs h-9 px-3.5 shadow-sm"
+            className="bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs h-9 px-3.5 shadow-sm"
           >
             <Plus className="h-4 w-4 mr-1.5" />
             Novo Devedor
@@ -1598,10 +1598,10 @@ export default function DevedoresECobrancas() {
               <span className="text-[10px] font-semibold text-slate-400 uppercase">
                 Devedores Únicos
               </span>
-              <p className="text-xl font-black text-[#0F4C81] mt-0.5">{metricas.totalDevedores}</p>
+              <p className="text-xl font-black text-sky-400 mt-0.5">{metricas.totalDevedores}</p>
               <p className="text-[10px] text-slate-500">Pessoas / Empresas</p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
               <Users className="h-4 w-4" />
             </div>
           </CardContent>
@@ -1648,20 +1648,20 @@ export default function DevedoresECobrancas() {
         {/* Card 4: Alertas Hoje (IA) */}
         <Card
           onClick={() => mudarAba('inteligente')}
-          className="border-[#00A3A1]/40 bg-gradient-to-br from-teal-50/70 via-white to-blue-50/60 shadow-xs cursor-pointer hover:border-[#00A3A1] transition-all"
+          className="border-[#00A3A1]/40 bg-gradient-to-br from-teal-50/70 via-white to-sky-50/60 shadow-xs cursor-pointer hover:border-[#00A3A1] transition-all"
         >
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-[10px] font-bold text-[#0F4C81] uppercase flex items-center gap-1">
+              <span className="text-[10px] font-bold text-sky-400 uppercase flex items-center gap-1">
                 <Sparkles className="h-3 w-3 text-[#00A3A1]" />
                 Alertas Hoje (IA)
               </span>
-              <p className="text-xl font-black text-[#0F4C81] mt-0.5">
+              <p className="text-xl font-black text-sky-400 mt-0.5">
                 {metricas.totalAlertasHoje} contatos
               </p>
               <p className="text-[10px] text-[#00A3A1] font-semibold">Priorizados para agir</p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-[#00A3A1]/20 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-lg bg-[#00A3A1]/20 text-sky-400 flex items-center justify-center">
               <Sparkles className="h-4 w-4 text-[#00A3A1]" />
             </div>
           </CardContent>
@@ -1673,21 +1673,21 @@ export default function DevedoresECobrancas() {
             mudarAba('faixas')
             setFaixaVencimento('vencendo_15')
           }}
-          className="border-[#E5E9F0] bg-white shadow-xs cursor-pointer hover:border-[#0F4C81] transition-all"
+          className="border-[#E5E9F0] bg-white shadow-xs cursor-pointer hover:border-sky-400 transition-all"
         >
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-[10px] font-semibold text-[#0F4C81] uppercase">
+              <span className="text-[10px] font-semibold text-sky-400 uppercase">
                 Próximos 15 Dias
               </span>
-              <p className="text-xl font-black text-[#0F4C81] mt-0.5">
+              <p className="text-xl font-black text-sky-400 mt-0.5">
                 {formatarMoeda(totalValor15Dias)}
               </p>
               <p className="text-[10px] text-slate-500 font-medium">
                 {contasVencendo15Dias.length} título(s) a vencer
               </p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
               <Calendar className="h-4 w-4" />
             </div>
           </CardContent>
@@ -1700,14 +1700,14 @@ export default function DevedoresECobrancas() {
           <TabsList className="bg-slate-100 p-1 flex-wrap">
             <TabsTrigger
               value="devedores"
-              className="text-xs font-semibold data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white"
+              className="text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white"
             >
               <Users className="h-3.5 w-3.5 mr-1.5" />
               Lista de Devedores Únicos ({devedoresConsolidados.length})
             </TabsTrigger>
             <TabsTrigger
               value="faixas"
-              className="text-xs font-semibold data-[state=active]:bg-[#0F4C81] data-[state=active]:text-white"
+              className="text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white"
             >
               <Clock className="h-3.5 w-3.5 mr-1.5" />
               Faixas de Vencimento ({contasComUrgencia.length})
@@ -1900,7 +1900,7 @@ export default function DevedoresECobrancas() {
                                     setClienteHistorico(cliParaModal)
                                     setModalHistoricoClienteAberto(true)
                                   }}
-                                  className="font-semibold text-slate-900 hover:text-[#0F4C81] hover:underline block text-xs leading-snug break-words text-left transition-colors cursor-pointer"
+                                  className="font-semibold text-slate-900 hover:text-sky-400 hover:underline block text-xs leading-snug break-words text-left transition-colors cursor-pointer"
                                   title={`Ver histórico geral de ${d.nome}`}
                                 >
                                   {d.nome}
@@ -2024,7 +2024,7 @@ export default function DevedoresECobrancas() {
                                 variant="outline"
                                 onClick={() => handleIniciarAcordo(d)}
                                 disabled={d.valor_em_aberto <= 0}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] bg-blue-50/80 border-[#0F4C81]/30 hover:bg-[#0F4C81] hover:text-white font-bold shrink-0 disabled:opacity-40 transition-all duration-150"
+                                className="h-7 px-2 text-[11px] text-sky-400 bg-sky-400/10 border-sky-400/30 hover:bg-sky-500 hover:text-white font-bold shrink-0 disabled:opacity-40 transition-all duration-150"
                                 title="Renegociar dívida (gerar acordo RENEG)"
                               >
                                 <Handshake className="h-3 w-3 mr-1" />
@@ -2035,7 +2035,7 @@ export default function DevedoresECobrancas() {
                               <Button
                                 size="sm"
                                 onClick={() => handleAbrirCobranca(d)}
-                                className="h-7 px-2.5 text-[11px] bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-bold shadow-xs shrink-0"
+                                className="h-7 px-2.5 text-[11px] bg-sky-500 hover:bg-sky-600 text-white font-bold shadow-xs shrink-0"
                                 title="Ações de Cobrança: WhatsApp, E-mail nos 3 tons e Notificação Extrajudicial em PDF"
                               >
                                 <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
@@ -2073,7 +2073,7 @@ export default function DevedoresECobrancas() {
                                 size="icon"
                                 title="Editar dados do devedor"
                                 onClick={() => handleEditarDevedor(d)}
-                                className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 rounded shrink-0"
+                                className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-slate-100 rounded shrink-0"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
@@ -2165,20 +2165,20 @@ export default function DevedoresECobrancas() {
               <Card
                 onClick={() => setFaixaVencimento('vencendo_15')}
                 className={cn(
-                  'border bg-white shadow-xs cursor-pointer transition-all border-l-4 border-l-[#0F4C81] hover:shadow-sm',
-                  faixaVencimento === 'vencendo_15' && 'ring-2 ring-[#0F4C81] bg-blue-50/10',
+                  'border bg-white shadow-xs cursor-pointer transition-all border-l-4 border-l-sky-500 hover:shadow-sm',
+                  faixaVencimento === 'vencendo_15' && 'ring-2 ring-sky-400 bg-sky-400/10',
                 )}
               >
                 <CardHeader className="flex flex-row items-center justify-between pb-1 pt-3.5 px-4">
                   <div>
-                    <span className="text-[10px] font-bold text-[#0F4C81] uppercase">
+                    <span className="text-[10px] font-bold text-sky-400 uppercase">
                       3. Vencendo em 15 Dias
                     </span>
-                    <CardTitle className="text-xl font-black text-[#0F4C81] mt-0.5">
+                    <CardTitle className="text-xl font-black text-sky-400 mt-0.5">
                       {formatarMoeda(totalValor15Dias)}
                     </CardTitle>
                   </div>
-                  <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
                     <CalendarClock className="h-4 w-4" />
                   </div>
                 </CardHeader>
@@ -2228,7 +2228,7 @@ export default function DevedoresECobrancas() {
                       onClick={() => setFaixaVencimento('todas')}
                       className={
                         faixaVencimento === 'todas'
-                          ? 'h-7 text-xs bg-[#0F4C81] text-white font-medium'
+                          ? 'h-7 text-xs bg-sky-500 text-white font-medium'
                           : 'h-7 text-xs text-slate-600 border-[#E5E9F0]'
                       }
                     >
@@ -2266,8 +2266,8 @@ export default function DevedoresECobrancas() {
                       onClick={() => setFaixaVencimento('vencendo_15')}
                       className={
                         faixaVencimento === 'vencendo_15'
-                          ? 'h-7 text-xs bg-[#0F4C81] text-white font-semibold'
-                          : 'h-7 text-xs text-[#0F4C81] border-blue-200 hover:bg-blue-50'
+                          ? 'h-7 text-xs bg-sky-500 text-white font-semibold'
+                          : 'h-7 text-xs text-sky-400 border-sky-400/30 hover:bg-sky-400/10'
                       }
                     >
                       Vencendo em 15 Dias ({contasVencendo15Dias.length})
@@ -2420,7 +2420,7 @@ export default function DevedoresECobrancas() {
                                       setClienteHistorico(cliCompleto)
                                       setModalHistoricoClienteAberto(true)
                                     }}
-                                    className="font-bold text-slate-800 hover:text-[#0F4C81] hover:underline text-xs block leading-snug text-left transition-colors cursor-pointer"
+                                    className="font-bold text-slate-800 hover:text-sky-400 hover:underline text-xs block leading-snug text-left transition-colors cursor-pointer"
                                     title={`Ver histórico geral de ${cli.nome}`}
                                   >
                                     {cli.nome}
@@ -2485,7 +2485,7 @@ export default function DevedoresECobrancas() {
                                 <Button
                                   size="sm"
                                   onClick={() => handleAbrirAvisoConta(c)}
-                                  className="h-7 px-2 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs shrink-0"
+                                  className="h-7 px-2 text-xs bg-sky-500 hover:bg-sky-600 text-white font-semibold shadow-xs shrink-0"
                                   title="Aviso de cobrança para esta conta"
                                 >
                                   <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
@@ -2523,7 +2523,7 @@ export default function DevedoresECobrancas() {
               <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-md bg-[#0F4C81] text-white">
+                    <span className="p-1 rounded-md bg-sky-500 text-white">
                       <Sparkles className="h-4 w-4 text-[#00A3A1]" />
                     </span>
                     <h3 className="font-bold text-slate-100 text-sm sm:text-base">
@@ -2565,7 +2565,7 @@ export default function DevedoresECobrancas() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[#0F4C81]" />
+                  <Clock className="h-4 w-4 text-sky-400" />
                   Fila Priorizada de Cobrança (Ordem Sugerida pela IA)
                 </h4>
                 <span className="text-xs text-slate-500">
@@ -2605,7 +2605,7 @@ export default function DevedoresECobrancas() {
                                 #{idx + 1}
                               </span>
                               <span
-                                className="font-bold text-sm text-slate-800 hover:text-[#0F4C81] cursor-pointer"
+                                className="font-bold text-sm text-slate-800 hover:text-sky-400 cursor-pointer"
                                 onClick={() => {
                                   setDevedorParaFicha(dev)
                                   setModalFichaAberto(true)
@@ -2700,7 +2700,7 @@ export default function DevedoresECobrancas() {
                                   setDevedorParaCobrar(dev)
                                   setModalInteligenteAberto(true)
                                 }}
-                                className="h-8 text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-semibold shadow-xs"
+                                className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-white font-semibold shadow-xs"
                               >
                                 <MessageSquare className="h-3.5 w-3.5 mr-1 text-[#00A3A1]" />
                                 Cobrar Agora
@@ -2831,7 +2831,7 @@ export default function DevedoresECobrancas() {
                     type="checkbox"
                     checked={formConsentimentoWhatsapp}
                     onChange={(e) => setFormConsentimentoWhatsapp(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-500 focus:ring-sky-500"
                   />
                   <span className="text-xs text-slate-600 leading-snug">
                     <strong>Consentimento LGPD</strong> — autorizo o contato de cobrança por
@@ -2997,7 +2997,7 @@ export default function DevedoresECobrancas() {
                 type="submit"
                 size="sm"
                 disabled={salvandoDevedor}
-                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-semibold px-4"
+                className="bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold px-4"
               >
                 {salvandoDevedor ? (
                   <>
@@ -3139,7 +3139,7 @@ export default function DevedoresECobrancas() {
                       onClick={() => setTipoPagamentoModal(tp.id)}
                       className={`py-2 px-2 rounded-lg border text-xs font-medium text-center transition-colors ${
                         tipoPagamentoModal === tp.id
-                          ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
+                          ? 'bg-sky-500 text-white border-sky-500 shadow-xs'
                           : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
                       }`}
                     >
@@ -3189,9 +3189,9 @@ export default function DevedoresECobrancas() {
                   type="checkbox"
                   checked={gerarReciboAoReceber}
                   onChange={(e) => setGerarReciboAoReceber(e.target.checked)}
-                  className="rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                  className="rounded border-slate-300 text-sky-500 focus:ring-sky-500"
                 />
-                <span className="font-semibold text-[#0F4C81]">
+                <span className="font-semibold text-sky-400">
                   Gerar recibo oficial imediatamente e abrir visualização para impressão
                 </span>
               </label>

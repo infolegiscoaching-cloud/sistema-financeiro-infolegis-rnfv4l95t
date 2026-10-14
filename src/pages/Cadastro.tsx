@@ -110,7 +110,7 @@ export default function Cadastro() {
                     placeholder="Seu Nome"
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
-                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-[#0F4C81]"
+                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-sky-400"
                     required
                   />
                 </div>
@@ -128,7 +128,7 @@ export default function Cadastro() {
                     placeholder="seu.email@infolegis.com.br"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-[#0F4C81]"
+                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-sky-400"
                     required
                   />
                 </div>
@@ -146,7 +146,7 @@ export default function Cadastro() {
                     placeholder="••••••••"
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
-                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-[#0F4C81]"
+                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-sky-400"
                     required
                   />
                 </div>
@@ -164,7 +164,7 @@ export default function Cadastro() {
                     placeholder="••••••••"
                     value={confirmarSenha}
                     onChange={(e) => setConfirmarSenha(e.target.value)}
-                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-[#0F4C81]"
+                    className="pl-9 bg-slate-50/50 border-[#E5E9F0] focus-visible:ring-sky-400"
                     required
                   />
                 </div>
@@ -175,7 +175,7 @@ export default function Cadastro() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium shadow-sm transition-all"
+                className="w-full bg-sky-500 hover:bg-sky-600 text-white font-medium shadow-sm transition-all"
               >
                 {loading ? (
                   <>
@@ -192,7 +192,7 @@ export default function Cadastro() {
 
               <p className="text-center text-xs text-slate-500 mt-2">
                 Já possui uma conta?{' '}
-                <Link to="/login" className="text-[#0F4C81] font-semibold hover:underline">
+                <Link to="/login" className="text-sky-400 font-semibold hover:underline">
                   Fazer login
                 </Link>
               </p>

@@ -208,7 +208,7 @@ export default function AceitarConvite() {
         {/* Estado 1: Carregando validação do token */}
         {loading && (
           <Card className="border-[#E5E9F0] shadow-sm bg-white rounded-xl p-8 text-center">
-            <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mx-auto mb-3" />
+            <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-3" />
             <h3 className="text-sm font-semibold text-slate-700">Verificando link de convite...</h3>
             <p className="text-xs text-slate-400 mt-1">
               Aguarde enquanto validamos as permissões de acesso.
@@ -293,7 +293,7 @@ export default function AceitarConvite() {
 
             <CardFooter className="flex flex-col gap-2 pt-2 pb-6">
               <Link to="/login" className="w-full">
-                <Button className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold">
+                <Button className="w-full bg-sky-500 hover:bg-sky-600 text-white text-xs h-9 font-semibold">
                   Acessar com Minha Conta Existente
                 </Button>
               </Link>
@@ -330,7 +330,7 @@ export default function AceitarConvite() {
                   <span className="text-slate-500">Perfil de acesso:</span>
                   <Badge
                     variant="outline"
-                    className="font-semibold text-[#0F4C81] bg-blue-50 border-blue-200"
+                    className="font-semibold text-sky-300 bg-sky-400/10 border-sky-400/30"
                   >
                     {perfilAtribuido}
                   </Badge>
@@ -338,7 +338,7 @@ export default function AceitarConvite() {
                 {loginGerado && (
                   <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-200/60">
                     <span className="text-slate-500">E-mail de login:</span>
-                    <span className="font-mono font-semibold text-[#0F4C81] truncate max-w-[240px]">
+                    <span className="font-mono font-semibold text-sky-400 truncate max-w-[240px]">
                       {loginGerado}
                     </span>
                   </div>
@@ -355,7 +355,7 @@ export default function AceitarConvite() {
 
             <CardFooter className="flex flex-col gap-2 pt-2 pb-6">
               <Link to="/login" className="w-full">
-                <Button className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold">
+                <Button className="w-full bg-sky-500 hover:bg-sky-600 text-white text-xs h-9 font-semibold">
                   Fazer Login Agora &rarr;
                 </Button>
               </Link>
@@ -366,11 +366,11 @@ export default function AceitarConvite() {
         {/* Estado 5: Convite Válido e Pendente -> FORMULÁRIO COM CÓDIGO + E-MAIL + NOME + SENHA */}
         {!loading && !erroConvite && conviteInfo && conviteInfo.is_valid && !sucessoCriacao && (
           <Card className="border-[#E5E9F0] shadow-sm bg-white rounded-xl overflow-hidden">
-            <div className="h-2 bg-[#0F4C81]" />
+            <div className="h-2 bg-sky-500" />
 
             <CardHeader className="space-y-1.5 pb-4">
               <div className="flex items-center justify-between">
-                <Badge className="bg-[#0F4C81]/10 text-[#0F4C81] border border-[#0F4C81]/20 text-[10px] font-semibold">
+                <Badge className="bg-sky-400/10 text-sky-400 border border-sky-400/30 text-[10px] font-semibold">
                   Convite Oficial de Acesso
                 </Badge>
                 <span className="text-[10px] text-slate-400 flex items-center gap-1">
@@ -395,12 +395,12 @@ export default function AceitarConvite() {
                     variant="outline"
                     className={
                       conviteInfo.role === 'Administrador'
-                        ? 'bg-blue-50 text-[#0F4C81] border-blue-200 font-semibold'
+                        ? 'bg-sky-400/10 text-sky-400 border-sky-400/30 font-semibold'
                         : 'bg-slate-100 text-slate-700 border-slate-300'
                     }
                   >
                     {conviteInfo.role === 'Administrador' ? (
-                      <ShieldCheck className="h-3 w-3 mr-1 text-[#0F4C81]" />
+                      <ShieldCheck className="h-3 w-3 mr-1 text-sky-400" />
                     ) : (
                       <Shield className="h-3 w-3 mr-1 text-slate-500" />
                     )}
@@ -418,7 +418,7 @@ export default function AceitarConvite() {
                 {conviteInfo.role === 'Operador' && totalAreasPermitidas !== null && (
                   <div className="flex items-center justify-between text-[11px] text-slate-500">
                     <span>Áreas liberadas:</span>
-                    <span className="font-semibold text-[#0F4C81]">
+                    <span className="font-semibold text-sky-400">
                       {totalAreasPermitidas} tela(s) do sistema
                     </span>
                   </div>
@@ -443,7 +443,7 @@ export default function AceitarConvite() {
                     placeholder="Ex.: 481920 ou 7X9K3P"
                     value={codigoSeguranca}
                     onChange={(e) => setCodigoSeguranca(e.target.value.toUpperCase())}
-                    className="font-mono text-center tracking-widest text-base font-bold bg-white border-emerald-300 text-[#0F4C81] h-10 uppercase"
+                    className="font-mono text-center tracking-widest text-base font-bold bg-white border-emerald-300 text-sky-500 h-10 uppercase"
                     maxLength={10}
                     required
                   />
@@ -460,7 +460,7 @@ export default function AceitarConvite() {
                   >
                     <span>E-mail do Convite *</span>
                     {conviteInfo.email && (
-                      <span className="text-[10px] text-[#0F4C81] font-normal">
+                      <span className="text-[10px] text-sky-400 font-normal">
                         (Vinculado ao convite)
                       </span>
                     )}
@@ -546,8 +546,8 @@ export default function AceitarConvite() {
                   </div>
                 </div>
 
-                <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-lg text-[11px] text-blue-900 flex items-start gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                <div className="p-3 bg-sky-400/10 border border-sky-400/30 rounded-lg text-[11px] text-sky-300 flex items-start gap-2">
+                  <ShieldCheck className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
                   <span>
                     Ao validar o código e o e-mail, seu acesso será criado diretamente e você já
                     poderá utilizar o sistema com o perfil <strong>{conviteInfo.role}</strong>.
@@ -559,7 +559,7 @@ export default function AceitarConvite() {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-10 font-semibold shadow-sm transition-all"
+                  className="w-full bg-sky-500 hover:bg-sky-600 text-white text-xs h-10 font-semibold shadow-sm transition-all"
                 >
                   {submitting ? (
                     <>

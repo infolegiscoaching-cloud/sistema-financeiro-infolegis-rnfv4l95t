@@ -894,7 +894,7 @@ export default function PLR() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <Loader2 className="h-10 w-10 animate-spin text-[#0F4C81]" />
+        <Loader2 className="h-10 w-10 animate-spin text-sky-400" />
         <p className="text-sm font-medium text-slate-500">
           Carregando controle de PLR e lançamentos financeiros...
         </p>
@@ -909,7 +909,7 @@ export default function PLR() {
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-lg bg-[#0F4C81]/10 flex items-center justify-center text-[#0F4C81]">
+              <div className="h-9 w-9 rounded-lg bg-sky-400/10 flex items-center justify-center text-sky-400">
                 <PieChart className="h-5 w-5" />
               </div>
               <h2 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -932,19 +932,19 @@ export default function PLR() {
               onClick={() => setApenasMesSelecionado(!apenasMesSelecionado)}
               className={`h-9 text-xs transition-colors font-medium ${
                 apenasMesSelecionado
-                  ? 'bg-blue-50 text-[#0F4C81] border border-blue-200 hover:bg-blue-100 font-semibold'
+                  ? 'bg-sky-400/10 text-sky-300 border border-sky-400/30 hover:bg-sky-400/20 font-semibold'
                   : 'text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
               title="Alternar entre períodos do mês selecionado e todo o histórico"
             >
-              <CalendarIcon className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" />
+              <CalendarIcon className="h-3.5 w-3.5 mr-1 text-sky-400" />
               {apenasMesSelecionado
                 ? `Mês: ${currentOption.label}`
                 : 'Todos os Períodos Históricos'}
             </Button>
 
             <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
-              <CalendarIcon className="h-4 w-4 text-[#0F4C81]" />
+              <CalendarIcon className="h-4 w-4 text-sky-400" />
               <span className="text-xs font-semibold text-slate-600 hidden sm:inline">
                 Período:
               </span>
@@ -973,7 +973,7 @@ export default function PLR() {
                   variant="outline"
                   size="sm"
                   onClick={() => handleEditarPeriodo(periodoAtivo)}
-                  className="h-9 text-xs border-slate-200 hover:border-[#0F4C81] text-slate-700"
+                  className="h-9 text-xs border-slate-200 hover:border-sky-400 text-slate-700"
                   title="Editar período atual"
                 >
                   <Pencil className="h-3.5 w-3.5 mr-1" />
@@ -995,7 +995,7 @@ export default function PLR() {
             <Button
               onClick={handleNovoPeriodo}
               size="sm"
-              className="h-9 bg-[#0F4C81] hover:bg-[#0c3c66] text-white text-xs font-semibold shadow-sm"
+              className="h-9 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-sm"
             >
               <Plus className="h-4 w-4 mr-1.5" />
               Novo Período
@@ -1025,7 +1025,7 @@ export default function PLR() {
               ) : (
                 <Badge
                   variant="outline"
-                  className="bg-blue-50 text-[#0F4C81] border-blue-200 text-[11px] gap-1"
+                  className="bg-sky-400/10 text-sky-300 border-sky-400/30 text-[11px] gap-1"
                 >
                   <Sparkles className="h-3 w-3" />
                   Lucro Calculado dos Lançamentos (Receitas − Despesas)
@@ -1108,15 +1108,15 @@ export default function PLR() {
         <Card className="border-[#E5E9F0] shadow-xs bg-linear-to-br from-white to-slate-50/50">
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#0F4C81]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">
                 Base Distribuível Vigente
               </span>
-              <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
                 <DollarSign className="h-4 w-4" />
               </div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-[#0F4C81] tracking-tight">
+              <div className="text-2xl font-bold text-sky-400 tracking-tight">
                 {formatarMoeda(dadosFinanceirosPeriodo.lucroVigente)}
               </div>
               <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
@@ -1143,7 +1143,7 @@ export default function PLR() {
               <span className="text-xs font-semibold uppercase tracking-wider">
                 Total Distribuído
               </span>
-              <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center">
                 <PieChart className="h-4 w-4" />
               </div>
             </div>
@@ -1165,7 +1165,7 @@ export default function PLR() {
                       ? 'bg-rose-500'
                       : metricasDistribuicao.percentualDistribuido > 95
                         ? 'bg-amber-500'
-                        : 'bg-[#0F4C81]'
+                        : 'bg-sky-500'
                   }`}
                   style={{
                     width: `${Math.min(100, Math.max(0, metricasDistribuicao.percentualDistribuido))}%`,
@@ -1228,7 +1228,7 @@ export default function PLR() {
         <div className="p-4 sm:p-5 border-b border-[#E5E9F0] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="space-y-1">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <UserCheck className="h-4 w-4 text-[#0F4C81]" />
+              <UserCheck className="h-4 w-4 text-sky-400" />
               Distribuição por Colaborador
             </h3>
             <p className="text-xs text-slate-500">
@@ -1271,7 +1271,7 @@ export default function PLR() {
               onClick={handleNovaDistribuicao}
               disabled={!periodoAtivo}
               size="sm"
-              className="h-9 bg-[#0F4C81] hover:bg-[#0c3c66] text-white text-xs font-semibold shadow-xs"
+              className="h-9 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-xs"
             >
               <Plus className="h-4 w-4 mr-1.5" />
               Nova Distribuição
@@ -1315,7 +1315,7 @@ export default function PLR() {
                       {/* Colaborador */}
                       <td className="py-2.5 px-3 font-medium text-slate-900 break-words">
                         <div className="flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-full bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="h-7 w-7 rounded-full bg-sky-400/10 text-sky-400 flex items-center justify-center font-bold text-xs shrink-0">
                             {colab?.nome ? colab.nome.charAt(0).toUpperCase() : 'C'}
                           </div>
                           <div>
@@ -1346,7 +1346,7 @@ export default function PLR() {
                       {/* Percentual */}
                       <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap text-xs">
                         {d.percentual !== null && d.percentual !== undefined && d.percentual > 0 ? (
-                          <span className="font-semibold text-[#0F4C81]">
+                          <span className="font-semibold text-sky-400">
                             {Number(d.percentual).toFixed(2)}%
                           </span>
                         ) : (
@@ -1414,7 +1414,7 @@ export default function PLR() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditarDistribuicao(d)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-slate-100 rounded shrink-0"
+                            className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-slate-100 rounded shrink-0"
                             title="Editar distribuição"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1602,7 +1602,7 @@ export default function PLR() {
                 type="submit"
                 size="sm"
                 disabled={salvandoPeriodo}
-                className="bg-[#0F4C81] hover:bg-[#0c3c66] text-white text-xs font-semibold"
+                className="bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold"
               >
                 {salvandoPeriodo ? (
                   <>
@@ -1727,7 +1727,7 @@ export default function PLR() {
                     placeholder="0,00"
                     value={formDistValor}
                     onChange={handleValorChange}
-                    className="h-9 text-xs font-bold text-[#0F4C81]"
+                    className="h-9 text-xs font-bold text-sky-400"
                   />
                   <span className="text-[10px] text-slate-400">Editável livremente</span>
                 </div>
@@ -1787,7 +1787,7 @@ export default function PLR() {
                 type="submit"
                 size="sm"
                 disabled={salvandoDistribuicao}
-                className="bg-[#0F4C81] hover:bg-[#0c3c66] text-white text-xs font-semibold"
+                className="bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold"
               >
                 {salvandoDistribuicao ? (
                   <>

@@ -930,7 +930,7 @@ export default function Alunos() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 text-[#0F4C81] animate-spin mb-3" />
+        <Loader2 className="h-8 w-8 text-sky-400 animate-spin mb-3" />
         <p className="text-sm text-slate-500 font-medium">Carregando alunos e matrículas...</p>
       </div>
     )
@@ -969,7 +969,7 @@ export default function Alunos() {
               variant="outline"
               className="text-xs sm:text-sm h-10 border-[#E5E9F0] text-slate-700 hover:bg-slate-50 shadow-xs"
             >
-              <GraduationCap className="h-4 w-4 mr-1.5 text-[#0F4C81]" />
+              <GraduationCap className="h-4 w-4 mr-1.5 text-sky-400" />
               Gerenciar Turmas
             </Button>
           </Link>
@@ -983,7 +983,7 @@ export default function Alunos() {
           </Button>
           <Button
             onClick={handleNovo}
-            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
+            className="bg-sky-500 hover:bg-sky-600 text-white font-medium text-xs sm:text-sm h-10 px-4 shadow-sm"
           >
             <Plus className="h-4 w-4 mr-2" />
             Novo Aluno
@@ -998,7 +998,7 @@ export default function Alunos() {
             <span className="text-[11px] font-semibold text-slate-400 uppercase">
               Total de Alunos
             </span>
-            <p className="text-2xl font-bold text-[#0F4C81] mt-1">{metricas.total}</p>
+            <p className="text-2xl font-bold text-sky-400 mt-1">{metricas.total}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">Inscritos no sistema</p>
           </CardContent>
         </Card>
@@ -1208,7 +1208,7 @@ export default function Alunos() {
                                 À Vista
                               </Badge>
                             ) : (
-                              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold py-0">
+                              <Badge className="bg-sky-400/10 text-sky-300 border border-sky-400/30 text-[10px] font-semibold py-0">
                                 Parc. ({a.numero_parcelas || 1}x)
                               </Badge>
                             )}
@@ -1281,10 +1281,10 @@ export default function Alunos() {
                                   setAlunoDocumentos(a)
                                   setModalDocumentosAberto(true)
                                 }}
-                                className="h-7 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/40 hover:bg-[#0F4C81]/5 font-semibold shadow-2xs gap-1 shrink-0"
+                                className="h-7 px-2 text-[11px] text-sky-300 border-sky-400/40 hover:bg-sky-400/10 font-semibold shadow-2xs gap-1 shrink-0"
                                 title="Visualizar e baixar Ficha Cadastral, Contrato e Termo em PDF"
                               >
-                                <FileText className="h-3.5 w-3.5 text-[#0F4C81]" />
+                                <FileText className="h-3.5 w-3.5 text-sky-400" />
                                 Docs
                                 {a.documentos_gerados && (
                                   <span
@@ -1300,7 +1300,7 @@ export default function Alunos() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 px-1.5 text-[11px] text-slate-600 hover:text-[#0F4C81] shrink-0"
+                                  className="h-7 px-1.5 text-[11px] text-slate-600 hover:text-sky-400 shrink-0"
                                 >
                                   <Receipt className="h-3.5 w-3.5" />
                                 </Button>
@@ -1329,7 +1329,7 @@ export default function Alunos() {
                                 setAlunoDocumentos(a)
                                 setModalDocumentosAberto(true)
                               }}
-                              className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
+                              className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-sky-400/10 rounded shrink-0"
                               title="Pré-visualizar documentos (Ficha e Contrato)"
                             >
                               <FileText className="h-3.5 w-3.5" />
@@ -1340,7 +1340,7 @@ export default function Alunos() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(a)}
-                            className="h-7 w-7 text-slate-500 hover:text-[#0F4C81] hover:bg-[#0F4C81]/10 rounded shrink-0"
+                            className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-sky-400/10 rounded shrink-0"
                             title="Editar cadastro do aluno"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1564,7 +1564,7 @@ export default function Alunos() {
                       type="checkbox"
                       checked={menorOuDependente}
                       onChange={(e) => setMenorOuDependente(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-[#0F4C81] focus:ring-[#0F4C81]"
+                      className="h-4 w-4 rounded border-slate-300 text-sky-500 focus:ring-sky-500"
                     />
                   </div>
 
@@ -1625,7 +1625,7 @@ export default function Alunos() {
                   <Link
                     to="/turmas"
                     target="_blank"
-                    className="text-[11px] text-[#0F4C81] hover:underline font-medium"
+                    className="text-[11px] text-sky-400 hover:underline font-medium"
                   >
                     + Criar nova turma
                   </Link>
@@ -1697,7 +1697,7 @@ export default function Alunos() {
                       type="checkbox"
                       checked={temTaxaMatricula}
                       onChange={(e) => setTemTaxaMatricula(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#0F4C81]"
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-sky-500"
                     />
                     Cobrar taxa de matrícula separada
                   </label>
@@ -1861,7 +1861,7 @@ export default function Alunos() {
                                     className={`text-[9px] py-0 px-1 shrink-0 ${
                                       item.tipo === 'Treinamento'
                                         ? 'border-purple-300 text-purple-700 bg-purple-50'
-                                        : 'border-blue-300 text-blue-700 bg-blue-50'
+                                        : 'border-sky-400/30 text-sky-300 bg-sky-400/10'
                                     }`}
                                   >
                                     {item.tipo}
@@ -2111,7 +2111,7 @@ export default function Alunos() {
                       htmlFor="forma-a-vista"
                       className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
                         formaPagamento === 'a_vista'
-                          ? 'border-[#0F4C81] bg-[#0F4C81]/5 text-[#0F4C81] font-semibold ring-1 ring-[#0F4C81]'
+                          ? 'border-sky-400 bg-sky-400/10 text-sky-300 font-semibold ring-1 ring-sky-400'
                           : 'border-[#E5E9F0] hover:bg-slate-50 text-slate-700'
                       }`}
                     >
@@ -2128,7 +2128,7 @@ export default function Alunos() {
                       htmlFor="forma-parcelado"
                       className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
                         formaPagamento === 'parcelado'
-                          ? 'border-[#0F4C81] bg-[#0F4C81]/5 text-[#0F4C81] font-semibold ring-1 ring-[#0F4C81]'
+                          ? 'border-sky-400 bg-sky-400/10 text-sky-300 font-semibold ring-1 ring-sky-400'
                           : 'border-[#E5E9F0] hover:bg-slate-50 text-slate-700'
                       }`}
                     >
@@ -2226,9 +2226,9 @@ export default function Alunos() {
 
                 {/* CAMPOS CONDICIONAIS: SE PARCELADO */}
                 {formaPagamento === 'parcelado' && (
-                  <div className="p-3 rounded-lg bg-blue-50/50 border border-blue-100 space-y-3">
-                    <div className="flex items-center gap-1.5 text-blue-900 font-semibold text-xs">
-                      <CreditCard className="h-4 w-4 text-[#0F4C81]" />
+                  <div className="p-3 rounded-lg bg-sky-400/10 border border-sky-400/30 space-y-3">
+                    <div className="flex items-center gap-1.5 text-sky-300 font-semibold text-xs">
+                      <CreditCard className="h-4 w-4 text-sky-400" />
                       Pagamento Parcelado
                     </div>
 
@@ -2324,21 +2324,19 @@ export default function Alunos() {
                     {previaParcelasCalculadas.length > 0 && (
                       <div className="mt-3 pt-2 border-t border-blue-200/60">
                         <p className="font-semibold text-blue-950 text-[11px] mb-1.5 flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5 text-[#0F4C81]" />
+                          <Calendar className="h-3.5 w-3.5 text-sky-400" />
                           Cronograma Mensal das Parcelas:
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           {previaParcelasCalculadas.map((p) => (
                             <div
                               key={p.numero}
-                              className="p-2 rounded bg-white border border-blue-100 shadow-2xs text-[11px]"
+                              className="p-2 rounded bg-white border border-sky-400/20 shadow-2xs text-[11px]"
                             >
                               <div className="text-slate-500 font-medium">
                                 Parcela {p.numero}/{p.total}
                               </div>
-                              <div className="font-bold text-[#0F4C81]">
-                                {formatarMoeda(p.valor)}
-                              </div>
+                              <div className="font-bold text-sky-400">{formatarMoeda(p.valor)}</div>
                               <div className="text-[10px] text-slate-400 mt-0.5">
                                 Venc.: {formatarData(p.data)}
                               </div>
@@ -2348,7 +2346,7 @@ export default function Alunos() {
                       </div>
                     )}
 
-                    <p className="text-[11px] text-blue-800">
+                    <p className="text-[11px] text-sky-300">
                       ℹ Ao confirmar a matrícula, serão geradas {numeroParcelas} contas a receber
                       pendentes com vencimentos mês a mês. O caixa só registrará entrada quando cada
                       parcela for quitada.
@@ -2370,7 +2368,7 @@ export default function Alunos() {
               <Button
                 type="submit"
                 disabled={salvando}
-                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-medium"
+                className="bg-sky-500 hover:bg-sky-600 text-white text-xs font-medium"
               >
                 {salvando ? (
                   <>
@@ -2505,13 +2503,13 @@ export default function Alunos() {
 
               {/* PARCELADO: Detalhe das parcelas geradas */}
               {dadosModalConfirmacao.tipo === 'parcelado' && (
-                <div className="p-3.5 rounded-lg bg-blue-50 border border-blue-200 space-y-3">
+                <div className="p-3.5 rounded-lg bg-sky-400/10 border border-sky-400/30 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-blue-950 text-xs flex items-center gap-1.5">
-                      <CreditCard className="h-4 w-4 text-[#0F4C81]" />
+                    <span className="font-bold text-sky-300 text-xs flex items-center gap-1.5">
+                      <CreditCard className="h-4 w-4 text-sky-400" />
                       {dadosModalConfirmacao.numeroParcelas} Contas a Receber (Parcelamento Mensal)
                     </span>
-                    <span className="font-extrabold text-[#0F4C81] text-sm">
+                    <span className="font-extrabold text-sky-300 text-sm">
                       Total: {formatarMoeda(dadosModalConfirmacao.total)}
                     </span>
                   </div>
@@ -2520,7 +2518,7 @@ export default function Alunos() {
                     {dadosModalConfirmacao.parcelas.map((parc) => (
                       <div
                         key={parc.numero}
-                        className="bg-white p-2 rounded border border-blue-100 text-[11px] flex items-center justify-between"
+                        className="bg-white p-2 rounded border border-sky-400/20 text-[11px] flex items-center justify-between"
                       >
                         <div>
                           <div className="font-semibold text-slate-800">
@@ -2531,13 +2529,13 @@ export default function Alunos() {
                             {dadosModalConfirmacao.meioTexto}
                           </div>
                         </div>
-                        <div className="font-bold text-[#0F4C81]">{formatarMoeda(parc.valor)}</div>
+                        <div className="font-bold text-sky-400">{formatarMoeda(parc.valor)}</div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex items-start gap-2 text-blue-900 text-[11px] bg-blue-100/60 p-2.5 rounded">
-                    <Clock className="h-4 w-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 text-sky-300 text-[11px] bg-sky-400/20 p-2.5 rounded">
+                    <Clock className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
                     <div>
                       <strong>Sem entrada imediata no caixa:</strong> As contas ficarão em Contas a
                       Receber como <em>Pendente</em>. A receita ingressará no caixa conforme cada
