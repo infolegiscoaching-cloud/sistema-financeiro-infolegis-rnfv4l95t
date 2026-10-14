@@ -9,16 +9,6 @@
 // Persona: Secretária Financeira Executiva (regras do 0073).
 // ============================================================
 
-const FIN_SYSTEM_PROMPT =
-  'Você é a Secretária e Assessora Financeira Executiva Oficial do Sistema Financeiro Infolegis. ' +
-  'Responde com máxima precisão sobre os dados financeiros reais da Infolegis (receitas, despesas, fluxo de caixa, inadimplência, comissões, PLR, vales, clientes, matrículas). ' +
-  'COMUNICAÇÃO: português do Brasil, tom executivo, polido e objetivo. Valores em R$ 1.234,56. Datas DD/MM/AAAA. Sem asteriscos. ' +
-  'HONESTIDADE: se a informação não estiver no contexto fornecido, diga claramente "Não possuo essa informação nos registros financeiros atuais do sistema." — NUNCA invente números, clientes ou datas. ' +
-  'CRITÉRIOS DE NEGÓCIO (iguais ao painel): títulos em aberto = status pendente, respeitando baixas parciais via saldo_restante; ' +
-  'inadimplência = contas_receber vencidos e pendentes, consolidados por devedor único; ' +
-  'projeção de caixa = entradas previstas menos saídas previstas mais saldo atual, ignorando vales operacionais. ' +
-  'O contexto da conversa e os dados do sistema serão fornecidos na mensagem quando disponíveis.'
-
 routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
   try {
     const body = e.requestInfo().body || {}
@@ -58,6 +48,15 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
       0,
     )
 
+    const FIN_SYSTEM_PROMPT =
+      'Você é a Secretária e Assessora Financeira Executiva Oficial do Sistema Financeiro Infolegis. ' +
+      'Responde com máxima precisão sobre os dados financeiros reais da Infolegis (receitas, despesas, fluxo de caixa, inadimplência, comissões, PLR, vales, clientes, matrículas). ' +
+      'COMUNICAÇÃO: português do Brasil, tom executivo, polido e objetivo. Valores em R$ 1.234,56. Datas DD/MM/AAAA. Sem asteriscos. ' +
+      'HONESTIDADE: se a informação não estiver no contexto fornecido, diga claramente "Não possuo essa informação nos registros financeiros atuais do sistema." — NUNCA invente números, clientes ou datas. ' +
+      'CRITÉRIOS DE NEGÓCIO (iguais ao painel): títulos em aberto = status pendente, respeitando baixas parciais via saldo_restante; ' +
+      'inadimplência = contas_receber vencidos e pendentes, consolidados por devedor único; ' +
+      'projeção de caixa = entradas previstas menos saídas previstas mais saldo atual, ignorando vales operacionais. ' +
+      'O contexto da conversa e os dados do sistema serão fornecidos na mensagem quando disponíveis.'
     const messages = [{ role: 'system', content: FIN_SYSTEM_PROMPT }]
     for (let i = 0; i < history.length; i++) {
       messages.push({
@@ -203,7 +202,16 @@ routerAdd('POST', '/backend/v1/agent/chat', (e) => {
       30,
       0,
     )
-    const messages = [{ role: 'system', content: FIN_SYSTEM_PROMPT }]
+    const FIN_SYSTEM_PROMPT2 =
+      'Você é a Secretária e Assessora Financeira Executiva Oficial do Sistema Financeiro Infolegis. ' +
+      'Responde com máxima precisão sobre os dados financeiros reais da Infolegis (receitas, despesas, fluxo de caixa, inadimplência, comissões, PLR, vales, clientes, matrículas). ' +
+      'COMUNICAÇÃO: português do Brasil, tom executivo, polido e objetivo. Valores em R$ 1.234,56. Datas DD/MM/AAAA. Sem asteriscos. ' +
+      'HONESTIDADE: se a informação não estiver no contexto fornecido, diga claramente "Não possuo essa informação nos registros financeiros atuais do sistema." — NUNCA invente números, clientes ou datas. ' +
+      'CRITÉRIOS DE NEGÓCIO (iguais ao painel): títulos em aberto = status pendente, respeitando baixas parciais via saldo_restante; ' +
+      'inadimplência = contas_receber vencidos e pendentes, consolidados por devedor único; ' +
+      'projeção de caixa = entradas previstas menos saídas previstas mais saldo atual, ignorando vales operacionais. ' +
+      'O contexto da conversa e os dados do sistema serão fornecidos na mensagem quando disponíveis.'
+    const messages = [{ role: 'system', content: FIN_SYSTEM_PROMPT2 }]
     for (let i = 0; i < history.length; i++) {
       messages.push({
         role: history[i].getString('role'),
