@@ -210,8 +210,8 @@ export const PainelAssinaturasModal: FC<PainelAssinaturasModalProps> = ({
       case 'enviado':
       default:
         return (
-          <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-semibold text-[11px] flex items-center gap-1 w-fit">
-            <Send className="h-3 w-3 text-blue-600" />
+          <Badge className="bg-sky-400/15 text-sky-300 border-sky-400/30 font-semibold text-[11px] flex items-center gap-1 w-fit">
+            <Send className="h-3 w-3 text-sky-300" />
             Enviado ao Contratante
           </Badge>
         )

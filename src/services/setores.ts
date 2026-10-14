@@ -45,6 +45,46 @@ export const PALETA_CORES_PADRAO = [
   { cor: '#0D9488', bg: 'bg-[#0D9488]/10', badge: 'bg-[#0D9488] text-white' },
 ]
 
+/**
+ * Normaliza cores de setor legadas que ficam ilegíveis sobre o tema escuro grafite
+ * (#0F4C81 / #0C3D68 = azul-marinho escuro). Mapeadas para o azul claro do padrão
+ * "Projeção semanal" (card do Dashboard Executivo) — texto azul claro legível.
+ */
+export const CORES_SETOR_LEGADO_MAP: Record<string, string> = {
+  '#0F4C81': '#7DB8FF',
+  '#0C3D68': '#7DB8FF',
+  '#1E3A8A': '#7DB8FF',
+  '#0A3255': '#7DB8FF',
+}
+
+/** Cor azul clara legível usada como referência (padrão do card "Projeção semanal") */
+export const COR_AZUL_SETOR_PADRAO = '#7DB8FF'
+
+/** Mapeia uma cor de setor (vinda do banco ou do código) para um tom legível no tema escuro */
+export function normalizarCorSetor(cor?: string | null): string {
+  if (!cor) return COR_AZUL_SETOR_PADRAO
+  const normalizada = CORES_SETOR_LEGADO_MAP[cor.trim().toUpperCase()]
+  if (normalizada) return normalizada
+  return cor.trim()
+}
+
+/**
+ * Normaliza classes Tailwind de cor de setor gravadas no banco (ex.: cor_bg / cor_badge),
+ * trocando classes do azul-marinho escuro ilegível (#0F4C81) por classes seguras do azul
+ * claro do padrão "Projeção semanal" (bg-sky-400/10 / badge text-sky-300 translúcido).
+ * Classes de outros setores (roxo, laranja, verde...) permanecem intocadas.
+ */
+export function normalizarClasseCorLegada(classe?: string | null): string {
+  if (!classe) return ''
+  const legada = /#0F4C81|#0C3D68/i.test(classe)
+  if (!legada) return classe
+  // Badge sólido com texto branco → badge translúcido azul claro legível sobre o grafite
+  if (/text-white/.test(classe)) {
+    return 'bg-sky-400/20 text-sky-300 border border-sky-400/30'
+  }
+  return 'bg-sky-400/10'
+}
+
 export function gerarSlugSetor(nome: string): string {
   const normalizado = nome
     .trim()
@@ -129,9 +169,9 @@ export function mesclarSetoresComFallback(records: SetorConfigRecord[]): Record<
     resultado[chave] = {
       id: chave,
       nome: (r.nome && r.nome.trim()) || padrao?.nome || chave,
-      cor: r.cor || padrao?.cor || corPadrao.cor,
-      corBg: r.cor_bg || padrao?.corBg || corPadrao.bg,
-      corBadge: r.cor_badge || padrao?.corBadge || corPadrao.badge,
+      cor: normalizarCorSetor(r.cor || padrao?.cor || corPadrao.cor),
+      corBg: normalizarClasseCorLegada(r.cor_bg || padrao?.corBg || corPadrao.bg),
+      corBadge: normalizarClasseCorLegada(r.cor_badge || padrao?.corBadge || corPadrao.badge),
       subdivisoes: subs.length > 0 ? subs : padrao ? [...padrao.subdivisoes] : [],
     }
   })

@@ -4,7 +4,13 @@ import type { ConfiguracoesEmitente, Setor, SetorInfo, SetorConfigRecord } from 
 import { SETORES } from '@/types/financeiro'
 import { configuracoesService, DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
 import { parseNomenclaturasConfig, parseNomenclaturasMultiConfig } from '@/lib/nomenclaturaBoletos'
-import { setoresService, mesclarSetoresComFallback, PALETA_CORES_PADRAO } from '@/services/setores'
+import {
+  setoresService,
+  mesclarSetoresComFallback,
+  PALETA_CORES_PADRAO,
+  normalizarCorSetor,
+  normalizarClasseCorLegada,
+} from '@/services/setores'
 import { useRealtime } from '@/hooks/use-realtime'
 
 export interface DadosEmitenteFormatados {
@@ -284,17 +290,17 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
   const obterCorSetor = (setorKey: string) => {
     if (setores[setorKey]) {
       return {
-        cor: setores[setorKey].cor,
-        corBg: setores[setorKey].corBg,
-        corBadge: setores[setorKey].corBadge,
+        cor: normalizarCorSetor(setores[setorKey].cor),
+        corBg: normalizarClasseCorLegada(setores[setorKey].corBg),
+        corBadge: normalizarClasseCorLegada(setores[setorKey].corBadge),
       }
     }
     const fallback = (SETORES as Record<string, SetorInfo>)[setorKey]
     if (fallback) {
       return {
-        cor: fallback.cor,
-        corBg: fallback.corBg,
-        corBadge: fallback.corBadge,
+        cor: normalizarCorSetor(fallback.cor),
+        corBg: normalizarClasseCorLegada(fallback.corBg),
+        corBadge: normalizarClasseCorLegada(fallback.corBadge),
       }
     }
     // Atribuição estável baseada no hash do setorKey caso não esteja no mapa
@@ -307,9 +313,9 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     const idx = Math.abs(hash) % PALETA_CORES_PADRAO.length
     const paleta = PALETA_CORES_PADRAO[idx]
     return {
-      cor: paleta.cor,
-      corBg: paleta.bg,
-      corBadge: paleta.badge,
+      cor: normalizarCorSetor(paleta.cor),
+      corBg: normalizarClasseCorLegada(paleta.bg),
+      corBadge: normalizarClasseCorLegada(paleta.badge),
     }
   }
 
@@ -381,9 +387,9 @@ export function useConfiguracoes(): ConfiguracoesContextType {
         const f = (SETORES as Record<string, SetorInfo>)[key]
         if (f) {
           return {
-            cor: f.cor,
-            corBg: f.corBg,
-            corBadge: f.corBadge,
+            cor: normalizarCorSetor(f.cor),
+            corBg: normalizarClasseCorLegada(f.corBg),
+            corBadge: normalizarClasseCorLegada(f.corBadge),
           }
         }
         let hash = 0
@@ -395,9 +401,9 @@ export function useConfiguracoes(): ConfiguracoesContextType {
         const idx = Math.abs(hash) % PALETA_CORES_PADRAO.length
         const paleta = PALETA_CORES_PADRAO[idx]
         return {
-          cor: paleta.cor,
-          corBg: paleta.bg,
-          corBadge: paleta.badge,
+          cor: normalizarCorSetor(paleta.cor),
+          corBg: normalizarClasseCorLegada(paleta.bg),
+          corBadge: normalizarClasseCorLegada(paleta.badge),
         }
       },
       verificarImpactoRemocao: async () => ({

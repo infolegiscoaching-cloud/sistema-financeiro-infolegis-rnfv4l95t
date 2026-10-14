@@ -576,11 +576,11 @@ export default function Index() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+                <div className="h-8 w-8 rounded-lg bg-sky-400/10 text-sky-300 flex items-center justify-center">
                   <BarChart3 className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-slate-800">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-100">
                     Receitas por Setor da Empresa
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -592,7 +592,7 @@ export default function Index() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-xs text-[#0F4C81] hover:text-[#0F4C81] hover:bg-[#0F4C81]/5 font-semibold"
+                  className="text-xs text-sky-300 hover:text-sky-200 hover:bg-sky-400/10 font-semibold"
                 >
                   Ver todas receitas
                   <ChevronRight className="h-3.5 w-3.5 ml-1" />

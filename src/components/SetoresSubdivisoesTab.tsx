@@ -483,7 +483,7 @@ export function SetoresSubdivisoesTab() {
                     {ehFixo && (
                       <Badge
                         variant="outline"
-                        className="text-[9px] font-semibold text-sky-700 bg-sky-50 border-sky-200"
+                        className="text-[9px] font-semibold text-sky-300 bg-sky-400/10 border-sky-400/30"
                         title="Setor nativo da empresa (pode ter nomenclatura alterada)"
                       >
                         Nativo

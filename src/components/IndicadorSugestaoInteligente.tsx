@@ -2,6 +2,7 @@ import React from 'react'
 import { Sparkles, BrainCircuit, Check, Info } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import type { ResultadoSugestao } from '@/services/classificacaoInteligente'
+import { COR_AZUL_SETOR_PADRAO, normalizarCorSetor } from '@/services/setores'
 import { SETORES, type Setor } from '@/types/financeiro'
 
 interface IndicadorSugestaoInteligenteProps {
@@ -51,7 +52,7 @@ export function IndicadorSugestaoInteligente({
         <Badge
           variant="outline"
           className="text-[10px] font-bold px-1.5 py-0 border-0 text-white"
-          style={{ backgroundColor: setorInfo?.cor || '#0F4C81' }}
+          style={{ backgroundColor: normalizarCorSetor(setorInfo?.cor || COR_AZUL_SETOR_PADRAO) }}
         >
           {setorInfo?.nome || sugestao.setor}
           {sugestao.curso && ` • ${sugestao.curso}`}

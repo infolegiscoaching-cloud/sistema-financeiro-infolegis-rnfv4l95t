@@ -2008,7 +2008,7 @@ export default function DevedoresECobrancas() {
                                 />
                               )}
                               {d.status === 'Negociando' && (
-                                <span className="text-[9px] text-blue-600 font-medium">
+                                <span className="text-[9px] text-sky-400 font-medium">
                                   Em negociação
                                 </span>
                               )}
@@ -2035,13 +2035,12 @@ export default function DevedoresECobrancas() {
                               <Button
                                 size="sm"
                                 onClick={() => handleAbrirCobranca(d)}
-                                className="h-7 px-2.5 text-[11px] bg-sky-500 hover:bg-sky-600 text-white font-bold shadow-xs shrink-0"
+                                className="h-7 px-2.5 text-[11px] text-sky-300 bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/25 hover:text-sky-200 hover:shadow-[0_0_10px_rgba(56,189,248,0.35)] font-bold shrink-0 transition-all duration-150"
                                 title="Ações de Cobrança: WhatsApp, E-mail nos 3 tons e Notificação Extrajudicial em PDF"
                               >
-                                <MessageSquare className="h-3 w-3 mr-1 text-[#00A3A1]" />
+                                <MessageSquare className="h-3 w-3 mr-1 text-sky-300" />
                                 Cobrar
                               </Button>
-
                               {/* Histórico Cronológico / Ficha */}
                               <Button
                                 size="sm"
@@ -2523,7 +2522,7 @@ export default function DevedoresECobrancas() {
               <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-md bg-sky-500 text-white">
+                    <span className="p-1 rounded-md bg-sky-500/15 border border-sky-500/30">
                       <Sparkles className="h-4 w-4 text-[#00A3A1]" />
                     </span>
                     <h3 className="font-bold text-slate-100 text-sm sm:text-base">
@@ -2700,9 +2699,9 @@ export default function DevedoresECobrancas() {
                                   setDevedorParaCobrar(dev)
                                   setModalInteligenteAberto(true)
                                 }}
-                                className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-white font-semibold shadow-xs"
+                                className="h-8 text-xs text-sky-300 bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/25 hover:text-sky-200 hover:shadow-[0_0_10px_rgba(56,189,248,0.35)] font-semibold transition-all duration-150"
                               >
-                                <MessageSquare className="h-3.5 w-3.5 mr-1 text-[#00A3A1]" />
+                                <MessageSquare className="h-3.5 w-3.5 mr-1 text-sky-300" />
                                 Cobrar Agora
                               </Button>
                             </div>

@@ -64,6 +64,7 @@ import { clientesService } from '@/services/clientes'
 import { fornecedoresService } from '@/services/fornecedores'
 import type { Cliente, Fornecedor } from '@/types/financeiro'
 import { SETORES, formatarMoeda } from '@/types/financeiro'
+import { normalizarClasseCorLegada } from '@/services/setores'
 
 export default function ImportarDados() {
   const { toast } = useToast()
@@ -899,9 +900,8 @@ export default function ImportarDados() {
                               <td className="py-2.5 px-3">
                                 <Badge
                                   className={
-                                    SETORES[ct.categoria]?.corBadge ||
+                                    normalizarClasseCorLegada(SETORES[ct.categoria]?.corBadge) ||
                                     'bg-slate-500 text-white text-[10px]'
-                                  }
                                 >
                                   {SETORES[ct.categoria]?.nome || ct.categoria}
                                 </Badge>

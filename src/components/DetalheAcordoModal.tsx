@@ -248,7 +248,7 @@ export function DetalheAcordoModal({
   const badgeStatusAcordo = (st: string) => {
     switch (st) {
       case 'Ativo':
-        return 'bg-blue-100 text-blue-800 border-blue-300 font-bold'
+        return 'bg-sky-400/15 text-sky-300 border-sky-400/30 font-bold'
       case 'Em atraso':
         return 'bg-rose-500 text-white font-extrabold animate-pulse'
       case 'Concluído':

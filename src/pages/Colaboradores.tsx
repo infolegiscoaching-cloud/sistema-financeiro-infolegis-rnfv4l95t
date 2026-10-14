@@ -319,10 +319,10 @@ export default function Colaboradores() {
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <span className="text-[11px] font-semibold text-slate-400 uppercase">Contábil</span>
-              <p className="text-2xl font-bold text-[#0F4C81] mt-1">{totalContabil}</p>
+              <p className="text-2xl font-bold text-[#7DB8FF] mt-1">{totalContabil}</p>
               <p className="text-[10px] text-slate-500 mt-0.5">Fiscal & societário</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-[#0F4C81]/10 text-[#0F4C81] flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-sky-400/10 text-[#7DB8FF] flex items-center justify-center">
               <Building2 className="h-5 w-5" />
             </div>
           </CardContent>

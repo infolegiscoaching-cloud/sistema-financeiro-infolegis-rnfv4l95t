@@ -118,7 +118,7 @@ export default function Renegociacoes() {
   const badgeStatusAcordo = (st: string) => {
     switch (st) {
       case 'Ativo':
-        return 'bg-blue-100 text-blue-800 border-blue-300 font-bold'
+        return 'bg-sky-400/15 text-sky-300 border-sky-400/30 font-bold'
       case 'Em atraso':
         return 'bg-rose-500 text-white font-extrabold animate-pulse'
       case 'Concluído':
@@ -353,7 +353,7 @@ export default function Renegociacoes() {
                       }`}
                     >
                       <td className="py-2.5 px-3 font-mono font-bold text-[#0F4C81]">
-                        <span className="bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        <span className="bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
                           {ac.codigo}
                         </span>
                       </td>

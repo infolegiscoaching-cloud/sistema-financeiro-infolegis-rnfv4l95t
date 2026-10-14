@@ -199,8 +199,9 @@ export default function ReguaCobrancaPage() {
           <Button
             onClick={handleExecutarAgora}
             disabled={executando}
-            className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9"
+            className="text-sky-300 bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/25 hover:text-sky-200 hover:shadow-[0_0_10px_rgba(56,189,248,0.35)] text-xs h-9 transition-all duration-150"
           >
+            {' '}
             {executando ? (
               <Loader2 className="h-4 w-4 animate-spin mr-1" />
             ) : (
@@ -252,7 +253,7 @@ export default function ReguaCobrancaPage() {
         <Card>
           <CardContent className="pt-4">
             <p className="text-xs text-slate-500">Concluídos</p>
-            <p className="text-2xl font-bold text-sky-600">{resumo.concluidos}</p>
+            <p className="text-2xl font-bold text-sky-300">{resumo.concluidos}</p>
           </CardContent>
         </Card>
         <Card className="border-amber-200 bg-amber-50/50">
@@ -457,7 +458,7 @@ export default function ReguaCobrancaPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 w-7 p-0 text-[#0F4C81]"
+                                className="h-7 w-7 p-0 text-sky-300 border-sky-500/30 hover:bg-sky-500/15 hover:text-sky-200"
                                 title="Reativar"
                                 onClick={() => handleReativar(reg)}
                               >
