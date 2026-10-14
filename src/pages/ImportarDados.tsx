@@ -902,6 +902,7 @@ export default function ImportarDados() {
                                   className={
                                     normalizarClasseCorLegada(SETORES[ct.categoria]?.corBadge) ||
                                     'bg-slate-500 text-white text-[10px]'
+                                  }
                                 >
                                   {SETORES[ct.categoria]?.nome || ct.categoria}
                                 </Badge>
