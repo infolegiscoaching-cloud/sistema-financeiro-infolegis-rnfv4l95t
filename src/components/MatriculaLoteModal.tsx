@@ -711,21 +711,21 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
 
   return (
     <Dialog open={aberto} onOpenChange={handleFechar}>
-      <DialogContent className="max-w-4xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto">
-        <DialogHeader className="border-b pb-3 border-[#E5E9F0]">
+      <DialogContent className="max-w-4xl bg-[#151821] border-[#222736] text-slate-100 max-h-[92vh] overflow-y-auto shadow-2xl">
+        <DialogHeader className="border-b pb-3 border-[#222736]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-[#0F4C81] to-[#00A3A1] text-white flex items-center justify-center shadow-xs">
+              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-[#D4AF37] to-amber-600 text-slate-950 font-bold flex items-center justify-center shadow-xs">
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+                <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
                   Matrícula em Lote pela Secretária Infolegis
-                  <Badge className="bg-[#00A3A1]/10 text-[#00A3A1] border-0 text-[10px] font-semibold">
+                  <Badge className="bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 text-[10px] font-semibold">
                     Etapa {etapa} de 2
                   </Badge>
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
+                <DialogDescription className="text-xs text-slate-400">
                   Importe listas do Excel ou texto e cadastre alunos com checagem automática de
                   duplicidade e geração das contas a receber.
                 </DialogDescription>
@@ -736,16 +736,20 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
             <div className="hidden sm:flex items-center gap-2 text-xs">
               <div
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium ${
-                  etapa === 1 ? 'bg-[#0F4C81] text-white' : 'bg-emerald-100 text-emerald-800'
+                  etapa === 1
+                    ? 'bg-[#D4AF37] text-slate-950 font-semibold'
+                    : 'bg-emerald-500/20 text-emerald-300'
                 }`}
               >
                 <span>1</span>
                 <span>Importar & Analisar</span>
               </div>
-              <ArrowRight className="h-3 w-3 text-slate-400" />
+              <ArrowRight className="h-3 w-3 text-slate-500" />
               <div
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium ${
-                  etapa === 2 ? 'bg-[#0F4C81] text-white' : 'bg-slate-100 text-slate-500'
+                  etapa === 2
+                    ? 'bg-[#D4AF37] text-slate-950 font-semibold'
+                    : 'bg-slate-800 text-slate-400'
                 }`}
               >
                 <span>2</span>
@@ -761,13 +765,13 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
         {etapa === 1 && (
           <div className="space-y-4 py-3 text-xs">
             {/* Bloco 1: Configurações Gerais da Matrícula */}
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="p-3.5 rounded-xl bg-[#0B0C11] border border-[#222736] space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                  <CreditCard className="h-4 w-4 text-[#0F4C81]" />
+                <span className="font-bold text-slate-200 text-xs uppercase tracking-wider flex items-center gap-1.5">
+                  <CreditCard className="h-4 w-4 text-[#D4AF37]" />
                   1. Parâmetros da Matrícula do Lote
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-slate-400">
                   Aplicado para todos os alunos da lista
                 </span>
               </div>
@@ -775,7 +779,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {/* Turma Destino */}
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="turma-lote" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="turma-lote" className="text-xs font-semibold text-slate-300">
                     Turma de Destino *
                   </Label>
                   <Select
@@ -785,12 +789,15 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                       setAnalisado(false)
                     }}
                   >
-                    <SelectTrigger id="turma-lote" className="bg-white border-[#E5E9F0]">
+                    <SelectTrigger
+                      id="turma-lote"
+                      className="bg-[#151821] border-[#222736] text-slate-100"
+                    >
                       <SelectValue placeholder="Selecione a turma..." />
                     </SelectTrigger>
-                    <SelectContent className="bg-white max-h-56">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-56">
                       {turmasDisponiveis.map((t) => (
-                        <SelectItem key={t.id} value={t.id} className="text-xs">
+                        <SelectItem key={t.id} value={t.id} className="text-xs text-slate-200">
                           {t.nome} &bull; {t.tipo === 'treinamento' ? 'Treinamento' : 'Curso'}:{' '}
                           {t.curso}
                         </SelectItem>
@@ -803,7 +810,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="data-ingresso-lote"
-                    className="text-xs font-semibold text-slate-700"
+                    className="text-xs font-semibold text-slate-300"
                   >
                     Data de Ingresso no Curso
                   </Label>
@@ -812,27 +819,27 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                     type="date"
                     value={dataIngressoLote}
                     onChange={(e) => setDataIngressoLote(e.target.value)}
-                    className="bg-white border-[#E5E9F0]"
+                    className="bg-[#151821] border-[#222736] text-slate-100"
                   />
                 </div>
 
                 {/* Forma de Pagamento */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-slate-300">
                     Forma de Pagamento *
                   </Label>
                   <Select
                     value={formaPagamento}
                     onValueChange={(val) => handleTrocaForma(val as FormaPagamentoAluno)}
                   >
-                    <SelectTrigger className="bg-white border-[#E5E9F0]">
+                    <SelectTrigger className="bg-[#151821] border-[#222736] text-slate-100">
                       <SelectValue placeholder="Forma..." />
                     </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      <SelectItem value="a_vista" className="text-xs font-medium">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                      <SelectItem value="a_vista" className="text-xs font-medium text-slate-200">
                         À Vista
                       </SelectItem>
-                      <SelectItem value="parcelado" className="text-xs font-medium">
+                      <SelectItem value="parcelado" className="text-xs font-medium text-slate-200">
                         Parcelado
                       </SelectItem>
                     </SelectContent>
@@ -841,7 +848,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
 
                 {/* Valor Padrão */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="valor-lote" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="valor-lote" className="text-xs font-semibold text-slate-300">
                     Valor por Aluno (R$) *
                   </Label>
                   <Input
@@ -851,18 +858,18 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                     placeholder="1200,00"
                     value={valorPadrao}
                     onChange={(e) => setValorPadrao(e.target.value)}
-                    className="bg-white border-[#E5E9F0] font-semibold"
+                    className="bg-[#151821] border-[#222736] text-slate-100 font-semibold"
                   />
                 </div>
               </div>
 
               {/* Condicionais de Meio e Vencimento */}
               {formaPagamento === 'a_vista' ? (
-                <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="meio-lote-vista"
-                      className="text-xs font-semibold text-emerald-950"
+                      className="text-xs font-semibold text-emerald-300"
                     >
                       Meio de Pagamento À Vista *
                     </Label>
@@ -870,17 +877,20 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                       value={meioPagamento}
                       onValueChange={(val: MeioPagamentoAluno) => setMeioPagamento(val)}
                     >
-                      <SelectTrigger id="meio-lote-vista" className="bg-white border-emerald-200">
+                      <SelectTrigger
+                        id="meio-lote-vista"
+                        className="bg-[#151821] border-emerald-500/30 text-slate-100"
+                      >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white">
-                        <SelectItem value="pix" className="text-xs">
+                      <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                        <SelectItem value="pix" className="text-xs text-slate-200">
                           PIX
                         </SelectItem>
-                        <SelectItem value="debito" className="text-xs">
+                        <SelectItem value="debito" className="text-xs text-slate-200">
                           Cartão de Débito
                         </SelectItem>
-                        <SelectItem value="dinheiro" className="text-xs">
+                        <SelectItem value="dinheiro" className="text-xs text-slate-200">
                           Dinheiro
                         </SelectItem>
                       </SelectContent>
@@ -890,7 +900,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="venc-lote-vista"
-                      className="text-xs font-semibold text-emerald-950"
+                      className="text-xs font-semibold text-emerald-300"
                     >
                       Data de Vencimento / Recebimento *
                     </Label>
@@ -899,17 +909,17 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                       type="date"
                       value={dataVencimento}
                       onChange={(e) => setDataVencimento(e.target.value)}
-                      className="bg-white border-emerald-200"
+                      className="bg-[#151821] border-emerald-500/30 text-slate-100"
                     />
                   </div>
                 </div>
               ) : (
-                <div className="p-3 rounded-lg bg-blue-50/70 border border-blue-200 space-y-3">
+                <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="space-y-1.5">
                       <Label
                         htmlFor="meio-lote-parc"
-                        className="text-xs font-semibold text-blue-950"
+                        className="text-xs font-semibold text-blue-300"
                       >
                         Meio de Pagamento Parcelado *
                       </Label>
@@ -917,14 +927,17 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                         value={meioPagamento}
                         onValueChange={(val: MeioPagamentoAluno) => setMeioPagamento(val)}
                       >
-                        <SelectTrigger id="meio-lote-parc" className="bg-white border-blue-200">
+                        <SelectTrigger
+                          id="meio-lote-parc"
+                          className="bg-[#151821] border-blue-500/30 text-slate-100"
+                        >
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-white">
-                          <SelectItem value="cartao" className="text-xs">
+                        <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                          <SelectItem value="cartao" className="text-xs text-slate-200">
                             Cartão de Crédito
                           </SelectItem>
-                          <SelectItem value="boleto" className="text-xs">
+                          <SelectItem value="boleto" className="text-xs text-slate-200">
                             Boleto Bancário
                           </SelectItem>
                         </SelectContent>
@@ -932,16 +945,23 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="parc-lote" className="text-xs font-semibold text-blue-950">
+                      <Label htmlFor="parc-lote" className="text-xs font-semibold text-blue-300">
                         Número de Parcelas *
                       </Label>
                       <Select value={numeroParcelas} onValueChange={setNumeroParcelas}>
-                        <SelectTrigger id="parc-lote" className="bg-white border-blue-200">
+                        <SelectTrigger
+                          id="parc-lote"
+                          className="bg-[#151821] border-blue-500/30 text-slate-100"
+                        >
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-white max-h-56">
+                        <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-56">
                           {OPCOES_PARCELAS.map((num) => (
-                            <SelectItem key={num} value={String(num)} className="text-xs">
+                            <SelectItem
+                              key={num}
+                              value={String(num)}
+                              className="text-xs text-slate-200"
+                            >
                               {num}x parcelas
                             </SelectItem>
                           ))}
@@ -952,7 +972,7 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                     <div className="space-y-1.5">
                       <Label
                         htmlFor="dt-primeira-lote"
-                        className="text-xs font-semibold text-blue-950"
+                        className="text-xs font-semibold text-blue-300"
                       >
                         Data da 1ª Parcela *
                       </Label>
@@ -961,14 +981,14 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                         type="date"
                         value={dataPrimeiraParcela}
                         onChange={(e) => setDataPrimeiraParcela(e.target.value)}
-                        className="bg-white border-blue-200"
+                        className="bg-[#151821] border-blue-500/30 text-slate-100"
                       />
                     </div>
                   </div>
 
                   {cronogramaPrevia.length > 0 && (
-                    <div className="pt-2 border-t border-blue-200/60">
-                      <span className="text-[11px] font-semibold text-blue-900 flex items-center gap-1 mb-1.5">
+                    <div className="pt-2 border-t border-blue-500/30">
+                      <span className="text-[11px] font-semibold text-blue-300 flex items-center gap-1 mb-1.5">
                         <Calendar className="h-3.5 w-3.5" />
                         Prévia do cronograma mensal por aluno ({cronogramaPrevia.length}x):
                       </span>
@@ -976,10 +996,10 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
                         {cronogramaPrevia.map((p) => (
                           <div
                             key={p.numero}
-                            className="bg-white px-2.5 py-1 rounded border border-blue-200 text-[11px]"
+                            className="bg-[#151821] px-2.5 py-1 rounded border border-[#222736] text-[11px]"
                           >
-                            <span className="text-slate-500">{p.numero}ª: </span>
-                            <strong className="text-[#0F4C81]">{formatarMoeda(p.valor)}</strong>
+                            <span className="text-slate-400">{p.numero}ª: </span>
+                            <strong className="text-[#D4AF37]">{formatarMoeda(p.valor)}</strong>
                             <span className="text-slate-400 text-[10px] ml-1">
                               ({formatarData(p.data)})
                             </span>
@@ -997,23 +1017,23 @@ Beatriz Lima Albuquerque\t\tbeatriz.lima@exemplo.com\t(61) 98456-4455\tGuará II
               <div className="flex items-center justify-between">
                 <Label
                   htmlFor="textarea-lote"
-                  className="text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+                  className="text-xs font-semibold text-slate-200 flex items-center gap-1.5"
                 >
-                  <FileSpreadsheet className="h-4 w-4 text-[#00A3A1]" />
+                  <FileSpreadsheet className="h-4 w-4 text-[#D4AF37]" />
                   2. Cole a Lista de Alunos (um aluno por linha)
                 </Label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleInserirExemplo}
-                    className="text-[11px] text-[#0F4C81] hover:underline font-medium"
+                    className="text-[11px] text-[#D4AF37] hover:underline font-medium"
                   >
                     + Preencher com exemplo
                   </button>
-                  <span className="text-slate-300">|</span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-slate-600">|</span>
+                  <span className="text-[11px] text-slate-400">
                     Formato:{' '}
-                    <strong>
+                    <strong className="text-slate-300">
                       Nome [TAB / ; / ,] CPF [TAB] E-mail [TAB] Telefone [TAB] Endereço
                     </strong>
                   </span>
@@ -1033,21 +1053,21 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                   setTextoColado(e.target.value)
                   setAnalisado(false)
                 }}
-                className="font-mono text-xs bg-slate-50 border-[#E5E9F0] resize-y"
+                className="font-mono text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 resize-y"
               />
 
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
                 <div className="flex items-center gap-1.5">
                   <Info className="h-3.5 w-3.5 text-slate-400" />
                   <span>
-                    Apenas o <strong>Nome</strong> é obrigatório. CPF, e-mail, telefone e endereço
-                    são opcionais.
+                    Apenas o <strong className="text-slate-300">Nome</strong> é obrigatório. CPF,
+                    e-mail, telefone e endereço são opcionais.
                   </span>
                 </div>
                 <Button
                   type="button"
                   onClick={analisarLista}
-                  className="bg-[#00A3A1] hover:bg-[#008f8d] text-white text-xs font-semibold h-8 px-3 shadow-xs"
+                  className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 text-xs font-semibold h-8 px-3 shadow-xs"
                 >
                   <Sparkles className="h-3.5 w-3.5 mr-1.5" />
                   Analisar Lista com IA
@@ -1057,20 +1077,23 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
 
             {/* Bloco 3: Resumo da Análise e Tabela de Conferência */}
             {analisado && (
-              <div className="space-y-3 pt-2 border-t border-[#E5E9F0] animate-fade-in">
+              <div className="space-y-3 pt-2 border-t border-[#222736] animate-fade-in">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-800 text-xs uppercase tracking-wider">
+                    <span className="font-bold text-slate-200 text-xs uppercase tracking-wider">
                       3. Resumo da Análise Prévia
                     </span>
-                    <Badge variant="outline" className="text-[10px] text-slate-600">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-slate-400 border-[#222736] bg-[#0B0C11]"
+                    >
                       {metricasResumo.totalLinhas} linhas processadas
                     </Badge>
                   </div>
                   <button
                     type="button"
                     onClick={() => setMostrarDetalhesLista(!mostrarDetalhesLista)}
-                    className="text-[11px] text-[#0F4C81] font-medium flex items-center gap-1 hover:underline"
+                    className="text-[11px] text-[#D4AF37] font-medium flex items-center gap-1 hover:underline"
                   >
                     {mostrarDetalhesLista ? (
                       <>
@@ -1086,15 +1109,15 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
 
                 {/* Cards de Métricas do Resumo */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
-                    <div className="flex items-center justify-between text-emerald-800 text-[11px] font-semibold">
+                  <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                    <div className="flex items-center justify-between text-emerald-300 text-[11px] font-semibold">
                       <span>Válidos a Cadastrar</span>
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                     </div>
-                    <div className="text-xl font-bold text-emerald-700 mt-1">
+                    <div className="text-xl font-bold text-emerald-400 mt-1">
                       {metricasResumo.totalValidos}
                     </div>
-                    <div className="text-[10px] text-emerald-600">
+                    <div className="text-[10px] text-emerald-300">
                       Total: {formatarMoeda(metricasResumo.valorTotalLote)}
                     </div>
                   </div>
@@ -1161,9 +1184,9 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
 
                 {/* Tabela de Registros Analisados */}
                 {mostrarDetalhesLista && (
-                  <div className="border border-[#E5E9F0] rounded-lg overflow-hidden max-h-52 overflow-y-auto bg-white">
+                  <div className="border border-[#222736] rounded-lg overflow-hidden max-h-52 overflow-y-auto bg-[#0B0C11]">
                     <table className="w-full text-[11px]">
-                      <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold sticky top-0">
+                      <thead className="bg-[#151821] border-b border-[#222736] text-slate-400 font-semibold sticky top-0">
                         <tr>
                           <th className="py-2 px-3 text-left w-12">Linha</th>
                           <th className="py-2 px-3 text-left">Nome</th>
@@ -1173,7 +1196,7 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                           <th className="py-2 px-3 text-center">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[#222736]/60">
                         {registros.map((r) => {
                           const valorLinha =
                             r.valorIndividual && r.valorIndividual > 0
@@ -1183,36 +1206,40 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                           return (
                             <tr
                               key={r.linhaOriginal}
-                              className={`hover:bg-slate-50/70 ${
-                                r.incompleto ? 'bg-amber-50/30' : r.duplicado ? 'bg-rose-50/30' : ''
+                              className={`hover:bg-[#1a1f2e] ${
+                                r.incompleto
+                                  ? 'bg-amber-500/10'
+                                  : r.duplicado
+                                    ? 'bg-rose-500/10'
+                                    : ''
                               }`}
                             >
-                              <td className="py-1.5 px-3 text-slate-400 font-mono text-[10px]">
+                              <td className="py-1.5 px-3 text-slate-500 font-mono text-[10px]">
                                 #{r.linhaOriginal}
                               </td>
-                              <td className="py-1.5 px-3 font-medium text-slate-800">
-                                {r.nome || <span className="text-rose-500 italic">Vazio</span>}
+                              <td className="py-1.5 px-3 font-medium text-slate-200">
+                                {r.nome || <span className="text-rose-400 italic">Vazio</span>}
                               </td>
-                              <td className="py-1.5 px-3 text-slate-600 font-mono">
-                                {r.cpf || <span className="text-slate-400 italic">-</span>}
+                              <td className="py-1.5 px-3 text-slate-300 font-mono">
+                                {r.cpf || <span className="text-slate-500 italic">-</span>}
                               </td>
-                              <td className="py-1.5 px-3 text-slate-500">
+                              <td className="py-1.5 px-3 text-slate-400">
                                 {r.telefone || r.email || '-'}
                               </td>
-                              <td className="py-1.5 px-3 text-right font-medium text-slate-700">
+                              <td className="py-1.5 px-3 text-right font-medium text-slate-200">
                                 {formatarMoeda(valorLinha)}
                               </td>
                               <td className="py-1.5 px-3 text-center whitespace-nowrap">
                                 {r.incompleto ? (
-                                  <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px]">
+                                  <Badge className="bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px]">
                                     Incompleto
                                   </Badge>
                                 ) : r.duplicado ? (
-                                  <Badge className="bg-rose-100 text-rose-800 border-0 text-[10px]">
+                                  <Badge className="bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">
                                     Duplicado
                                   </Badge>
                                 ) : (
-                                  <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px]">
+                                  <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px]">
                                     Apto
                                   </Badge>
                                 )}
@@ -1250,13 +1277,13 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
             </div>
 
             {/* Informações da regra de negócio */}
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] space-y-1.5 text-slate-700">
-              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                <Info className="h-4 w-4 text-[#0F4C81]" />
+            <div className="p-3.5 rounded-lg bg-[#0B0C11] border border-[#222736] text-[11px] space-y-1.5 text-slate-300">
+              <div className="font-semibold text-slate-100 flex items-center gap-1.5">
+                <Info className="h-4 w-4 text-[#D4AF37]" />
                 Regra de Emissão Financeira deste Lote:
               </div>
               {formaPagamento === 'a_vista' ? (
-                <div className="space-y-1 text-emerald-900">
+                <div className="space-y-1 text-emerald-300">
                   <p>
                     &bull; <strong>À Vista ({labelMeioPagamento(meioPagamento)}):</strong> Será
                     gerada <strong>1 conta a receber quitada</strong> por aluno com vencimento em{' '}
@@ -1265,7 +1292,7 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                   </p>
                 </div>
               ) : (
-                <div className="space-y-1 text-blue-900">
+                <div className="space-y-1 text-blue-300">
                   <p>
                     &bull;{' '}
                     <strong>
@@ -1280,9 +1307,9 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
             </div>
 
             {/* Tabela de Alunos e Situação de Confirmação */}
-            <div className="border border-[#E5E9F0] rounded-lg overflow-hidden max-h-60 overflow-y-auto bg-white">
+            <div className="border border-[#222736] rounded-lg overflow-hidden max-h-60 overflow-y-auto bg-[#0B0C11]">
               <table className="w-full text-[11px]">
-                <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold sticky top-0">
+                <thead className="bg-[#151821] border-b border-[#222736] text-slate-400 font-semibold sticky top-0">
                   <tr>
                     <th className="py-2 px-3 text-left">Aluno</th>
                     <th className="py-2 px-3 text-left">Documento</th>
@@ -1292,7 +1319,7 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                     <th className="py-2 px-3 text-center">Documentos</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#222736]/60">
                   {registros
                     .filter((r) => r.statusCadastro === 'criado' || r.statusCadastro === 'erro')
                     .map((r) => {
@@ -1300,15 +1327,15 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                         r.alunoCompleto || alunosExistentes.find((a) => a.id === r.cadastradoId)
 
                       return (
-                        <tr key={r.linhaOriginal} className="hover:bg-slate-50/70">
+                        <tr key={r.linhaOriginal} className="hover:bg-[#1a1f2e]">
                           <td className="py-2 px-3">
-                            <div className="font-semibold text-slate-800">{r.nome}</div>
+                            <div className="font-semibold text-slate-200">{r.nome}</div>
                             {r.email && <div className="text-[10px] text-slate-400">{r.email}</div>}
                           </td>
-                          <td className="py-2 px-3 font-mono text-slate-600">
-                            {r.cpf || <span className="text-slate-400 italic">Sem CPF</span>}
+                          <td className="py-2 px-3 font-mono text-slate-300">
+                            {r.cpf || <span className="text-slate-500 italic">Sem CPF</span>}
                           </td>
-                          <td className="py-2 px-3 text-right font-medium text-slate-700">
+                          <td className="py-2 px-3 text-right font-medium text-slate-200">
                             {formatarMoeda(
                               r.valorIndividual && r.valorIndividual > 0
                                 ? r.valorIndividual
@@ -1317,27 +1344,27 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                           </td>
                           <td className="py-2 px-3 text-center">
                             {r.statusCadastro === 'criado' ? (
-                              <Badge className="bg-slate-100 text-slate-700 border-0 text-[10px]">
+                              <Badge className="bg-slate-800 text-slate-300 border border-slate-700 text-[10px]">
                                 Salvo
                               </Badge>
                             ) : (
-                              <Badge className="bg-rose-100 text-rose-700 border-0 text-[10px]">
+                              <Badge className="bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">
                                 Falhou
                               </Badge>
                             )}
                           </td>
                           <td className="py-2 px-3 text-center">
                             {r.statusConfirmacao === 'confirmado' ? (
-                              <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] gap-1">
+                              <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] gap-1">
                                 <Check className="h-3 w-3" />
                                 Matriculado
                               </Badge>
                             ) : r.statusConfirmacao === 'erro' ? (
-                              <Badge className="bg-rose-100 text-rose-800 border-0 text-[10px]">
+                              <Badge className="bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">
                                 Erro
                               </Badge>
                             ) : (
-                              <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px]">
+                              <Badge className="bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px]">
                                 Pendente
                               </Badge>
                             )}
@@ -1357,13 +1384,13 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                                   }
                                   onAbrirDocumentosAluno(alunoComTurma)
                                 }}
-                                className="h-6 px-2 text-[10px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 font-semibold"
+                                className="h-6 px-2 text-[10px] text-[#D4AF37] border-[#D4AF37]/30 hover:bg-[#D4AF37]/10 bg-[#0B0C11] font-semibold"
                                 title="Ver Ficha Cadastral, Contrato e Termo em PDF"
                               >
                                 Ver PDFs
                               </Button>
                             ) : (
-                              <span className="text-slate-300 text-[10px]">-</span>
+                              <span className="text-slate-500 text-[10px]">-</span>
                             )}
                           </td>
                         </tr>
@@ -1375,8 +1402,8 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
 
             {/* Mensagem de progresso em tempo real se estiver executando */}
             {(cadastrando || confirmando) && (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs">
-                <Loader2 className="h-4 w-4 animate-spin text-[#0F4C81]" />
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs">
+                <Loader2 className="h-4 w-4 animate-spin text-[#D4AF37]" />
                 <span className="font-medium">{progressoTexto}</span>
               </div>
             )}
@@ -1386,7 +1413,7 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
         {/* ========================================================= */}
         {/* FOOTER DO MODAL                                           */}
         {/* ========================================================= */}
-        <DialogFooter className="border-t pt-3 border-[#E5E9F0] gap-2">
+        <DialogFooter className="border-t pt-3 border-[#222736] gap-2">
           {etapa === 1 ? (
             <>
               <Button
@@ -1394,7 +1421,7 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                 variant="outline"
                 onClick={() => handleFechar(false)}
                 disabled={cadastrando}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>
@@ -1402,7 +1429,7 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                 type="button"
                 onClick={handleCadastrarLotePendente}
                 disabled={!analisado || metricasResumo.totalValidos === 0 || cadastrando}
-                className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-semibold shadow-xs"
+                className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 text-xs font-semibold shadow-xs"
               >
                 {cadastrando ? (
                   <>
@@ -1427,7 +1454,7 @@ Gabriel Santos Ribeiro (apenas nome também é aceito!)`}
                 variant="outline"
                 onClick={() => handleFechar(false)}
                 disabled={confirmando}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 {loteFinalizado ? 'Concluir & Fechar' : 'Fechar sem confirmar tudo'}
               </Button>

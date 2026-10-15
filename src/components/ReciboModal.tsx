@@ -65,12 +65,12 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl bg-white border-[#E5E9F0] p-0 overflow-hidden print:border-none print:shadow-none print:max-w-full">
+      <DialogContent className="sm:max-w-3xl bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl print:border-none print:shadow-none print:max-w-full print:bg-white print:text-slate-900">
         {/* Barra superior de ações (oculta na impressão) */}
-        <div className="flex items-center justify-between px-6 py-3.5 bg-slate-50 border-b border-[#E5E9F0] print:hidden">
+        <div className="flex items-center justify-between px-6 py-3.5 bg-[#0B0C11]/80 border-b border-[#222736] print:hidden">
           <DialogHeader className="p-0 space-y-0 text-left">
-            <DialogTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#1F3864]" />
+            <DialogTitle className="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-[#D4AF37]" />
               Visualização de Recibo Oficial &bull; Nº {String(recibo.numero).padStart(4, '0')}
             </DialogTitle>
           </DialogHeader>
@@ -81,16 +81,16 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
               disabled={gerandoPdf}
               size="sm"
               variant="outline"
-              className="border-[#1F3864]/30 text-[#1F3864] hover:bg-[#1F3864]/10 text-xs h-8 px-3 font-semibold shadow-2xs"
+              className="border-[#D4AF37]/30 text-[#D4AF37] hover:bg-[#D4AF37]/10 bg-[#151821] text-xs h-8 px-3 font-semibold shadow-2xs"
             >
               {gerandoPdf ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-[#1F3864]" />
+                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-[#D4AF37]" />
                   Gerando PDF...
                 </>
               ) : (
                 <>
-                  <Download className="h-3.5 w-3.5 mr-1.5 text-[#1F3864]" />
+                  <Download className="h-3.5 w-3.5 mr-1.5 text-[#D4AF37]" />
                   Baixar PDF
                 </>
               )}
@@ -99,7 +99,7 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
             <Button
               onClick={handleImprimir}
               size="sm"
-              className="bg-[#1F3864] hover:bg-[#16294a] text-white text-xs h-8 px-3 font-semibold shadow-xs"
+              className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-bold text-xs h-8 px-3 shadow-xs"
             >
               <Printer className="h-3.5 w-3.5 mr-1.5" />
               Imprimir Recibo
@@ -109,7 +109,7 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-100"
+              className="h-8 text-xs border-[#222736] bg-[#151821] text-slate-300 hover:bg-[#1a1f2e]"
             >
               <X className="h-3.5 w-3.5 mr-1" />
               Fechar

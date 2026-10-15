@@ -612,22 +612,24 @@ export default function Colaboradores() {
         open={Boolean(itemParaExcluir)}
         onOpenChange={(open) => !open && setItemParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white max-w-md">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 max-w-md shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-slate-800">
+            <AlertDialogTitle className="text-base font-bold text-slate-100">
               Confirmar exclusão de colaborador?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Tem certeza que deseja excluir o cadastro de{' '}
-              <strong className="text-slate-800">{itemParaExcluir?.nome}</strong>? Esta ação não
+              <strong className="text-slate-200">{itemParaExcluir?.nome}</strong>? Esta ação não
               poderá ser desfeita se não houver registros vinculados.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs h-9">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs h-9 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusao}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-9"
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-9 font-semibold"
             >
               Excluir Colaborador
             </AlertDialogAction>

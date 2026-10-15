@@ -306,32 +306,32 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
 
   return (
     <Dialog open={aberto} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-xl bg-white border-[#E5E9F0] p-0 overflow-hidden">
-        <DialogHeader className="p-5 pb-4 bg-slate-50 border-b border-[#E5E9F0]">
+      <DialogContent className="max-w-xl bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl">
+        <DialogHeader className="p-5 pb-4 bg-[#0B0C11]/80 border-b border-[#222736]">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-sky-400/10 text-sky-400 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 flex items-center justify-center shrink-0">
               <Share2 className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+              <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
                 Enviar para Assinatura Digital
-                <Badge className="bg-sky-400/15 text-sky-400 border border-sky-400/30 text-[10px] font-semibold">
+                <Badge className="bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 text-[10px] font-semibold">
                   {isLote ? 'Link Único de Pacote' : 'WhatsApp & E-mail'}
                 </Badge>
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 mt-0.5">
+              <DialogDescription className="text-xs text-slate-400 mt-0.5">
                 {isLote && documentosLote && documentosLote.length > 0 ? (
                   <>
                     Pacote com{' '}
-                    <strong className="text-slate-700">
+                    <strong className="text-slate-200">
                       {documentosLote.length} documentos de matrícula
                     </strong>{' '}
-                    &bull; Aluno: <strong>{aluno?.nome}</strong>
+                    &bull; Aluno: <strong className="text-slate-200">{aluno?.nome}</strong>
                   </>
                 ) : (
                   <>
-                    Documento: <strong className="text-slate-700">{tituloDocumento}</strong> &bull;
-                    Aluno: <strong>{aluno?.nome}</strong>
+                    Documento: <strong className="text-slate-200">{tituloDocumento}</strong> &bull;
+                    Aluno: <strong className="text-slate-200">{aluno?.nome}</strong>
                   </>
                 )}
               </DialogDescription>
@@ -339,12 +339,12 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
           </div>
         </DialogHeader>
 
-        <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto bg-[#151821]">
           {/* Se ainda não gerou o link */}
           {!linkGerado && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-sky-400/10 rounded-lg border border-sky-400/30 text-xs text-slate-700 space-y-1 leading-relaxed">
-                <span className="font-semibold text-sky-400 block">
+              <div className="p-3.5 bg-[#0B0C11] rounded-lg border border-[#222736] text-xs text-slate-300 space-y-1 leading-relaxed">
+                <span className="font-semibold text-[#D4AF37] block">
                   {isLote
                     ? 'Como funciona o Link Único do Pacote:'
                     : 'Como funciona o envio sem integração externa:'}
@@ -387,21 +387,21 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
 
               {/* Lista dos documentos a enviar se for lote */}
               {isLote && documentosLote && documentosLote.length > 0 && (
-                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
-                  <span className="text-xs font-bold text-slate-700 block">
+                <div className="p-3 bg-[#0B0C11] rounded-lg border border-[#222736] space-y-2">
+                  <span className="text-xs font-bold text-slate-200 block">
                     Documentos incluídos no pacote ({documentosLote.length}):
                   </span>
                   <div className="space-y-1.5">
                     {documentosLote.map((doc, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-2 text-xs text-slate-700 bg-white p-2 rounded border border-slate-200"
+                        className="flex items-center gap-2 text-xs text-slate-200 bg-[#151821] p-2 rounded border border-[#222736]"
                       >
-                        <FileCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                        <FileCheck className="h-4 w-4 text-emerald-400 shrink-0" />
                         <span className="font-semibold">{doc.titulo}</span>
                         <Badge
                           variant="outline"
-                          className="text-[10px] ml-auto uppercase text-slate-500"
+                          className="text-[10px] ml-auto uppercase text-slate-400 border-[#222736] bg-[#0B0C11]"
                         >
                           {doc.tipo}
                         </Badge>
@@ -413,7 +413,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1.5">
-                  <Label htmlFor="whats-input" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="whats-input" className="text-xs font-semibold text-slate-300">
                     WhatsApp do Contratante
                   </Label>
                   <Input
@@ -422,7 +422,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                     placeholder="(67) 99999-9999"
                     value={telefone}
                     onChange={(e) => setTelefone(e.target.value)}
-                    className="h-9 text-xs border-slate-300"
+                    className="h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                   <span className="text-[10px] text-slate-400">
                     Usado para abrir a conversa wa.me
@@ -430,7 +430,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="email-input" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="email-input" className="text-xs font-semibold text-slate-300">
                     E-mail do Contratante
                   </Label>
                   <Input
@@ -439,21 +439,21 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                     placeholder="cliente@email.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-9 text-xs border-slate-300"
+                    className="h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                   <span className="text-[10px] text-slate-400">Para envio de texto por e-mail</span>
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex items-center justify-between">
-                <span>Destinatário da Assinatura:</span>
-                <strong className="text-slate-800">{contratanteNome}</strong>
+              <div className="p-3 bg-[#0B0C11] border border-[#222736] rounded-lg text-xs text-slate-300 flex items-center justify-between">
+                <span className="text-slate-400">Destinatário da Assinatura:</span>
+                <strong className="text-slate-100">{contratanteNome}</strong>
               </div>
 
               <Button
                 onClick={handleGerarLink}
                 disabled={gerandoLink}
-                className="w-full bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold text-xs h-10 shadow-xs gap-2"
+                className="w-full bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold text-xs h-10 shadow-xs gap-2"
               >
                 {gerandoLink ? (
                   <>
@@ -473,9 +473,9 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
           {/* Após gerar o link */}
           {linkGerado && (
             <div className="space-y-4 animate-fade-in">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
-                  <FileCheck className="h-4 w-4 text-emerald-600" />
+              <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                  <FileCheck className="h-4 w-4 text-emerald-400" />
                   {isLote
                     ? `Link Único gerado para os ${itensPacoteGerados.length} documentos!`
                     : 'Link gerado e registrado no sistema!'}
@@ -486,24 +486,24 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
               </div>
 
               {/* CARD DESTAQUE: LINK ÚNICO DO PACOTE */}
-              <div className="p-3.5 bg-sky-400/10 border-2 border-sky-400/30 rounded-lg space-y-2">
+              <div className="p-3.5 bg-[#0B0C11] border-2 border-[#D4AF37]/40 rounded-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <LinkIcon className="h-4 w-4 text-sky-400" />
-                    <span className="text-xs font-bold text-slate-900">
+                    <LinkIcon className="h-4 w-4 text-[#D4AF37]" />
+                    <span className="text-xs font-bold text-slate-100">
                       {isLote ? 'Link Único do Pacote (Sequencial)' : 'Link Direto de Assinatura'}
                     </span>
                   </div>
                   <Badge
                     variant="outline"
-                    className="text-[10px] border-sky-400/40 text-sky-400 font-semibold"
+                    className="text-[10px] border-[#D4AF37]/40 text-[#D4AF37] font-semibold"
                   >
                     1 Tela &bull; {isLote ? `${itensPacoteGerados.length} Docs` : '1 Doc'}
                   </Badge>
                 </div>
 
-                <div className="p-2.5 bg-white rounded border border-sky-300/40 flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono text-slate-700 truncate select-all">
+                <div className="p-2.5 bg-[#151821] rounded border border-[#222736] flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-slate-200 truncate select-all">
                     {linkGerado}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
@@ -511,11 +511,11 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                       size="sm"
                       variant="outline"
                       onClick={handleCopiarLink}
-                      className="h-8 text-xs border-slate-300 gap-1"
+                      className="h-8 text-xs border-[#222736] bg-[#0B0C11] text-slate-200 hover:bg-[#1a1f2e] gap-1"
                     >
                       {copiadoLink ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
                           Copiado!
                         </>
                       ) : (
@@ -526,13 +526,17 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                       )}
                     </Button>
                     <a href={linkGerado} target="_blank" rel="noreferrer">
-                      <Button size="sm" variant="ghost" className="h-8 text-xs text-sky-400">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-xs text-[#D4AF37] hover:bg-[#D4AF37]/10"
+                      >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
                     </a>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-400">
                   O contratante lê e assina todos os documentos em sequência nesta URL única.
                 </p>
               </div>
@@ -541,17 +545,17 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
               <div className="p-4 bg-[#25D366]/10 border border-[#25D366]/30 rounded-lg space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4 text-emerald-700" />
-                    <span className="text-xs font-bold text-emerald-950">Enviar via WhatsApp</span>
+                    <MessageSquare className="h-4 w-4 text-emerald-400" />
+                    <span className="text-xs font-bold text-emerald-300">Enviar via WhatsApp</span>
                   </div>
                   {telefone && (
-                    <span className="text-[11px] font-medium text-emerald-800">
+                    <span className="text-[11px] font-medium text-emerald-400">
                       Para: {telefone}
                     </span>
                   )}
                 </div>
 
-                <div className="text-[11px] text-emerald-900 bg-white/80 p-2.5 rounded border border-emerald-200 whitespace-pre-wrap font-sans max-h-36 overflow-y-auto">
+                <div className="text-[11px] text-emerald-100 bg-[#0B0C11] p-2.5 rounded border border-emerald-500/30 whitespace-pre-wrap font-sans max-h-36 overflow-y-auto">
                   {textoWhatsApp}
                 </div>
 
@@ -559,7 +563,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                   <a href={linkWaMe} target="_blank" rel="noreferrer" className="flex-1">
                     <Button
                       size="sm"
-                      className="w-full text-xs bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold h-9 shadow-xs gap-1.5"
+                      className="w-full text-xs bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold h-9 shadow-xs gap-1.5"
                     >
                       <Send className="h-3.5 w-3.5" />
                       Abrir no WhatsApp Web / App
@@ -569,11 +573,11 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                     size="sm"
                     variant="outline"
                     onClick={handleCopiarWhats}
-                    className="text-xs border-emerald-300 text-emerald-900 hover:bg-emerald-100 h-9 shrink-0"
+                    className="text-xs border-emerald-500/40 text-emerald-300 bg-[#0B0C11] hover:bg-emerald-500/10 h-9 shrink-0"
                   >
                     {copiadoWhats ? (
                       <>
-                        <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                        <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />
                         Copiado!
                       </>
                     ) : (
@@ -587,11 +591,11 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
               </div>
 
               {/* Bloco 2: E-mail Pronto */}
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+              <div className="p-4 bg-[#0B0C11] border border-[#222736] rounded-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-sky-400" />
-                    <span className="text-xs font-bold text-slate-800">
+                    <Mail className="h-4 w-4 text-[#D4AF37]" />
+                    <span className="text-xs font-bold text-slate-200">
                       Mensagem Pronta para E-mail
                     </span>
                   </div>
@@ -599,11 +603,11 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                     size="sm"
                     variant="ghost"
                     onClick={handleCopiarEmail}
-                    className="h-7 text-xs text-sky-400 hover:bg-sky-400/10 font-medium"
+                    className="h-7 text-xs text-[#D4AF37] hover:bg-[#D4AF37]/10 font-medium"
                   >
                     {copiadoEmail ? (
                       <>
-                        <Check className="h-3 w-3 mr-1 text-emerald-600" />
+                        <Check className="h-3 w-3 mr-1 text-emerald-400" />
                         Texto copiado!
                       </>
                     ) : (
@@ -618,25 +622,25 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                 <Textarea
                   readOnly
                   value={textoEmail}
-                  className="text-xs bg-white text-slate-700 min-h-[90px] border-slate-300 font-sans"
+                  className="text-xs bg-[#151821] text-slate-100 min-h-[90px] border-[#222736] font-sans"
                 />
               </div>
 
               {/* Bloco 3: Links avulsos/individuais opcionais (mantidos caso precise enviar avulso) */}
               {isLote && itensPacoteGerados.length > 0 && (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
-                  <span className="text-xs font-bold text-slate-700 block">
+                <div className="p-3 bg-[#0B0C11] border border-[#222736] rounded-lg space-y-2">
+                  <span className="text-xs font-bold text-slate-300 block">
                     Registros individuais gerados (opcional para envio avulso):
                   </span>
                   <div className="space-y-1.5">
                     {itensPacoteGerados.map((item, idx) => (
                       <div
                         key={idx}
-                        className="p-2 bg-white rounded border border-slate-200 flex items-center justify-between gap-2 text-xs"
+                        className="p-2 bg-[#151821] rounded border border-[#222736] flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="truncate flex-1">
-                          <strong className="text-slate-800 block truncate">{item.titulo}</strong>
-                          <span className="text-[10px] text-slate-500 font-mono truncate block">
+                          <strong className="text-slate-200 block truncate">{item.titulo}</strong>
+                          <span className="text-[10px] text-slate-400 font-mono truncate block">
                             Token: {item.token}
                           </span>
                         </div>
@@ -653,16 +657,20 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
                               })
                               setTimeout(() => setCopiadoItemIdx(null), 2000)
                             }}
-                            className="h-7 px-2 text-xs border-slate-300"
+                            className="h-7 px-2 text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
                           >
                             {copiadoItemIdx === idx ? (
-                              <Check className="h-3 w-3 text-emerald-600" />
+                              <Check className="h-3 w-3 text-emerald-400" />
                             ) : (
                               <Copy className="h-3 w-3" />
                             )}
                           </Button>
                           <a href={item.linkLeitura} target="_blank" rel="noreferrer">
-                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-sky-400">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 w-7 p-0 text-[#D4AF37]"
+                            >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </Button>{' '}
                           </a>
@@ -676,7 +684,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
           )}
         </div>
 
-        <DialogFooter className="p-3 sm:p-4 bg-slate-50 border-t border-[#E5E9F0] flex items-center justify-between">
+        <DialogFooter className="p-3 sm:p-4 bg-[#0B0C11] border-t border-[#222736] flex items-center justify-between">
           <span className="text-[11px] text-slate-400">
             {linkGerado
               ? isLote
@@ -688,7 +696,7 @@ export const EnviarAssinaturaModal: FC<EnviarAssinaturaModalProps> = ({
             variant="outline"
             size="sm"
             onClick={() => handleOpenChange(false)}
-            className="text-xs text-slate-700"
+            className="text-xs border-[#222736] bg-[#151821] text-slate-300 hover:bg-[#1a1f2e]"
           >
             Fechar
           </Button>

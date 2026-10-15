@@ -377,25 +377,25 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
 
   return (
     <Dialog open={aberto} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl w-[95vw] h-[92vh] max-h-[92vh] p-0 flex flex-col bg-slate-50 border-[#E5E9F0] overflow-hidden">
+      <DialogContent className="max-w-5xl w-[95vw] h-[92vh] max-h-[92vh] p-0 flex flex-col bg-[#151821] border-[#222736] text-slate-100 overflow-hidden shadow-2xl">
         {/* Cabeçalho do Modal */}
-        <DialogHeader className="p-4 sm:p-5 bg-white border-b border-[#E5E9F0] shrink-0">
+        <DialogHeader className="p-4 sm:p-5 bg-[#0B0C11]/80 border-b border-[#222736] shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-sky-400/10 text-sky-400 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 flex items-center justify-center shrink-0">
                 <FileCheck className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                <DialogTitle className="text-base sm:text-lg font-bold text-slate-100 flex items-center gap-2">
                   Documentos Oficiais da Matrícula
-                  <Badge className="bg-emerald-100 text-emerald-800 border-0 text-[10px] font-semibold">
+                  <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold">
                     Pronto para Assinatura
                   </Badge>
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                  Aluno: <strong className="text-slate-700">{aluno.nome}</strong> &bull; Turma:{' '}
-                  <strong>{aluno.expand?.turma?.nome || 'Turma'}</strong> &bull; Curso:{' '}
-                  <strong>{cursoTurma}</strong>
+                <DialogDescription className="text-xs text-slate-400 mt-0.5">
+                  Aluno: <strong className="text-slate-200">{aluno.nome}</strong> &bull; Turma:{' '}
+                  <strong className="text-slate-200">{aluno.expand?.turma?.nome || 'Turma'}</strong>{' '}
+                  &bull; Curso: <strong className="text-slate-200">{cursoTurma}</strong>
                 </DialogDescription>
               </div>
             </div>
@@ -416,7 +416,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                 size="sm"
                 onClick={handleBaixarTodos}
                 disabled={Boolean(baixando)}
-                className="text-xs border-sky-400/40 text-sky-400 hover:bg-sky-400/10 font-semibold h-9 shadow-xs"
+                className="text-xs border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 bg-[#0B0C11] font-semibold h-9 shadow-xs"
               >
                 {baixando === 'todos' ? (
                   <>
@@ -441,19 +441,19 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
           className="flex-1 flex flex-col overflow-hidden"
         >
           {/* Barra de Seleção de Documento */}
-          <div className="bg-white border-b border-[#E5E9F0] px-4 sm:px-6 pt-2 shrink-0">
-            <TabsList className="bg-slate-100 p-1 rounded-lg">
+          <div className="bg-[#151821] border-b border-[#222736] px-4 sm:px-6 pt-2 shrink-0">
+            <TabsList className="bg-[#0B0C11] p-1 rounded-lg border border-[#222736]">
               <TabsTrigger
                 value="ficha"
-                className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-sky-600 data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
+                className="text-xs font-semibold data-[state=active]:bg-[#151821] data-[state=active]:text-[#D4AF37] data-[state=active]:shadow-xs text-slate-400 gap-1.5 py-1.5 px-3"
               >
-                <FileText className="h-3.5 w-3.5 text-sky-500" />
+                <FileText className="h-3.5 w-3.5 text-[#D4AF37]" />
                 1. Ficha Cadastral
               </TabsTrigger>
 
               <TabsTrigger
                 value="contrato"
-                className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-sky-600 data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
+                className="text-xs font-semibold data-[state=active]:bg-[#151821] data-[state=active]:text-[#D4AF37] data-[state=active]:shadow-xs text-slate-400 gap-1.5 py-1.5 px-3"
               >
                 <GraduationCap className="h-3.5 w-3.5 text-[#EA580C]" />
                 2. Contrato (
@@ -468,7 +468,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               {isBoleto && (
                 <TabsTrigger
                   value="termo"
-                  className="text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-sky-600 data-[state=active]:shadow-2xs gap-1.5 py-1.5 px-3"
+                  className="text-xs font-semibold data-[state=active]:bg-[#151821] data-[state=active]:text-[#D4AF37] data-[state=active]:shadow-xs text-slate-400 gap-1.5 py-1.5 px-3"
                 >
                   <CreditCard className="h-3.5 w-3.5 text-[#00A3A1]" />
                   3. Termo de Boletos
@@ -478,18 +478,18 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
           </div>
 
           {/* Área de Visualização com Scroll */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100 flex flex-col items-center">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#0B0C11]/50 flex flex-col items-center">
             {/* ABA 1: FICHA CADASTRAL */}
             <TabsContent value="ficha" className="w-full flex flex-col items-center mt-0 space-y-4">
-              <div className="w-full max-w-[820px] flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-[#E5E9F0] shadow-xs">
+              <div className="w-full max-w-[820px] flex items-center justify-between bg-[#151821] px-4 py-2.5 rounded-lg border border-[#222736] shadow-xs">
                 <div className="flex items-center gap-2">
                   <Badge
                     variant="outline"
-                    className="border-slate-300 text-slate-700 text-[11px] font-medium"
+                    className="border-[#222736] bg-[#0B0C11] text-slate-300 text-[11px] font-medium"
                   >
                     Ficha Cadastral de Matrícula (1 Página)
                   </Badge>
-                  <span className="text-xs text-slate-500 hidden sm:inline">
+                  <span className="text-xs text-slate-400 hidden sm:inline">
                     Layout idêntico ao modelo oficial Infolegis
                   </span>
                 </div>
@@ -499,7 +499,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     variant="outline"
                     title="Enviar apenas este documento (Ficha Cadastral) para assinatura digital"
                     onClick={() => handleAbrirEnvioAssinatura('ficha')}
-                    className="h-8 text-xs border-emerald-600/70 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                    className="h-8 text-xs border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 bg-[#0B0C11] font-medium gap-1"
                   >
                     <Send className="h-3.5 w-3.5" />
                     Enviar este doc p/ assinatura
@@ -508,16 +508,16 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     size="sm"
                     variant="outline"
                     onClick={() => handleImprimir(htmlFicha)}
-                    className="h-8 text-xs border-slate-300 hover:bg-slate-50"
+                    className="h-8 text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
                   >
-                    <Printer className="h-3.5 w-3.5 mr-1 text-slate-600" />
+                    <Printer className="h-3.5 w-3.5 mr-1 text-slate-400" />
                     Imprimir
                   </Button>
                   <Button
                     size="sm"
                     onClick={handleBaixarFicha}
                     disabled={baixando === 'ficha'}
-                    className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
+                    className="h-8 text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold"
                   >
                     {baixando === 'ficha' ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
@@ -529,14 +529,14 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                 </div>
               </div>
 
-              {/* Prévia da Ficha */}
+              {/* Prévia da Ficha (Documento renderizado em folha de papel branca para fidelidade A4) */}
               {carregandoFicha ? (
-                <div className="p-12 text-center bg-white rounded-lg border border-slate-200 w-full max-w-[820px]">
-                  <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-2" />
-                  <p className="text-xs text-slate-500">Carregando Ficha Cadastral...</p>
+                <div className="p-12 text-center bg-[#151821] rounded-lg border border-[#222736] w-full max-w-[820px]">
+                  <Loader2 className="h-8 w-8 text-[#D4AF37] animate-spin mx-auto mb-2" />
+                  <p className="text-xs text-slate-400">Carregando Ficha Cadastral...</p>
                 </div>
               ) : (
-                <div className="bg-white shadow-md border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
+                <div className="bg-white shadow-xl border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
                   <div dangerouslySetInnerHTML={{ __html: htmlFicha }} className="bg-white" />
                 </div>
               )}
@@ -547,13 +547,13 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               value="contrato"
               className="w-full flex flex-col items-center mt-0 space-y-4"
             >
-              <div className="w-full max-w-[820px] flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-[#E5E9F0] shadow-xs">
+              <div className="w-full max-w-[820px] flex items-center justify-between bg-[#151821] px-4 py-2.5 rounded-lg border border-[#222736] shadow-xs">
                 <div className="flex items-center gap-2">
-                  <Badge className="bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[11px] font-medium">
+                  <Badge className="bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 text-[11px] font-medium">
                     Contrato &bull; Modelo: {variante.tituloObjeto}
                   </Badge>
-                  <span className="text-xs text-slate-500 hidden sm:inline flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 inline" />
+                  <span className="text-xs text-slate-400 hidden sm:inline flex items-center gap-1">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 inline" />
                     Com assinatura digital do Cleiton Frutuoso
                   </span>
                 </div>
@@ -563,7 +563,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     variant="outline"
                     title="Enviar apenas este documento (Contrato) para assinatura digital"
                     onClick={() => handleAbrirEnvioAssinatura('contrato')}
-                    className="h-8 text-xs border-emerald-600/70 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                    className="h-8 text-xs border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 bg-[#0B0C11] font-medium gap-1"
                   >
                     <Send className="h-3.5 w-3.5" />
                     Enviar este doc p/ assinatura
@@ -572,16 +572,16 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                     size="sm"
                     variant="outline"
                     onClick={() => handleImprimir(htmlContrato)}
-                    className="h-8 text-xs border-slate-300 hover:bg-slate-50"
+                    className="h-8 text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
                   >
-                    <Printer className="h-3.5 w-3.5 mr-1 text-slate-600" />
+                    <Printer className="h-3.5 w-3.5 mr-1 text-slate-400" />
                     Imprimir
                   </Button>
                   <Button
                     size="sm"
                     onClick={handleBaixarContrato}
                     disabled={baixando === 'contrato'}
-                    className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
+                    className="h-8 text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold"
                   >
                     {baixando === 'contrato' ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
@@ -594,9 +594,9 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
               </div>
 
               {carregandoContrato ? (
-                <div className="p-12 text-center bg-white rounded-lg border border-slate-200">
-                  <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-2" />
-                  <p className="text-xs text-slate-500">
+                <div className="p-12 text-center bg-[#151821] rounded-lg border border-[#222736]">
+                  <Loader2 className="h-8 w-8 text-[#D4AF37] animate-spin mx-auto mb-2" />
+                  <p className="text-xs text-slate-400">
                     Processando cláusulas e assinatura digital...
                   </p>
                 </div>
@@ -617,12 +617,12 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                 value="termo"
                 className="w-full flex flex-col items-center mt-0 space-y-4"
               >
-                <div className="w-full max-w-[820px] flex items-center justify-between bg-white px-4 py-2.5 rounded-lg border border-[#E5E9F0] shadow-xs">
+                <div className="w-full max-w-[820px] flex items-center justify-between bg-[#151821] px-4 py-2.5 rounded-lg border border-[#222736] shadow-xs">
                   <div className="flex items-center gap-2">
                     <Badge className="bg-[#00A3A1] text-white border-0 text-[11px] font-medium">
                       Termo de Entrega de Boletos Bancários
                     </Badge>
-                    <span className="text-xs text-slate-500 hidden sm:inline">
+                    <span className="text-xs text-slate-400 hidden sm:inline">
                       Com tabela das parcelas e vencimentos
                     </span>
                   </div>
@@ -632,7 +632,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                       variant="outline"
                       title="Enviar apenas este documento (Termo de Boletos) para assinatura digital"
                       onClick={() => handleAbrirEnvioAssinatura('termo')}
-                      className="h-8 text-xs border-emerald-600/70 text-emerald-700 hover:bg-emerald-50 font-medium gap-1"
+                      className="h-8 text-xs border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 bg-[#0B0C11] font-medium gap-1"
                     >
                       <Send className="h-3.5 w-3.5" />
                       Enviar este doc p/ assinatura
@@ -641,16 +641,16 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
                       size="sm"
                       variant="outline"
                       onClick={() => handleImprimir(htmlTermo)}
-                      className="h-8 text-xs border-slate-300 hover:bg-slate-50"
+                      className="h-8 text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
                     >
-                      <Printer className="h-3.5 w-3.5 mr-1 text-slate-600" />
+                      <Printer className="h-3.5 w-3.5 mr-1 text-slate-400" />
                       Imprimir
                     </Button>
                     <Button
                       size="sm"
                       onClick={handleBaixarTermo}
                       disabled={baixando === 'termo'}
-                      className="h-8 text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold"
+                      className="h-8 text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold"
                     >
                       {baixando === 'termo' ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
@@ -664,12 +664,12 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
 
                 {/* Prévia do Termo */}
                 {carregandoTermo ? (
-                  <div className="p-12 text-center bg-white rounded-lg border border-slate-200 w-full max-w-[820px]">
-                    <Loader2 className="h-8 w-8 text-sky-400 animate-spin mx-auto mb-2" />
-                    <p className="text-xs text-slate-500">Carregando Termo de Boletos...</p>
+                  <div className="p-12 text-center bg-[#151821] rounded-lg border border-[#222736] w-full max-w-[820px]">
+                    <Loader2 className="h-8 w-8 text-[#D4AF37] animate-spin mx-auto mb-2" />
+                    <p className="text-xs text-slate-400">Carregando Termo de Boletos...</p>
                   </div>
                 ) : (
-                  <div className="bg-white shadow-md border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
+                  <div className="bg-white shadow-xl border border-slate-300 rounded-sm overflow-hidden scale-[0.92] sm:scale-100 origin-top">
                     <div dangerouslySetInnerHTML={{ __html: htmlTermo }} className="bg-white" />
                   </div>
                 )}
@@ -679,9 +679,9 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
         </Tabs>
 
         {/* Rodapé do Modal */}
-        <div className="p-3 sm:p-4 bg-white border-t border-[#E5E9F0] shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="p-3 sm:p-4 bg-[#0B0C11] border-t border-[#222736] shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700">
+            <span className="font-semibold text-slate-200">
               INFOLEGIS Cursos &bull; Sidrolândia - MS
             </span>
             <span>&bull;</span>
@@ -691,7 +691,7 @@ export const DocumentosMatriculaModal: FC<DocumentosMatriculaModalProps> = ({
             variant="ghost"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-slate-600 hover:text-slate-900"
+            className="text-xs text-slate-300 hover:text-white hover:bg-[#151821]"
           >
             Fechar
           </Button>

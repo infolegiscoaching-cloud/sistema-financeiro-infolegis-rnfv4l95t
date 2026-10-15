@@ -1623,19 +1623,19 @@ export default function Turmas() {
         open={Boolean(itemParaDesativar)}
         onOpenChange={(open) => !open && setItemParaDesativar(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <Power className="h-5 w-5 text-amber-600" />
+            <AlertDialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
+              <Power className="h-5 w-5 text-amber-400" />
               {itemParaDesativar?.ativo !== false
                 ? 'Desativar do catálogo de matrículas?'
                 : 'Reativar no catálogo de matrículas?'}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-600 leading-relaxed">
+            <AlertDialogDescription className="text-xs text-slate-300 leading-relaxed">
               {itemParaDesativar?.ativo !== false ? (
                 <>
                   Você está desativando{' '}
-                  <strong className="text-slate-900">{itemParaDesativar?.nome}</strong>.
+                  <strong className="text-slate-100">{itemParaDesativar?.nome}</strong>.
                   <br />
                   <br />
                   <span className="text-amber-200 bg-amber-500/10 p-2.5 rounded-lg block border border-amber-500/30 leading-relaxed">
@@ -1648,20 +1648,22 @@ export default function Turmas() {
               ) : (
                 <>
                   Deseja reativar{' '}
-                  <strong className="text-slate-900">{itemParaDesativar?.nome}</strong>? Ele voltará
+                  <strong className="text-slate-100">{itemParaDesativar?.nome}</strong>? Ele voltará
                   a ficar disponível imediatamente no formulário de matrículas.
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarDesativacao}
               className={
                 itemParaDesativar?.ativo !== false
-                  ? 'bg-amber-600 hover:bg-amber-700 text-white text-xs'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs'
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold'
+                  : 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold'
               }
             >
               {itemParaDesativar?.ativo !== false
@@ -1677,22 +1679,24 @@ export default function Turmas() {
         open={Boolean(turmaParaExcluir)}
         onOpenChange={(open) => !open && setTurmaParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-slate-800">
+            <AlertDialogTitle className="text-base font-bold text-slate-100">
               Confirmar exclusão da turma?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Você está prestes a excluir a turma{' '}
-              <strong className="text-slate-700 font-semibold">{turmaParaExcluir?.nome}</strong>.
+              <strong className="text-slate-200 font-semibold">{turmaParaExcluir?.nome}</strong>.
               Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusaoTurma}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs"
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
             >
               Excluir Turma
             </AlertDialogAction>

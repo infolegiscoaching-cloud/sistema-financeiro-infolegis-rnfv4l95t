@@ -369,77 +369,77 @@ export function InstanciasWhatsAppTab({
 
       {/* Modal: nova instância */}
       <Dialog open={formAberto} onOpenChange={setFormAberto}>
-        <DialogContent className="max-w-md bg-white">
+        <DialogContent className="max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#1F3864]">
+            <DialogTitle className="text-base font-bold text-slate-100">
               Nova instância WhatsApp
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs">Nome da instância *</Label>
+              <Label className="text-xs text-slate-300">Nome da instância *</Label>
               <Input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="ex: cobranca2, vendas, suporte"
-                className="h-9 text-sm bg-slate-50 border-[#E5E9F0]"
+                className="h-9 text-sm bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
               />
               <p className="text-[11px] text-slate-400 mt-1">
                 Use letras minúsculas, números, - ou _ (vira o nome técnico na Evolution API).
               </p>
             </div>
             <div>
-              <Label className="text-xs">Número do chip</Label>
+              <Label className="text-xs text-slate-300">Número do chip</Label>
               <Input
                 value={numero}
                 onChange={(e) => setNumero(e.target.value)}
                 placeholder="5567999999999"
-                className="h-9 text-sm bg-slate-50 border-[#E5E9F0]"
+                className="h-9 text-sm bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 font-mono"
               />
               <p className="text-[11px] text-slate-400 mt-1">
                 Com DDI 55. Necessário para gerar o código de pareamento (alternativa ao QR).
               </p>
             </div>
             <div>
-              <Label className="text-xs">Setor</Label>
+              <Label className="text-xs text-slate-300">Setor</Label>
               <Input
                 value={setor}
                 onChange={(e) => setSetor(e.target.value)}
                 placeholder="ex: Financeiro, Suporte, Vendas"
-                className="h-9 text-sm bg-slate-50 border-[#E5E9F0]"
+                className="h-9 text-sm bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
               />
             </div>
             <div>
-              <Label className="text-xs">Finalidade</Label>
+              <Label className="text-xs text-slate-300">Finalidade</Label>
               <Select
                 value={finalidade}
                 onValueChange={(v) => setFinalidade(v as FinalidadeInstancia)}
               >
-                <SelectTrigger className="h-9 text-sm bg-slate-50 border-[#E5E9F0]">
+                <SelectTrigger className="h-9 text-sm bg-[#0B0C11] border-[#222736] text-slate-100">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                   {FINALIDADES.map((f) => (
-                    <SelectItem key={f.value} value={f.value} className="text-xs">
+                    <SelectItem key={f.value} value={f.value} className="text-xs text-slate-200">
                       {f.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
               <input
                 type="checkbox"
                 checked={padrao}
                 onChange={(e) => setPadrao(e.target.checked)}
-                className="accent-[#0F4C81] rounded"
+                className="accent-[#D4AF37] rounded"
               />
               Usar como padrão da régua de cobrança
             </label>
             <Button
               onClick={handleCriar}
               disabled={salvando}
-              className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+              className="w-full bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 text-xs h-9 font-semibold"
             >
               {salvando ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
@@ -454,62 +454,62 @@ export function InstanciasWhatsAppTab({
 
       {/* Modal: QR code */}
       <Dialog open={!!qrInst} onOpenChange={(o) => !o && fecharQr()}>
-        <DialogContent className="max-w-sm bg-white">
+        <DialogContent className="max-w-sm bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-[#1F3864]">
-              <QrCode className="h-5 w-5 text-[#0F4C81]" />
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-100">
+              <QrCode className="h-5 w-5 text-[#D4AF37]" />
               Conectar {qrInst?.nome}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 text-center">
             {qrStatus === 'conectada' ? (
               <div className="py-6">
-                <CheckCircle2 className="h-14 w-14 text-emerald-500 mx-auto" />
-                <p className="text-sm font-medium text-emerald-700 mt-2">
+                <CheckCircle2 className="h-14 w-14 text-emerald-400 mx-auto" />
+                <p className="text-sm font-medium text-emerald-300 mt-2">
                   Instância conectada com sucesso!
                 </p>
               </div>
             ) : qrCarregando ? (
               <div className="py-6 flex flex-col items-center gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-[#0F4C81]" />
-                <p className="text-xs text-slate-500">Gerando QR code...</p>
+                <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
+                <p className="text-xs text-slate-400">Gerando QR code...</p>
               </div>
             ) : qrImg ? (
               <>
                 <img
                   src={qrImg}
                   alt="QR Code WhatsApp"
-                  className="mx-auto rounded-lg border p-2 bg-white max-h-56 object-contain"
+                  className="mx-auto rounded-lg border border-slate-700 p-2 bg-white max-h-56 object-contain"
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-400">
                   WhatsApp → Aparelhos conectados → Conectar aparelho
                 </p>
                 {pairingCode && (
-                  <div className="rounded-lg bg-slate-50 border p-2">
-                    <p className="text-[11px] text-slate-500">Ou digite o código no celular:</p>
-                    <p className="text-lg font-bold tracking-widest text-[#0F4C81]">
+                  <div className="rounded-lg bg-[#0B0C11] border border-[#222736] p-2">
+                    <p className="text-[11px] text-slate-400">Ou digite o código no celular:</p>
+                    <p className="text-lg font-bold tracking-widest text-[#D4AF37]">
                       {pairingCode}
                     </p>
                   </div>
                 )}
-                <p className="text-[11px] text-amber-600 flex items-center justify-center gap-1">
+                <p className="text-[11px] text-amber-400 flex items-center justify-center gap-1">
                   <AlertTriangle className="h-3 w-3" /> O QR expira em ~1 minuto. Use &quot;Novo
                   QR&quot; se expirar.
                 </p>
               </>
             ) : (
               <div className="py-6">
-                <AlertTriangle className="h-10 w-10 text-amber-500 mx-auto" />
-                <p className="text-xs text-slate-500 mt-2">
+                <AlertTriangle className="h-10 w-10 text-amber-400 mx-auto" />
+                <p className="text-xs text-slate-400 mt-2">
                   Não foi possível gerar o QR agora. Tente &quot;Novo QR&quot; em alguns segundos.
                 </p>
               </div>
             )}
-            <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+            <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
               <span
                 className={cn(
                   'h-2 w-2 rounded-full',
-                  qrStatus === 'conectada' ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse',
+                  qrStatus === 'conectada' ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse',
                 )}
               />
               Status: {statusInfo(qrStatus).label}
@@ -517,13 +517,17 @@ export function InstanciasWhatsAppTab({
             <div className="flex gap-2">
               <Button
                 variant="outline"
-                className="flex-1 h-9 text-xs"
+                className="flex-1 h-9 text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
                 onClick={handleNovoQr}
                 disabled={qrCarregando}
               >
                 <RefreshCw className="h-3.5 w-3.5 mr-1" /> Novo QR
               </Button>
-              <Button variant="outline" className="flex-1 h-9 text-xs" onClick={fecharQr}>
+              <Button
+                variant="outline"
+                className="flex-1 h-9 text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
+                onClick={fecharQr}
+              >
                 <X className="h-3.5 w-3.5 mr-1" /> Fechar
               </Button>
             </div>
@@ -533,21 +537,21 @@ export function InstanciasWhatsAppTab({
 
       {/* Modal: teste de envio */}
       <Dialog open={!!testeInst} onOpenChange={(o) => !o && setTesteInst(null)}>
-        <DialogContent className="max-w-sm bg-white">
+        <DialogContent className="max-w-sm bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-[#1F3864]">
-              <Send className="h-5 w-5 text-[#0F4C81]" />
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-100">
+              <Send className="h-5 w-5 text-[#D4AF37]" />
               Testar {testeInst?.nome}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs">Número de destino (com DDD)</Label>
+              <Label className="text-xs text-slate-300">Número de destino (com DDD)</Label>
               <Input
                 value={testeNumero}
                 onChange={(e) => setTesteNumero(e.target.value)}
                 placeholder="67999999999"
-                className="h-9 text-sm bg-slate-50 border-[#E5E9F0]"
+                className="h-9 text-sm bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 font-mono"
               />
               <p className="text-[11px] text-slate-400 mt-1">
                 A mensagem de teste será enviada por esta instância.
@@ -556,7 +560,7 @@ export function InstanciasWhatsAppTab({
             <Button
               onClick={handleTeste}
               disabled={testando || !testeNumero.trim()}
-              className="w-full bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 font-semibold"
+              className="w-full bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 text-xs h-9 font-semibold"
             >
               {testando ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-1.5" />

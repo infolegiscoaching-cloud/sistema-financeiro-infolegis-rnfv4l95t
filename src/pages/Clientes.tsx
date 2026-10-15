@@ -1438,15 +1438,15 @@ export default function Clientes() {
         <DialogContent
           preventClose={isClienteDirty}
           onCloseAttempt={tentarFecharModalCliente}
-          className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto"
+          className="sm:max-w-2xl bg-[#151821] border-[#222736] text-slate-100 max-h-[92vh] overflow-y-auto shadow-2xl"
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
-              <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <Users className="h-5 w-5 text-[#0F4C81]" />
+              <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
+                <Users className="h-5 w-5 text-[#D4AF37]" />
                 {itemEmEdicao ? 'Editar Cliente / Empresa' : 'Cadastrar Novo Cliente / Empresa'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 {tipo === 'pj'
                   ? 'Informe o CNPJ para preencher automaticamente os dados cadastrais da empresa na Receita Federal. Todos os campos podem ser revisados e ajustados.'
                   : 'Preencha os dados cadastrais do cliente pessoa física.'}
@@ -1457,10 +1457,10 @@ export default function Clientes() {
               {/* Seletor do Tipo Principal de Cadastro */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="tipo" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="tipo" className="text-xs font-semibold text-slate-300">
                     Tipo Principal de Cadastro *
                   </Label>
-                  <span className="text-[10px] text-slate-500 font-normal">
+                  <span className="text-[10px] text-slate-400 font-normal">
                     Os dados de PF e PJ são independentes e salvos sem exclusão mútua
                   </span>
                 </div>
@@ -1472,8 +1472,8 @@ export default function Clientes() {
                     }}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
                       tipo === 'pj'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                        ? 'bg-[#D4AF37] text-slate-950 border-[#D4AF37] font-semibold shadow-xs'
+                        : 'bg-[#0B0C11] text-slate-300 border-[#222736] hover:bg-[#1a1f2e]'
                     }`}
                   >
                     <Building className="h-4 w-4" />
@@ -1486,8 +1486,8 @@ export default function Clientes() {
                     }}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
                       tipo === 'pf'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                        ? 'bg-[#D4AF37] text-slate-950 border-[#D4AF37] font-semibold shadow-xs'
+                        : 'bg-[#0B0C11] text-slate-300 border-[#222736] hover:bg-[#1a1f2e]'
                     }`}
                   >
                     <User className="h-4 w-4" />
@@ -1497,17 +1497,17 @@ export default function Clientes() {
               </div>
 
               {/* BLOCO PESSOA JURÍDICA (PJ) */}
-              <div className="p-3.5 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+              <div className="p-3.5 bg-[#0B0C11]/70 border border-[#222736] rounded-xl space-y-3">
+                <div className="flex items-center justify-between border-b border-[#222736] pb-2">
                   <div className="flex items-center gap-2">
-                    <Building className="h-4 w-4 text-[#0F4C81]" />
-                    <span className="font-bold text-xs text-[#0F4C81] uppercase tracking-wide">
+                    <Building className="h-4 w-4 text-[#D4AF37]" />
+                    <span className="font-bold text-xs text-[#D4AF37] uppercase tracking-wide">
                       Dados da Pessoa Jurídica (PJ)
                     </span>
                   </div>
                   {fonteUtilizada && (
-                    <span className="text-[10px] text-slate-500 font-medium">
-                      Fonte: <strong className="text-slate-700">{fonteUtilizada}</strong>
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      Fonte: <strong className="text-slate-200">{fonteUtilizada}</strong>
                     </span>
                   )}
                 </div>
@@ -1516,17 +1516,17 @@ export default function Clientes() {
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="campoCnpj"
-                    className="text-xs font-semibold text-slate-700 flex items-center justify-between"
+                    className="text-xs font-semibold text-slate-300 flex items-center justify-between"
                   >
                     <span className="flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-[#00A3A1]" />
+                      <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
                       CNPJ (Busca Automática Receita Federal)
                     </span>
                     <span className="text-[10px] text-slate-400 font-normal">
                       Preenche empresa sem apagar PF
                     </span>
                   </Label>
-                  <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex flex-col sm:row gap-2">
                     <div className="relative flex-1">
                       <Input
                         id="campoCnpj"
@@ -1535,10 +1535,10 @@ export default function Clientes() {
                         value={cnpj}
                         onChange={handleCnpjChange}
                         onBlur={handleCnpjBlur}
-                        className="bg-white border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
+                        className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 font-mono text-xs h-9 tracking-wider focus-visible:ring-[#D4AF37]/50"
                       />
                       {cnpjBuscadoComSucesso && (
-                        <CheckCircle2 className="absolute right-2.5 top-2.5 h-4 w-4 text-emerald-600" />
+                        <CheckCircle2 className="absolute right-2.5 top-2.5 h-4 w-4 text-emerald-400" />
                       )}
                     </div>
 
@@ -1546,7 +1546,7 @@ export default function Clientes() {
                       type="button"
                       onClick={() => executarBuscaCnpj()}
                       disabled={buscandoCnpj || limparCnpj(cnpj).length < 14}
-                      className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs h-9 px-3.5 shrink-0 shadow-xs"
+                      className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold text-xs h-9 px-3.5 shrink-0 shadow-xs"
                     >
                       {buscandoCnpj ? (
                         <>
@@ -1568,20 +1568,20 @@ export default function Clientes() {
                   <div
                     className={`p-2.5 rounded-lg text-xs flex items-start gap-2 border ${
                       avisoSituacao.tipo === 'sucesso'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                         : avisoSituacao.tipo === 'alerta'
-                          ? 'bg-amber-50 border-amber-200 text-amber-800'
-                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                          ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                          : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                     }`}
                   >
                     {avisoSituacao.tipo === 'sucesso' && (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                     )}
                     {avisoSituacao.tipo === 'alerta' && (
-                      <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                      <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
                     )}
                     {avisoSituacao.tipo === 'erro' && (
-                      <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                      <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
                     )}
                     <div className="flex-1 leading-relaxed">
                       <span>{avisoSituacao.texto}</span>
@@ -1592,7 +1592,7 @@ export default function Clientes() {
                 {/* Razão Social e Nome Fantasia */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
+                    <Label htmlFor="nome" className="text-xs font-semibold text-slate-300">
                       Razão Social da Empresa
                     </Label>
                     <Input
@@ -1603,7 +1603,7 @@ export default function Clientes() {
                         marcarCampoTocado('nome')
                         setNome(e.target.value)
                       }}
-                      className="bg-white border-[#E5E9F0]"
+                      className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                     />
                     <p className="text-[10px] text-slate-400">
                       Independente do nome do sócio ou pessoa física.
@@ -1611,7 +1611,7 @@ export default function Clientes() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="nomeFantasia" className="text-xs font-semibold text-slate-700">
+                    <Label htmlFor="nomeFantasia" className="text-xs font-semibold text-slate-300">
                       Nome Fantasia
                     </Label>
                     <Input
@@ -1622,7 +1622,7 @@ export default function Clientes() {
                         marcarCampoTocado('nome_fantasia')
                         setNomeFantasia(e.target.value)
                       }}
-                      className="bg-white border-[#E5E9F0]"
+                      className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                     />
                   </div>
                 </div>
@@ -1630,10 +1630,10 @@ export default function Clientes() {
 
               {/* BLOCO PESSOA FÍSICA (PF / SÓCIO REPRESENTANTE) */}
               {tipo === 'pf' && (
-                <div className="p-3.5 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-3">
-                  <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2">
-                    <User className="h-4 w-4 text-[#00A3A1]" />
-                    <span className="font-bold text-xs text-[#00A3A1] uppercase tracking-wide">
+                <div className="p-3.5 bg-[#0B0C11]/70 border border-[#222736] rounded-xl space-y-3">
+                  <div className="flex items-center gap-2 border-b border-[#222736] pb-2">
+                    <User className="h-4 w-4 text-[#D4AF37]" />
+                    <span className="font-bold text-xs text-[#D4AF37] uppercase tracking-wide">
                       Dados da Pessoa Física (PF / Sócio)
                     </span>
                   </div>
@@ -1641,7 +1641,7 @@ export default function Clientes() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Nome do Sócio / Pessoa Física */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="nomeSocio" className="text-xs font-semibold text-slate-700">
+                      <Label htmlFor="nomeSocio" className="text-xs font-semibold text-slate-300">
                         Nome do Sócio / Pessoa Física
                       </Label>
                       <Input
@@ -1652,7 +1652,7 @@ export default function Clientes() {
                           marcarCampoTocado('nome_socio')
                           setNomeSocio(e.target.value)
                         }}
-                        className="bg-white border-[#E5E9F0]"
+                        className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                       />
                       <p className="text-[10px] text-slate-400">
                         Independente: editar este campo nunca apaga ou altera a Razão Social da
@@ -1662,7 +1662,7 @@ export default function Clientes() {
 
                     {/* CPF */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="campoCpf" className="text-xs font-semibold text-slate-700">
+                      <Label htmlFor="campoCpf" className="text-xs font-semibold text-slate-300">
                         CPF (Pessoa Física)
                       </Label>
                       <Input
@@ -1671,7 +1671,7 @@ export default function Clientes() {
                         placeholder="000.000.000-00"
                         value={cpf}
                         onChange={handleCpfChange}
-                        className="bg-white border-[#E5E9F0] font-mono text-xs h-9 tracking-wider"
+                        className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 font-mono text-xs h-9 tracking-wider focus-visible:ring-[#D4AF37]/50"
                       />
                       <p className="text-[10px] text-slate-400">
                         Independente: editar este campo nunca apaga nem altera o CNPJ da empresa.
@@ -1680,10 +1680,10 @@ export default function Clientes() {
                   </div>
 
                   {/* ENDEREÇO PRÓPRIO DO SÓCIO / PESSOA FÍSICA */}
-                  <div className="pt-2 border-t border-slate-200/60 space-y-2.5">
+                  <div className="pt-2 border-t border-[#222736] space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-                        <MapPin className="h-3 w-3 text-[#00A3A1]" />
+                      <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                        <MapPin className="h-3 w-3 text-[#D4AF37]" />
                         Endereço Próprio do Sócio / PF (Residencial)
                       </span>
                       <span className="text-[10px] text-slate-400">
@@ -1694,7 +1694,7 @@ export default function Clientes() {
                     <div className="space-y-1.5">
                       <Label
                         htmlFor="enderecoSocio"
-                        className="text-[11px] font-medium text-slate-600"
+                        className="text-[11px] font-medium text-slate-400"
                       >
                         Logradouro do Sócio (Rua, Número, Apto, Bairro)
                       </Label>
@@ -1706,7 +1706,7 @@ export default function Clientes() {
                           marcarCampoTocado('endereco_socio')
                           setEnderecoSocio(e.target.value)
                         }}
-                        className="bg-white border-[#E5E9F0] text-xs h-9"
+                        className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-9"
                       />
                     </div>
 
@@ -1714,7 +1714,7 @@ export default function Clientes() {
                       <div className="space-y-1">
                         <Label
                           htmlFor="cidadeSocio"
-                          className="text-[11px] font-medium text-slate-600"
+                          className="text-[11px] font-medium text-slate-400"
                         >
                           Cidade do Sócio
                         </Label>
@@ -1726,14 +1726,14 @@ export default function Clientes() {
                             marcarCampoTocado('cidade_socio')
                             setCidadeSocio(e.target.value)
                           }}
-                          className="bg-white border-[#E5E9F0] text-xs h-8"
+                          className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                         />
                       </div>
 
                       <div className="space-y-1">
                         <Label
                           htmlFor="estadoSocio"
-                          className="text-[11px] font-medium text-slate-600"
+                          className="text-[11px] font-medium text-slate-400"
                         >
                           UF do Sócio
                         </Label>
@@ -1746,14 +1746,14 @@ export default function Clientes() {
                             marcarCampoTocado('estado_socio')
                             setEstadoSocio(e.target.value.toUpperCase())
                           }}
-                          className="bg-white border-[#E5E9F0] text-xs h-8 uppercase"
+                          className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8 uppercase"
                         />
                       </div>
 
                       <div className="space-y-1">
                         <Label
                           htmlFor="cepSocio"
-                          className="text-[11px] font-medium text-slate-600"
+                          className="text-[11px] font-medium text-slate-400"
                         >
                           CEP do Sócio
                         </Label>
@@ -1762,7 +1762,7 @@ export default function Clientes() {
                           placeholder="00000-000"
                           value={cepSocio}
                           onChange={handleCepSocioChange}
-                          className="bg-white border-[#E5E9F0] text-xs h-8"
+                          className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                         />
                       </div>
                     </div>
@@ -1773,7 +1773,7 @@ export default function Clientes() {
               {/* Contatos (Telefone e E-mail) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="telefone" className="text-xs font-semibold text-slate-300">
                     Telefone / Celular
                   </Label>
                   <Input
@@ -1781,12 +1781,12 @@ export default function Clientes() {
                     placeholder="(00) 00000-0000"
                     value={telefone}
                     onChange={handleTelefoneChange}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="email" className="text-xs font-semibold text-slate-300">
                     E-mail de Contato
                   </Label>
                   <Input
@@ -1798,15 +1798,15 @@ export default function Clientes() {
                       marcarCampoTocado('email')
                       setEmail(e.target.value)
                     }}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                 </div>
               </div>
 
               {/* BLOCO ENDEREÇO DA EMPRESA (PJ) */}
-              <div className="p-3 bg-slate-50/70 border border-[#E5E9F0] rounded-xl space-y-2.5">
-                <div className="flex items-center justify-between border-b border-slate-200/60 pb-1.5">
-                  <span className="text-[11px] font-semibold text-[#0F4C81] flex items-center gap-1.5">
+              <div className="p-3 bg-[#0B0C11]/70 border border-[#222736] rounded-xl space-y-2.5">
+                <div className="flex items-center justify-between border-b border-[#222736] pb-1.5">
+                  <span className="text-[11px] font-semibold text-[#D4AF37] flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5" />
                     Endereço da Empresa (Pessoa Jurídica)
                   </span>
@@ -1818,12 +1818,12 @@ export default function Clientes() {
                 {/* Endereço Completo */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="endereco" className="text-[11px] font-medium text-slate-600">
+                    <Label htmlFor="endereco" className="text-[11px] font-medium text-slate-400">
                       Logradouro Comercial (Rua, Número, Sala/Conjunto, Bairro)
                     </Label>
                     {enderecoSemNumero && (
-                      <span className="text-[10px] text-amber-600 font-medium flex items-center gap-1">
-                        <AlertTriangle className="h-3 w-3" />
+                      <span className="text-[10px] text-amber-400 font-medium flex items-center gap-1">
+                        <AlertTriangle className="h-3.5 w-3.5" />
                         Sem número na Receita
                       </span>
                     )}
@@ -1839,15 +1839,15 @@ export default function Clientes() {
                         setEnderecoSemNumero(false)
                       }
                     }}
-                    className={`bg-white text-xs h-9 transition-colors ${
+                    className={`bg-[#151821] text-slate-100 placeholder:text-slate-500 text-xs h-9 transition-colors ${
                       enderecoSemNumero
-                        ? 'border-amber-300 ring-2 ring-amber-100 focus-visible:ring-amber-400'
-                        : 'border-[#E5E9F0]'
+                        ? 'border-amber-500/50 ring-2 ring-amber-500/20 focus-visible:ring-amber-500/40'
+                        : 'border-[#222736]'
                     }`}
                   />
                   {enderecoSemNumero && (
-                    <p className="text-[11px] text-amber-700 bg-amber-50/80 border border-amber-200/80 rounded-md p-1.5 flex items-center gap-1.5 mt-1 animate-fade-in">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-md p-1.5 flex items-center gap-1.5 mt-1 animate-fade-in">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       <span>
                         Endereço sem número informado pela Receita — complete manualmente.
                       </span>
@@ -1858,7 +1858,7 @@ export default function Clientes() {
                 {/* Grid Cidade, Estado e CEP */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="space-y-1">
-                    <Label htmlFor="cidade" className="text-[11px] font-medium text-slate-600">
+                    <Label htmlFor="cidade" className="text-[11px] font-medium text-slate-400">
                       Cidade / Município da Empresa
                     </Label>
                     <Input
@@ -1869,12 +1869,12 @@ export default function Clientes() {
                         marcarCampoTocado('cidade')
                         setCidade(e.target.value)
                       }}
-                      className="bg-white border-[#E5E9F0] text-xs h-8"
+                      className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label htmlFor="estado" className="text-[11px] font-medium text-slate-600">
+                    <Label htmlFor="estado" className="text-[11px] font-medium text-slate-400">
                       UF da Empresa
                     </Label>
                     <Input
@@ -1886,12 +1886,12 @@ export default function Clientes() {
                         marcarCampoTocado('estado')
                         setEstado(e.target.value.toUpperCase())
                       }}
-                      className="bg-white border-[#E5E9F0] text-xs h-8 uppercase"
+                      className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8 uppercase"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label htmlFor="cep" className="text-[11px] font-medium text-slate-600">
+                    <Label htmlFor="cep" className="text-[11px] font-medium text-slate-400">
                       CEP da Empresa
                     </Label>
                     <Input
@@ -1899,7 +1899,7 @@ export default function Clientes() {
                       placeholder="00000-000"
                       value={cep}
                       onChange={handleCepChange}
-                      className="bg-white border-[#E5E9F0] text-xs h-8"
+                      className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                     />
                   </div>
                 </div>
@@ -1907,15 +1907,15 @@ export default function Clientes() {
 
               {/* SEÇÃO EXPANSÍVEL: DADOS DA RECEITA FEDERAL & QUADRO DE SÓCIOS */}
               {tipo === 'pj' && (
-                <div className="border border-[#E5E9F0] rounded-xl overflow-hidden bg-white">
+                <div className="border border-[#222736] rounded-xl overflow-hidden bg-[#151821]">
                   <button
                     type="button"
                     onClick={() => setMostrarSecaoReceita(!mostrarSecaoReceita)}
-                    className="w-full flex items-center justify-between p-3 bg-slate-50 hover:bg-slate-100 text-left transition-colors"
+                    className="w-full flex items-center justify-between p-3 bg-[#0B0C11] hover:bg-[#1a1f2e] text-left transition-colors"
                   >
                     <div className="flex items-center gap-2">
-                      <Briefcase className="h-4 w-4 text-[#0F4C81]" />
-                      <span className="font-semibold text-slate-800 text-xs">
+                      <Briefcase className="h-4 w-4 text-[#D4AF37]" />
+                      <span className="font-semibold text-slate-200 text-xs">
                         Dados Oficiais da Receita Federal & Quadro de Sócios (QSA)
                       </span>
                       {situacaoCadastral && (
@@ -1923,8 +1923,8 @@ export default function Clientes() {
                           variant="outline"
                           className={
                             situacaoCadastral.toUpperCase().includes('ATIVA')
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]'
-                              : 'bg-amber-50 text-amber-700 border-amber-200 text-[10px]'
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px]'
+                              : 'bg-amber-500/10 text-amber-400 border-amber-500/30 text-[10px]'
                           }
                         >
                           {situacaoCadastral}
@@ -1939,13 +1939,13 @@ export default function Clientes() {
                   </button>
 
                   {mostrarSecaoReceita && (
-                    <div className="p-3.5 space-y-3.5 border-t border-[#E5E9F0] bg-slate-50/40">
+                    <div className="p-3.5 space-y-3.5 border-t border-[#222736] bg-[#0B0C11]/50">
                       {/* Situação Cadastral + Porte */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="space-y-1">
                           <Label
                             htmlFor="situacaoCadastral"
-                            className="text-[11px] font-medium text-slate-600"
+                            className="text-[11px] font-medium text-slate-400"
                           >
                             Situação Cadastral
                           </Label>
@@ -1957,14 +1957,14 @@ export default function Clientes() {
                               marcarCampoTocado('situacao_cadastral')
                               setSituacaoCadastral(e.target.value)
                             }}
-                            className="bg-white border-[#E5E9F0] text-xs h-8"
+                            className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                           />
                         </div>
 
                         <div className="space-y-1">
                           <Label
                             htmlFor="dataSituacaoCadastral"
-                            className="text-[11px] font-medium text-slate-600"
+                            className="text-[11px] font-medium text-slate-400"
                           >
                             Data da Situação
                           </Label>
@@ -1976,12 +1976,12 @@ export default function Clientes() {
                               marcarCampoTocado('data_situacao_cadastral')
                               setDataSituacaoCadastral(e.target.value)
                             }}
-                            className="bg-white border-[#E5E9F0] text-xs h-8"
+                            className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <Label htmlFor="porte" className="text-[11px] font-medium text-slate-600">
+                          <Label htmlFor="porte" className="text-[11px] font-medium text-slate-400">
                             Porte da Empresa
                           </Label>
                           <Input
@@ -1992,7 +1992,7 @@ export default function Clientes() {
                               marcarCampoTocado('porte')
                               setPorte(e.target.value)
                             }}
-                            className="bg-white border-[#E5E9F0] text-xs h-8"
+                            className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                           />
                         </div>
                       </div>
@@ -2001,7 +2001,7 @@ export default function Clientes() {
                       <div className="space-y-1">
                         <Label
                           htmlFor="naturezaJuridica"
-                          className="text-[11px] font-medium text-slate-600"
+                          className="text-[11px] font-medium text-slate-400"
                         >
                           Natureza Jurídica
                         </Label>
@@ -2013,7 +2013,7 @@ export default function Clientes() {
                             marcarCampoTocado('natureza_juridica')
                             setNaturezaJuridica(e.target.value)
                           }}
-                          className="bg-white border-[#E5E9F0] text-xs h-8"
+                          className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                         />
                       </div>
 
@@ -2022,7 +2022,7 @@ export default function Clientes() {
                         <div className="space-y-1">
                           <Label
                             htmlFor="cnaeCodigo"
-                            className="text-[11px] font-medium text-slate-600"
+                            className="text-[11px] font-medium text-slate-400"
                           >
                             Código CNAE
                           </Label>
@@ -2034,14 +2034,14 @@ export default function Clientes() {
                               marcarCampoTocado('cnae_principal_codigo')
                               setCnaePrincipalCodigo(e.target.value)
                             }}
-                            className="bg-white border-[#E5E9F0] text-xs h-8 font-mono"
+                            className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8 font-mono"
                           />
                         </div>
 
                         <div className="sm:col-span-2 space-y-1">
                           <Label
                             htmlFor="cnaeDesc"
-                            className="text-[11px] font-medium text-slate-600"
+                            className="text-[11px] font-medium text-slate-400"
                           >
                             Atividade Econômica Principal (CNAE)
                           </Label>
@@ -2053,7 +2053,7 @@ export default function Clientes() {
                               marcarCampoTocado('cnae_principal_descricao')
                               setCnaePrincipalDescricao(e.target.value)
                             }}
-                            className="bg-white border-[#E5E9F0] text-xs h-8"
+                            className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                           />
                         </div>
                       </div>
@@ -2063,7 +2063,7 @@ export default function Clientes() {
                         <div className="space-y-1">
                           <Label
                             htmlFor="dataAbertura"
-                            className="text-[11px] font-medium text-slate-600"
+                            className="text-[11px] font-medium text-slate-400"
                           >
                             Data de Início de Atividade (Abertura)
                           </Label>
@@ -2075,14 +2075,14 @@ export default function Clientes() {
                               marcarCampoTocado('data_abertura')
                               setDataAbertura(e.target.value)
                             }}
-                            className="bg-white border-[#E5E9F0] text-xs h-8"
+                            className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8"
                           />
                         </div>
 
                         <div className="space-y-1">
                           <Label
                             htmlFor="capitalSocial"
-                            className="text-[11px] font-medium text-slate-600"
+                            className="text-[11px] font-medium text-slate-400"
                           >
                             Capital Social (R$)
                           </Label>
@@ -2092,7 +2092,7 @@ export default function Clientes() {
                             placeholder="R$ 0,00"
                             value={capitalSocialInput}
                             onChange={handleCapitalSocialChange}
-                            className="bg-white border-[#E5E9F0] text-xs h-8 font-mono"
+                            className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-8 font-mono"
                           />
                         </div>
                       </div>
@@ -2100,8 +2100,8 @@ export default function Clientes() {
                       {/* Quadro de Sócios e Administradores (QSA) */}
                       <div className="space-y-1.5 pt-1">
                         <div className="flex items-center justify-between gap-2">
-                          <Label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-                            <Share2 className="h-3 w-3 text-[#0F4C81]" />
+                          <Label className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                            <Share2 className="h-3 w-3 text-[#D4AF37]" />
                             <span>Quadro de Sócios e Administradores (QSA)</span>
                             <span className="text-[10px] text-slate-400 font-normal">
                               ({quadroSocios.length} cadastrado
@@ -2113,7 +2113,7 @@ export default function Clientes() {
                             variant="outline"
                             size="sm"
                             onClick={abrirModalNovoSocio}
-                            className="h-6 px-2 text-[11px] text-[#0F4C81] border-[#0F4C81]/30 hover:bg-[#0F4C81]/5 hover:border-[#0F4C81] gap-1 font-medium"
+                            className="h-6 px-2 text-[11px] text-[#D4AF37] border-[#D4AF37]/30 hover:bg-[#D4AF37]/10 hover:border-[#D4AF37] gap-1 font-medium bg-[#151821]"
                           >
                             <Plus className="h-3 w-3" />
                             Adicionar Sócio
@@ -2121,11 +2121,11 @@ export default function Clientes() {
                         </div>
 
                         {quadroSocios.length === 0 ? (
-                          <div className="p-3 bg-white border border-dashed border-slate-200 rounded-lg text-center text-slate-400 text-[11px] space-y-1">
+                          <div className="p-3 bg-[#151821] border border-dashed border-[#222736] rounded-lg text-center text-slate-400 text-[11px] space-y-1">
                             <div>
                               Nenhum sócio informado ou obtido na consulta da Receita Federal.
                             </div>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[10px] text-slate-500">
                               Clique em <strong>+ Adicionar Sócio</strong> acima para incluir
                               manualmente ou busque pelo CNPJ.
                             </div>
@@ -2135,20 +2135,20 @@ export default function Clientes() {
                             {quadroSocios.map((s, idx) => (
                               <div
                                 key={idx}
-                                className="p-2.5 bg-white border border-slate-200 rounded-lg flex items-center justify-between gap-2 shadow-2xs hover:border-slate-300 transition-colors"
+                                className="p-2.5 bg-[#151821] border border-[#222736] rounded-lg flex items-center justify-between gap-2 shadow-2xs hover:border-slate-600 transition-colors"
                               >
                                 <div className="space-y-0.5 min-w-0 flex-1">
-                                  <div className="font-semibold text-slate-800 text-[11px] flex items-center gap-1.5 truncate">
+                                  <div className="font-semibold text-slate-200 text-[11px] flex items-center gap-1.5 truncate">
                                     <User className="h-3 w-3 text-slate-400 shrink-0" />
                                     <span className="truncate">{s.nome}</span>
                                   </div>
-                                  <div className="text-[10px] text-slate-500 flex items-center gap-2 flex-wrap">
+                                  <div className="text-[10px] text-slate-400 flex items-center gap-2 flex-wrap">
                                     {s.qualificacao ? (
-                                      <span className="text-[#0F4C81] font-medium bg-[#0F4C81]/10 px-1.5 py-0.5 rounded">
+                                      <span className="text-[#D4AF37] font-medium bg-[#D4AF37]/10 border border-[#D4AF37]/30 px-1.5 py-0.5 rounded">
                                         {s.qualificacao}
                                       </span>
                                     ) : (
-                                      <span className="text-slate-400 italic">
+                                      <span className="text-slate-500 italic">
                                         Sem qualificação
                                       </span>
                                     )}
@@ -2162,7 +2162,7 @@ export default function Clientes() {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => abrirModalEditarSocio(idx)}
-                                    className="h-6 w-6 text-slate-400 hover:text-[#0F4C81] hover:bg-slate-100 rounded"
+                                    className="h-6 w-6 text-slate-400 hover:text-[#D4AF37] hover:bg-[#1a1f2e] rounded"
                                     title="Editar sócio"
                                   >
                                     <Pencil className="h-3 w-3" />
@@ -2175,7 +2175,7 @@ export default function Clientes() {
                                       marcarCampoTocado('quadro_socios')
                                       setQuadroSocios(quadroSocios.filter((_, i) => i !== idx))
                                     }}
-                                    className="h-6 w-6 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                    className="h-6 w-6 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded"
                                     title="Remover sócio"
                                   >
                                     <Trash2 className="h-3 w-3" />
@@ -2193,7 +2193,7 @@ export default function Clientes() {
 
               {/* Observação */}
               <div className="space-y-1.5">
-                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-300">
                   Observações Internas
                 </Label>
                 <Textarea
@@ -2205,24 +2205,24 @@ export default function Clientes() {
                     marcarCampoTocado('observacao')
                     setObservacao(e.target.value)
                   }}
-                  className="bg-slate-50 border-[#E5E9F0] text-xs resize-none"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs resize-none"
                 />
               </div>
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-100">
+            <DialogFooter className="gap-2 pt-2 border-t border-[#222736]">
               <Button
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModalCliente}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={salvando || buscandoCnpj}
-                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+                className="text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold"
               >
                 {salvando ? (
                   <>
@@ -2235,34 +2235,34 @@ export default function Clientes() {
               </Button>
             </DialogFooter>
           </form>
-        </DialogContent>
+        </DialogContent>{' '}
       </Dialog>
 
       {/* MODAL DETALHES CADASTRAIS / QUADRO DE SÓCIOS */}
       <Dialog open={!!clienteDetalhes} onOpenChange={(open) => !open && setClienteDetalhes(null)}>
-        <DialogContent className="sm:max-w-xl bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-xl bg-[#151821] border-[#222736] text-slate-100 max-h-[90vh] overflow-y-auto shadow-2xl">
           <DialogHeader>
-            <div className="flex items-center gap-2 text-[#0F4C81]">
+            <div className="flex items-center gap-2 text-[#D4AF37]">
               <Building className="h-5 w-5" />
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 Ficha Cadastral da Empresa
               </DialogTitle>
             </div>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Dados detalhados consultados junto à Receita Federal e quadro de sócios.
             </DialogDescription>
           </DialogHeader>
 
           {clienteDetalhes && (
             <div className="space-y-4 py-2 text-xs">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
-                <div className="text-sm font-bold text-slate-900">{clienteDetalhes.nome}</div>
+              <div className="p-3 bg-[#0B0C11] rounded-xl border border-[#222736] space-y-1.5">
+                <div className="text-sm font-bold text-slate-100">{clienteDetalhes.nome}</div>
                 {clienteDetalhes.nome_fantasia && (
-                  <div className="text-xs text-[#00A3A1] font-semibold">
+                  <div className="text-xs text-[#D4AF37] font-semibold">
                     Fantasia: {clienteDetalhes.nome_fantasia}
                   </div>
                 )}
-                <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] text-slate-600">
+                <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] text-slate-400">
                   <span>
                     CNPJ: {clienteDetalhes.cnpj || clienteDetalhes.cpf_cnpj || 'Não informado'}
                   </span>
@@ -2271,15 +2271,18 @@ export default function Clientes() {
                       variant="outline"
                       className={
                         clienteDetalhes.situacao_cadastral.toUpperCase().includes('ATIVA')
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]'
-                          : 'bg-amber-50 text-amber-700 border-amber-200 text-[10px]'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px]'
+                          : 'bg-amber-500/10 text-amber-400 border-amber-500/30 text-[10px]'
                       }
                     >
                       {clienteDetalhes.situacao_cadastral}
                     </Badge>
                   )}
                   {clienteDetalhes.porte && (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] bg-slate-800 text-slate-300 border-slate-700"
+                    >
                       Porte: {clienteDetalhes.porte}
                     </Badge>
                   )}
@@ -2287,13 +2290,13 @@ export default function Clientes() {
               </div>
 
               {/* Detalhes Fiscais */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-700">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-300">
                 {clienteDetalhes.cnae_principal_descricao && (
-                  <div className="sm:col-span-2 p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="font-semibold text-slate-500 text-[11px] block">
+                  <div className="sm:col-span-2 p-2.5 bg-[#0B0C11] border border-[#222736] rounded-lg">
+                    <span className="font-semibold text-slate-400 text-[11px] block">
                       Atividade Econômica Principal (CNAE):
                     </span>
-                    <span className="text-slate-800 font-medium">
+                    <span className="text-slate-100 font-medium">
                       {clienteDetalhes.cnae_principal_codigo
                         ? `${clienteDetalhes.cnae_principal_codigo} - `
                         : ''}
@@ -2303,50 +2306,50 @@ export default function Clientes() {
                 )}
 
                 {clienteDetalhes.natureza_juridica && (
-                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="font-semibold text-slate-500 text-[11px] block">
+                  <div className="p-2.5 bg-[#0B0C11] border border-[#222736] rounded-lg">
+                    <span className="font-semibold text-slate-400 text-[11px] block">
                       Natureza Jurídica:
                     </span>
-                    <span className="text-slate-800">{clienteDetalhes.natureza_juridica}</span>
+                    <span className="text-slate-100">{clienteDetalhes.natureza_juridica}</span>
                   </div>
                 )}
 
                 {clienteDetalhes.data_abertura && (
-                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="font-semibold text-slate-500 text-[11px] block">
+                  <div className="p-2.5 bg-[#0B0C11] border border-[#222736] rounded-lg">
+                    <span className="font-semibold text-slate-400 text-[11px] block">
                       Data de Abertura:
                     </span>
-                    <span className="text-slate-800">{clienteDetalhes.data_abertura}</span>
+                    <span className="text-slate-100">{clienteDetalhes.data_abertura}</span>
                   </div>
                 )}
 
                 {clienteDetalhes.capital_social !== undefined &&
                   clienteDetalhes.capital_social !== null && (
-                    <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                      <span className="font-semibold text-slate-500 text-[11px] block">
+                    <div className="p-2.5 bg-[#0B0C11] border border-[#222736] rounded-lg">
+                      <span className="font-semibold text-slate-400 text-[11px] block">
                         Capital Social:
                       </span>
-                      <span className="text-slate-800 font-semibold text-[#0F4C81]">
+                      <span className="text-slate-100 font-semibold text-[#D4AF37]">
                         {formatarMoeda(clienteDetalhes.capital_social)}
                       </span>
                     </div>
                   )}
 
                 {clienteDetalhes.endereco && (
-                  <div className="sm:col-span-2 p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="font-semibold text-slate-500 text-[11px] block">
+                  <div className="sm:col-span-2 p-2.5 bg-[#0B0C11] border border-[#222736] rounded-lg">
+                    <span className="font-semibold text-slate-400 text-[11px] block">
                       Endereço da Empresa:
                     </span>
-                    <span className="text-slate-800">{clienteDetalhes.endereco}</span>
+                    <span className="text-slate-100">{clienteDetalhes.endereco}</span>
                   </div>
                 )}
 
                 {clienteDetalhes.endereco_socio && (
-                  <div className="sm:col-span-2 p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="font-semibold text-slate-500 text-[11px] block">
+                  <div className="sm:col-span-2 p-2.5 bg-[#0B0C11] border border-[#222736] rounded-lg">
+                    <span className="font-semibold text-slate-400 text-[11px] block">
                       Endereço Residencial do Sócio / PF:
                     </span>
-                    <span className="text-slate-800">
+                    <span className="text-slate-100">
                       {[
                         clienteDetalhes.endereco_socio,
                         clienteDetalhes.cidade_socio,
@@ -2362,13 +2365,13 @@ export default function Clientes() {
 
               {/* Quadro Societário */}
               <div className="space-y-2">
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs">
-                  <Share2 className="h-3.5 w-3.5 text-[#0F4C81]" />
+                <div className="flex items-center gap-1.5 font-bold text-slate-200 text-xs">
+                  <Share2 className="h-3.5 w-3.5 text-[#D4AF37]" />
                   Quadro de Sócios e Administradores (QSA)
                 </div>
 
                 {!clienteDetalhes.quadro_socios || clienteDetalhes.quadro_socios.length === 0 ? (
-                  <div className="p-3 bg-slate-50 rounded-lg text-slate-500 text-center">
+                  <div className="p-3 bg-[#0B0C11] rounded-lg text-slate-400 text-center border border-[#222736]">
                     Nenhum sócio registrado nesta ficha.
                   </div>
                 ) : (
@@ -2376,13 +2379,13 @@ export default function Clientes() {
                     {clienteDetalhes.quadro_socios.map((socio, idx) => (
                       <div
                         key={idx}
-                        className="p-2.5 bg-slate-50/80 border border-slate-200 rounded-lg flex items-center justify-between"
+                        className="p-2.5 bg-[#0B0C11] border border-[#222736] rounded-lg flex items-center justify-between"
                       >
                         <div className="space-y-0.5">
-                          <div className="font-semibold text-slate-900 text-xs">{socio.nome}</div>
-                          <div className="text-[11px] text-slate-500 flex flex-wrap gap-2">
+                          <div className="font-semibold text-slate-100 text-xs">{socio.nome}</div>
+                          <div className="text-[11px] text-slate-400 flex flex-wrap gap-2">
                             {socio.qualificacao && (
-                              <span className="text-[#0F4C81] font-medium">
+                              <span className="text-[#D4AF37] font-medium">
                                 {socio.qualificacao}
                               </span>
                             )}
@@ -2402,7 +2405,7 @@ export default function Clientes() {
             <Button
               type="button"
               onClick={() => setClienteDetalhes(null)}
-              className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+              className="text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold"
             >
               Fechar
             </Button>
@@ -2437,18 +2440,18 @@ export default function Clientes() {
         <DialogContent
           preventClose={isSocioDirty}
           onCloseAttempt={tentarFecharModalSocio}
-          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          className="sm:max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           <DialogHeader>
-            <div className="flex items-center gap-2 text-[#0F4C81]">
+            <div className="flex items-center gap-2 text-[#D4AF37]">
               <User className="h-5 w-5" />
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 {indiceSocioEmEdicao !== null
                   ? 'Editar Sócio / Administrador'
                   : 'Incluir Sócio no QSA'}
               </DialogTitle>
             </div>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               {indiceSocioEmEdicao !== null
                 ? 'Atualize o nome e a qualificação do sócio no quadro societário.'
                 : 'Adicione um novo sócio ou administrador manualmente ao quadro societário da empresa.'}
@@ -2457,22 +2460,22 @@ export default function Clientes() {
 
           <form onSubmit={salvarSocioManual} className="space-y-3.5 py-2">
             <div className="space-y-1">
-              <Label htmlFor="socioNome" className="text-xs font-semibold text-slate-700">
-                Nome do Sócio / Administrador <span className="text-rose-500">*</span>
+              <Label htmlFor="socioNome" className="text-xs font-semibold text-slate-300">
+                Nome do Sócio / Administrador <span className="text-rose-400">*</span>
               </Label>
               <Input
                 id="socioNome"
                 placeholder="Ex.: Carlos Eduardo Pereira"
                 value={socioFormNome}
                 onChange={(e) => setSocioFormNome(e.target.value)}
-                className="bg-slate-50 border-[#E5E9F0] text-xs h-9"
+                className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-9"
                 autoFocus
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="socioQualificacao" className="text-xs font-semibold text-slate-700">
+              <Label htmlFor="socioQualificacao" className="text-xs font-semibold text-slate-300">
                 Qualificação / Cargo
               </Label>
               <Input
@@ -2480,12 +2483,12 @@ export default function Clientes() {
                 placeholder="Ex.: Sócio-Administrador, Diretor, Sócio Capitalista..."
                 value={socioFormQualificacao}
                 onChange={(e) => setSocioFormQualificacao(e.target.value)}
-                className="bg-slate-50 border-[#E5E9F0] text-xs h-9"
+                className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-9"
               />
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="socioFaixaEtaria" className="text-xs font-medium text-slate-600">
+              <Label htmlFor="socioFaixaEtaria" className="text-xs font-medium text-slate-400">
                 Faixa Etária (opcional)
               </Label>
               <Input
@@ -2493,24 +2496,24 @@ export default function Clientes() {
                 placeholder="Ex.: 31 a 40 anos"
                 value={socioFormFaixaEtaria}
                 onChange={(e) => setSocioFormFaixaEtaria(e.target.value)}
-                className="bg-slate-50 border-[#E5E9F0] text-xs h-9"
+                className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs h-9"
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-100">
+            <DialogFooter className="gap-2 pt-2 border-t border-[#222736]">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={tentarFecharModalSocio}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 size="sm"
-                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+                className="text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold"
               >
                 {indiceSocioEmEdicao !== null ? 'Atualizar Sócio' : 'Incluir Sócio'}
               </Button>
@@ -2541,25 +2544,27 @@ export default function Clientes() {
         open={!!itemParaExcluir}
         onOpenChange={(open) => !open && setItemParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <div className="flex items-center gap-2 text-rose-600">
+            <div className="flex items-center gap-2 text-rose-500">
               <AlertCircle className="h-5 w-5" />
-              <AlertDialogTitle className="text-base font-bold text-slate-800">
+              <AlertDialogTitle className="text-base font-bold text-slate-100">
                 Confirmar Exclusão de Cliente
               </AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Deseja realmente remover o cliente{' '}
-              <strong className="text-slate-700">"{itemParaExcluir?.nome}"</strong>? Esta ação
+              <strong className="text-slate-200">"{itemParaExcluir?.nome}"</strong>? Esta ação
               removerá os dados do cadastro no banco de dados.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs border-[#E5E9F0]">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusao}
-              className="text-xs bg-rose-600 hover:bg-rose-700 text-white"
+              className="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold"
             >
               Excluir Cliente
             </AlertDialogAction>

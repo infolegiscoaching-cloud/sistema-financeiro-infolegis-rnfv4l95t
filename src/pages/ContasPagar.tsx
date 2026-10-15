@@ -2502,28 +2502,30 @@ export default function ContasPagar() {
         open={!!itemParaExcluir}
         onOpenChange={(open) => !open && setItemParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <div className="flex items-center gap-2 text-rose-600">
+            <div className="flex items-center gap-2 text-rose-500">
               <AlertCircle className="h-5 w-5" />
-              <AlertDialogTitle className="text-base font-bold text-slate-800">
+              <AlertDialogTitle className="text-base font-bold text-slate-100">
                 Confirmar Exclusão
               </AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Deseja realmente excluir a conta a pagar{' '}
-              <strong className="text-slate-700">"{itemParaExcluir?.descricao}"</strong> no valor de{' '}
-              <strong className="text-slate-700">
+              <strong className="text-slate-200">"{itemParaExcluir?.descricao}"</strong> no valor de{' '}
+              <strong className="text-slate-200">
                 {formatarMoeda(itemParaExcluir?.valor || 0)}
               </strong>
               ? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs border-[#E5E9F0]">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusao}
-              className="text-xs bg-rose-600 hover:bg-rose-700 text-white"
+              className="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold"
             >
               Excluir Conta
             </AlertDialogAction>
@@ -2545,16 +2547,16 @@ export default function ContasPagar() {
         <DialogContent
           preventClose={isLoteDirty}
           onCloseAttempt={tentarFecharModalLote}
-          className="sm:max-w-[480px] bg-white border-[#E5E9F0]"
+          className="sm:max-w-[480px] bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           <DialogHeader>
-            <div className="flex items-center gap-2 text-emerald-600">
+            <div className="flex items-center gap-2 text-emerald-400">
               <CheckCircle2 className="h-5 w-5" />
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 Baixa em Lote de Despesas
               </DialogTitle>
             </div>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Liquidar simultaneamente as contas a pagar selecionadas. Se houver saldo parcial
               anterior, o saldo restante será quitado.
             </DialogDescription>
@@ -2562,18 +2564,18 @@ export default function ContasPagar() {
 
           <div className="space-y-4 py-2">
             {/* Resumo da Seleção */}
-            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-center justify-between">
+            <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-emerald-900">
+                <p className="text-xs font-semibold text-emerald-300">
                   {contasSelecionadasPagar.length}{' '}
                   {contasSelecionadasPagar.length === 1
                     ? 'conta selecionada'
                     : 'contas selecionadas'}
                 </p>
-                <p className="text-[11px] text-emerald-700">Total das pendências a quitar</p>
+                <p className="text-[11px] text-emerald-400">Total das pendências a quitar</p>
               </div>
               <div className="text-right">
-                <span className="text-lg font-bold text-emerald-700">
+                <span className="text-lg font-bold text-emerald-400">
                   {formatarMoeda(totalValorSelecionadas)}
                 </span>
               </div>
@@ -2581,43 +2583,43 @@ export default function ContasPagar() {
 
             {/* Data do Pagamento */}
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-slate-700">
-                Data do Pagamento <span className="text-rose-500">*</span>
+              <Label className="text-xs font-semibold text-slate-300">
+                Data do Pagamento <span className="text-rose-400">*</span>
               </Label>
               <Input
                 type="date"
                 value={dataPagamentoLote}
                 onChange={(e) => setDataPagamentoLote(e.target.value)}
-                className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]"
+                className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-slate-100"
               />
             </div>
 
             {/* Forma de Pagamento */}
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-slate-700">
-                Forma de Pagamento <span className="text-rose-500">*</span>
+              <Label className="text-xs font-semibold text-slate-300">
+                Forma de Pagamento <span className="text-rose-400">*</span>
               </Label>
               <Select
                 value={formaPagamentoLote}
                 onValueChange={(val: string) => setFormaPagamentoLote(val)}
               >
-                <SelectTrigger className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]">
+                <SelectTrigger className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-slate-100">
                   <SelectValue placeholder="Selecione a forma" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
-                  <SelectItem value="pix" className="text-xs">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                  <SelectItem value="pix" className="text-xs text-slate-200">
                     PIX
                   </SelectItem>
-                  <SelectItem value="boleto" className="text-xs">
+                  <SelectItem value="boleto" className="text-xs text-slate-200">
                     Boleto Bancário
                   </SelectItem>
-                  <SelectItem value="transferencia" className="text-xs">
+                  <SelectItem value="transferencia" className="text-xs text-slate-200">
                     Transferência Bancária (TED/DOC)
                   </SelectItem>
-                  <SelectItem value="cartao" className="text-xs">
+                  <SelectItem value="cartao" className="text-xs text-slate-200">
                     Cartão de Débito / Crédito
                   </SelectItem>
-                  <SelectItem value="dinheiro" className="text-xs">
+                  <SelectItem value="dinheiro" className="text-xs text-slate-200">
                     Dinheiro em Espécie
                   </SelectItem>
                 </SelectContent>
@@ -2626,22 +2628,22 @@ export default function ContasPagar() {
 
             {/* Tipo de Saída */}
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-slate-700">Tipo de Saída</Label>
+              <Label className="text-xs font-semibold text-slate-300">Tipo de Saída</Label>
               <Select
                 value={tipoSaidaLote}
                 onValueChange={(val: TipoSaida) => setTipoSaidaLote(val)}
               >
-                <SelectTrigger className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]">
+                <SelectTrigger className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-slate-100">
                   <SelectValue placeholder="Tipo de saída" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
-                  <SelectItem value="pagamento" className="text-xs">
+                <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                  <SelectItem value="pagamento" className="text-xs text-slate-200">
                     Pagamento Fornecedor / Despesa
                   </SelectItem>
-                  <SelectItem value="adiantamento" className="text-xs">
+                  <SelectItem value="adiantamento" className="text-xs text-slate-200">
                     Adiantamento
                   </SelectItem>
-                  <SelectItem value="vale" className="text-xs">
+                  <SelectItem value="vale" className="text-xs text-slate-200">
                     Vale Operacional
                   </SelectItem>
                 </SelectContent>
@@ -2650,12 +2652,12 @@ export default function ContasPagar() {
 
             {/* Observação Opcional */}
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-slate-700">Observação (opcional)</Label>
+              <Label className="text-xs font-semibold text-slate-300">Observação (opcional)</Label>
               <Input
                 placeholder="Ex: Lote Sicredi, quitação mensal acordada..."
                 value={observacaoLote}
                 onChange={(e) => setObservacaoLote(e.target.value)}
-                className="text-xs h-9 bg-slate-50/50 border-[#E5E9F0]"
+                className="text-xs h-9 bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
               />
             </div>
           </div>
@@ -2666,7 +2668,7 @@ export default function ContasPagar() {
               variant="outline"
               onClick={tentarFecharModalLote}
               disabled={salvandoLote}
-              className="text-xs border-[#E5E9F0]"
+              className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
             >
               Cancelar
             </Button>

@@ -473,24 +473,24 @@ export function NovoAcordoModal({
         <DialogContent
           preventClose={isAcordoDirty}
           onCloseAttempt={tentarFecharModal}
-          className="sm:max-w-4xl max-h-[92vh] flex flex-col bg-white border-[#E5E9F0] p-0 overflow-hidden"
+          className="sm:max-w-4xl max-h-[92vh] flex flex-col bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl"
         >
           {/* Top Header */}
-          <div className="p-4 sm:p-5 border-b border-[#E5E9F0] bg-slate-50/70">
+          <div className="p-4 sm:p-5 border-b border-[#222736] bg-[#0B0C11]/80">
             <DialogHeader className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0F4C81]/10 text-[#0F4C81]">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30">
                   <Handshake className="h-3.5 w-3.5" />
                   Módulo RENEG &bull; Acordo de Renegociação
                 </span>
-                <Badge className="bg-amber-100 text-amber-900 border-amber-300 text-[10px]">
+                <Badge className="bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px]">
                   {devedor.tipo}
                 </Badge>
               </div>
-              <DialogTitle className="text-xl font-bold text-[#1F3864]">
+              <DialogTitle className="text-xl font-bold text-slate-100">
                 Renegociar Dívida: {devedor.nome}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Selecione individualmente os títulos em atraso, defina as condições e gere o Termo
                 de Acordo oficial em PDF.
               </DialogDescription>
@@ -498,20 +498,20 @@ export function NovoAcordoModal({
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 text-xs">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 text-xs bg-[#0B0C11]/30">
             {/* Card de Acordo Já Firmado (pós-criação) */}
             {acordoCriadoSucesso && (
-              <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 space-y-3">
+              <div className="p-4 rounded-xl bg-emerald-500/15 border-2 border-emerald-500/30 space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2.5">
                     <div className="h-8 w-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
                       <CheckCircle2 className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-emerald-950 text-sm">
+                      <h4 className="font-bold text-emerald-300 text-sm">
                         Acordo {acordoCriadoSucesso.codigo} registrado com sucesso!
                       </h4>
-                      <p className="text-xs text-emerald-800">
+                      <p className="text-xs text-emerald-400">
                         Os títulos originais foram marcados como renegociados e as parcelas RENEG
                         foram geradas.
                       </p>
@@ -522,7 +522,7 @@ export function NovoAcordoModal({
                     type="button"
                     onClick={handleBaixarPdfCriado}
                     disabled={gerandoPdf}
-                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white font-bold text-xs h-9 shadow-sm"
+                    className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-bold text-xs h-9 shadow-sm"
                   >
                     {gerandoPdf ? (
                       <>
@@ -542,12 +542,12 @@ export function NovoAcordoModal({
 
             {/* ETAPA 1: Seleção das Contas em Atraso */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <div className="flex items-center justify-between border-b border-[#222736] pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-[#0F4C81] text-white flex items-center justify-center text-xs font-bold">
+                  <div className="h-6 w-6 rounded-full bg-[#D4AF37] text-slate-950 flex items-center justify-center text-xs font-bold">
                     1
                   </div>
-                  <h3 className="font-bold text-slate-800 text-sm">
+                  <h3 className="font-bold text-slate-100 text-sm">
                     Títulos em Atraso para o Acordo
                   </h3>
                 </div>
@@ -556,7 +556,7 @@ export function NovoAcordoModal({
                   variant="ghost"
                   size="sm"
                   onClick={toggleSelecionarTodas}
-                  className="text-xs h-7 text-[#0F4C81] hover:bg-[#0F4C81]/10"
+                  className="text-xs h-7 text-[#D4AF37] hover:bg-[#D4AF37]/10"
                 >
                   {contasSelecionadasIds.length === contasVencidas.length
                     ? 'Desmarcar todas'
@@ -566,48 +566,48 @@ export function NovoAcordoModal({
 
               {loadingContas ? (
                 <div className="py-8 text-center text-slate-400">
-                  <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-[#0F4C81]" />
+                  <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-[#D4AF37]" />
                   Buscando títulos vencidos do devedor...
                 </div>
               ) : contasVencidas.length === 0 ? (
                 <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
-                  <span className="text-amber-200">
+                  <span className="text-amber-300">
                     Nenhum título em atraso localizado para este devedor no momento.
                   </span>
                 </div>
               ) : (
-                <div className="border border-[#E5E9F0] rounded-lg overflow-hidden bg-white shadow-xs">
-                  <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                <div className="border border-[#222736] rounded-lg overflow-hidden bg-[#151821] shadow-xs">
+                  <div className="max-h-56 overflow-y-auto divide-y divide-[#222736]/60">
                     {contasVencidas.map((conta) => {
                       const isChecked = contasSelecionadasIds.includes(conta.id)
                       const origemSubdivisao = conta.origem || conta.setor || 'Cobrança Geral'
                       return (
                         <label
                           key={conta.id}
-                          className={`flex items-center justify-between p-3 cursor-pointer hover:bg-slate-50/80 transition-colors ${
-                            isChecked ? 'bg-blue-50/30' : ''
+                          className={`flex items-center justify-between p-3 cursor-pointer hover:bg-[#1a1f2e] transition-colors ${
+                            isChecked ? 'bg-[#D4AF37]/10' : ''
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0 flex-1 mr-3">
                             <Checkbox
                               checked={isChecked}
                               onCheckedChange={() => toggleContaSelecionada(conta.id)}
-                              className="data-[state=checked]:bg-[#0F4C81]"
+                              className="data-[state=checked]:bg-[#D4AF37] data-[state=checked]:text-slate-950 border-[#222736]"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="font-semibold text-slate-800 text-xs truncate">
+                              <p className="font-semibold text-slate-100 text-xs truncate">
                                 {conta.descricao}
                               </p>
-                              <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                              <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                                 <span>
                                   Origem/Subdivisão:{' '}
-                                  <strong className="text-slate-700">{origemSubdivisao}</strong>
+                                  <strong className="text-slate-300">{origemSubdivisao}</strong>
                                 </span>
                                 <span>&bull;</span>
                                 <span>
                                   Vencimento:{' '}
-                                  <strong className="text-rose-600">
+                                  <strong className="text-rose-400">
                                     {conta.data_vencimento
                                       ? formatarData(conta.data_vencimento)
                                       : '-'}
@@ -616,7 +616,7 @@ export function NovoAcordoModal({
                                 {conta.identificador_titulo && (
                                   <>
                                     <span>&bull;</span>
-                                    <span className="font-mono bg-slate-100 px-1 py-0.5 rounded text-[10px]">
+                                    <span className="font-mono bg-[#0B0C11] text-slate-300 px-1 py-0.5 rounded text-[10px] border border-[#222736]">
                                       Ref: {conta.identificador_titulo}
                                     </span>
                                   </>
@@ -625,7 +625,7 @@ export function NovoAcordoModal({
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <span className="font-bold text-slate-900 text-xs block">
+                            <span className="font-bold text-slate-100 text-xs block">
                               {formatarMoeda(conta.valor)}
                             </span>
                           </div>
@@ -634,14 +634,14 @@ export function NovoAcordoModal({
                     })}
                   </div>
 
-                  <div className="p-3 bg-slate-50 border-t border-[#E5E9F0] flex items-center justify-between text-xs">
-                    <span className="text-slate-500">
+                  <div className="p-3 bg-[#0B0C11] border-t border-[#222736] flex items-center justify-between text-xs">
+                    <span className="text-slate-400">
                       {contasSelecionadasIds.length} de {contasVencidas.length} conta(s)
                       selecionada(s)
                     </span>
                     <div className="text-right">
-                      <span className="text-slate-500 mr-2">Total da Dívida Selecionada:</span>
-                      <strong className="text-sm font-extrabold text-[#0F4C81]">
+                      <span className="text-slate-400 mr-2">Total da Dívida Selecionada:</span>
+                      <strong className="text-sm font-extrabold text-[#D4AF37]">
                         {formatarMoeda(totalSelecionado)}
                       </strong>
                     </div>
@@ -652,23 +652,23 @@ export function NovoAcordoModal({
 
             {/* ETAPA 2: Condições do Parcelamento, Juros e Desconto */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <div className="flex items-center justify-between border-b border-[#222736] pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-[#0F4C81] text-white flex items-center justify-center text-xs font-bold">
+                  <div className="h-6 w-6 rounded-full bg-[#D4AF37] text-slate-950 flex items-center justify-center text-xs font-bold">
                     2
                   </div>
-                  <h3 className="font-bold text-slate-800 text-sm">
+                  <h3 className="font-bold text-slate-100 text-sm">
                     Condições do Acordo / Refaturamento, Juros & Descontos
                   </h3>
                 </div>
-                <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+                <div className="flex items-center bg-[#0B0C11] p-1 rounded-lg border border-[#222736]">
                   <button
                     type="button"
                     onClick={() => setModoOperacao('refaturamento')}
                     className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-all ${
                       modoOperacao === 'refaturamento'
-                        ? 'bg-[#0F4C81] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#D4AF37] text-slate-950 shadow-xs'
+                        : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     Refaturamento Agrupado
@@ -678,8 +678,8 @@ export function NovoAcordoModal({
                     onClick={() => setModoOperacao('renegociacao')}
                     className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-all ${
                       modoOperacao === 'renegociacao'
-                        ? 'bg-[#0F4C81] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#D4AF37] text-slate-950 shadow-xs'
+                        : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     Renegociação Padrão
@@ -705,19 +705,20 @@ export function NovoAcordoModal({
               )}
 
               {/* Bloco de Ajustes Financeiros (Juros e Descontos R$ / %) */}
-              <div className="p-3.5 rounded-lg border border-[#E5E9F0] bg-slate-50/70 space-y-3">
+              <div className="p-3.5 rounded-lg border border-[#222736] bg-[#0B0C11]/70 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700">
+                  <span className="text-xs font-bold text-slate-200">
                     Ajustes Financeiros da Negociação
                   </span>
-                  <span className="text-[11px] text-slate-500">
-                    Dívida original selecionada: <strong>{formatarMoeda(totalSelecionado)}</strong>
+                  <span className="text-[11px] text-slate-400">
+                    Dívida original selecionada:{' '}
+                    <strong className="text-slate-200">{formatarMoeda(totalSelecionado)}</strong>
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Campo Juros / Acréscimo (+) */}
-                  <div className="space-y-1.5 p-2.5 rounded-md bg-white border border-slate-200">
+                  <div className="space-y-1.5 p-2.5 rounded-md bg-[#151821] border border-[#222736]">
                     <div className="flex items-center justify-between">
                       <Label
                         htmlFor="valorJurosInput"
@@ -739,17 +740,17 @@ export function NovoAcordoModal({
                           placeholder={modoJuros === 'reais' ? 'Valor em R$' : 'Taxa em %'}
                           value={valorJurosInput}
                           onChange={(e) => setValorJurosInput(e.target.value)}
-                          className="bg-white border-[#E5E9F0] h-8 text-xs font-medium"
+                          className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 h-8 text-xs font-medium"
                         />
                       </div>
-                      <div className="flex rounded-md border border-slate-200 bg-white p-0.5 shrink-0">
+                      <div className="flex rounded-md border border-[#222736] bg-[#0B0C11] p-0.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => setModoJuros('reais')}
                           className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
                             modoJuros === 'reais'
-                              ? 'bg-[#0F4C81] text-white'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-[#D4AF37] text-slate-950 font-bold'
+                              : 'text-slate-400 hover:text-slate-200'
                           }`}
                         >
                           R$
@@ -759,8 +760,8 @@ export function NovoAcordoModal({
                           onClick={() => setModoJuros('percentual')}
                           className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
                             modoJuros === 'percentual'
-                              ? 'bg-[#0F4C81] text-white'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-[#D4AF37] text-slate-950 font-bold'
+                              : 'text-slate-400 hover:text-slate-200'
                           }`}
                         >
                           %
@@ -770,15 +771,15 @@ export function NovoAcordoModal({
                   </div>
 
                   {/* Campo Desconto (-) */}
-                  <div className="space-y-1.5 p-2.5 rounded-md bg-white border border-slate-200">
+                  <div className="space-y-1.5 p-2.5 rounded-md bg-[#151821] border border-[#222736]">
                     <div className="flex items-center justify-between">
                       <Label
                         htmlFor="valorDescontoInput"
-                        className="text-xs font-semibold text-rose-800 flex items-center gap-1"
+                        className="text-xs font-semibold text-rose-400 flex items-center gap-1"
                       >
                         <span>Desconto Concedido (−)</span>
                       </Label>
-                      <span className="text-[11px] text-rose-700 font-semibold">
+                      <span className="text-[11px] text-rose-300 font-semibold">
                         −{formatarMoeda(descontoCalculado)}
                       </span>
                     </div>
@@ -792,17 +793,17 @@ export function NovoAcordoModal({
                           placeholder={modoDesconto === 'reais' ? 'Valor em R$' : 'Taxa em %'}
                           value={valorDescontoInput}
                           onChange={(e) => setValorDescontoInput(e.target.value)}
-                          className="bg-white border-[#E5E9F0] h-8 text-xs font-medium"
+                          className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 h-8 text-xs font-medium"
                         />
                       </div>
-                      <div className="flex rounded-md border border-slate-200 bg-white p-0.5 shrink-0">
+                      <div className="flex rounded-md border border-[#222736] bg-[#0B0C11] p-0.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => setModoDesconto('reais')}
                           className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
                             modoDesconto === 'reais'
-                              ? 'bg-[#0F4C81] text-white'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-[#D4AF37] text-slate-950 font-bold'
+                              : 'text-slate-400 hover:text-slate-200'
                           }`}
                         >
                           R$
@@ -812,8 +813,8 @@ export function NovoAcordoModal({
                           onClick={() => setModoDesconto('percentual')}
                           className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
                             modoDesconto === 'percentual'
-                              ? 'bg-[#0F4C81] text-white'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-[#D4AF37] text-slate-950 font-bold'
+                              : 'text-slate-400 hover:text-slate-200'
                           }`}
                         >
                           %
@@ -824,50 +825,51 @@ export function NovoAcordoModal({
                 </div>
 
                 {/* Resumo dinâmico dos ajustes */}
-                <div className="text-[11px] p-2.5 rounded bg-white border border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-1">
+                <div className="text-[11px] p-2.5 rounded bg-[#151821] border border-[#222736] text-slate-300 flex flex-wrap items-center justify-between gap-1">
                   <span>
-                    Original: <strong>{formatarMoeda(totalSelecionado)}</strong>
+                    Original:{' '}
+                    <strong className="text-slate-100">{formatarMoeda(totalSelecionado)}</strong>
                   </span>
-                  <span className="text-slate-300">&bull;</span>
-                  <span className="text-amber-300 font-semibold">
+                  <span className="text-slate-600">&bull;</span>
+                  <span className="text-amber-400 font-semibold">
                     Juros: +{formatarMoeda(jurosCalculado)}{' '}
                     {modoJuros === 'percentual' && valorJurosInput ? `(${valorJurosInput}%)` : ''}
                   </span>
-                  <span className="text-slate-300">&bull;</span>
-                  <span className="text-rose-600 font-semibold">
+                  <span className="text-slate-600">&bull;</span>
+                  <span className="text-rose-400 font-semibold">
                     Desconto: −{formatarMoeda(descontoCalculado)}{' '}
                     {modoDesconto === 'percentual' && valorDescontoInput
                       ? `(${valorDescontoInput}%)`
                       : ''}
                   </span>
-                  <span className="text-slate-300">&bull;</span>
-                  <span className="text-[#0F4C81] font-bold text-xs">
+                  <span className="text-slate-600">&bull;</span>
+                  <span className="text-[#D4AF37] font-bold text-xs">
                     Valor com Ajuste: {formatarMoeda(valorComAjuste)}
                   </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-lg border border-[#E5E9F0]">
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-[#0B0C11] p-4 rounded-lg border border-[#222736]">
                 {/* Periodicidade */}
                 <div className="space-y-1 sm:col-span-1">
-                  <Label className="text-xs font-semibold text-slate-700">Periodicidade</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Periodicidade</Label>
                   <Select
                     value={periodicidade}
                     onValueChange={(val: 'mensal' | 'quinzenal' | 'semanal') =>
                       setPeriodicidade(val)
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs bg-white">
+                    <SelectTrigger className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      <SelectItem value="mensal" className="text-xs">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                      <SelectItem value="mensal" className="text-xs text-slate-200">
                         Mensal (a cada 30 dias)
                       </SelectItem>
-                      <SelectItem value="quinzenal" className="text-xs">
+                      <SelectItem value="quinzenal" className="text-xs text-slate-200">
                         Quinzenal (a cada 15 dias)
                       </SelectItem>
-                      <SelectItem value="semanal" className="text-xs">
+                      <SelectItem value="semanal" className="text-xs text-slate-200">
                         Semanal (a cada 7 dias)
                       </SelectItem>
                     </SelectContent>
@@ -876,7 +878,7 @@ export function NovoAcordoModal({
 
                 {/* Valor de Entrada */}
                 <div className="space-y-1 sm:col-span-1">
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-slate-300">
                     Valor de Entrada (R$)
                   </Label>
                   <Input
@@ -890,35 +892,35 @@ export function NovoAcordoModal({
                       const v = e.target.value === '' ? '' : Number(e.target.value)
                       setValorEntrada(v)
                     }}
-                    className="h-8 text-xs bg-white font-bold text-emerald-700"
+                    className="h-8 text-xs bg-[#151821] border-[#222736] font-bold text-emerald-400 placeholder:text-slate-500"
                   />
                 </div>
 
                 {/* Forma de Pagamento da Entrada (se houver) */}
                 <div className="space-y-1 sm:col-span-1">
-                  <Label className="text-xs font-semibold text-slate-700">Meio da Entrada</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Meio da Entrada</Label>
                   <Select
                     value={formaPagamentoEntrada}
                     onValueChange={setFormaPagamentoEntrada}
                     disabled={!valorEntrada || Number(valorEntrada) <= 0}
                   >
-                    <SelectTrigger className="h-8 text-xs bg-white">
+                    <SelectTrigger className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      <SelectItem value="pix" className="text-xs">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                      <SelectItem value="pix" className="text-xs text-slate-200">
                         PIX
                       </SelectItem>
-                      <SelectItem value="dinheiro" className="text-xs">
+                      <SelectItem value="dinheiro" className="text-xs text-slate-200">
                         Dinheiro
                       </SelectItem>
-                      <SelectItem value="transferencia" className="text-xs">
+                      <SelectItem value="transferencia" className="text-xs text-slate-200">
                         Transferência
                       </SelectItem>
-                      <SelectItem value="cartao" className="text-xs">
+                      <SelectItem value="cartao" className="text-xs text-slate-200">
                         Cartão
                       </SelectItem>
-                      <SelectItem value="boleto" className="text-xs">
+                      <SelectItem value="boleto" className="text-xs text-slate-200">
                         Boleto
                       </SelectItem>
                     </SelectContent>
@@ -927,17 +929,17 @@ export function NovoAcordoModal({
 
                 {/* Número de Parcelas */}
                 <div className="space-y-1 sm:col-span-1">
-                  <Label className="text-xs font-semibold text-slate-700">Nº de Parcelas</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Nº de Parcelas</Label>
                   <Select
                     value={String(numParcelas)}
                     onValueChange={(val) => setNumParcelas(Number(val))}
                   >
-                    <SelectTrigger className="h-8 text-xs bg-white font-bold text-[#0F4C81]">
+                    <SelectTrigger className="h-8 text-xs bg-[#151821] border-[#222736] font-bold text-[#D4AF37]">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-white max-h-48">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-48">
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 24].map((n) => (
-                        <SelectItem key={n} value={String(n)} className="text-xs">
+                        <SelectItem key={n} value={String(n)} className="text-xs text-slate-200">
                           {n} {n === 1 ? 'parcela (à vista)' : `parcelas (${n}x)`}
                         </SelectItem>
                       ))}
@@ -947,26 +949,29 @@ export function NovoAcordoModal({
 
                 {/* 1º Vencimento */}
                 <div className="space-y-1 sm:col-span-1">
-                  <Label className="text-xs font-semibold text-slate-700">1º Vencimento</Label>
+                  <Label className="text-xs font-semibold text-slate-300">1º Vencimento</Label>
                   <Input
                     type="date"
                     value={dataPrimeiroVencimento}
                     onChange={(e) => setDataPrimeiroVencimento(e.target.value)}
-                    className="h-8 text-xs bg-white"
+                    className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100"
                   />
                 </div>
               </div>
 
               {/* Aviso informativo de boletos emitidos fora do sistema */}
-              <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-start gap-2.5">
-                <Info className="h-4 w-4 shrink-0 text-sky-600 mt-0.5" />
+              <div className="p-3 rounded-lg bg-[#0B0C11] border border-sky-500/30 text-sky-300 text-xs flex items-start gap-2.5">
+                <Info className="h-4 w-4 shrink-0 text-sky-400 mt-0.5" />
                 <div className="space-y-0.5">
-                  <p className="font-semibold">Aviso: Emissão bancária externa (fora do sistema)</p>
-                  <p className="text-[11px] text-sky-800 leading-relaxed">
+                  <p className="font-semibold text-slate-100">
+                    Aviso: Emissão bancária externa (fora do sistema)
+                  </p>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
                     Os boletos físicos/digitais NÃO são gerados aqui — são emitidos no portal do seu
                     banco. O sistema criará cada parcela como um título a receber com o
-                    identificador sequencial <strong className="font-mono">RENEG-2026-XXXX</strong>{' '}
-                    para que você use como referência na emissão bancária.
+                    identificador sequencial{' '}
+                    <strong className="font-mono text-[#D4AF37]">RENEG-2026-XXXX</strong> para que
+                    você use como referência na emissão bancária.
                   </p>
                 </div>
               </div>
@@ -974,31 +979,31 @@ export function NovoAcordoModal({
 
             {/* ETAPA 3: Grade de Parcelas Geradas (Editável) */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <div className="flex items-center justify-between border-b border-[#222736] pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-[#0F4C81] text-white flex items-center justify-center text-xs font-bold">
+                  <div className="h-6 w-6 rounded-full bg-[#D4AF37] text-slate-950 flex items-center justify-center text-xs font-bold">
                     3
                   </div>
-                  <h3 className="font-bold text-slate-800 text-sm">
+                  <h3 className="font-bold text-slate-100 text-sm">
                     {modoOperacao === 'refaturamento'
                       ? `Projeção das Novas Parcelas Refaturadas (${parcelasCustomizadas.length} parcelas)`
                       : `Projeção das Parcelas RENEG (${parcelasCustomizadas.length} parcelas)`}
                   </h3>
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-slate-400">
                   Saldo a parcelar:{' '}
-                  <strong className="text-slate-800">{formatarMoeda(totalAParcelar)}</strong>
+                  <strong className="text-slate-100">{formatarMoeda(totalAParcelar)}</strong>
                 </div>
               </div>
 
               {parcelasCustomizadas.length === 0 ? (
-                <div className="py-6 text-center text-slate-400 border border-dashed rounded-lg bg-slate-50">
+                <div className="py-6 text-center text-slate-400 border border-dashed border-[#222736] rounded-lg bg-[#0B0C11]">
                   Selecione as contas e informe o 1º vencimento para calcular as parcelas.
                 </div>
               ) : (
-                <div className="border border-[#E5E9F0] rounded-lg overflow-hidden bg-white shadow-xs">
+                <div className="border border-[#222736] rounded-lg overflow-hidden bg-[#151821] shadow-xs">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-600 font-semibold">
+                    <thead className="bg-[#0B0C11] border-b border-[#222736] text-slate-400 font-semibold">
                       <tr>
                         <th className="py-2 px-3 text-center w-16">Parcela</th>
                         <th className="py-2 px-3 text-left">Identificador Previsto</th>
@@ -1006,14 +1011,14 @@ export function NovoAcordoModal({
                         <th className="py-2 px-3 text-right w-36">Valor da Parcela</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#222736]/60">
                       {parcelasCustomizadas.map((p, idx) => (
-                        <tr key={p.numero} className="hover:bg-slate-50/50">
-                          <td className="py-2 px-3 text-center font-bold text-slate-700">
+                        <tr key={p.numero} className="hover:bg-[#1a1f2e]">
+                          <td className="py-2 px-3 text-center font-bold text-slate-300">
                             {p.numero}/{numParcelas}
                           </td>
                           <td className="py-2 px-3">
-                            <span className="font-mono text-[11px] text-[#0F4C81] font-semibold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                            <span className="font-mono text-[11px] text-[#D4AF37] font-semibold bg-[#0B0C11] px-2 py-0.5 rounded border border-[#222736]">
                               {modoOperacao === 'refaturamento'
                                 ? `REFAT-PARC ${p.numero}/${numParcelas}`
                                 : `RENEG-2026-XXXX (Parcela ${p.numero})`}
@@ -1024,7 +1029,7 @@ export function NovoAcordoModal({
                               type="date"
                               value={p.data_vencimento}
                               onChange={(e) => handleVencimentoParcelaChange(idx, e.target.value)}
-                              className="h-7 text-xs bg-white border-slate-300"
+                              className="h-7 text-xs bg-[#0B0C11] border-[#222736] text-slate-100"
                             />
                           </td>
                           <td className="py-2 px-3 text-right">
@@ -1035,18 +1040,18 @@ export function NovoAcordoModal({
                               onChange={(e) =>
                                 handleValorParcelaChange(idx, Number(e.target.value || 0))
                               }
-                              className="h-7 text-xs text-right font-bold text-[#0F4C81] bg-white border-slate-300 ml-auto w-28"
+                              className="h-7 text-xs text-right font-bold text-[#D4AF37] bg-[#0B0C11] border-[#222736] ml-auto w-28"
                             />
                           </td>
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="bg-slate-50 border-t border-[#E5E9F0] font-semibold text-slate-700">
+                    <tfoot className="bg-[#0B0C11] border-t border-[#222736] font-semibold text-slate-300">
                       <tr>
                         <td colSpan={3} className="py-2 px-3 text-right">
                           Soma das Parcelas:
                         </td>
-                        <td className="py-2 px-3 text-right font-bold text-[#0F4C81] text-xs sm:text-sm">
+                        <td className="py-2 px-3 text-right font-bold text-[#D4AF37] text-xs sm:text-sm">
                           {formatarMoeda(
                             parcelasCustomizadas.reduce((acc, p) => acc + Number(p.valor || 0), 0),
                           )}
@@ -1060,7 +1065,7 @@ export function NovoAcordoModal({
 
             {/* Observações adicionais */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-700">
+              <Label className="text-xs font-semibold text-slate-300">
                 Observações do Acordo (opcional)
               </Label>
               <Textarea
@@ -1068,27 +1073,28 @@ export function NovoAcordoModal({
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value)}
                 rows={2}
-                className="text-xs resize-none"
+                className="text-xs resize-none bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
               />
             </div>
           </div>
 
           {/* Footer com resumo e confirmação */}
-          <div className="p-3 sm:p-4 border-t border-[#E5E9F0] bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-xs text-slate-600">
-              Original: <strong>{formatarMoeda(totalSelecionado)}</strong>
+          <div className="p-3 sm:p-4 border-t border-[#222736] bg-[#0B0C11] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs text-slate-400">
+              Original:{' '}
+              <strong className="text-slate-200">{formatarMoeda(totalSelecionado)}</strong>
               {(jurosCalculado > 0 || descontoCalculado > 0) && (
-                <span className="ml-2 text-slate-700">
+                <span className="ml-2 text-slate-300">
                   &bull; Ajustado:{' '}
-                  <strong className="text-[#0F4C81]">{formatarMoeda(valorComAjuste)}</strong>
+                  <strong className="text-[#D4AF37]">{formatarMoeda(valorComAjuste)}</strong>
                 </span>
               )}
               {Number(valorEntrada) > 0 && (
-                <span className="text-emerald-700 ml-2">
+                <span className="text-emerald-400 ml-2">
                   &bull; Entrada: <strong>{formatarMoeda(Number(valorEntrada))}</strong>
                 </span>
               )}
-              <span className="ml-2 font-bold text-[#0F4C81]">
+              <span className="ml-2 font-bold text-[#D4AF37]">
                 &bull; Renegociado: {formatarMoeda(totalAParcelar)} ({numParcelas}x de{' '}
                 {formatarMoeda(totalAParcelar / (numParcelas || 1))})
               </span>
@@ -1103,7 +1109,7 @@ export function NovoAcordoModal({
                     size="sm"
                     onClick={handleBaixarPdfCriado}
                     disabled={gerandoPdf}
-                    className="text-xs h-9 border-[#0F4C81] text-[#0F4C81] font-bold"
+                    className="text-xs h-9 border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37]/10 bg-[#151821] font-bold"
                   >
                     <FileDown className="h-4 w-4 mr-1.5" />
                     Gerar Acordo em PDF
@@ -1112,7 +1118,7 @@ export function NovoAcordoModal({
                     type="button"
                     size="sm"
                     onClick={() => onOpenChange(false)}
-                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-bold h-9"
+                    className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 text-xs font-bold h-9"
                   >
                     Fechar
                   </Button>
@@ -1124,7 +1130,7 @@ export function NovoAcordoModal({
                     variant="outline"
                     size="sm"
                     onClick={tentarFecharModal}
-                    className="text-xs h-9"
+                    className="text-xs h-9 border-[#222736] bg-[#151821] text-slate-300 hover:bg-[#1a1f2e]"
                   >
                     Cancelar
                   </Button>{' '}
@@ -1135,7 +1141,7 @@ export function NovoAcordoModal({
                       salvando || totalSelecionado <= 0 || parcelasCustomizadas.length === 0
                     }
                     onClick={handleConfirmarAcordo}
-                    className="bg-[#0F4C81] hover:bg-[#0C3D68] text-white text-xs font-bold px-4 h-9 shadow-sm"
+                    className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 text-xs font-bold px-4 h-9 shadow-sm"
                   >
                     {salvando ? (
                       <>

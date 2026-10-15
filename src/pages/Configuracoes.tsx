@@ -1539,15 +1539,15 @@ export default function Configuracoes() {
                   else setModalCursoAberto(true)
                 }}
               >
-                <DialogContent className="max-w-md bg-white">
+                <DialogContent className="max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
                   <DialogHeader>
-                    <DialogTitle className="text-base font-bold text-[#1F3864] flex items-center gap-2">
-                      <Bookmark className="h-4.5 w-4.5 text-[#0F4C81]" />
+                    <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
+                      <Bookmark className="h-4.5 w-4.5 text-[#D4AF37]" />
                       {cursoEmEdicaoOriginalKey
                         ? 'Editar Curso / Área & Siglas'
                         : 'Cadastrar Novo Curso / Área'}
                     </DialogTitle>
-                    <DialogDescription className="text-xs text-slate-500">
+                    <DialogDescription className="text-xs text-slate-400">
                       Informe o nome do curso e adicione todas as siglas ou prefixos reconhecidos
                       para ele nos boletos e no sistema.
                     </DialogDescription>
@@ -1557,7 +1557,7 @@ export default function Configuracoes() {
                     <div className="space-y-1.5">
                       <Label
                         htmlFor="modal-curso-nome"
-                        className="text-xs font-semibold text-slate-700"
+                        className="text-xs font-semibold text-slate-300"
                       >
                         Nome do Curso / Área *
                       </Label>
@@ -1569,7 +1569,7 @@ export default function Configuracoes() {
                           setModalCursoDirty(true)
                         }}
                         placeholder="Ex.: Curso de Inglês, Certificado Digital..."
-                        className="text-xs bg-slate-50 border-[#E5E9F0]"
+                        className="text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                         autoFocus
                         required
                       />
@@ -1579,11 +1579,11 @@ export default function Configuracoes() {
                       <div className="flex items-center justify-between">
                         <Label
                           htmlFor="modal-input-sigla"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Siglas e Prefixos do Curso *
                         </Label>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-slate-400">
                           {modalSiglasLista.length}{' '}
                           {modalSiglasLista.length === 1 ? 'cadastrada' : 'cadastradas'}
                         </span>
@@ -1605,7 +1605,7 @@ export default function Configuracoes() {
                           }}
                           placeholder="Digite a sigla (ex.: INGLES, ENG) e tecle Enter"
                           maxLength={10}
-                          className="text-xs font-mono uppercase bg-slate-50 border-[#E5E9F0]"
+                          className="text-xs font-mono uppercase bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                         />
                         <Button
                           type="button"
@@ -1613,16 +1613,16 @@ export default function Configuracoes() {
                           size="sm"
                           onClick={handleAdicionarSiglaModal}
                           disabled={!modalInputNovaSigla.trim()}
-                          className="h-9 px-3 text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 shrink-0 font-semibold"
+                          className="h-9 px-3 text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 shrink-0 font-semibold"
                         >
-                          <Plus className="h-3.5 w-3.5 mr-1 text-[#0F4C81]" /> Adicionar
+                          <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
                         </Button>
                       </div>
 
                       {/* Lista de chips com botão de exclusão individual */}
-                      <div className="min-h-[80px] max-h-[140px] overflow-y-auto p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 flex flex-wrap gap-1.5 items-start content-start">
+                      <div className="min-h-[80px] max-h-[140px] overflow-y-auto p-2.5 rounded-lg border border-[#222736] bg-[#0B0C11] flex flex-wrap gap-1.5 items-start content-start">
                         {modalSiglasLista.length === 0 ? (
-                          <div className="w-full text-center py-4 text-xs text-slate-400 italic">
+                          <div className="w-full text-center py-4 text-xs text-slate-500 italic">
                             Nenhuma sigla adicionada ainda. Digite a sigla acima e clique em
                             &quot;Adicionar&quot; ou tecle Enter.
                           </div>
@@ -1630,18 +1630,18 @@ export default function Configuracoes() {
                           modalSiglasLista.map((siglaItem, idx) => (
                             <span
                               key={siglaItem}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-[#0F4C81] font-mono text-xs font-bold border border-[#0F4C81]/30 shadow-2xs"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#151821] text-[#D4AF37] font-mono text-xs font-bold border border-[#D4AF37]/30 shadow-2xs"
                             >
                               <span>{siglaItem}</span>
                               {idx === 0 && (
-                                <span className="text-[9px] uppercase font-sans font-semibold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded">
+                                <span className="text-[9px] uppercase font-sans font-semibold text-emerald-400 bg-emerald-500/10 px-1 py-0.2 rounded border border-emerald-500/30">
                                   Principal
                                 </span>
                               )}
                               <button
                                 type="button"
                                 onClick={() => handleRemoverSiglaModal(siglaItem)}
-                                className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded p-0.5 transition-colors"
+                                className="text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded p-0.5 transition-colors"
                                 title={`Remover ${siglaItem}`}
                               >
                                 <X className="h-3 w-3" />
@@ -1651,27 +1651,27 @@ export default function Configuracoes() {
                         )}
                       </div>
 
-                      <p className="text-[11px] text-slate-500 leading-tight">
+                      <p className="text-[11px] text-slate-400 leading-tight">
                         A primeira sigla da lista é utilizada como padrão ao gerar novos boletos.
                         Todas as siglas cadastradas serão reconhecidas na busca, relatórios e
                         autocompletar.
                       </p>
                     </div>
 
-                    <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <DialogFooter className="pt-3 border-t border-[#222736] flex items-center justify-end gap-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={handleTentarFecharModalCurso}
-                        className="text-xs h-9"
+                        className="text-xs h-9 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
                       >
                         Cancelar
                       </Button>
                       <Button
                         type="submit"
                         size="sm"
-                        className="bg-[#0F4C81] hover:bg-[#0c3d68] text-white text-xs h-9 px-4 font-semibold"
+                        className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 text-xs h-9 px-4 font-semibold"
                       >
                         <Save className="h-3.5 w-3.5 mr-1.5" />
                         Confirmar e Atualizar Lista

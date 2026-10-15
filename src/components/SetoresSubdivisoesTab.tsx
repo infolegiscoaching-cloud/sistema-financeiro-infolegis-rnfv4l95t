@@ -963,18 +963,18 @@ export function SetoresSubdivisoesTab() {
         open={Boolean(modalRemoverSetor)}
         onOpenChange={(aberto) => !aberto && setModalRemoverSetor(null)}
       >
-        <DialogContent className="max-w-md bg-white border-slate-200">
+        <DialogContent className="max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <DialogHeader>
-            <div className="flex items-center gap-2.5 text-rose-600">
-              <div className="h-9 w-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-2.5 text-rose-500">
+              <div className="h-9 w-9 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
                 <ShieldAlert className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-base font-bold text-slate-900">
+                <DialogTitle className="text-base font-bold text-slate-100">
                   {modalRemoverSetor?.ehFixo ? 'Inativar Setor Nativo' : 'Remover Setor'}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
-                  Setor: <strong>{modalRemoverSetor?.nome}</strong>
+                <DialogDescription className="text-xs text-slate-400">
+                  Setor: <strong className="text-slate-200">{modalRemoverSetor?.nome}</strong>
                 </DialogDescription>
               </div>
             </div>
@@ -982,8 +982,8 @@ export function SetoresSubdivisoesTab() {
 
           <div className="space-y-3.5 py-2 text-xs">
             {carregandoImpacto ? (
-              <div className="flex flex-col items-center justify-center py-6 text-slate-500 space-y-2">
-                <Loader2 className="h-6 w-6 animate-spin text-[#0F4C81]" />
+              <div className="flex flex-col items-center justify-center py-6 text-slate-400 space-y-2">
+                <Loader2 className="h-6 w-6 animate-spin text-[#D4AF37]" />
                 <p>Verificando lançamentos vinculados no banco de dados...</p>
               </div>
             ) : (
@@ -1000,8 +1000,8 @@ export function SetoresSubdivisoesTab() {
                     <div
                       className={`p-3.5 rounded-lg border space-y-2 ${
                         total > 0
-                          ? 'bg-amber-50 border-amber-200 text-amber-900'
-                          : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                          ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                          : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                       }`}
                     >
                       <div className="flex items-center gap-2 font-bold">
@@ -1015,34 +1015,34 @@ export function SetoresSubdivisoesTab() {
 
                       {total > 0 && (
                         <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
-                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
-                            <span className="text-slate-500 block">Contas a Receber:</span>
-                            <strong className="text-slate-800 text-xs">
+                          <div className="bg-[#0B0C11] p-2 rounded border border-[#222736]">
+                            <span className="text-slate-400 block">Contas a Receber:</span>
+                            <strong className="text-slate-200 text-xs">
                               {impactoSetor?.contasReceber || 0}
                             </strong>
                           </div>
-                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
-                            <span className="text-slate-500 block">Contas a Pagar:</span>
-                            <strong className="text-slate-800 text-xs">
+                          <div className="bg-[#0B0C11] p-2 rounded border border-[#222736]">
+                            <span className="text-slate-400 block">Contas a Pagar:</span>
+                            <strong className="text-slate-200 text-xs">
                               {impactoSetor?.contasPagar || 0}
                             </strong>
                           </div>
-                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
-                            <span className="text-slate-500 block">Devedores / Cobranças:</span>
-                            <strong className="text-slate-800 text-xs">
+                          <div className="bg-[#0B0C11] p-2 rounded border border-[#222736]">
+                            <span className="text-slate-400 block">Devedores / Cobranças:</span>
+                            <strong className="text-slate-200 text-xs">
                               {impactoSetor?.devedores || 0}
                             </strong>
                           </div>
-                          <div className="bg-white/80 p-2 rounded border border-amber-200/80">
-                            <span className="text-slate-500 block">Regras IA / Histórico:</span>
-                            <strong className="text-slate-800 text-xs">
+                          <div className="bg-[#0B0C11] p-2 rounded border border-[#222736]">
+                            <span className="text-slate-400 block">Regras IA / Histórico:</span>
+                            <strong className="text-slate-200 text-xs">
                               {impactoSetor?.classificacoes || 0}
                             </strong>
                           </div>
                         </div>
                       )}
 
-                      <p className="text-[11px] leading-relaxed pt-1">
+                      <p className="text-[11px] leading-relaxed pt-1 text-slate-300">
                         {total > 0
                           ? 'Os lançamentos existentes NÃO serão apagados e continuarão exibindo o rótulo original. O setor deixará de aparecer em novas seleções e formulários.'
                           : 'Este setor não possui vínculos ativos e pode ser removido com segurança.'}
@@ -1058,14 +1058,14 @@ export function SetoresSubdivisoesTab() {
                     (impactoSetor?.devedores || 0) >
                   0,
                 ) && (
-                  <label className="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer select-none">
+                  <label className="flex items-start gap-2.5 p-3 rounded-lg border border-[#222736] bg-[#0B0C11] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={confirmouImpactoCheckbox}
                       onChange={(e) => setConfirmouImpactoCheckbox(e.target.checked)}
-                      className="mt-0.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                      className="mt-0.5 rounded border-[#222736] text-rose-500 focus:ring-rose-500"
                     />
-                    <span className="text-[11px] text-slate-700 leading-tight">
+                    <span className="text-[11px] text-slate-300 leading-tight">
                       Estou ciente de que este setor possui registros vinculados e confirmo que
                       desejo inativá-lo das opções futuras.
                     </span>
@@ -1081,7 +1081,7 @@ export function SetoresSubdivisoesTab() {
               variant="outline"
               size="sm"
               onClick={() => setModalRemoverSetor(null)}
-              className="text-xs h-8"
+              className="text-xs h-8 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
             >
               Cancelar
             </Button>
@@ -1116,44 +1116,44 @@ export function SetoresSubdivisoesTab() {
 
       {/* Modal / Diálogo de Confirmação de Exclusão de Subdivisão */}
       {subdivisaoParaExcluir && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-xl space-y-4">
-            <div className="flex items-center gap-2.5 text-rose-600">
-              <div className="h-9 w-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fade-in">
+          <div className="bg-[#151821] rounded-xl max-w-md w-full p-5 border border-[#222736] shadow-2xl space-y-4 text-slate-100">
+            <div className="flex items-center gap-2.5 text-rose-500">
+              <div className="h-9 w-9 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
                 <AlertCircle className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Remover Subdivisão</h4>
-                <p className="text-xs text-slate-500">
+                <h4 className="text-sm font-bold text-slate-100">Remover Subdivisão</h4>
+                <p className="text-xs text-slate-400">
                   Setor: {setores[subdivisaoParaExcluir.setor]?.nome || subdivisaoParaExcluir.setor}
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-300 leading-relaxed">
               Tem certeza de que deseja remover a subdivisão{' '}
-              <strong className="text-slate-800">&quot;{subdivisaoParaExcluir.nome}&quot;</strong>{' '}
+              <strong className="text-slate-100">&quot;{subdivisaoParaExcluir.nome}&quot;</strong>{' '}
               da lista?
             </p>
 
-            <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-[11px] text-amber-900 space-y-1">
-              <p className="font-semibold flex items-center gap-1 text-amber-800">
-                <AlertCircle className="h-3.5 w-3.5 text-amber-700" />
+            <div className="p-3 bg-amber-500/10 rounded-lg border border-amber-500/30 text-[11px] text-amber-300 space-y-1">
+              <p className="font-semibold flex items-center gap-1 text-amber-300">
+                <AlertCircle className="h-3.5 w-3.5 text-amber-400" />
                 Segurança dos registros existentes:
               </p>
-              <p>
+              <p className="text-slate-300">
                 Contas a Receber e a Pagar já cadastradas com esta subdivisão continuarão exibindo o
                 nome original normalmente e não serão corrompidas nem apagadas.
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#222736]">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setSubdivisaoParaExcluir(null)}
-                className="text-xs h-8"
+                className="text-xs h-8 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>

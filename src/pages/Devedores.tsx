@@ -2743,13 +2743,13 @@ export default function DevedoresECobrancas() {
         <DialogContent
           preventClose={isDevedorDirty}
           onCloseAttempt={tentarFecharModalDevedor}
-          className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white border-[#E5E9F0]"
+          className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-[#1F3864]">
+            <DialogTitle className="text-lg font-bold text-slate-100">
               {devedorEmEdicao ? 'Editar Devedor' : 'Novo Devedor'}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Cadastre as informações da dívida para cobrança, controle de setor e centro de custo.
             </DialogDescription>
           </DialogHeader>
@@ -2757,7 +2757,7 @@ export default function DevedoresECobrancas() {
           <form onSubmit={handleSalvarDevedor} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
-                <Label className="text-xs font-semibold text-slate-700">
+                <Label className="text-xs font-semibold text-slate-300">
                   Nome / Razão Social *
                 </Label>
                 <Input
@@ -2765,12 +2765,12 @@ export default function DevedoresECobrancas() {
                   placeholder="Nome do aluno, cliente PJ/PF ou empresa"
                   value={formNome}
                   onChange={(e) => setFormNome(e.target.value)}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Tipo de Devedor *</Label>
+                <Label className="text-xs font-semibold text-slate-300">Tipo de Devedor *</Label>
                 <Select
                   value={formTipo}
                   onValueChange={(val) => {
@@ -2781,12 +2781,12 @@ export default function DevedoresECobrancas() {
                     }
                   }}
                 >
-                  <SelectTrigger className="mt-1 h-9 text-xs bg-white border-[#E5E9F0]">
+                  <SelectTrigger className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                     {TIPOS_DEVEDOR.map((t) => (
-                      <SelectItem key={t} value={t} className="text-xs">
+                      <SelectItem key={t} value={t} className="text-xs text-slate-200">
                         {t}
                       </SelectItem>
                     ))}
@@ -2795,32 +2795,32 @@ export default function DevedoresECobrancas() {
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">CPF ou CNPJ</Label>
+                <Label className="text-xs font-semibold text-slate-300">CPF ou CNPJ</Label>
                 <Input
                   placeholder={formTipo === 'Cliente PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
                   value={formCpfCnpj}
                   onChange={(e) => setFormCpfCnpj(formatarDocumento(e.target.value, formTipo))}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 font-mono"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Telefone</Label>
+                <Label className="text-xs font-semibold text-slate-300">Telefone</Label>
                 <Input
                   placeholder="(61) 3344-5566"
                   value={formTelefone}
                   onChange={(e) => setFormTelefone(formatarTelefone(e.target.value))}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">WhatsApp</Label>
+                <Label className="text-xs font-semibold text-slate-300">WhatsApp</Label>
                 <Input
                   placeholder="(61) 98765-4321"
                   value={formWhatsapp}
                   onChange={(e) => setFormWhatsapp(formatarTelefone(e.target.value))}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
@@ -2830,38 +2830,39 @@ export default function DevedoresECobrancas() {
                     type="checkbox"
                     checked={formConsentimentoWhatsapp}
                     onChange={(e) => setFormConsentimentoWhatsapp(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-500 focus:ring-sky-500"
+                    className="mt-0.5 h-4 w-4 rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                   />
-                  <span className="text-xs text-slate-600 leading-snug">
-                    <strong>Consentimento LGPD</strong> — autorizo o contato de cobrança por
-                    WhatsApp. Necessário para disparos automáticos da régua de cobrança.
+                  <span className="text-xs text-slate-400 leading-snug">
+                    <strong className="text-slate-200">Consentimento LGPD</strong> — autorizo o
+                    contato de cobrança por WhatsApp. Necessário para disparos automáticos da régua
+                    de cobrança.
                   </span>
                 </label>
               </div>
 
               <div className="sm:col-span-2">
-                <Label className="text-xs font-semibold text-slate-700">E-mail</Label>
+                <Label className="text-xs font-semibold text-slate-300">E-mail</Label>
                 <Input
                   type="email"
                   placeholder="contato@empresa.com.br"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Setor de Origem *</Label>
+                <Label className="text-xs font-semibold text-slate-300">Setor de Origem *</Label>
                 <Select
                   value={formSetor}
                   onValueChange={(val) => setFormSetor(val as SetorDevedor)}
                 >
-                  <SelectTrigger className="mt-1 h-9 text-xs bg-white border-[#E5E9F0]">
+                  <SelectTrigger className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                     {setoresLista.map((s) => (
-                      <SelectItem key={s.id} value={s.nome} className="text-xs">
+                      <SelectItem key={s.id} value={s.nome} className="text-xs text-slate-200">
                         {s.nome}
                       </SelectItem>
                     ))}
@@ -2870,27 +2871,27 @@ export default function DevedoresECobrancas() {
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Centro de Custo</Label>
+                <Label className="text-xs font-semibold text-slate-300">Centro de Custo</Label>
                 <Input
                   placeholder="Ex: Turma Inglês, Honorários, e-CNPJ"
                   value={formCentroCusto}
                   onChange={(e) => setFormCentroCusto(e.target.value)}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <Label className="text-xs font-semibold text-slate-700">Descrição da Dívida</Label>
+                <Label className="text-xs font-semibold text-slate-300">Descrição da Dívida</Label>
                 <Input
                   placeholder="Ex: Mensalidades em atraso, honorários competência 08/2026..."
                   value={formDescricaoDivida}
                   onChange={(e) => setFormDescricaoDivida(e.target.value)}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Valor Total (R$) *</Label>
+                <Label className="text-xs font-semibold text-slate-300">Valor Total (R$) *</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -2905,12 +2906,12 @@ export default function DevedoresECobrancas() {
                       setFormValorEmAberto(v)
                     }
                   }}
-                  className="mt-1 h-9 text-xs font-semibold"
+                  className="mt-1 h-9 text-xs font-semibold bg-[#0B0C11] border-[#222736] text-slate-100"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">
+                <Label className="text-xs font-semibold text-slate-300">
                   Valor em Aberto (R$) *
                 </Label>
                 <Input
@@ -2923,12 +2924,12 @@ export default function DevedoresECobrancas() {
                   onChange={(e) =>
                     setFormValorEmAberto(e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  className="mt-1 h-9 text-xs font-bold text-rose-600"
+                  className="mt-1 h-9 text-xs font-bold text-rose-400 bg-[#0B0C11] border-[#222736]"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Parcelas em Aberto</Label>
+                <Label className="text-xs font-semibold text-slate-300">Parcelas em Aberto</Label>
                 <Input
                   type="number"
                   min="0"
@@ -2937,32 +2938,32 @@ export default function DevedoresECobrancas() {
                   onChange={(e) =>
                     setFormParcelasEmAberto(e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Data de Vencimento</Label>
+                <Label className="text-xs font-semibold text-slate-300">Data de Vencimento</Label>
                 <Input
                   type="date"
                   value={formDataVencimento}
                   onChange={(e) => setFormDataVencimento(e.target.value)}
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Status *</Label>
+                <Label className="text-xs font-semibold text-slate-300">Status *</Label>
                 <Select
                   value={formStatus}
                   onValueChange={(val) => setFormStatus(val as StatusDevedor)}
                 >
-                  <SelectTrigger className="mt-1 h-9 text-xs bg-white border-[#E5E9F0]">
+                  <SelectTrigger className="mt-1 h-9 text-xs bg-[#0B0C11] border-[#222736] text-slate-100">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                     {STATUS_DEVEDOR.map((st) => (
-                      <SelectItem key={st} value={st} className="text-xs">
+                      <SelectItem key={st} value={st} className="text-xs text-slate-200">
                         {st}
                       </SelectItem>
                     ))}
@@ -2971,24 +2972,24 @@ export default function DevedoresECobrancas() {
               </div>
 
               <div className="sm:col-span-2">
-                <Label className="text-xs font-semibold text-slate-700">Observações</Label>
+                <Label className="text-xs font-semibold text-slate-300">Observações</Label>
                 <Textarea
                   placeholder="Histórico de contato, promessas de pagamento, acordos..."
                   value={formObservacao}
                   onChange={(e) => setFormObservacao(e.target.value)}
-                  className="mt-1 text-xs resize-none"
+                  className="mt-1 text-xs resize-none bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   rows={2}
                 />
               </div>
             </div>
 
-            <DialogFooter className="pt-2 border-t border-[#E5E9F0]">
+            <DialogFooter className="pt-2 border-t border-[#222736]">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={tentarFecharModalDevedor}
-                className="text-xs"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>
@@ -2996,7 +2997,7 @@ export default function DevedoresECobrancas() {
                 type="submit"
                 size="sm"
                 disabled={salvandoDevedor}
-                className="bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold px-4"
+                className="bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold text-xs px-4"
               >
                 {salvandoDevedor ? (
                   <>
@@ -3019,21 +3020,24 @@ export default function DevedoresECobrancas() {
         open={Boolean(itemParaExcluir)}
         onOpenChange={(open) => !open && setItemParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base text-slate-800">
+            <AlertDialogTitle className="text-base text-slate-100 font-bold">
               Confirmar exclusão
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
-              Deseja remover o devedor <strong>{itemParaExcluir?.nome}</strong> da base de dados?
+            <AlertDialogDescription className="text-xs text-slate-400">
+              Deseja remover o devedor{' '}
+              <strong className="text-slate-200">{itemParaExcluir?.nome}</strong> da base de dados?
               Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleExcluirDevedor}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs"
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
             >
               Excluir
             </AlertDialogAction>
@@ -3107,20 +3111,20 @@ export default function DevedoresECobrancas() {
         <DialogContent
           preventClose={isReceberDirty}
           onCloseAttempt={tentarFecharModalReceber}
-          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          className="sm:max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           <form onSubmit={handleConfirmarRecebimentoConta}>
             <DialogHeader>
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2 text-emerald-400">
                 <CheckCircle2 className="h-5 w-5" />
-                <DialogTitle className="text-base font-bold text-slate-800">
+                <DialogTitle className="text-base font-bold text-slate-100">
                   Confirmar Recebimento da Cobrança
                 </DialogTitle>
               </div>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Confirme a data, forma de pagamento e a conta de destino para{' '}
-                <strong className="text-slate-700">"{contaParaReceber?.descricao}"</strong> (
-                <span className="text-emerald-600 font-bold">
+                <strong className="text-slate-200">"{contaParaReceber?.descricao}"</strong> (
+                <span className="text-emerald-400 font-bold">
                   {formatarMoeda(contaParaReceber?.valor || 0)}
                 </span>
                 ).
@@ -3129,7 +3133,7 @@ export default function DevedoresECobrancas() {
 
             <div className="space-y-4 py-4 text-xs">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Tipo de Pagamento *</Label>
+                <Label className="text-xs font-semibold text-slate-300">Tipo de Pagamento *</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {TIPOS_PAGAMENTO.map((tp) => (
                     <button
@@ -3138,8 +3142,8 @@ export default function DevedoresECobrancas() {
                       onClick={() => setTipoPagamentoModal(tp.id)}
                       className={`py-2 px-2 rounded-lg border text-xs font-medium text-center transition-colors ${
                         tipoPagamentoModal === tp.id
-                          ? 'bg-sky-500 text-white border-sky-500 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                          ? 'bg-[#D4AF37] text-slate-950 border-[#D4AF37] font-semibold shadow-xs'
+                          : 'bg-[#0B0C11] text-slate-300 border-[#222736] hover:bg-[#1a1f2e]'
                       }`}
                     >
                       {tp.nome}
@@ -3149,19 +3153,22 @@ export default function DevedoresECobrancas() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="contaModalRec" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="contaModalRec" className="text-xs font-semibold text-slate-300">
                   Conta em que entrou o valor *
                 </Label>
                 <Select value={contaBancariaModalId} onValueChange={setContaBancariaModalId}>
-                  <SelectTrigger id="contaModalRec" className="bg-slate-50 border-[#E5E9F0]">
+                  <SelectTrigger
+                    id="contaModalRec"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                  >
                     <SelectValue placeholder="Selecione a conta" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                     <SelectItem value="nenhuma" className="text-xs text-slate-400">
                       Nenhuma conta vinculada
                     </SelectItem>
                     {contasBancarias.map((c) => (
-                      <SelectItem key={c.id} value={c.id} className="text-xs">
+                      <SelectItem key={c.id} value={c.id} className="text-xs text-slate-200">
                         {c.nome} ({c.tipo === 'caixa' ? 'Caixa' : c.instituicao})
                       </SelectItem>
                     ))}
@@ -3170,7 +3177,7 @@ export default function DevedoresECobrancas() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="dataRecModal" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="dataRecModal" className="text-xs font-semibold text-slate-300">
                   Data de Recebimento Efetivo *
                 </Label>
                 <Input
@@ -3178,19 +3185,19 @@ export default function DevedoresECobrancas() {
                   type="date"
                   value={dataRecebimentoModal}
                   onChange={(e) => setDataRecebimentoModal(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100"
                   required
                 />
               </div>
 
-              <label className="flex items-center gap-2 pt-1 text-xs text-slate-700 cursor-pointer select-none">
+              <label className="flex items-center gap-2 pt-1 text-xs text-slate-300 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={gerarReciboAoReceber}
                   onChange={(e) => setGerarReciboAoReceber(e.target.checked)}
-                  className="rounded border-slate-300 text-sky-500 focus:ring-sky-500"
+                  className="rounded border-[#222736] text-[#D4AF37] focus:ring-[#D4AF37]"
                 />
-                <span className="font-semibold text-sky-400">
+                <span className="font-semibold text-[#D4AF37]">
                   Gerar recibo oficial imediatamente e abrir visualização para impressão
                 </span>
               </label>
@@ -3201,7 +3208,7 @@ export default function DevedoresECobrancas() {
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModalReceber}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>

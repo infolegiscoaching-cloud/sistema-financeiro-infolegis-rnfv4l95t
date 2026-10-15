@@ -1131,27 +1131,29 @@ export default function Vales() {
         open={!!itemParaExcluir}
         onOpenChange={(open) => !open && setItemParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <div className="flex items-center gap-2 text-rose-600">
+            <div className="flex items-center gap-2 text-rose-500">
               <AlertCircle className="h-5 w-5" />
-              <AlertDialogTitle className="text-base font-bold text-slate-800">
+              <AlertDialogTitle className="text-base font-bold text-slate-100">
                 Confirmar Exclusão
               </AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Deseja realmente excluir este lançamento de {itemParaExcluir?.tipo} no valor de{' '}
-              <strong className="text-slate-700">
+              <strong className="text-slate-200">
                 {formatarMoeda(itemParaExcluir?.valor || 0)}
               </strong>
               ? Esta ação removerá o registro do histórico do colaborador.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs border-[#E5E9F0]">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusao}
-              className="text-xs bg-rose-600 hover:bg-rose-700 text-white"
+              className="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold"
             >
               Excluir Registro
             </AlertDialogAction>

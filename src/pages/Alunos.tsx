@@ -2391,17 +2391,17 @@ export default function Alunos() {
         open={Boolean(alunoParaConfirmar)}
         onOpenChange={(open) => !open && setAlunoParaConfirmar(null)}
       >
-        <DialogContent className="sm:max-w-xl bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-xl bg-[#151821] border-[#222736] text-slate-100 max-h-[90vh] overflow-y-auto shadow-2xl">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 flex items-center justify-center">
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <DialogTitle className="text-base font-bold text-slate-800">
+                <DialogTitle className="text-base font-bold text-slate-100">
                   Confirmar Matrícula do Aluno
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
+                <DialogDescription className="text-xs text-slate-400">
                   Revise o lançamento financeiro antes de efetivar a matrícula.
                 </DialogDescription>
               </div>
@@ -2411,47 +2411,54 @@ export default function Alunos() {
           {dadosModalConfirmacao && (
             <div className="space-y-4 py-3 text-xs">
               {/* Resumo do Aluno */}
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="p-3 rounded-lg bg-[#0B0C11] border border-[#222736] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 text-sm">
+                  <span className="font-bold text-slate-100 text-sm">
                     {alunoParaConfirmar?.nome}
                   </span>
-                  <Badge className="bg-amber-100 text-amber-800 border-0 text-[10px]">
+                  <Badge className="bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px]">
                     Status Atual: Pendente
                   </Badge>
                 </div>
-                <div className="text-slate-600">
-                  Turma: <strong>{dadosModalConfirmacao.turmaNome}</strong> &bull; Curso:{' '}
-                  <strong>{dadosModalConfirmacao.turmaCurso}</strong>
+                <div className="text-slate-300">
+                  Turma:{' '}
+                  <strong className="text-slate-100">{dadosModalConfirmacao.turmaNome}</strong>{' '}
+                  &bull; Curso:{' '}
+                  <strong className="text-slate-100">{dadosModalConfirmacao.turmaCurso}</strong>
                 </div>
                 {alunoParaConfirmar?.cpf && (
-                  <div className="text-slate-500 text-[11px]">CPF: {alunoParaConfirmar.cpf}</div>
+                  <div className="text-slate-400 text-[11px]">CPF: {alunoParaConfirmar.cpf}</div>
                 )}
               </div>
 
               {/* Seção da Taxa de Matrícula Separada no Modal de Confirmação */}
               {dadosModalConfirmacao.taxaMatriculaInfo && (
-                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 space-y-2">
+                <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-amber-950 text-xs flex items-center gap-1.5">
-                      <Banknote className="h-4 w-4 text-amber-700" />1 Conta a Receber Própria (Taxa
+                    <span className="font-bold text-amber-300 text-xs flex items-center gap-1.5">
+                      <Banknote className="h-4 w-4 text-amber-400" />1 Conta a Receber Própria (Taxa
                       de Matrícula)
                     </span>
-                    <span className="font-extrabold text-amber-800 text-sm">
+                    <span className="font-extrabold text-amber-300 text-sm">
                       {formatarMoeda(dadosModalConfirmacao.taxaMatriculaInfo.valor)}
                     </span>
                   </div>
-                  <div className="text-[11px] text-amber-900 bg-white p-2 rounded border border-amber-100 flex items-center justify-between">
+                  <div className="text-[11px] text-amber-200 bg-[#0B0C11] p-2 rounded border border-amber-500/30 flex items-center justify-between">
                     <span>
-                      Meio: <strong>{dadosModalConfirmacao.taxaMatriculaInfo.meio}</strong> &bull;
-                      Data:{' '}
-                      <strong>{formatarData(dadosModalConfirmacao.taxaMatriculaInfo.data)}</strong>
+                      Meio:{' '}
+                      <strong className="text-slate-100">
+                        {dadosModalConfirmacao.taxaMatriculaInfo.meio}
+                      </strong>{' '}
+                      &bull; Data:{' '}
+                      <strong className="text-slate-100">
+                        {formatarData(dadosModalConfirmacao.taxaMatriculaInfo.data)}
+                      </strong>
                     </span>
                     <Badge
                       className={
                         dadosModalConfirmacao.taxaMatriculaInfo.paga
-                          ? 'bg-emerald-100 text-emerald-800 border-0 text-[10px]'
-                          : 'bg-amber-100 text-amber-800 border-0 text-[10px]'
+                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px]'
+                          : 'bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px]'
                       }
                     >
                       {dadosModalConfirmacao.taxaMatriculaInfo.paga
@@ -2464,34 +2471,39 @@ export default function Alunos() {
 
               {/* À VISTA: Detalhe das contas e caixa */}
               {dadosModalConfirmacao.tipo === 'a_vista' && (
-                <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-3">
+                <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-emerald-900 text-xs flex items-center gap-1.5">
-                      <Banknote className="h-4 w-4 text-emerald-600" />1 Conta a Receber (Curso À
+                    <span className="font-bold text-emerald-300 text-xs flex items-center gap-1.5">
+                      <Banknote className="h-4 w-4 text-emerald-400" />1 Conta a Receber (Curso À
                       Vista — Quitada)
                     </span>
-                    <span className="font-extrabold text-emerald-700 text-sm">
+                    <span className="font-extrabold text-emerald-400 text-sm">
                       {formatarMoeda(dadosModalConfirmacao.valor)}
                     </span>
                   </div>
 
-                  <div className="bg-white p-2.5 rounded border border-emerald-100 space-y-1 text-[11px] text-slate-700">
-                    <p className="font-semibold text-slate-900">
+                  <div className="bg-[#0B0C11] p-2.5 rounded border border-[#222736] space-y-1 text-[11px] text-slate-300">
+                    <p className="font-semibold text-slate-100">
                       {dadosModalConfirmacao.descricao}
                     </p>
-                    <div className="flex items-center justify-between text-slate-500 pt-1 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-slate-400 pt-1 border-t border-[#222736]">
                       <span>
-                        Meio: <strong>{dadosModalConfirmacao.meioTexto}</strong>
+                        Meio:{' '}
+                        <strong className="text-slate-200">
+                          {dadosModalConfirmacao.meioTexto}
+                        </strong>
                       </span>
                       <span>
                         Vencimento / Recebimento:{' '}
-                        <strong>{formatarData(dadosModalConfirmacao.data)}</strong>
+                        <strong className="text-slate-200">
+                          {formatarData(dadosModalConfirmacao.data)}
+                        </strong>
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2 text-emerald-800 text-[11px] bg-emerald-100/60 p-2.5 rounded">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 text-emerald-300 text-[11px] bg-emerald-500/15 p-2.5 rounded border border-emerald-500/30">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                     <div>
                       <strong>Entrada no caixa:</strong> O saldo atual do caixa refletirá este
                       recebimento de {formatarMoeda(dadosModalConfirmacao.valor)} com a descrição
@@ -2503,7 +2515,7 @@ export default function Alunos() {
 
               {/* PARCELADO: Detalhe das parcelas geradas */}
               {dadosModalConfirmacao.tipo === 'parcelado' && (
-                <div className="p-3.5 rounded-lg bg-sky-400/10 border border-sky-400/30 space-y-3">
+                <div className="p-3.5 rounded-lg bg-sky-500/10 border border-sky-500/30 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-sky-300 text-xs flex items-center gap-1.5">
                       <CreditCard className="h-4 w-4 text-sky-400" />
@@ -2518,10 +2530,10 @@ export default function Alunos() {
                     {dadosModalConfirmacao.parcelas.map((parc) => (
                       <div
                         key={parc.numero}
-                        className="bg-white p-2 rounded border border-sky-400/20 text-[11px] flex items-center justify-between"
+                        className="bg-[#0B0C11] p-2 rounded border border-[#222736] text-[11px] flex items-center justify-between"
                       >
                         <div>
-                          <div className="font-semibold text-slate-800">
+                          <div className="font-semibold text-slate-200">
                             Parcela {parc.numero}/{parc.total}
                           </div>
                           <div className="text-[10px] text-slate-400">
@@ -2529,12 +2541,12 @@ export default function Alunos() {
                             {dadosModalConfirmacao.meioTexto}
                           </div>
                         </div>
-                        <div className="font-bold text-sky-400">{formatarMoeda(parc.valor)}</div>
+                        <div className="font-bold text-[#D4AF37]">{formatarMoeda(parc.valor)}</div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex items-start gap-2 text-sky-300 text-[11px] bg-sky-400/20 p-2.5 rounded">
+                  <div className="flex items-start gap-2 text-sky-300 text-[11px] bg-sky-500/15 p-2.5 rounded border border-sky-500/30">
                     <Clock className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
                     <div>
                       <strong>Sem entrada imediata no caixa:</strong> As contas ficarão em Contas a
@@ -2553,7 +2565,7 @@ export default function Alunos() {
               variant="outline"
               disabled={confirmando}
               onClick={() => setAlunoParaConfirmar(null)}
-              className="text-xs"
+              className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
             >
               Cancelar
             </Button>
@@ -2608,23 +2620,25 @@ export default function Alunos() {
         open={Boolean(alunoParaExcluir)}
         onOpenChange={(open) => !open && setAlunoParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white border-[#E5E9F0]">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-slate-800">
+            <AlertDialogTitle className="text-base font-bold text-slate-100">
               Confirmar exclusão do aluno?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Você está prestes a excluir o cadastro de{' '}
-              <strong className="text-slate-700 font-semibold">{alunoParaExcluir?.nome}</strong>.
+              <strong className="text-slate-200 font-semibold">{alunoParaExcluir?.nome}</strong>.
               Esta ação removerá o aluno da turma. (Contas já confirmadas em Contas a Receber
               permanecerão no histórico).
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusao}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs"
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
             >
               Excluir Aluno
             </AlertDialogAction>
