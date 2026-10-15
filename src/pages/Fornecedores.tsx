@@ -590,15 +590,15 @@ export default function Fornecedores() {
         <DialogContent
           preventClose={isFornecedorDirty}
           onCloseAttempt={tentarFecharModal}
-          className="sm:max-w-lg bg-white border-[#E5E9F0] max-h-[90vh] overflow-y-auto"
+          className="sm:max-w-lg bg-[#151821] border-[#222736] text-slate-100 max-h-[90vh] overflow-y-auto shadow-2xl"
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
-              <DialogTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <Truck className="h-5 w-5 text-[#0F4C81]" />
+              <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
+                <Truck className="h-5 w-5 text-sky-400" />
                 {itemEmEdicao ? 'Editar Fornecedor' : 'Cadastrar Novo Fornecedor'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Preencha os dados cadastrais do fornecedor. O registro ficará disponível para
                 vínculo em Contas a Pagar.
               </DialogDescription>
@@ -607,7 +607,7 @@ export default function Fornecedores() {
             <div className="space-y-4 py-4 text-xs">
               {/* Seletor Tipo (Pessoa Física ou Empresa) */}
               <div className="space-y-1.5">
-                <Label htmlFor="tipo" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="tipo" className="text-xs font-semibold text-slate-300">
                   Tipo de Fornecedor *
                 </Label>
                 <div className="grid grid-cols-2 gap-2">
@@ -616,8 +616,8 @@ export default function Fornecedores() {
                     onClick={() => setTipo('pj')}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
                       tipo === 'pj'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs'
+                        : 'bg-[#0B0C11] text-slate-300 border-[#222736] hover:bg-[#1a1f2e]'
                     }`}
                   >
                     <Building className="h-4 w-4" />
@@ -628,8 +628,8 @@ export default function Fornecedores() {
                     onClick={() => setTipo('pf')}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
                       tipo === 'pf'
-                        ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs'
+                        : 'bg-[#0B0C11] text-slate-300 border-[#222736] hover:bg-[#1a1f2e]'
                     }`}
                   >
                     <User className="h-4 w-4" />
@@ -640,7 +640,7 @@ export default function Fornecedores() {
 
               {/* Nome ou Razão Social */}
               <div className="space-y-1.5">
-                <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="nome" className="text-xs font-semibold text-slate-300">
                   {tipo === 'pj' ? 'Razão Social ou Nome Fantasia *' : 'Nome Completo *'}
                 </Label>
                 <Input
@@ -652,7 +652,7 @@ export default function Fornecedores() {
                   }
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   required
                 />
               </div>
@@ -660,7 +660,7 @@ export default function Fornecedores() {
               {/* Grid CPF/CNPJ e Telefone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="cpfCnpj" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="cpfCnpj" className="text-xs font-semibold text-slate-300">
                     {tipo === 'pj' ? 'CNPJ' : 'CPF'}
                   </Label>
                   <Input
@@ -668,12 +668,12 @@ export default function Fornecedores() {
                     placeholder={tipo === 'pj' ? '00.000.000/0000-00' : '000.000.000-00'}
                     value={cpfCnpj}
                     onChange={handleCpfCnpjChange}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="telefone" className="text-xs font-semibold text-slate-300">
                     Telefone / Celular
                   </Label>
                   <Input
@@ -681,14 +681,14 @@ export default function Fornecedores() {
                     placeholder="(00) 00000-0000"
                     value={telefone}
                     onChange={handleTelefoneChange}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                 </div>
               </div>
 
               {/* E-mail */}
               <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="email" className="text-xs font-semibold text-slate-300">
                   E-mail de Contato / Financeiro
                 </Label>
                 <Input
@@ -697,13 +697,13 @@ export default function Fornecedores() {
                   placeholder="financeiro@fornecedor.com.br"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
               {/* Endereço */}
               <div className="space-y-1.5">
-                <Label htmlFor="endereco" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="endereco" className="text-xs font-semibold text-slate-300">
                   Endereço Comercial
                 </Label>
                 <Input
@@ -711,13 +711,13 @@ export default function Fornecedores() {
                   placeholder="Ex.: Rua, Número, Bairro, Cidade - UF, CEP"
                   value={endereco}
                   onChange={(e) => setEndereco(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
               {/* Observação */}
               <div className="space-y-1.5">
-                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-300">
                   Observações Internas
                 </Label>
                 <Textarea
@@ -726,17 +726,17 @@ export default function Fornecedores() {
                   placeholder="Detalhes de contrato, chave PIX, dados bancários ou prazos habituais..."
                   value={observacao}
                   onChange={(e) => setObservacao(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0] text-xs resize-none"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 text-xs resize-none"
                 />
               </div>
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-100">
+            <DialogFooter className="gap-2 pt-2 border-t border-[#222736]">
               <Button
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModal}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>

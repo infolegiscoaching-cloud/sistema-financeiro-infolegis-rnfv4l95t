@@ -1808,19 +1808,24 @@ export default function PLR() {
         open={!!periodoParaExcluir}
         onOpenChange={(open) => !open && setPeriodoParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-900 font-bold">
+            <AlertDialogTitle className="text-slate-100 font-bold">
               Excluir este período de PLR?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Esta ação removerá o período{' '}
-              <strong>{periodoParaExcluir?.nome || 'selecionado'}</strong> e todas as distribuições
-              de colaboradores vinculadas a ele. Esta ação não pode ser desfeita.
+              <strong className="text-slate-200">
+                {periodoParaExcluir?.nome || 'selecionado'}
+              </strong>{' '}
+              e todas as distribuições de colaboradores vinculadas a ele. Esta ação não pode ser
+              desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusaoPeriodo}
               className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
@@ -1836,19 +1841,23 @@ export default function PLR() {
         open={!!distribuicaoParaExcluir}
         onOpenChange={(open) => !open && setDistribuicaoParaExcluir(null)}
       >
-        <AlertDialogContent className="bg-white">
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-900 font-bold">
+            <AlertDialogTitle className="text-slate-100 font-bold">
               Excluir distribuição de PLR?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
+            <AlertDialogDescription className="text-xs text-slate-400">
               Deseja remover a quota de PLR no valor de{' '}
-              <strong>{formatarMoeda(distribuicaoParaExcluir?.valor || 0)}</strong> deste
-              colaborador?
+              <strong className="text-slate-200">
+                {formatarMoeda(distribuicaoParaExcluir?.valor || 0)}
+              </strong>{' '}
+              deste colaborador?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusaoDistribuicao}
               className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"

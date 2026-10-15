@@ -1389,14 +1389,14 @@ export default function Alunos() {
         <DialogContent
           preventClose={isAlunoDirty}
           onCloseAttempt={tentarFecharModal}
-          className="sm:max-w-2xl bg-white border-[#E5E9F0] max-h-[92vh] overflow-y-auto"
+          className="sm:max-w-2xl bg-[#151821] border-[#222736] text-slate-100 max-h-[92vh] overflow-y-auto shadow-2xl"
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 {alunoEmEdicao ? 'Editar Cadastro do Aluno' : 'Cadastrar Novo Aluno'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Preencha os dados cadastrais do aluno, selecione a turma e configure as condições de
                 pagamento.
               </DialogDescription>
@@ -1405,8 +1405,8 @@ export default function Alunos() {
             <div className="space-y-4 py-4 text-xs">
               {/* Seção 1: Dados Pessoais do Aluno */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b pb-1">
-                  <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">
+                <div className="flex items-center justify-between border-b border-[#222736] pb-1">
+                  <p className="font-semibold text-slate-300 uppercase tracking-wider text-[11px]">
                     1. Ficha Cadastral do Aluno
                   </p>
                   <span className="text-[10px] text-slate-400">
@@ -1415,7 +1415,7 @@ export default function Alunos() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="nome" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="nome" className="text-xs font-semibold text-slate-300">
                     Nome Completo *
                   </Label>
                   <Input
@@ -1423,7 +1423,7 @@ export default function Alunos() {
                     placeholder="Ex.: Lucas Fernandes da Silva"
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                     required
                   />
                 </div>
@@ -1431,7 +1431,7 @@ export default function Alunos() {
                 {/* Linha dos campos obrigatórios e principais */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="cpf" className="text-xs font-semibold text-slate-700">
+                    <Label htmlFor="cpf" className="text-xs font-semibold text-slate-300">
                       CPF *
                     </Label>
                     <Input
@@ -1439,13 +1439,13 @@ export default function Alunos() {
                       placeholder="000.000.000-00"
                       value={cpf}
                       onChange={(e) => setCpf(formatarCpfInput(e.target.value))}
-                      className="bg-slate-50 border-[#E5E9F0]"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                       required
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="telefone" className="text-xs font-semibold text-slate-700">
+                    <Label htmlFor="telefone" className="text-xs font-semibold text-slate-300">
                       Contato (Telefone / WhatsApp) *
                     </Label>
                     <Input
@@ -1453,13 +1453,13 @@ export default function Alunos() {
                       placeholder="(67) 99000-0000"
                       value={telefone}
                       onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
-                      className="bg-slate-50 border-[#E5E9F0]"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                       required
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                    <Label htmlFor="email" className="text-xs font-semibold text-slate-300">
                       E-mail (opcional)
                     </Label>
                     <Input
@@ -1468,13 +1468,13 @@ export default function Alunos() {
                       placeholder="aluno@email.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="bg-slate-50 border-[#E5E9F0]"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="endereco" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="endereco" className="text-xs font-semibold text-slate-300">
                     Endereço Completo *
                   </Label>
                   <Input
@@ -1482,19 +1482,19 @@ export default function Alunos() {
                     placeholder="Logradouro, número, complemento, bairro, cidade - UF, CEP"
                     value={endereco}
                     onChange={(e) => setEndereco(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                     required
                   />
                 </div>
 
                 {/* Campos adicionais da Ficha Cadastral (opcionais no cadastro, podem ser preenchidos depois) */}
-                <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-200/70 space-y-3">
-                  <p className="text-[11px] font-semibold text-slate-700">
+                <div className="p-3 rounded-lg bg-[#0B0C11] border border-[#222736] space-y-3">
+                  <p className="text-[11px] font-semibold text-slate-300">
                     Dados Complementares da Ficha (preenchimento opcional no cadastro):
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="naturalidade" className="text-xs font-medium text-slate-600">
+                      <Label htmlFor="naturalidade" className="text-xs font-medium text-slate-400">
                         Naturalidade
                       </Label>
                       <Input
@@ -1502,11 +1502,11 @@ export default function Alunos() {
                         placeholder="Ex.: Sidrolândia - MS"
                         value={naturalidade}
                         onChange={(e) => setNaturalidade(e.target.value)}
-                        className="bg-white border-[#E5E9F0]"
+                        className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="profissao" className="text-xs font-medium text-slate-600">
+                      <Label htmlFor="profissao" className="text-xs font-medium text-slate-400">
                         Profissão
                       </Label>
                       <Input
@@ -1514,11 +1514,11 @@ export default function Alunos() {
                         placeholder="Ex.: Estudante / Assistente"
                         value={profissao}
                         onChange={(e) => setProfissao(e.target.value)}
-                        className="bg-white border-[#E5E9F0]"
+                        className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="data-nasc" className="text-xs font-medium text-slate-600">
+                      <Label htmlFor="data-nasc" className="text-xs font-medium text-slate-400">
                         Data de Nascimento
                       </Label>
                       <Input
@@ -1526,11 +1526,11 @@ export default function Alunos() {
                         type="date"
                         value={dataNascimento}
                         onChange={(e) => setDataNascimento(e.target.value)}
-                        className="bg-white border-[#E5E9F0]"
+                        className="bg-[#151821] border-[#222736] text-slate-100"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="estado-civil" className="text-xs font-medium text-slate-600">
+                      <Label htmlFor="estado-civil" className="text-xs font-medium text-slate-400">
                         Estado Civil
                       </Label>
                       <Input
@@ -1538,23 +1538,23 @@ export default function Alunos() {
                         placeholder="Solteiro(a), Casado(a)..."
                         value={estadoCivil}
                         onChange={(e) => setEstadoCivil(e.target.value)}
-                        className="bg-white border-[#E5E9F0]"
+                        className="bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* TOGGLE / CONDICIONAL: Aluno Menor de Idade ou Dependente Financeiro */}
-                <div className="p-3 rounded-lg border border-indigo-100 bg-indigo-50/40 space-y-3">
+                <div className="p-3 rounded-lg border border-indigo-500/20 bg-indigo-500/10 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <Label
                         htmlFor="toggle-menor"
-                        className="text-xs font-bold text-slate-800 cursor-pointer"
+                        className="text-xs font-bold text-slate-200 cursor-pointer"
                       >
                         Aluno menor de idade ou dependente financeiro?
                       </Label>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[10px] text-slate-400">
                         Quando desmarcado (aluno maior e independente), os dados do aluno valem como
                         os do responsável.
                       </p>
@@ -1564,18 +1564,18 @@ export default function Alunos() {
                       type="checkbox"
                       checked={menorOuDependente}
                       onChange={(e) => setMenorOuDependente(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-sky-500 focus:ring-sky-500"
+                      className="h-4 w-4 rounded border-slate-600 bg-[#0B0C11] text-sky-500 focus:ring-sky-500"
                     />
                   </div>
 
                   {menorOuDependente && (
-                    <div className="pt-2 border-t border-indigo-200/50 space-y-3 animate-fade-in">
-                      <p className="text-[11px] font-semibold text-indigo-950">
+                    <div className="pt-2 border-t border-indigo-500/20 space-y-3 animate-fade-in">
+                      <p className="text-[11px] font-semibold text-indigo-300">
                         Dados Pessoais do Responsável Legal / Financeiro:
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="space-y-1.5 sm:col-span-1">
-                          <Label htmlFor="nome-resp" className="text-xs font-medium text-slate-700">
+                          <Label htmlFor="nome-resp" className="text-xs font-medium text-slate-300">
                             Nome do Responsável
                           </Label>
                           <Input
@@ -1583,11 +1583,11 @@ export default function Alunos() {
                             placeholder="Nome completo do responsável"
                             value={nomeResponsavel}
                             onChange={(e) => setNomeResponsavel(e.target.value)}
-                            className="bg-white border-indigo-200"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="cpf-resp" className="text-xs font-medium text-slate-700">
+                          <Label htmlFor="cpf-resp" className="text-xs font-medium text-slate-300">
                             CPF do Responsável
                           </Label>
                           <Input
@@ -1595,11 +1595,11 @@ export default function Alunos() {
                             placeholder="000.000.000-00"
                             value={cpfResponsavel}
                             onChange={(e) => setCpfResponsavel(formatarCpfInput(e.target.value))}
-                            className="bg-white border-indigo-200"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="rg-resp" className="text-xs font-medium text-slate-700">
+                          <Label htmlFor="rg-resp" className="text-xs font-medium text-slate-300">
                             RG do Responsável (Ficha)
                           </Label>
                           <Input
@@ -1607,7 +1607,7 @@ export default function Alunos() {
                             placeholder="Órgão expedidor / UF"
                             value={rgResponsavel}
                             onChange={(e) => setRgResponsavel(e.target.value)}
-                            className="bg-white border-indigo-200"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                           />
                         </div>
                       </div>
@@ -1618,8 +1618,8 @@ export default function Alunos() {
 
               {/* Seção 2: Vínculo à Turma */}
               <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between border-b pb-1">
-                  <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">
+                <div className="flex items-center justify-between border-b border-[#222736] pb-1">
+                  <p className="font-semibold text-slate-300 uppercase tracking-wider text-[11px]">
                     2. Turma e Curso / Treinamento
                   </p>
                   <Link
@@ -1633,7 +1633,7 @@ export default function Alunos() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="turma" className="text-xs font-semibold text-slate-700">
+                    <Label htmlFor="turma" className="text-xs font-semibold text-slate-300">
                       Vincular à Turma Principal *
                     </Label>
                     <Select
@@ -1656,12 +1656,15 @@ export default function Alunos() {
                         }
                       }}
                     >
-                      <SelectTrigger id="turma" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectTrigger
+                        id="turma"
+                        className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                      >
                         <SelectValue placeholder="Selecione a turma correspondente" />
                       </SelectTrigger>
-                      <SelectContent className="bg-white max-h-56">
+                      <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-56">
                         {turmas.map((t) => (
-                          <SelectItem key={t.id} value={t.id} className="text-xs">
+                          <SelectItem key={t.id} value={t.id} className="text-xs text-slate-200">
                             {t.nome} &bull; {t.tipo === 'treinamento' ? 'Treinamento' : 'Curso'}:{' '}
                             {t.curso}
                             {t.ativa === false ? ' (Inativa)' : ''}
@@ -1672,7 +1675,7 @@ export default function Alunos() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="data-ingresso" className="text-xs font-semibold text-slate-700">
+                    <Label htmlFor="data-ingresso" className="text-xs font-semibold text-slate-300">
                       Data de Ingresso no Curso
                     </Label>
                     <Input
@@ -1680,7 +1683,7 @@ export default function Alunos() {
                       type="date"
                       value={dataIngresso}
                       onChange={(e) => setDataIngresso(e.target.value)}
-                      className="bg-slate-50 border-[#E5E9F0]"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100"
                     />
                   </div>
                 </div>
@@ -1704,9 +1707,9 @@ export default function Alunos() {
                 </div>
 
                 {temTaxaMatricula && (
-                  <div className="p-3 rounded-lg bg-amber-50/60 border border-amber-200/80 space-y-3 animate-fade-in">
-                    <div className="flex items-center gap-1.5 text-amber-900 font-semibold text-xs">
-                      <Banknote className="h-4 w-4 text-amber-700" />
+                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-3 animate-fade-in">
+                    <div className="flex items-center gap-1.5 text-amber-300 font-semibold text-xs">
+                      <Banknote className="h-4 w-4 text-amber-400" />
                       Lançamento Específico da Matrícula (gera conta a receber própria)
                     </div>
 
@@ -1714,7 +1717,7 @@ export default function Alunos() {
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="val-matricula"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Valor da Matrícula (R$) *
                         </Label>
@@ -1725,7 +1728,7 @@ export default function Alunos() {
                           placeholder="Ex.: 150,00"
                           value={valorMatricula}
                           onChange={(e) => setValorMatricula(e.target.value)}
-                          className="bg-white border-amber-200"
+                          className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                           required={temTaxaMatricula}
                         />
                       </div>
@@ -1733,7 +1736,7 @@ export default function Alunos() {
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="meio-matricula"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Forma de Pagto da Matrícula *
                         </Label>
@@ -1743,23 +1746,26 @@ export default function Alunos() {
                             setMeioPagamentoMatricula(val)
                           }
                         >
-                          <SelectTrigger id="meio-matricula" className="bg-white border-amber-200">
+                          <SelectTrigger
+                            id="meio-matricula"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                          >
                             <SelectValue placeholder="Selecione" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white">
-                            <SelectItem value="pix" className="text-xs">
+                          <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                            <SelectItem value="pix" className="text-xs text-slate-200">
                               PIX
                             </SelectItem>
-                            <SelectItem value="dinheiro" className="text-xs">
+                            <SelectItem value="dinheiro" className="text-xs text-slate-200">
                               Dinheiro (Espécie)
                             </SelectItem>
-                            <SelectItem value="debito" className="text-xs">
+                            <SelectItem value="debito" className="text-xs text-slate-200">
                               Cartão de Débito
                             </SelectItem>
-                            <SelectItem value="cartao" className="text-xs">
+                            <SelectItem value="cartao" className="text-xs text-slate-200">
                               Cartão de Crédito
                             </SelectItem>
-                            <SelectItem value="boleto" className="text-xs">
+                            <SelectItem value="boleto" className="text-xs text-slate-200">
                               Boleto Bancário
                             </SelectItem>
                           </SelectContent>
@@ -1769,7 +1775,7 @@ export default function Alunos() {
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="data-matricula"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Data do Pagamento *
                         </Label>
@@ -1778,22 +1784,22 @@ export default function Alunos() {
                           type="date"
                           value={dataPagamentoMatricula}
                           onChange={(e) => setDataPagamentoMatricula(e.target.value)}
-                          className="bg-white border-amber-200"
+                          className="bg-[#0B0C11] border-[#222736] text-slate-100"
                           required={temTaxaMatricula}
                         />
                       </div>
 
                       <div className="space-y-1.5 flex flex-col justify-end pb-1">
-                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-950">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-300">
                           <input
                             type="checkbox"
                             checked={matriculaPaga}
                             onChange={(e) => setMatriculaPaga(e.target.checked)}
-                            className="h-4 w-4 rounded border-amber-300 text-emerald-600 focus:ring-emerald-500"
+                            className="h-4 w-4 rounded border-slate-600 bg-[#0B0C11] text-emerald-500 focus:ring-emerald-500"
                           />
                           Já recebida no ato
                         </label>
-                        <span className="text-[10px] text-slate-500">
+                        <span className="text-[10px] text-slate-400">
                           {matriculaPaga ? 'Dá entrada imediata no caixa' : 'Fica como pendente'}
                         </span>
                       </div>
@@ -1804,27 +1810,27 @@ export default function Alunos() {
 
               {/* Bloco Solicitado: Matricular também em outros cursos/treinamentos (Catálogo) */}
               {!alunoEmEdicao && (
-                <div className="space-y-3 pt-2 border-t border-slate-200">
+                <div className="space-y-3 pt-2 border-t border-[#222736]">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-semibold text-[#EA580C] uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                         <BookMarked className="h-4 w-4 text-[#EA580C]" />
                         Matricular também em outros cursos/treinamentos
                       </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-slate-400 mt-0.5">
                         Selecione outros cursos do catálogo para gerar matrículas e contas a receber
                         independentes para o mesmo aluno.
                       </p>
                     </div>
                     {cursosAdicionais.length > 0 && (
-                      <Badge className="bg-orange-100 text-[#EA580C] border-orange-200 text-[11px] font-bold">
+                      <Badge className="bg-orange-500/20 text-[#EA580C] border-orange-500/40 text-[11px] font-bold">
                         {cursosAdicionais.length} selecionado(s)
                       </Badge>
                     )}
                   </div>
 
                   {catalogoCursos.length === 0 ? (
-                    <div className="p-3 bg-slate-50 rounded-lg border text-[11px] text-slate-500 text-center">
+                    <div className="p-3 bg-[#0B0C11] rounded-lg border border-[#222736] text-[11px] text-slate-400 text-center">
                       Nenhum outro curso ou treinamento ativo no catálogo no momento.
                     </div>
                   ) : (
@@ -1838,38 +1844,38 @@ export default function Alunos() {
                               onClick={() => handleToggleCursoAdicional(item)}
                               className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
                                 selecionado
-                                  ? 'border-[#EA580C] bg-orange-50/50 shadow-2xs ring-1 ring-[#EA580C]'
-                                  : 'border-[#E5E9F0] bg-white hover:bg-slate-50 text-slate-700'
+                                  ? 'border-[#EA580C] bg-[#EA580C]/15 shadow-2xs ring-1 ring-[#EA580C]'
+                                  : 'border-[#222736] bg-[#0B0C11] hover:bg-[#1a1f2e] text-slate-300'
                               }`}
                             >
                               <div
                                 className={`h-4 w-4 mt-0.5 rounded flex items-center justify-center shrink-0 border ${
                                   selecionado
                                     ? 'bg-[#EA580C] border-[#EA580C] text-white'
-                                    : 'border-slate-300 bg-white'
+                                    : 'border-slate-600 bg-[#151821]'
                                 }`}
                               >
                                 {selecionado && <Check className="h-3 w-3 stroke-[3]" />}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-1">
-                                  <span className="font-semibold text-slate-900 truncate">
+                                  <span className="font-semibold text-slate-200 truncate">
                                     {item.nome}
                                   </span>
                                   <Badge
                                     variant="outline"
                                     className={`text-[9px] py-0 px-1 shrink-0 ${
                                       item.tipo === 'Treinamento'
-                                        ? 'border-purple-300 text-purple-700 bg-purple-50'
+                                        ? 'border-purple-400/40 text-purple-300 bg-purple-500/10'
                                         : 'border-sky-400/30 text-sky-300 bg-sky-400/10'
                                     }`}
                                   >
                                     {item.tipo}
                                   </Badge>
                                 </div>
-                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                <div className="text-[11px] text-slate-400 mt-0.5">
                                   Valor sugerido:{' '}
-                                  <strong className="text-slate-800">
+                                  <strong className="text-slate-200">
                                     {formatarMoeda(item.valor_padrao || 0)}
                                   </strong>
                                 </div>
@@ -1882,20 +1888,20 @@ export default function Alunos() {
                       {/* Configuração financeira individual para cada curso adicional selecionado */}
                       {cursosAdicionais.length > 0 && (
                         <div className="space-y-3 mt-3 pt-2">
-                          <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">
+                          <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wide">
                             Configuração Financeira dos Cursos Adicionais:
                           </p>
                           {cursosAdicionais.map((cad) => (
                             <div
                               key={cad.cursoId}
-                              className="p-3 bg-white rounded-lg border border-orange-200 shadow-2xs space-y-3 text-xs"
+                              className="p-3 bg-[#0B0C11] rounded-lg border border-orange-500/40 shadow-2xs space-y-3 text-xs"
                             >
-                              <div className="flex items-center justify-between border-b pb-2">
+                              <div className="flex items-center justify-between border-b border-[#222736] pb-2">
                                 <span className="font-bold text-[#EA580C] flex items-center gap-1.5">
                                   🎓 {cad.nome}
                                   <Badge
                                     variant="outline"
-                                    className="text-[9px] py-0 px-1 border-orange-200 text-orange-700"
+                                    className="text-[9px] py-0 px-1 border-orange-500/40 text-orange-400"
                                   >
                                     {cad.tipo}
                                   </Badge>
@@ -1910,7 +1916,7 @@ export default function Alunos() {
                                       prev.filter((c) => c.cursoId !== cad.cursoId),
                                     )
                                   }}
-                                  className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 h-6 px-2"
+                                  className="text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 h-6 px-2"
                                 >
                                   Remover
                                 </Button>
@@ -1918,7 +1924,7 @@ export default function Alunos() {
 
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 <div>
-                                  <Label className="text-[11px] font-semibold text-slate-700">
+                                  <Label className="text-[11px] font-semibold text-slate-300">
                                     Valor deste Curso (R$) *
                                   </Label>
                                   <Input
@@ -1932,14 +1938,14 @@ export default function Alunos() {
                                         e.target.value,
                                       )
                                     }
-                                    className="h-8 text-xs bg-slate-50 border-[#E5E9F0]"
+                                    className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100 placeholder:text-slate-500"
                                     placeholder="0,00"
                                     required
                                   />
                                 </div>
 
                                 <div>
-                                  <Label className="text-[11px] font-semibold text-slate-700">
+                                  <Label className="text-[11px] font-semibold text-slate-300">
                                     Forma de Pagto *
                                   </Label>
                                   <Select
@@ -1952,14 +1958,20 @@ export default function Alunos() {
                                       )
                                     }
                                   >
-                                    <SelectTrigger className="h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                                    <SelectTrigger className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100">
                                       <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-white">
-                                      <SelectItem value="a_vista" className="text-xs">
+                                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                                      <SelectItem
+                                        value="a_vista"
+                                        className="text-xs text-slate-200"
+                                      >
                                         À Vista
                                       </SelectItem>
-                                      <SelectItem value="parcelado" className="text-xs">
+                                      <SelectItem
+                                        value="parcelado"
+                                        className="text-xs text-slate-200"
+                                      >
                                         Parcelado
                                       </SelectItem>
                                     </SelectContent>
@@ -1967,7 +1979,7 @@ export default function Alunos() {
                                 </div>
 
                                 <div>
-                                  <Label className="text-[11px] font-semibold text-slate-700">
+                                  <Label className="text-[11px] font-semibold text-slate-300">
                                     Meio de Pagto *
                                   </Label>
                                   <Select
@@ -1980,28 +1992,43 @@ export default function Alunos() {
                                       )
                                     }
                                   >
-                                    <SelectTrigger className="h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                                    <SelectTrigger className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100">
                                       <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-white">
+                                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                                       {cad.formaPagamento === 'a_vista' ? (
                                         <>
-                                          <SelectItem value="pix" className="text-xs">
+                                          <SelectItem
+                                            value="pix"
+                                            className="text-xs text-slate-200"
+                                          >
                                             PIX
                                           </SelectItem>
-                                          <SelectItem value="debito" className="text-xs">
+                                          <SelectItem
+                                            value="debito"
+                                            className="text-xs text-slate-200"
+                                          >
                                             Cartão de Débito
                                           </SelectItem>
-                                          <SelectItem value="dinheiro" className="text-xs">
+                                          <SelectItem
+                                            value="dinheiro"
+                                            className="text-xs text-slate-200"
+                                          >
                                             Dinheiro
                                           </SelectItem>
                                         </>
                                       ) : (
                                         <>
-                                          <SelectItem value="cartao" className="text-xs">
+                                          <SelectItem
+                                            value="cartao"
+                                            className="text-xs text-slate-200"
+                                          >
                                             Cartão de Crédito
                                           </SelectItem>
-                                          <SelectItem value="boleto" className="text-xs">
+                                          <SelectItem
+                                            value="boleto"
+                                            className="text-xs text-slate-200"
+                                          >
                                             Boleto Bancário
                                           </SelectItem>
                                         </>
@@ -2014,7 +2041,7 @@ export default function Alunos() {
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {cad.formaPagamento === 'a_vista' ? (
                                   <div>
-                                    <Label className="text-[11px] font-semibold text-slate-700">
+                                    <Label className="text-[11px] font-semibold text-slate-300">
                                       Data de Vencimento *
                                     </Label>
                                     <Input
@@ -2027,14 +2054,14 @@ export default function Alunos() {
                                           e.target.value,
                                         )
                                       }
-                                      className="h-8 text-xs bg-slate-50 border-[#E5E9F0]"
+                                      className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100"
                                       required
                                     />
                                   </div>
                                 ) : (
                                   <>
                                     <div>
-                                      <Label className="text-[11px] font-semibold text-slate-700">
+                                      <Label className="text-[11px] font-semibold text-slate-300">
                                         Número de Parcelas *
                                       </Label>
                                       <Select
@@ -2047,15 +2074,15 @@ export default function Alunos() {
                                           )
                                         }
                                       >
-                                        <SelectTrigger className="h-8 text-xs bg-slate-50 border-[#E5E9F0]">
+                                        <SelectTrigger className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100">
                                           <SelectValue />
                                         </SelectTrigger>
-                                        <SelectContent className="bg-white max-h-56">
+                                        <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-56">
                                           {OPCOES_PARCELAS.map((num) => (
                                             <SelectItem
                                               key={num}
                                               value={String(num)}
-                                              className="text-xs"
+                                              className="text-xs text-slate-200"
                                             >
                                               {num}x parcelas
                                             </SelectItem>
@@ -2064,7 +2091,7 @@ export default function Alunos() {
                                       </Select>
                                     </div>
                                     <div>
-                                      <Label className="text-[11px] font-semibold text-slate-700">
+                                      <Label className="text-[11px] font-semibold text-slate-300">
                                         Data 1ª Parcela *
                                       </Label>
                                       <Input
@@ -2077,7 +2104,7 @@ export default function Alunos() {
                                             e.target.value,
                                           )
                                         }
-                                        className="h-8 text-xs bg-slate-50 border-[#E5E9F0]"
+                                        className="h-8 text-xs bg-[#151821] border-[#222736] text-slate-100"
                                         required
                                       />
                                     </div>
@@ -2095,13 +2122,13 @@ export default function Alunos() {
 
               {/* Seção 4: Parcelamento do Curso (Mensalidades) */}
               <div className="space-y-3 pt-2">
-                <p className="font-semibold text-slate-700 uppercase tracking-wider text-[11px] border-b pb-1">
+                <p className="font-semibold text-slate-300 uppercase tracking-wider text-[11px] border-b border-[#222736] pb-1">
                   4. Parcelamento do Curso Principal / Mensalidades
                 </p>
 
                 {/* Forma de Pagamento (À vista ou Parcelado) */}
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-slate-700">Forma do Curso *</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Forma do Curso *</Label>
                   <RadioGroup
                     value={formaPagamento}
                     onValueChange={(val) => handleTrocaFormaPagamento(val as FormaPagamentoAluno)}
@@ -2112,13 +2139,13 @@ export default function Alunos() {
                       className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
                         formaPagamento === 'a_vista'
                           ? 'border-sky-400 bg-sky-400/10 text-sky-300 font-semibold ring-1 ring-sky-400'
-                          : 'border-[#E5E9F0] hover:bg-slate-50 text-slate-700'
+                          : 'border-[#222736] bg-[#0B0C11] hover:bg-[#1a1f2e] text-slate-300'
                       }`}
                     >
                       <RadioGroupItem value="a_vista" id="forma-a-vista" />
                       <div>
                         <div className="text-xs">À Vista</div>
-                        <div className="text-[10px] text-slate-500 font-normal">
+                        <div className="text-[10px] text-slate-400 font-normal">
                           Débito, PIX ou Dinheiro (com entrada no caixa)
                         </div>
                       </div>
@@ -2129,13 +2156,13 @@ export default function Alunos() {
                       className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
                         formaPagamento === 'parcelado'
                           ? 'border-sky-400 bg-sky-400/10 text-sky-300 font-semibold ring-1 ring-sky-400'
-                          : 'border-[#E5E9F0] hover:bg-slate-50 text-slate-700'
+                          : 'border-[#222736] bg-[#0B0C11] hover:bg-[#1a1f2e] text-slate-300'
                       }`}
                     >
                       <RadioGroupItem value="parcelado" id="forma-parcelado" />
                       <div>
                         <div className="text-xs">Parcelado</div>
-                        <div className="text-[10px] text-slate-500 font-normal">
+                        <div className="text-[10px] text-slate-400 font-normal">
                           Cartão de Crédito ou Boleto Bancário (até 48x)
                         </div>
                       </div>
@@ -2145,7 +2172,7 @@ export default function Alunos() {
 
                 {/* Valor Total do Curso */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-300">
                     Valor Total do Curso (R$) *
                   </Label>
                   <Input
@@ -2155,16 +2182,16 @@ export default function Alunos() {
                     placeholder="0,00"
                     value={valor}
                     onChange={(e) => setValor(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0] font-semibold"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 font-semibold"
                     required
                   />
                 </div>
 
                 {/* CAMPOS CONDICIONAIS: SE À VISTA */}
                 {formaPagamento === 'a_vista' && (
-                  <div className="p-3 rounded-lg bg-emerald-50/50 border border-emerald-100 space-y-3">
-                    <div className="flex items-center gap-1.5 text-emerald-800 font-semibold text-xs">
-                      <Banknote className="h-4 w-4 text-emerald-600" />
+                  <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 space-y-3">
+                    <div className="flex items-center gap-1.5 text-emerald-300 font-semibold text-xs">
+                      <Banknote className="h-4 w-4 text-emerald-400" />
                       Pagamento À Vista
                     </div>
 
@@ -2173,7 +2200,7 @@ export default function Alunos() {
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="meio-vista"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Meio de Pagamento *
                         </Label>
@@ -2181,17 +2208,26 @@ export default function Alunos() {
                           value={meioPagamento}
                           onValueChange={(val: MeioPagamentoAluno) => setMeioPagamento(val)}
                         >
-                          <SelectTrigger id="meio-vista" className="bg-white border-emerald-200">
+                          <SelectTrigger
+                            id="meio-vista"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                          >
                             <SelectValue placeholder="Selecione o meio" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white">
-                            <SelectItem value="pix" className="text-xs font-medium">
+                          <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                            <SelectItem value="pix" className="text-xs font-medium text-slate-200">
                               PIX
                             </SelectItem>
-                            <SelectItem value="debito" className="text-xs font-medium">
+                            <SelectItem
+                              value="debito"
+                              className="text-xs font-medium text-slate-200"
+                            >
                               Cartão de Débito
                             </SelectItem>
-                            <SelectItem value="dinheiro" className="text-xs font-medium">
+                            <SelectItem
+                              value="dinheiro"
+                              className="text-xs font-medium text-slate-200"
+                            >
                               Dinheiro (Espécie)
                             </SelectItem>
                           </SelectContent>
@@ -2202,7 +2238,7 @@ export default function Alunos() {
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="vencimento-vista"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Data de Vencimento / Recebimento *
                         </Label>
@@ -2211,13 +2247,13 @@ export default function Alunos() {
                           type="date"
                           value={dataVencimento}
                           onChange={(e) => setDataVencimento(e.target.value)}
-                          className="bg-white border-emerald-200"
+                          className="bg-[#0B0C11] border-[#222736] text-slate-100"
                           required
                         />
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-emerald-800">
+                    <p className="text-[11px] text-emerald-300">
                       ℹ Ao confirmar a matrícula, o sistema gerará uma conta a receber quitada e
                       registrará a entrada de receita no caixa no mesmo instante.
                     </p>
@@ -2235,21 +2271,30 @@ export default function Alunos() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {/* Meio de Pagamento parcelado: cartão | boleto */}
                       <div className="space-y-1.5">
-                        <Label htmlFor="meio-parc" className="text-xs font-semibold text-slate-700">
+                        <Label htmlFor="meio-parc" className="text-xs font-semibold text-slate-300">
                           Meio de Pagamento *
                         </Label>
                         <Select
                           value={meioPagamento}
                           onValueChange={(val: MeioPagamentoAluno) => setMeioPagamento(val)}
                         >
-                          <SelectTrigger id="meio-parc" className="bg-white border-blue-200">
+                          <SelectTrigger
+                            id="meio-parc"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                          >
                             <SelectValue placeholder="Selecione o meio" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white">
-                            <SelectItem value="cartao" className="text-xs font-medium">
+                          <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                            <SelectItem
+                              value="cartao"
+                              className="text-xs font-medium text-slate-200"
+                            >
                               Cartão de Crédito
                             </SelectItem>
-                            <SelectItem value="boleto" className="text-xs font-medium">
+                            <SelectItem
+                              value="boleto"
+                              className="text-xs font-medium text-slate-200"
+                            >
                               Boleto Bancário
                             </SelectItem>
                           </SelectContent>
@@ -2261,7 +2306,7 @@ export default function Alunos() {
                         <div className="space-y-1.5">
                           <Label
                             htmlFor="num-boleto-seq"
-                            className="text-xs font-semibold text-slate-700"
+                            className="text-xs font-semibold text-slate-300"
                           >
                             Nº Inicial do Boleto c/ Dígito
                           </Label>
@@ -2270,7 +2315,7 @@ export default function Alunos() {
                             placeholder="Ex: 26/102007"
                             value={numeroInicialBoleto}
                             onChange={(e) => setNumeroInicialBoleto(e.target.value)}
-                            className="bg-white border-blue-200"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                           />
                         </div>
                       )}
@@ -2279,20 +2324,23 @@ export default function Alunos() {
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="num-parcelas"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Número de Parcelas *
                         </Label>
                         <Select value={numeroParcelas} onValueChange={setNumeroParcelas}>
-                          <SelectTrigger id="num-parcelas" className="bg-white border-blue-200">
+                          <SelectTrigger
+                            id="num-parcelas"
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                          >
                             <SelectValue placeholder="Parcelas" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white max-h-56">
+                          <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-56">
                             {OPCOES_PARCELAS.map((num) => (
                               <SelectItem
                                 key={num}
                                 value={String(num)}
-                                className="text-xs font-medium"
+                                className="text-xs font-medium text-slate-200"
                               >
                                 {num}x parcelas
                               </SelectItem>
@@ -2305,7 +2353,7 @@ export default function Alunos() {
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="dt-primeira-parc"
-                          className="text-xs font-semibold text-slate-700"
+                          className="text-xs font-semibold text-slate-300"
                         >
                           Data da 1ª Parcela *
                         </Label>
@@ -2314,7 +2362,7 @@ export default function Alunos() {
                           type="date"
                           value={dataPrimeiraParcela}
                           onChange={(e) => setDataPrimeiraParcela(e.target.value)}
-                          className="bg-white border-blue-200"
+                          className="bg-[#0B0C11] border-[#222736] text-slate-100"
                           required
                         />
                       </div>
@@ -2322,8 +2370,8 @@ export default function Alunos() {
 
                     {/* PRÉVIA DAS PARCELAS CALCULADAS */}
                     {previaParcelasCalculadas.length > 0 && (
-                      <div className="mt-3 pt-2 border-t border-blue-200/60">
-                        <p className="font-semibold text-blue-950 text-[11px] mb-1.5 flex items-center gap-1">
+                      <div className="mt-3 pt-2 border-t border-[#222736]">
+                        <p className="font-semibold text-sky-200 text-[11px] mb-1.5 flex items-center gap-1">
                           <Calendar className="h-3.5 w-3.5 text-sky-400" />
                           Cronograma Mensal das Parcelas:
                         </p>
@@ -2331,13 +2379,13 @@ export default function Alunos() {
                           {previaParcelasCalculadas.map((p) => (
                             <div
                               key={p.numero}
-                              className="p-2 rounded bg-white border border-sky-400/20 shadow-2xs text-[11px]"
+                              className="p-2 rounded bg-[#0B0C11] border border-sky-400/20 shadow-2xs text-[11px]"
                             >
-                              <div className="text-slate-500 font-medium">
+                              <div className="text-slate-400 font-medium">
                                 Parcela {p.numero}/{p.total}
                               </div>
                               <div className="font-bold text-sky-400">{formatarMoeda(p.valor)}</div>
-                              <div className="text-[10px] text-slate-400 mt-0.5">
+                              <div className="text-[10px] text-slate-500 mt-0.5">
                                 Venc.: {formatarData(p.data)}
                               </div>
                             </div>
@@ -2361,7 +2409,7 @@ export default function Alunos() {
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModal}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>

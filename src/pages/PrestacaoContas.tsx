@@ -3499,9 +3499,9 @@ export default function PrestacaoContas() {
         open={!!parceiroParaExcluir}
         onOpenChange={(open) => !open && setParceiroParaExcluir(null)}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-rose-700 flex items-center gap-2">
+            <AlertDialogTitle className="text-rose-400 flex items-center gap-2 font-bold">
               <ShieldAlert className="h-5 w-5" />
               Excluir Parceiro
             </AlertDialogTitle>
@@ -3513,10 +3513,12 @@ export default function PrestacaoContas() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarExclusaoParceiro}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs"
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
             >
               Confirmar Exclusão
             </AlertDialogAction>
@@ -3529,9 +3531,9 @@ export default function PrestacaoContas() {
         open={!!fechamentoParaEstornar}
         onOpenChange={(open) => !open && setFechamentoParaEstornar(null)}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-amber-700 flex items-center gap-2">
+            <AlertDialogTitle className="text-amber-400 flex items-center gap-2 font-bold">
               <AlertTriangle className="h-5 w-5" />
               Reabrir / Estornar Fechamento de {fechamentoParaEstornar?.mes_referencia}
             </AlertDialogTitle>
@@ -3544,13 +3546,16 @@ export default function PrestacaoContas() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs" disabled={estornando}>
+            <AlertDialogCancel
+              className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
+              disabled={estornando}
+            >
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmarEstorno}
               disabled={estornando}
-              className="bg-amber-600 hover:bg-amber-700 text-white text-xs"
+              className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold"
             >
               {estornando ? 'Estornando...' : 'Sim, Estornar Fechamento'}
             </AlertDialogAction>

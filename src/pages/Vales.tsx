@@ -930,14 +930,14 @@ export default function Vales() {
         <DialogContent
           preventClose={isValeDirty}
           onCloseAttempt={tentarFecharModal}
-          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          className="sm:max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 {itemEmEdicao ? 'Editar Vale / Adiantamento' : 'Novo Vale ou Adiantamento'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Registre uma concessão direta ao colaborador sem necessidade de vínculo com contas a
                 pagar.
               </DialogDescription>
@@ -946,16 +946,19 @@ export default function Vales() {
             <div className="space-y-4 py-4 text-xs">
               {/* Colaborador */}
               <div className="space-y-1.5">
-                <Label htmlFor="colaborador" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="colaborador" className="text-xs font-semibold text-slate-300">
                   Colaborador *
                 </Label>
                 <Select value={formColaborador} onValueChange={setFormColaborador}>
-                  <SelectTrigger id="colaborador" className="bg-slate-50 border-[#E5E9F0]">
+                  <SelectTrigger
+                    id="colaborador"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                  >
                     <SelectValue placeholder="Selecione o colaborador" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                     {colaboradores.map((c) => (
-                      <SelectItem key={c.id} value={c.id} className="text-xs">
+                      <SelectItem key={c.id} value={c.id} className="text-xs text-slate-200">
                         {c.nome} &bull; {c.cargo} ({c.setor})
                       </SelectItem>
                     ))}
@@ -966,19 +969,22 @@ export default function Vales() {
               {/* Tipo e Status */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="tipo" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="tipo" className="text-xs font-semibold text-slate-300">
                     Tipo *
                   </Label>
                   <Select
                     value={formTipo}
                     onValueChange={(val: TipoValeAdiantamento) => setFormTipo(val)}
                   >
-                    <SelectTrigger id="tipo" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectTrigger
+                      id="tipo"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                    >
                       <SelectValue placeholder="Selecione o tipo" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                       {TIPOS_VALE_ADIANTAMENTO.map((t) => (
-                        <SelectItem key={t} value={t} className="text-xs">
+                        <SelectItem key={t} value={t} className="text-xs text-slate-200">
                           {t}
                         </SelectItem>
                       ))}
@@ -987,19 +993,22 @@ export default function Vales() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="status" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="status" className="text-xs font-semibold text-slate-300">
                     Status Inicial *
                   </Label>
                   <Select
                     value={formStatus}
                     onValueChange={(val: StatusValeAdiantamento) => setFormStatus(val)}
                   >
-                    <SelectTrigger id="status" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectTrigger
+                      id="status"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                    >
                       <SelectValue placeholder="Selecione o status" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                       {STATUS_VALE_ADIANTAMENTO.map((s) => (
-                        <SelectItem key={s} value={s} className="text-xs">
+                        <SelectItem key={s} value={s} className="text-xs text-slate-200">
                           {s}
                         </SelectItem>
                       ))}
@@ -1011,20 +1020,23 @@ export default function Vales() {
               {/* Conta / Caixa de Saída */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="conta" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="conta" className="text-xs font-semibold text-slate-300">
                     Conta / Caixa de Origem (Saída imediata) *
                   </Label>
-                  <span className="text-[10px] text-teal-600 font-medium">
+                  <span className="text-[10px] text-teal-400 font-medium">
                     Reflete no saldo do caixa
                   </span>
                 </div>
                 <Select value={formConta} onValueChange={setFormConta}>
-                  <SelectTrigger id="conta" className="bg-slate-50 border-[#E5E9F0]">
+                  <SelectTrigger
+                    id="conta"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                  >
                     <SelectValue placeholder="Selecione a conta de saída" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
                     {contas.map((c) => (
-                      <SelectItem key={c.id} value={c.id} className="text-xs">
+                      <SelectItem key={c.id} value={c.id} className="text-xs text-slate-200">
                         {c.nome} {c.tipo === 'caixa' ? '(Caixa Físico)' : `(${c.instituicao})`}
                       </SelectItem>
                     ))}
@@ -1035,7 +1047,7 @@ export default function Vales() {
               {/* Valor e Data */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-300">
                     Valor (R$) *
                   </Label>
                   <Input
@@ -1046,13 +1058,13 @@ export default function Vales() {
                     placeholder="Ex: 250.00"
                     value={formValor}
                     onChange={(e) => setFormValor(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                     required
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="data" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="data" className="text-xs font-semibold text-slate-300">
                     Data do Lançamento *
                   </Label>
                   <Input
@@ -1060,29 +1072,30 @@ export default function Vales() {
                     type="date"
                     value={formData}
                     onChange={(e) => setFormData(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100"
                     required
                   />
                 </div>
               </div>
 
               {/* Informação sobre o reflexo no caixa */}
-              <div className="p-2.5 rounded-lg bg-teal-50/70 border border-teal-200/60 text-[11px] text-teal-900 space-y-1">
-                <div className="flex items-center gap-1 font-semibold text-teal-800">
-                  <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+              <div className="p-2.5 rounded-lg bg-teal-500/10 border border-teal-500/20 text-[11px] text-teal-300 space-y-1">
+                <div className="flex items-center gap-1 font-semibold text-teal-300">
+                  <Sparkles className="h-3.5 w-3.5 text-teal-400" />
                   Sincronização com o Caixa
                 </div>
-                <p className="text-teal-700 text-[10px] leading-relaxed">
-                  Ao confirmar, uma <strong>saída automática</strong> será debitada da conta
-                  selecionada. Quando o vale for marcado como <strong>Descontado</strong>, o sistema
-                  registrará uma
-                  <strong> entrada de estorno</strong> para recompor o caixa.
+                <p className="text-teal-200/90 text-[10px] leading-relaxed">
+                  Ao confirmar, uma <strong className="text-teal-100">saída automática</strong> será
+                  debitada da conta selecionada. Quando o vale for marcado como{' '}
+                  <strong className="text-teal-100">Descontado</strong>, o sistema registrará uma
+                  <strong className="text-teal-100"> entrada de estorno</strong> para recompor o
+                  caixa.
                 </p>
               </div>
 
               {/* Observação */}
               <div className="space-y-1.5">
-                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-300">
                   Motivo / Observação
                 </Label>
                 <Textarea
@@ -1090,7 +1103,7 @@ export default function Vales() {
                   placeholder="Ex: Adiantamento solicitado por motivo médico, vale transporte extra, etc."
                   value={formObservacao}
                   onChange={(e) => setFormObservacao(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0] resize-none"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 resize-none"
                   rows={3}
                 />
               </div>
@@ -1101,7 +1114,7 @@ export default function Vales() {
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModal}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>

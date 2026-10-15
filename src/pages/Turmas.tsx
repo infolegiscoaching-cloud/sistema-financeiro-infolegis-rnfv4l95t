@@ -1353,14 +1353,14 @@ export default function Turmas() {
         <DialogContent
           preventClose={isTurmaDirty}
           onCloseAttempt={tentarFecharModalTurma}
-          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          className="sm:max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           <form onSubmit={handleSalvarTurma}>
             <DialogHeader>
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 {turmaEmEdicao ? 'Editar Turma' : 'Cadastrar Nova Turma'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Preencha o nome da turma, escolha se é curso ou treinamento e selecione o curso do
                 catálogo.
               </DialogDescription>
@@ -1368,7 +1368,7 @@ export default function Turmas() {
 
             <div className="space-y-4 py-4 text-xs">
               <div className="space-y-1.5">
-                <Label htmlFor="nomeTurma" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="nomeTurma" className="text-xs font-semibold text-slate-300">
                   Nome da Turma *
                 </Label>
                 <Input
@@ -1376,24 +1376,27 @@ export default function Turmas() {
                   placeholder="Ex.: Turma Inglês Noturno 2026.2, Turma Informática Prática"
                   value={nomeTurma}
                   onChange={(e) => setNomeTurma(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="tipoTurma" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="tipoTurma" className="text-xs font-semibold text-slate-300">
                   Tipo da Turma *
                 </Label>
                 <Select value={tipoTurma} onValueChange={(val: TipoTurma) => setTipoTurma(val)}>
-                  <SelectTrigger id="tipoTurma" className="bg-slate-50 border-[#E5E9F0]">
+                  <SelectTrigger
+                    id="tipoTurma"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                  >
                     <SelectValue placeholder="Selecione o tipo" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    <SelectItem value="curso" className="text-xs">
+                  <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                    <SelectItem value="curso" className="text-xs text-slate-200">
                       Curso
                     </SelectItem>
-                    <SelectItem value="treinamento" className="text-xs">
+                    <SelectItem value="treinamento" className="text-xs text-slate-200">
                       Treinamento
                     </SelectItem>
                   </SelectContent>
@@ -1408,7 +1411,7 @@ export default function Turmas() {
                   <button
                     type="button"
                     onClick={() => setCursoTurmaLivre(!cursoTurmaLivre)}
-                    className="text-[11px] text-[#0F4C81] hover:underline font-medium"
+                    className="text-[11px] text-sky-400 hover:underline font-medium"
                   >
                     {cursoTurmaLivre ? 'Escolher do catálogo' : 'Digitar outro nome'}
                   </button>
@@ -1416,12 +1419,15 @@ export default function Turmas() {
 
                 {!cursoTurmaLivre ? (
                   <Select value={cursoTurma} onValueChange={setCursoTurma}>
-                    <SelectTrigger id="cursoSelect" className="bg-orange-50/40 border-orange-200">
+                    <SelectTrigger
+                      id="cursoSelect"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                    >
                       <SelectValue placeholder="Selecione o curso correspondente" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white max-h-56">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100 max-h-56">
                       {opcoesCursosParaTurma.map((c) => (
-                        <SelectItem key={c} value={c} className="text-xs">
+                        <SelectItem key={c} value={c} className="text-xs text-slate-200">
                           {c}
                         </SelectItem>
                       ))}
@@ -1433,7 +1439,7 @@ export default function Turmas() {
                     placeholder="Ex.: Oratória Jurídica, Workshop de Vendas..."
                     value={cursoTurmaCustom}
                     onChange={(e) => setCursoTurmaCustom(e.target.value)}
-                    className="bg-orange-50/40 border-orange-200"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                     required
                   />
                 )}
@@ -1442,9 +1448,9 @@ export default function Turmas() {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-2 border-t border-[#222736]">
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Turma Ativa</Label>
+                  <Label className="text-xs font-semibold text-slate-300">Turma Ativa</Label>
                   <p className="text-[11px] text-slate-400">
                     Turmas ativas ficam disponíveis para inclusão de novos alunos.
                   </p>
@@ -1458,7 +1464,7 @@ export default function Turmas() {
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModalTurma}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>
@@ -1495,23 +1501,23 @@ export default function Turmas() {
         <DialogContent
           preventClose={isCatalogoDirty}
           onCloseAttempt={tentarFecharModalCatalogo}
-          className="sm:max-w-md bg-white border-[#E5E9F0]"
+          className="sm:max-w-md bg-[#151821] border-[#222736] text-slate-100 shadow-2xl"
         >
           <form onSubmit={handleSalvarCatalogo}>
             <DialogHeader>
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 {itemCatalogoEmEdicao
                   ? 'Editar Curso / Treinamento'
                   : 'Cadastrar Novo Curso / Treinamento'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Cadastre ou edite as definições do curso no catálogo geral da Infolegis.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-xs">
               <div className="space-y-1.5">
-                <Label htmlFor="nomeCatalogo" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="nomeCatalogo" className="text-xs font-semibold text-slate-300">
                   Nome do Curso ou Treinamento *
                 </Label>
                 <Input
@@ -1519,28 +1525,31 @@ export default function Turmas() {
                   placeholder="Ex.: Curso de Assistente Administrativo 2026 | 2ª turma"
                   value={nomeCatalogo}
                   onChange={(e) => setNomeCatalogo(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="tipoCatalogo" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="tipoCatalogo" className="text-xs font-semibold text-slate-300">
                     Tipo *
                   </Label>
                   <Select
                     value={tipoCatalogo}
                     onValueChange={(val: TipoItemCatalogo) => setTipoCatalogo(val)}
                   >
-                    <SelectTrigger id="tipoCatalogo" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectTrigger
+                      id="tipoCatalogo"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100"
+                    >
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      <SelectItem value="Curso" className="text-xs">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                      <SelectItem value="Curso" className="text-xs text-slate-200">
                         Curso
                       </SelectItem>
-                      <SelectItem value="Treinamento" className="text-xs">
+                      <SelectItem value="Treinamento" className="text-xs text-slate-200">
                         Treinamento
                       </SelectItem>
                     </SelectContent>
@@ -1548,7 +1557,7 @@ export default function Turmas() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="valorPadrao" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="valorPadrao" className="text-xs font-semibold text-slate-300">
                     Valor Padrão (R$)
                   </Label>
                   <Input
@@ -1559,13 +1568,13 @@ export default function Turmas() {
                     placeholder="Ex.: 2598,00"
                     value={valorPadraoCatalogo}
                     onChange={(e) => setValorPadraoCatalogo(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="descricaoCatalogo" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="descricaoCatalogo" className="text-xs font-semibold text-slate-300">
                   Descrição / Ementa Resumida
                 </Label>
                 <Input
@@ -1573,13 +1582,13 @@ export default function Turmas() {
                   placeholder="Ex.: Formação profissional em rotinas administrativas..."
                   value={descricaoCatalogo}
                   onChange={(e) => setDescricaoCatalogo(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-2 border-t border-[#222736]">
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">
+                  <Label className="text-xs font-semibold text-slate-300">
                     Disponível para Novas Matrículas
                   </Label>
                   <p className="text-[11px] text-slate-400">
@@ -1595,7 +1604,7 @@ export default function Turmas() {
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModalCatalogo}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
               >
                 Cancelar
               </Button>

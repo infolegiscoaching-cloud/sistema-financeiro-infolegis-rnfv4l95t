@@ -888,22 +888,27 @@ export function GestaoUsuariosTab() {
 
       {/* Confirmação de Exclusão de Usuário */}
       <AlertDialog open={modalExcluirOpen} onOpenChange={setModalExcluirOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <div className="flex items-center gap-2 text-rose-600 mb-1">
+            <div className="flex items-center gap-2 text-rose-400 mb-1">
               <AlertTriangle className="h-5 w-5" />
-              <AlertDialogTitle className="text-base font-bold">Excluir Usuário?</AlertDialogTitle>
+              <AlertDialogTitle className="text-base font-bold text-slate-100">
+                Excluir Usuário?
+              </AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs text-slate-500 leading-relaxed">
+            <AlertDialogDescription className="text-xs text-slate-400 leading-relaxed">
               Tem certeza de que deseja excluir o usuário{' '}
-              <strong className="text-slate-800">{usuarioExcluindo?.name}</strong> (
-              <span className="font-mono text-slate-700">{usuarioExcluindo?.email}</span>)? O
+              <strong className="text-slate-200">{usuarioExcluindo?.name}</strong> (
+              <span className="font-mono text-slate-300">{usuarioExcluindo?.email}</span>)? O
               histórico de ações passadas realizadas por ele permanecerá gravado no log de
               auditoria.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={excluindo} className="text-xs h-9">
+            <AlertDialogCancel
+              disabled={excluindo}
+              className="text-xs h-9 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
+            >
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
@@ -929,20 +934,20 @@ export function GestaoUsuariosTab() {
 
       {/* Confirmação de Revogação de Convite */}
       <AlertDialog open={modalRevogarOpen} onOpenChange={setModalRevogarOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-[#151821] border-[#222736] text-slate-100 shadow-2xl">
           <AlertDialogHeader>
-            <div className="flex items-center gap-2 text-rose-600 mb-1">
+            <div className="flex items-center gap-2 text-rose-400 mb-1">
               <Ban className="h-5 w-5" />
-              <AlertDialogTitle className="text-base font-bold">
+              <AlertDialogTitle className="text-base font-bold text-slate-100">
                 Revogar Link de Convite?
               </AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs text-slate-500 leading-relaxed">
+            <AlertDialogDescription className="text-xs text-slate-400 leading-relaxed">
               Deseja invalidar o link de convite para o perfil{' '}
-              <strong className="text-slate-800">{conviteRevogando?.role}</strong>{' '}
+              <strong className="text-slate-200">{conviteRevogando?.role}</strong>{' '}
               {conviteRevogando?.email && (
                 <span>
-                  (destinado a <strong>{conviteRevogando.email}</strong>)
+                  (destinado a <strong className="text-slate-200">{conviteRevogando.email}</strong>)
                 </span>
               )}
               ? Uma vez revogado, se alguém tentar utilizá-lo a página exibirá que o convite foi
@@ -950,7 +955,10 @@ export function GestaoUsuariosTab() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={revogando} className="text-xs h-9">
+            <AlertDialogCancel
+              disabled={revogando}
+              className="text-xs h-9 border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]"
+            >
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
