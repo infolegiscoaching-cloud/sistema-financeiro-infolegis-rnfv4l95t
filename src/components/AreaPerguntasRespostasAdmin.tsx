@@ -403,14 +403,15 @@ export function AreaPerguntasRespostasAdmin({
                 <h3 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
                   Perguntas & Respostas em Linguagem Natural
                 </h3>
-                <Badge className="bg-[#0284C7]/20 text-[#38BDF8] border-[#0284C7]/40 font-bold text-[10px] px-2 py-0.5">
-                  <ShieldCheck className="w-3 h-3 mr-1 text-[#38BDF8]" />
+                <Badge className="bg-[#151821] text-[#D4AF37] border-[#D4AF37]/50 font-bold text-[10px] px-2 py-0.5">
+                  <ShieldCheck className="w-3 h-3 mr-1 text-[#D4AF37]" />
                   Administrador Exclusivo
                 </Badge>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Faça perguntas em português e receba respostas imediatas com base nos dados reais do
-                financeiro da Infolegis (contas a receber, a pagar, inadimplência e projeções).
+                Faça perguntas em português e receba respostas imediatas com base em todas as
+                coleções do sistema: receitas, despesas, turmas, alunos, devedores, acordos, saldos
+                PJ/PF, prestação de contas e comissões.
               </p>
             </div>
           </div>

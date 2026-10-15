@@ -18,7 +18,55 @@ export interface AgentConversationItem {
   updated: string
 }
 
+export interface ProposedAction {
+  action: 'marcar_pago' | 'registrar_despesa' | 'cancelar_acordo' | 'cadastrar_cliente' | string
+  title: string
+  summary: string
+  data: Record<string, any>
+}
+
+export interface ExecuteActionResult {
+  ok: boolean
+  mensagem: string
+  registro_id?: string
+}
+
 export const agentChatService = {
+  /**
+   * Executa uma ação confirmada pelo usuário
+   */
+  async executeAction(
+    action: string,
+    data: Record<string, any>,
+    conversationId?: string | null,
+  ): Promise<ExecuteActionResult> {
+    const token = pb.authStore.token
+    const res = await fetch(`${BASE_URL}/backend/v1/agent/execute-action`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: token ? `Bearer ${token}` : '',
+      },
+      body: JSON.stringify({
+        action,
+        data,
+        conversation_id: conversationId,
+      }),
+    })
+
+    if (!res.ok) {
+      let errMessage = `Erro ${res.status}`
+      try {
+        const body = await res.json()
+        if (body.error) errMessage = body.error
+      } catch {
+        /* intentionally ignored */
+      }
+      throw new Error(errMessage)
+    }
+
+    return (await res.json()) as ExecuteActionResult
+  },
   /**
    * Envia mensagem via streaming com SSE
    */
