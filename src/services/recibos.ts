@@ -10,6 +10,7 @@ export interface ReciboInput {
   referencia_id?: string
   nome_pessoa: string
   documento?: string
+  endereco?: string
   valor: number
   data: string
   descricao: string

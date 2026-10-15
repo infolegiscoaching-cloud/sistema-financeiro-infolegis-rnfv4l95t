@@ -61,6 +61,8 @@ import { ORIGENS_RECIBO, formatarMoeda, formatarData } from '@/types/financeiro'
 import { useRealtime } from '@/hooks/use-realtime'
 import { baixarPdfRecibo, getNomeArquivoRecibo } from '@/lib/pdfRecibo'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
+import { AutocompleteNomeRecibo } from '@/components/AutocompleteNomeRecibo'
+import type { SugestaoCadastroPessoa } from '@/services/buscaCadastrosRecibo'
 
 export default function Recibos() {
   const { toast } = useToast()
@@ -90,6 +92,7 @@ export default function Recibos() {
   // Formulário de Recibo Avulso / Edição
   const [formNomePessoa, setFormNomePessoa] = useState('')
   const [formDocumento, setFormDocumento] = useState('')
+  const [formEndereco, setFormEndereco] = useState('')
   const [formNatureza, setFormNatureza] = useState<NaturezaRecibo>('Entrada')
   const [formValor, setFormValor] = useState('')
   const [formData, setFormData] = useState('')
@@ -105,6 +108,7 @@ export default function Recibos() {
       return Boolean(
         formNomePessoa.trim() ||
         formDocumento.trim() ||
+        formEndereco.trim() ||
         formNatureza !== 'Entrada' ||
         formValor.trim() ||
         (formData && formData !== hoje) ||
@@ -117,6 +121,7 @@ export default function Recibos() {
     return (
       formNomePessoa.trim() !== (reciboEmEdicao.nome_pessoa || '').trim() ||
       formDocumento.trim() !== (reciboEmEdicao.documento || '').trim() ||
+      formEndereco.trim() !== (reciboEmEdicao.endereco || '').trim() ||
       formNatureza !== (reciboEmEdicao.natureza || 'Entrada') ||
       formValor.trim() !== String(reciboEmEdicao.valor || '') ||
       formData !== dataEdicao ||
@@ -129,6 +134,7 @@ export default function Recibos() {
     reciboEmEdicao,
     formNomePessoa,
     formDocumento,
+    formEndereco,
     formNatureza,
     formValor,
     formData,
@@ -206,6 +212,7 @@ export default function Recibos() {
     setReciboEmEdicao(null)
     setFormNomePessoa('')
     setFormDocumento('')
+    setFormEndereco('')
     setFormNatureza('Entrada')
     setFormValor('')
     const hoje = new Date().toISOString().split('T')[0]
@@ -216,11 +223,23 @@ export default function Recibos() {
     setModalFormAberto(true)
   }
 
+  // Callback ao selecionar cadastro no autocomplete
+  const handleSelecionarCadastro = (sug: SugestaoCadastroPessoa) => {
+    setFormNomePessoa(sug.nome)
+    if (sug.documento) {
+      setFormDocumento(sug.documento)
+    }
+    if (sug.enderecoFormatado) {
+      setFormEndereco(sug.enderecoFormatado)
+    }
+  }
+
   // Abrir modal Editar (apenas para avulsos ou ajustes permitidos)
   const handleEditar = (recibo: Recibo) => {
     setReciboEmEdicao(recibo)
     setFormNomePessoa(recibo.nome_pessoa)
     setFormDocumento(recibo.documento || '')
+    setFormEndereco(recibo.endereco || '')
     setFormNatureza(recibo.natureza || 'Entrada')
     setFormValor(recibo.valor ? String(recibo.valor) : '')
     setFormData(recibo.data ? recibo.data.split('T')[0] : '')
@@ -260,6 +279,7 @@ export default function Recibos() {
         natureza: formNatureza,
         nome_pessoa: formNomePessoa.trim(),
         documento: formDocumento.trim() || undefined,
+        endereco: formEndereco.trim() || undefined,
         valor: valorNum,
         data: `${formData} 12:00:00.000Z`,
         descricao: formDescricao.trim(),
@@ -799,16 +819,16 @@ export default function Recibos() {
         <DialogContent
           preventClose={isReciboDirty}
           onCloseAttempt={tentarFecharModal}
-          className="sm:max-w-lg bg-white border-[#E5E9F0]"
+          className="sm:max-w-xl bg-[#151821] border-[#222736] text-slate-100 max-h-[92vh] overflow-y-auto shadow-2xl"
         >
           <form onSubmit={handleSalvar}>
             <DialogHeader>
-              <DialogTitle className="text-base font-bold text-slate-800">
+              <DialogTitle className="text-base font-bold text-slate-100">
                 {reciboEmEdicao
                   ? `Editar Recibo Nº ${reciboEmEdicao.numero}`
                   : 'Emitir Recibo Avulso'}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Preencha as informações do recebedor/pagador e a descrição dos serviços ou bens.
               </DialogDescription>
             </DialogHeader>
@@ -816,15 +836,15 @@ export default function Recibos() {
             <div className="space-y-4 py-4 text-xs">
               {/* Natureza (Entrada ou Saída) */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Natureza do Recibo *</Label>
+                <Label className="text-xs font-semibold text-slate-200">Natureza do Recibo *</Label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setFormNatureza('Entrada')}
                     className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                       formNatureza === 'Entrada'
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 shadow-xs'
-                        : 'bg-[#151821] text-slate-300 border-[#222736] hover:bg-[#1B1F2B]'
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 shadow-xs'
+                        : 'bg-[#0B0C11] text-slate-400 border-[#222736] hover:bg-[#1B1F2B]'
                     }`}
                   >
                     <ArrowDownLeft className="h-4 w-4 text-emerald-400" />
@@ -835,8 +855,8 @@ export default function Recibos() {
                     onClick={() => setFormNatureza('Saída')}
                     className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                       formNatureza === 'Saída'
-                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-xs'
-                        : 'bg-[#151821] text-slate-300 border-[#222736] hover:bg-[#1B1F2B]'
+                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 shadow-xs'
+                        : 'bg-[#0B0C11] text-slate-400 border-[#222736] hover:bg-[#1B1F2B]'
                     }`}
                   >
                     <ArrowUpRight className="h-4 w-4 text-rose-400" />
@@ -845,25 +865,18 @@ export default function Recibos() {
                 </div>
               </div>
 
-              {/* Nome da Pessoa / Empresa */}
-              <div className="space-y-1.5">
-                <Label htmlFor="nome_pessoa" className="text-xs font-semibold text-slate-700">
-                  Nome da Pessoa ou Empresa *
-                </Label>
-                <Input
-                  id="nome_pessoa"
-                  placeholder="Ex.: João da Silva, Delta Consultoria Ltda..."
-                  value={formNomePessoa}
-                  onChange={(e) => setFormNomePessoa(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
-                  required
-                />
-              </div>
+              {/* Nome da Pessoa / Empresa com Autocomplete */}
+              <AutocompleteNomeRecibo
+                valor={formNomePessoa}
+                onChangeValor={setFormNomePessoa}
+                onSelectCadastro={handleSelecionarCadastro}
+                required
+              />
 
               {/* CPF / CNPJ e Forma de Pagamento */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="documento" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="documento" className="text-xs font-semibold text-slate-200">
                     CPF ou CNPJ <span className="text-slate-400 font-normal">(Opcional)</span>
                   </Label>
                   <Input
@@ -871,35 +884,56 @@ export default function Recibos() {
                     placeholder="000.000.000-00"
                     value={formDocumento}
                     onChange={(e) => setFormDocumento(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] text-xs h-9"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="forma_pagamento" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="forma_pagamento" className="text-xs font-semibold text-slate-200">
                     Forma de Pagamento
                   </Label>
                   <Select value={formFormaPagamento} onValueChange={setFormFormaPagamento}>
-                    <SelectTrigger id="forma_pagamento" className="bg-slate-50 border-[#E5E9F0]">
+                    <SelectTrigger
+                      id="forma_pagamento"
+                      className="bg-[#0B0C11] border-[#222736] text-slate-100 text-xs h-9 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]"
+                    >
                       <SelectValue placeholder="Selecione a forma" />
                     </SelectTrigger>
-                    <SelectContent className="bg-white">
-                      <SelectItem value="PIX" className="text-xs">
+                    <SelectContent className="bg-[#151821] border-[#222736] text-slate-100">
+                      <SelectItem
+                        value="PIX"
+                        className="text-xs focus:bg-[#D4AF37]/20 focus:text-slate-100"
+                      >
                         PIX
                       </SelectItem>
-                      <SelectItem value="Transferência Bancária" className="text-xs">
+                      <SelectItem
+                        value="Transferência Bancária"
+                        className="text-xs focus:bg-[#D4AF37]/20 focus:text-slate-100"
+                      >
                         Transferência Bancária
                       </SelectItem>
-                      <SelectItem value="Dinheiro em Espécie" className="text-xs">
+                      <SelectItem
+                        value="Dinheiro em Espécie"
+                        className="text-xs focus:bg-[#D4AF37]/20 focus:text-slate-100"
+                      >
                         Dinheiro em Espécie
                       </SelectItem>
-                      <SelectItem value="Cartão de Crédito" className="text-xs">
+                      <SelectItem
+                        value="Cartão de Crédito"
+                        className="text-xs focus:bg-[#D4AF37]/20 focus:text-slate-100"
+                      >
                         Cartão de Crédito
                       </SelectItem>
-                      <SelectItem value="Cartão de Débito" className="text-xs">
+                      <SelectItem
+                        value="Cartão de Débito"
+                        className="text-xs focus:bg-[#D4AF37]/20 focus:text-slate-100"
+                      >
                         Cartão de Débito
                       </SelectItem>
-                      <SelectItem value="Boleto Bancário" className="text-xs">
+                      <SelectItem
+                        value="Boleto Bancário"
+                        className="text-xs focus:bg-[#D4AF37]/20 focus:text-slate-100"
+                      >
                         Boleto Bancário
                       </SelectItem>
                     </SelectContent>
@@ -907,10 +941,37 @@ export default function Recibos() {
                 </div>
               </div>
 
+              {/* Endereço Completo do Pagador/Recebedor (preenchido pelo autocomplete ou editável) */}
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="endereco"
+                  className="text-xs font-semibold text-slate-200 flex items-center justify-between"
+                >
+                  <span>
+                    Endereço Completo{' '}
+                    <span className="text-slate-400 font-normal">
+                      (Opcional, impresso no recibo)
+                    </span>
+                  </span>
+                  {formEndereco && (
+                    <span className="text-[10px] text-[#D4AF37] font-normal">
+                      Incluído no documento
+                    </span>
+                  )}
+                </Label>
+                <Input
+                  id="endereco"
+                  placeholder="Rua, número, bairro, cidade/UF, CEP..."
+                  value={formEndereco}
+                  onChange={(e) => setFormEndereco(e.target.value)}
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] text-xs h-9"
+                />
+              </div>
+
               {/* Valor e Data */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-200">
                     Valor (R$) *
                   </Label>
                   <Input
@@ -921,13 +982,13 @@ export default function Recibos() {
                     placeholder="0,00"
                     value={formValor}
                     onChange={(e) => setFormValor(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] text-xs h-9"
                     required
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="data" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="data" className="text-xs font-semibold text-slate-200">
                     Data do Recibo *
                   </Label>
                   <Input
@@ -935,7 +996,7 @@ export default function Recibos() {
                     type="date"
                     value={formData}
                     onChange={(e) => setFormData(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
+                    className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] text-xs h-9 [color-scheme:dark]"
                     required
                   />
                 </div>
@@ -943,7 +1004,7 @@ export default function Recibos() {
 
               {/* Descrição */}
               <div className="space-y-1.5">
-                <Label htmlFor="descricao" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="descricao" className="text-xs font-semibold text-slate-200">
                   Referente a (Descrição detalhada) *
                 </Label>
                 <Textarea
@@ -951,7 +1012,7 @@ export default function Recibos() {
                   placeholder="Ex.: Serviços de consultoria tributária prestados no mês de setembro/2026..."
                   value={formDescricao}
                   onChange={(e) => setFormDescricao(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0] resize-none"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] text-xs resize-none"
                   rows={3}
                   required
                 />
@@ -959,7 +1020,7 @@ export default function Recibos() {
 
               {/* Observação */}
               <div className="space-y-1.5">
-                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="observacao" className="text-xs font-semibold text-slate-200">
                   Observação adicional{' '}
                   <span className="text-slate-400 font-normal">(Opcional)</span>
                 </Label>
@@ -968,24 +1029,24 @@ export default function Recibos() {
                   placeholder="Ex.: Quitação integral dada na data presente"
                   value={formObservacao}
                   onChange={(e) => setFormObservacao(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
+                  className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] text-xs h-9"
                 />
               </div>
             </div>
 
-            <DialogFooter className="gap-2">
+            <DialogFooter className="gap-2 pt-2 border-t border-[#222736]">
               <Button
                 type="button"
                 variant="outline"
                 onClick={tentarFecharModal}
-                className="text-xs border-[#E5E9F0]"
+                className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e] h-9"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={salvando}
-                className="text-xs bg-[#0F4C81] hover:bg-[#0C3D68] text-white"
+                className="text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-semibold h-9 shadow-xs"
               >
                 {salvando ? (
                   <>

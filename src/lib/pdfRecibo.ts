@@ -158,7 +158,7 @@ export async function gerarPdfDeElemento(
 
   const pdfWidth = 210
   const pdfHeight = 297
-  const margin = 10 // 10mm de margem
+  const margin = 5 // 5mm de margem para folha inteira
   const contentWidth = pdfWidth - margin * 2
 
   // Mantém proporção da imagem
@@ -166,11 +166,24 @@ export async function gerarPdfDeElemento(
   const imgHeight = (canvas.height * imgWidth) / canvas.width
 
   // Centraliza verticalmente se couber em 1 página
-  const yPosition = imgHeight < pdfHeight - margin * 2 ? margin + 5 : margin
+  const yPosition = imgHeight < pdfHeight - margin * 2 ? margin + 3 : margin
 
   pdf.addImage(imgData, 'JPEG', margin, yPosition, imgWidth, imgHeight, undefined, 'FAST')
   pdf.save(nomeArquivo)
 }
+
+export type LayoutRecibo = 'a4' | 'carne'
+
+export interface ViaCarneInfo {
+  numeroVia: 1 | 2 | 3
+  destinatarioVia: string
+}
+
+export const VIAS_CARNE: ViaCarneInfo[] = [
+  { numeroVia: 1, destinatarioVia: '1ª via — Pagador' },
+  { numeroVia: 2, destinatarioVia: '2ª via — Emitente' },
+  { numeroVia: 3, destinatarioVia: '3ª via — Arquivo' },
+]
 
 /**
  * Cria um elemento de recibo isolado no DOM, executa o html2canvas + jsPDF e remove-o.
@@ -179,7 +192,12 @@ export async function gerarPdfDeElemento(
 export async function baixarPdfRecibo(
   recibo: Recibo,
   emitente: DadosEmitenteFormatados,
+  layout: LayoutRecibo = 'a4',
 ): Promise<void> {
+  if (layout === 'carne') {
+    await baixarPdfReciboCarne(recibo, emitente)
+    return
+  }
   const isEntrada = recibo.natureza === 'Entrada'
   const termoAcao = isEntrada ? 'Recebemos de' : 'Pagamos a'
   const termoQuadro = isEntrada ? 'RECIBO DE RECEBIMENTO' : 'RECIBO DE PAGAMENTO'
@@ -268,7 +286,8 @@ export async function baixarPdfRecibo(
         <!-- Declaração -->
         <p style="margin: 0 0 16px 0; font-size: 13.5px; line-height: 1.65; color: #1e293b;">
           <strong>${termoAcao}:</strong> <strong style="color: #0f172a; text-transform: uppercase;">${recibo.nome_pessoa}</strong>
-          ${recibo.documento ? ` &bull; CPF/CNPJ: <strong>${recibo.documento}</strong>` : ''},
+          ${recibo.documento ? ` &bull; CPF/CNPJ: <strong>${recibo.documento}</strong>` : ''}
+          ${recibo.endereco ? `<br/><span style="font-size: 12px; color: #64748b;"><strong>Endereço:</strong> ${recibo.endereco}</span>` : ''},
           a importância supra discriminada de <strong style="color: #0f172a;">${valorFormatado}</strong> (${extenso}).
         </p>
 
@@ -338,6 +357,178 @@ export async function baixarPdfRecibo(
           REF: #${recibo.id ? recibo.id.slice(0, 8) : 'OFICIAL'} &bull; ${emitente.cidadeUf}
         </span>
       </div>
+    </div>
+  `
+
+  document.body.appendChild(container)
+
+  try {
+    await gerarPdfDeElemento(container, nomeArquivo)
+  } finally {
+    document.body.removeChild(container)
+  }
+}
+
+/**
+ * Gera PDF no formato Carnê: folha A4 com exatamente 3 vias lado a lado (colunas verticais de 90mm x 200mm)
+ * com linhas de corte pontilhadas entre elas.
+ */
+export async function baixarPdfReciboCarne(
+  recibo: Recibo,
+  emitente: DadosEmitenteFormatados,
+): Promise<void> {
+  const isEntrada = recibo.natureza === 'Entrada'
+  const termoAcao = isEntrada ? 'Recebemos de' : 'Pagamos a'
+  const termoQuadro = isEntrada ? 'RECIBO DE RECEBIMENTO' : 'RECIBO DE PAGAMENTO'
+  const extenso = valorPorExtenso(recibo.valor)
+  const valorFormatado = formatarMoeda(recibo.valor)
+  const dataFormatada = formatarData(recibo.data)
+  const numRecibo = String(recibo.numero).padStart(5, '0')
+  const nomeArquivo = getNomeArquivoRecibo(recibo).replace('.pdf', '-Carne.pdf')
+
+  // Renderiza uma única via carnê (coluna compacta 90mm de largura)
+  const renderizarHtmlViaCarne = (via: ViaCarneInfo) => `
+    <div style="width: 320px; box-sizing: border-box; padding: 12px; background: #ffffff; border: 1.5px solid #1F3864; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between; min-height: 720px; position: relative;">
+      
+      <!-- Faixa da Via (1ª via / 2ª via / 3ª via) -->
+      <div style="background: #1F3864; color: #ffffff; text-align: center; font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 6px; border-radius: 3px; margin-bottom: 8px;">
+        ${via.destinatarioVia}
+      </div>
+
+      <!-- Topo: Logo + Identificação Emitente Compacta -->
+      <div style="border-bottom: 1.5px solid #1F3864; padding-bottom: 8px; margin-bottom: 8px; text-align: center;">
+        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 4px;">
+          <img src="${logoSidebarImg}" alt="INFOLEGIS" style="height: 42px; width: auto; max-width: 170px; display: block; object-fit: contain;" />
+        </div>
+        <div style="font-size: 10.5px; font-weight: 900; color: #1F3864; line-height: 1.1;">
+          ${emitente.nomeFantasia}
+        </div>
+        <div style="font-size: 9px; color: #475569; margin-top: 1px;">
+          CNPJ: ${emitente.cnpj}
+        </div>
+        <div style="font-size: 8.5px; color: #64748b; line-height: 1.2; margin-top: 2px;">
+          ${emitente.cidadeUf} &bull; Tel: ${emitente.telefones}
+        </div>
+
+        <!-- Faixa de Destaque: Número e Valor -->
+        <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
+          <div style="text-align: left;">
+            <span style="display: inline-block; background-color: #0F4C81; color: #ffffff; font-family: monospace; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 3px;">
+              Nº ${numRecibo}
+            </span>
+            <span style="display: block; font-size: 8px; font-weight: 800; color: #B5A419; text-transform: uppercase; margin-top: 1px;">
+              ${termoQuadro}
+            </span>
+          </div>
+          <div style="font-size: 15px; font-weight: 900; color: #1F3864; text-align: right; letter-spacing: -0.01em;">
+            ${valorFormatado}
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo do Carnê -->
+      <div style="font-size: 9.5px; color: #334155; line-height: 1.45; flex-grow: 1;">
+        <!-- Valor Extenso -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px 8px; margin-bottom: 8px;">
+          <span style="font-size: 7.5px; font-weight: bold; text-transform: uppercase; color: #64748b; display: block;">
+            Valor por Extenso
+          </span>
+          <span style="font-size: 9.5px; font-weight: 800; color: #0f172a; font-style: italic;">
+            (${extenso})
+          </span>
+        </div>
+
+        <p style="margin: 0 0 6px 0;">
+          <strong>${termoAcao}:</strong> <strong style="text-transform: uppercase; color: #0f172a;">${recibo.nome_pessoa}</strong>
+          ${recibo.documento ? `<br/><span style="color: #475569;">CPF/CNPJ: <strong>${recibo.documento}</strong></span>` : ''}
+          ${recibo.endereco ? `<br/><span style="color: #64748b; font-size: 8.5px;">End: ${recibo.endereco}</span>` : ''}
+        </p>
+
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px 8px; margin-bottom: 6px; font-size: 9px;">
+          <div>
+            <strong>Referente a:</strong> <span style="color: #0f172a;">${recibo.descricao}</span>
+          </div>
+          ${
+            recibo.forma_pagamento
+              ? `<div style="color: #475569; font-size: 8.5px; margin-top: 2px;">
+                  <strong>Forma:</strong> ${recibo.forma_pagamento}
+                </div>`
+              : ''
+          }
+        </div>
+
+        ${
+          recibo.observacao
+            ? `<div style="font-size: 8.5px; color: #475569; border-left: 2px solid #B5A419; padding: 3px 6px; background: #fefce8; border-radius: 0 3px 3px 0; margin-bottom: 6px;">
+                <strong>Obs:</strong> ${recibo.observacao}
+              </div>`
+            : ''
+        }
+
+        <p style="font-size: 8px; color: #64748b; margin: 0; line-height: 1.3;">
+          Damos plena e irrevogável quitação da quantia acima.
+        </p>
+      </div>
+
+      <!-- Data e Assinatura -->
+      <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 9px;">
+        <div style="text-align: center; color: #475569; margin-bottom: 12px; font-size: 8.5px;">
+          <strong>${emitente.cidadeUf}</strong>, ${dataFormatada}
+        </div>
+
+        <div style="text-align: center; width: 85%; margin: 0 auto;">
+          <div style="border-top: 1px solid #1e293b; width: 100%; margin-bottom: 3px;"></div>
+          <div style="font-size: 9px; font-weight: 800; color: #1F3864; text-transform: uppercase;">
+            ${isEntrada ? emitente.nomeFantasia : recibo.nome_pessoa}
+          </div>
+          <div style="font-size: 7.5px; color: #64748b;">
+            ${isEntrada ? 'Assinatura Emitente' : 'Assinatura Recebedor'}
+          </div>
+        </div>
+
+        <div style="margin-top: 8px; padding-top: 4px; border-top: 1px dotted #cbd5e1; display: flex; justify-content: space-between; font-size: 7.5px; color: #94a3b8;">
+          <span>INFOLEGIS &bull; Carnê 9x20cm</span>
+          <span>#${recibo.id ? recibo.id.slice(0, 6) : 'OFICIAL'}</span>
+        </div>
+      </div>
+    </div>
+  `
+
+  // Linha de corte vertical pontilhada com ícone de tesoura
+  const linhaCorteHtml = `
+    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 28px; position: relative;">
+      <div style="height: 100%; border-left: 1.5px dashed #94a3b8; width: 1px;"></div>
+      <div style="position: absolute; top: 12px; background: #ffffff; padding: 2px; color: #64748b; font-size: 11px;">
+        ✂
+      </div>
+      <div style="position: absolute; top: 50%; background: #ffffff; padding: 2px; color: #64748b; font-size: 11px; transform: translateY(-50%);">
+        ✂
+      </div>
+      <div style="position: absolute; bottom: 12px; background: #ffffff; padding: 2px; color: #64748b; font-size: 11px;">
+        ✂
+      </div>
+    </div>
+  `
+
+  const container = document.createElement('div')
+  container.style.position = 'fixed'
+  container.style.left = '-9999px'
+  container.style.top = '0'
+  container.style.width = '1060px' // Proporção da folha A4 com 3 vias de 320px + 2 divisórias de 28px
+  container.style.backgroundColor = '#ffffff'
+  container.style.zIndex = '-1000'
+  container.style.padding = '20px 14px'
+  container.style.fontFamily =
+    'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  container.style.boxSizing = 'border-box'
+
+  container.innerHTML = `
+    <div style="display: flex; flex-direction: row; justify-content: space-between; align-items: stretch; background: #ffffff;">
+      ${renderizarHtmlViaCarne(VIAS_CARNE[0])}
+      ${linhaCorteHtml}
+      ${renderizarHtmlViaCarne(VIAS_CARNE[1])}
+      ${linhaCorteHtml}
+      ${renderizarHtmlViaCarne(VIAS_CARNE[2])}
     </div>
   `
 

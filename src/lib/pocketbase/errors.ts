@@ -2,45 +2,6 @@ import { ClientResponseError } from 'pocketbase'
 
 export type FieldErrors = Record<string, string>
 
-// Mapeamento amigável de nomes de campos comuns para português
-const LABELS_CAMPOS: Record<string, string> = {
-  descricao: 'Descrição',
-  valor: 'Valor',
-  valor_original: 'Valor original',
-  data_vencimento: 'Data de vencimento',
-  data_emissao: 'Data de emissão',
-  data_pagamento: 'Data de pagamento',
-  cliente: 'Cliente',
-  fornecedor: 'Fornecedor',
-  aluno: 'Aluno',
-  turma: 'Turma',
-  curso: 'Curso',
-  nome: 'Nome',
-  email: 'E-mail',
-  cpf: 'CPF',
-  cnpj: 'CNPJ',
-  telefone: 'Telefone',
-  status: 'Status',
-  categoria: 'Categoria',
-  setor: 'Setor',
-  subdivisao: 'Subdivisão',
-  conta_bancaria: 'Conta bancária',
-}
-
-// Mapeamento de mensagens técnicas em inglês para português
-const MENSAGENS_INGLES_MAP: Record<string, string> = {
-  'Cannot be blank.': 'não pode ficar em branco.',
-  'Failed to update record.': 'Não foi possível atualizar o registro.',
-  'Failed to create record.': 'Não foi possível criar o registro.',
-  'Failed to delete record.': 'Não foi possível excluir o registro.',
-  'The request was autocancelled.': 'A requisição anterior foi cancelada.',
-  'Failed to authenticate.': 'Falha na autenticação. Verifique seu login e senha.',
-  'Something went wrong while processing your request.':
-    'Ocorreu um erro ao processar sua solicitação.',
-  'Value must be positive.': 'o valor deve ser positivo.',
-  'Value must be unique.': 'já existe um registro com este valor.',
-}
-
 export function extractFieldErrors(error: unknown): FieldErrors {
   if (!(error instanceof ClientResponseError)) return {}
   const data = error.response?.data
@@ -59,102 +20,101 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-export function traduzirMensagemIngles(msg: string): string {
-  if (!msg) return msg
-  const trimmed = msg.trim()
-  if (MENSAGENS_INGLES_MAP[trimmed]) {
-    return MENSAGENS_INGLES_MAP[trimmed]
-  }
-  // Tradução parcial de mensagens frequentes
-  if (/^cannot be blank\.?$/i.test(trimmed)) {
-    return 'não pode ficar em branco.'
-  }
-  if (/^failed to update record\.?$/i.test(trimmed)) {
-    return 'Não foi possível atualizar o registro.'
-  }
-  if (/^failed to create record\.?$/i.test(trimmed)) {
-    return 'Não foi possível criar o registro.'
-  }
-  if (/^failed to delete record\.?$/i.test(trimmed)) {
-    return 'Não foi possível excluir o registro.'
-  }
-  if (/^value must be positive\.?$/i.test(trimmed)) {
-    return 'o valor deve ser positivo.'
-  }
-  if (/^value must be unique\.?$/i.test(trimmed)) {
-    return 'já cadastrado.'
-  }
-  return msg
-}
-
 export function getErrorMessage(error: unknown): string {
   if (!(error instanceof ClientResponseError)) {
     if (error instanceof Error) {
-      return traduzirMensagemIngles(error.message)
+      if (error.message === 'Failed to update record.') {
+        return 'Não foi possível atualizar o registro.'
+      }
+      if (error.message === 'Failed to create record.') {
+        return 'Não foi possível criar o registro.'
+      }
+      if (error.message === 'Failed to delete record.') {
+        return 'Não foi possível remover o registro.'
+      }
+      return error.message
     }
-    return 'Ocorreu um erro inesperado.'
+    return 'Ocorreu um erro inesperado'
   }
-
-  const fieldErrors = extractFieldErrors(error)
-  const entries = Object.entries(fieldErrors)
-  if (entries.length > 0) {
-    return entries
-      .map(([field, msg]) => {
-        const rotulo = LABELS_CAMPOS[field] || field
-        const traduzida = traduzirMensagemIngles(msg)
-        return `${rotulo}: ${traduzida}`
-      })
-      .join(' ')
+  const rawMsg = error.response?.message || error.message
+  if (rawMsg === 'Failed to update record.') {
+    return 'Não foi possível atualizar o registro.'
   }
-
-  const rawMsg = error.response?.message || error.message || ''
-  if (rawMsg) {
-    return traduzirMensagemIngles(rawMsg)
+  if (rawMsg === 'Failed to create record.') {
+    return 'Não foi possível criar o registro.'
   }
+  if (rawMsg === 'Failed to delete record.') {
+    return 'Não foi possível remover o registro.'
+  }
+  const msgs = Object.values(extractFieldErrors(error))
+  return msgs.length > 0 ? msgs.join(' ') : rawMsg || 'Ocorreu um erro inesperado'
+}
 
-  return 'Ocorreu um erro ao comunicar com o servidor.'
+const NOMES_CAMPOS_PT: Record<string, string> = {
+  descricao: 'Descrição',
+  valor: 'Valor',
+  nome: 'Nome',
+  documento: 'Documento',
+  cpf_cnpj: 'CPF/CNPJ',
+  cnpj: 'CNPJ',
+  cpf: 'CPF',
+  data_vencimento: 'Data de Vencimento',
+  data_pagamento: 'Data de Pagamento',
+  cliente_id: 'Cliente',
+  fornecedor_id: 'Fornecedor',
+  subdivisao: 'Subdivisão',
+  setor: 'Setor',
+  email: 'E-mail',
+  telefone: 'Telefone',
+}
+
+const MENSAGENS_VALIDACAO_PT: Record<string, string> = {
+  'cannot be blank.': 'não pode ficar em branco.',
+  'value must be positive.': 'deve ser um valor positivo.',
+  'value must be unique.': 'já está em uso.',
+  'invalid email.': 'e-mail inválido.',
 }
 
 /**
- * Formata mensagem de erro do PocketBase ou genérica para exibição em português claro.
- * Usada amplamente em telas e modais (ex.: ImportarExtratoSicrediModal, SetoresSubdivisoesTab, etc).
- *
- * @param error Erro capturado (ClientResponseError, Error ou unknown)
- * @param acaoTexto Descrição da ação que falhou (ex: 'salvar a conciliação', 'reabrir a conta')
+ * Formata mensagens de erro técnicas do PocketBase ou genéricas para português claro
  */
-export function formatarMensagemErroPt(error: unknown, acaoTexto?: string): string {
-  const acaoFormatada = acaoTexto ? acaoTexto.trim() : 'realizar a operação'
+export function formatarMensagemErroPt(error: unknown, acaoContexto?: string): string {
+  const acao = acaoContexto ? ` ${acaoContexto}` : ''
 
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    const entries = Object.entries(fieldErrors)
+    const detalhes: string[] = []
 
-    if (entries.length > 0) {
-      const detalhes = entries
-        .map(([field, msg]) => {
-          const rotulo = LABELS_CAMPOS[field] || field
-          const traduzida = traduzirMensagemIngles(msg)
-          return `${rotulo}: ${traduzida}`
-        })
-        .join(', ')
-      return `Não foi possível ${acaoFormatada}. Motivo(s): ${detalhes}`
+    for (const [campo, msg] of Object.entries(fieldErrors)) {
+      const nomePt = NOMES_CAMPOS_PT[campo.toLowerCase()] || campo
+      const msgLower = (msg || '').toLowerCase()
+      const traduzida = MENSAGENS_VALIDACAO_PT[msgLower] || msg
+      detalhes.push(`${nomePt}: ${traduzida}`)
     }
 
-    const rawMsg = error.response?.message || error.message || ''
-    if (rawMsg && !/^failed to (update|create|delete) record\.?$/i.test(rawMsg.trim())) {
-      return traduzirMensagemIngles(rawMsg)
+    if (detalhes.length > 0) {
+      return `Não foi possível${acao}. Verifique os campos: ${detalhes.join('; ')}`
     }
 
-    return `Não foi possível ${acaoFormatada}. Verifique os dados e tente novamente.`
+    const raw = error.response?.message || error.message
+    if (raw && !raw.includes('Failed to')) {
+      return raw
+    }
+    return `Não foi possível${acao}. Verifique as permissões ou os dados informados.`
   }
 
   if (error instanceof Error) {
-    const msg = error.message || ''
-    if (/^failed to (update|create|delete) record\.?$/i.test(msg.trim())) {
-      return traduzirMensagemIngles(msg)
+    if (error.message === 'Failed to update record.') {
+      return 'Não foi possível atualizar o registro.'
     }
-    return msg || `Não foi possível ${acaoFormatada}.`
+    if (error.message === 'Failed to create record.') {
+      return 'Não foi possível criar o registro.'
+    }
+    if (error.message === 'Failed to delete record.') {
+      return 'Não foi possível excluir o registro.'
+    }
+    return error.message
   }
 
-  return `Não foi possível ${acaoFormatada}. Ocorreu um erro desconhecido.`
+  return `Não foi possível${acao}. Erro inesperado.`
 }

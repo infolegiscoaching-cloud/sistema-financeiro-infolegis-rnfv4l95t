@@ -611,6 +611,19 @@
     background: white !important;
   }
 
+  /* Guia de corte tracejada para impressão em papel físico */
+  .linha-corte-impressao {
+    border-left: 1.5px dashed #94a3b8 !important;
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 10px 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   /* Container pai do documento: centralização precisa sem deslocamento à direita nem cortes */
   #area-documento-impressao,
   [data-documento-impressao='true'] {

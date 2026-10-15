@@ -254,6 +254,7 @@ export interface Recibo extends RecordModel {
   referencia_id?: string
   nome_pessoa: string
   documento?: string
+  endereco?: string
   valor: number
   data: string
   descricao: string
