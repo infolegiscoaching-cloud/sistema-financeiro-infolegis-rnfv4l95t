@@ -115,19 +115,71 @@ export const parceirosService = {
     return await pb.collection('prestacao_contas_parceiros').getOne<ParceiroPrestacaoContas>(id)
   },
 
+  /**
+   * Normaliza um nome para comparação sem acentos, pontuação ou maiúsculas.
+   */
+  normalizarNome(nome: string): string {
+    return (nome || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+  },
+
+  /**
+   * Localiza um parceiro existente por nome normalizado (ignorando acentos e case).
+   * Opcionalmente ignora um parceiro por ID (ao editar).
+   */
+  async buscarPorNomeNormalizado(
+    nome: string,
+    ignorarId?: string,
+  ): Promise<ParceiroPrestacaoContas | null> {
+    const nomeNorm = this.normalizarNome(nome)
+    if (!nomeNorm) return null
+
+    const todos = await this.listar()
+    const encontrado = todos.find(
+      (p) => p.id !== ignorarId && this.normalizarNome(p.nome) === nomeNorm,
+    )
+    return encontrado || null
+  },
+
   async criar(data: ParceiroInput): Promise<ParceiroPrestacaoContas> {
+    const nomeLimpo = data.nome.trim()
+    if (!nomeLimpo) {
+      throw new Error('O nome do parceiro é obrigatório.')
+    }
+
+    // Validação preventiva de duplicidade
+    const parceiroExistente = await this.buscarPorNomeNormalizado(nomeLimpo)
+    if (parceiroExistente) {
+      const err = new Error(
+        `Já existe um parceiro cadastrado com o nome "${parceiroExistente.nome}". Deseja editar o parceiro existente?`,
+      )
+      ;(
+        err as unknown as { duplicado?: boolean; parceiroExistente?: ParceiroPrestacaoContas }
+      ).duplicado = true
+      ;(
+        err as unknown as { duplicado?: boolean; parceiroExistente?: ParceiroPrestacaoContas }
+      ).parceiroExistente = parceiroExistente
+      throw err
+    }
+
+    // Deriva chave_identificador removendo acentos antes de filtrar a-z0-9
+    const chaveDerivada =
+      data.chave_identificador || this.normalizarNome(nomeLimpo).replace(/[^a-z0-9]/g, '')
+
     const record = await pb
       .collection('prestacao_contas_parceiros')
       .create<ParceiroPrestacaoContas>({
-        nome: data.nome.trim(),
+        nome: nomeLimpo,
         percentual: Number(data.percentual),
         base_calculo: data.base_calculo,
         setores: data.setores || [],
         subsetores: data.subsetores || [],
         ativo: data.ativo ?? true,
         observacao: data.observacao || '',
-        chave_identificador:
-          data.chave_identificador || data.nome.toLowerCase().replace(/[^a-z0-9]/g, ''),
+        chave_identificador: chaveDerivada,
       })
 
     auditService.registrar({
@@ -141,13 +193,35 @@ export const parceirosService = {
 
   async atualizar(id: string, data: Partial<ParceiroInput>): Promise<ParceiroPrestacaoContas> {
     const payload: Record<string, unknown> = {}
-    if (data.nome !== undefined) payload.nome = data.nome.trim()
+    if (data.nome !== undefined) {
+      const nomeLimpo = data.nome.trim()
+      if (!nomeLimpo) {
+        throw new Error('O nome do parceiro não pode ficar vazio.')
+      }
+      // Validação preventiva de duplicidade ignorando o próprio ID
+      const parceiroExistente = await this.buscarPorNomeNormalizado(nomeLimpo, id)
+      if (parceiroExistente) {
+        const err = new Error(
+          `Já existe outro parceiro cadastrado com o nome "${parceiroExistente.nome}".`,
+        )
+        ;(
+          err as unknown as { duplicado?: boolean; parceiroExistente?: ParceiroPrestacaoContas }
+        ).duplicado = true
+        throw err
+      }
+      payload.nome = nomeLimpo
+      if (data.chave_identificador === undefined) {
+        payload.chave_identificador = this.normalizarNome(nomeLimpo).replace(/[^a-z0-9]/g, '')
+      }
+    }
     if (data.percentual !== undefined) payload.percentual = Number(data.percentual)
     if (data.base_calculo !== undefined) payload.base_calculo = data.base_calculo
     if (data.setores !== undefined) payload.setores = data.setores
     if (data.subsetores !== undefined) payload.subsetores = data.subsetores
     if (data.ativo !== undefined) payload.ativo = data.ativo
     if (data.observacao !== undefined) payload.observacao = data.observacao
+    if (data.chave_identificador !== undefined)
+      payload.chave_identificador = data.chave_identificador
 
     const updated = await pb
       .collection('prestacao_contas_parceiros')

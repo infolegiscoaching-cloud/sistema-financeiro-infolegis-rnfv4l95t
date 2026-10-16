@@ -63,6 +63,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { useRealtime } from '@/hooks/use-realtime'
+import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 import {
   parceirosService,
   prestacaoContasService,
@@ -794,9 +795,13 @@ export default function PrestacaoContas() {
       await carregarDados()
     } catch (err) {
       console.error(err)
+      const msgAmigavel = formatarMensagemErroPt(
+        err,
+        parceiroEmEdicao ? 'atualizar o parceiro' : 'cadastrar o parceiro',
+      )
       toast({
         title: 'Erro ao salvar parceiro',
-        description: err instanceof Error ? err.message : 'Falha ao salvar dados.',
+        description: msgAmigavel || (err instanceof Error ? err.message : 'Falha ao salvar dados.'),
         variant: 'destructive',
       })
       throw err

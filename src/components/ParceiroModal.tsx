@@ -37,6 +37,7 @@ import {
 import { type Setor, type ParceiroPrestacaoContas } from '@/types/financeiro'
 import type { ParceiroInput } from '@/services/prestacaoContas'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
+import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 
 export interface ParceiroModalProps {
   open: boolean
@@ -217,7 +218,13 @@ export function ParceiroModal({
       onOpenChange(false)
     } catch (err) {
       console.error('Erro ao salvar parceiro:', err)
-      setErro(err instanceof Error ? err.message : 'Não foi possível salvar o parceiro.')
+      const msgAmigavel = formatarMensagemErroPt(
+        err,
+        parceiroParaEditar ? 'atualizar o parceiro' : 'cadastrar o parceiro',
+      )
+      setErro(
+        msgAmigavel || (err instanceof Error ? err.message : 'Não foi possível salvar o parceiro.'),
+      )
     } finally {
       setSalvando(false)
     }
