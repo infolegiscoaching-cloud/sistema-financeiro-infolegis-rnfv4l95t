@@ -101,13 +101,51 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
     }
     messages.push({ role: 'user', content: String(body.message) })
 
-    // LLM call
+    // LLM call — Gemini → Groq 120b → Ollama
+    const GEMINI_KEY = $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
     const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
     const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
     let content = ''
     let engine = ''
 
-    if (GROQ_KEY) {
+    if (GEMINI_KEY) {
+      try {
+        const gemContents = []
+        for (let gi = 0; gi < messages.length; gi++) {
+          gemContents.push({
+            role: messages[gi].role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: messages[gi].content }],
+          })
+        }
+        const gemRes = $http.send({
+          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-goog-api-key': GEMINI_KEY },
+          body: JSON.stringify({
+            contents: gemContents,
+            generationConfig: { maxOutputTokens: 1400, temperature: 0.3 },
+          }),
+          timeout: 60,
+        })
+        const gemJson = gemRes.json || {}
+        const gemParts =
+          (gemJson.candidates &&
+            gemJson.candidates[0] &&
+            gemJson.candidates[0].content &&
+            gemJson.candidates[0].content.parts) ||
+          []
+        let gemText = ''
+        for (let gpi = 0; gpi < gemParts.length; gpi++) {
+          if (gemParts[gpi].text) gemText += gemParts[gpi].text
+        }
+        content = gemText.trim()
+        if (content) engine = 'gemini'
+      } catch (gemErr) {
+        console.log('[agent_chat] Gemini falhou, tentando Groq:', gemErr && gemErr.message)
+      }
+    }
+
+    if (!content && GROQ_KEY) {
       try {
         const res = $http.send({
           url: 'https://api.groq.com/openai/v1/chat/completions',
