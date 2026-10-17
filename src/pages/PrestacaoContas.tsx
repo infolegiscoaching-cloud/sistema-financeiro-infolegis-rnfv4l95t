@@ -150,23 +150,33 @@ export default function PrestacaoContas() {
     subsetores: [],
   })
 
+  const [contasPagarPagasMes, setContasPagarPagasMes] = useState<ContaPagar[]>([])
+
   // Carregar dados principais
   const carregarDados = useCallback(async () => {
     setLoading(true)
     try {
-      const [listParceiros, listFechamentos, listDespesas, listReceber, listPagar] =
-        await Promise.all([
-          parceirosService.listar(),
-          prestacaoContasService.listarFechamentos(),
-          despesasPrestacaoService.listarPorMes(selectedMonth),
-          contasReceberService.listarPorMes(selectedMonth),
-          contasPagarService.listarPorMes(selectedMonth),
-        ])
+      const [
+        listParceiros,
+        listFechamentos,
+        listDespesas,
+        listReceber,
+        listPagar,
+        listPagasBaixadas,
+      ] = await Promise.all([
+        parceirosService.listar(),
+        prestacaoContasService.listarFechamentos(),
+        despesasPrestacaoService.listarPorMes(selectedMonth),
+        contasReceberService.listarPorMes(selectedMonth),
+        contasPagarService.listarPorMes(selectedMonth),
+        contasPagarService.listarPagasPorDataPagamento(selectedMonth),
+      ])
       setParceiros(listParceiros)
       setFechamentos(listFechamentos)
       setDespesasPrestacao(listDespesas)
       setContasReceber(listReceber)
       setContasPagar(listPagar)
+      setContasPagarPagasMes(listPagasBaixadas)
     } catch (err) {
       console.error('Erro ao carregar módulo de prestação de contas:', err)
       toast({
@@ -679,23 +689,140 @@ export default function PrestacaoContas() {
     })
   }, [apuracaoAoVivoCompleta, filtroConferenciaParceiro])
 
-  // Despesas da prestação para o Relatório de Conferência
+  // Despesas da prestação para o Relatório de Conferência (MUDANÇA 1):
+  // Une (a) as contas pagas reais (status='pago' com data_pagamento no mês) e
+  // (b) os lançamentos manuais de prestacao_contas_despesas do mês,
+  // sem duplicar lançamentos que representem a mesma conta, classificando por categoria.
   const conferenciaDespesas = useMemo(() => {
-    return despesasPrestacao.filter((d) => {
+    const classificarTexto = (texto: string): CategoriaDespesaPrestacao => {
+      const t = (texto || '').toLowerCase()
+      if (
+        t.includes('guia') ||
+        t.includes('darf') ||
+        t.includes('das') ||
+        t.includes('gps') ||
+        t.includes('icms') ||
+        t.includes('iss') ||
+        t.includes('fgts') ||
+        t.includes('tributo') ||
+        t.includes('imposto')
+      ) {
+        return 'guia'
+      }
+      if (
+        t.includes('taxa') ||
+        t.includes('tarifa') ||
+        t.includes('bancari') ||
+        t.includes('bancári') ||
+        t.includes('ted') ||
+        t.includes('pix') ||
+        t.includes('anuidade') ||
+        t.includes('juros') ||
+        t.includes('multa')
+      ) {
+        return 'taxa'
+      }
+      if (
+        t.includes('certificado') ||
+        t.includes('icp') ||
+        t.includes('token') ||
+        t.includes('a1') ||
+        t.includes('a3') ||
+        t.includes('safeweb') ||
+        t.includes('certisign')
+      ) {
+        return 'certificado_digital'
+      }
+      return 'outros'
+    }
+
+    type ItemConferenciaDespesa = {
+      id: string
+      descricao: string
+      data: string
+      data_baixa?: string
+      categoria: CategoriaDespesaPrestacao
+      fornecedorNome?: string
+      valor: number
+      observacao?: string
+      origem_tipo: 'contas_pagar' | 'manual'
+    }
+
+    const resultado: ItemConferenciaDespesa[] = []
+    const assinaturasVistas = new Set<string>()
+
+    // 1. Contas a pagar reais com baixa (status='pago' e data_pagamento no mês selecionado)
+    contasPagarPagasMes.forEach((cp) => {
+      const valorEfetivo =
+        cp.valor_pago !== undefined && cp.valor_pago !== null && Number(cp.valor_pago) > 0
+          ? Number(cp.valor_pago)
+          : Number(cp.valor || 0)
+
+      const fornNome =
+        (cp.expand?.fornecedor as { nome?: string } | undefined)?.nome ||
+        (cp.fornecedor ? 'Fornecedor cadastrado' : '—')
+
+      const textoParaClassificar = `${cp.descricao || ''} ${cp.origem || ''} ${cp.setor || ''} ${fornNome}`
+      const categoria = classificarTexto(textoParaClassificar)
+      const dataBaixa = cp.data_pagamento || cp.data_vencimento || ''
+
+      const chaveDeduplicacao = `${(cp.descricao || '').trim().toLowerCase()}_${valorEfetivo.toFixed(2)}_${dataBaixa.slice(0, 10)}`
+      assinaturasVistas.add(chaveDeduplicacao)
+
+      resultado.push({
+        id: `cp_${cp.id}`,
+        descricao: cp.descricao || 'Despesa paga',
+        data: dataBaixa,
+        data_baixa: dataBaixa,
+        categoria,
+        fornecedorNome: fornNome,
+        valor: valorEfetivo,
+        observacao:
+          cp.observacao || (cp.numero_documento ? `Doc: ${cp.numero_documento}` : undefined),
+        origem_tipo: 'contas_pagar',
+      })
+    })
+
+    // 2. Lançamentos manuais de prestacao_contas_despesas (sem duplicar se já existir conta a pagar equivalente)
+    despesasPrestacao.forEach((dp) => {
+      // Se houver filtro de parceiro na aba de conferência, respeita
       if (filtroConferenciaParceiro !== 'todos') {
         const pObj = parceiros.find((p) => p.id === filtroConferenciaParceiro)
         const pNome = pObj?.nome?.toLowerCase() || ''
         const pIdent = pObj?.chave_identificador?.toLowerCase() || ''
-        const matchId = d.parceiro === filtroConferenciaParceiro
+        const matchId = dp.parceiro === filtroConferenciaParceiro
         const matchIdent =
-          d.parceiro_identificador &&
-          (d.parceiro_identificador.toLowerCase() === pNome ||
-            d.parceiro_identificador.toLowerCase() === pIdent)
-        if (!matchId && !matchIdent) return false
+          dp.parceiro_identificador &&
+          (dp.parceiro_identificador.toLowerCase() === pNome ||
+            dp.parceiro_identificador.toLowerCase() === pIdent)
+        if (!matchId && !matchIdent) return
       }
-      return true
+
+      const val = Number(dp.valor || 0)
+      const dt = dp.data || ''
+      const chaveDeduplicacao = `${(dp.descricao || '').trim().toLowerCase()}_${val.toFixed(2)}_${dt.slice(0, 10)}`
+
+      if (assinaturasVistas.has(chaveDeduplicacao)) {
+        return // Ignora cópia manual idêntica para não duplicar dedução
+      }
+
+      const categoriaFinal = dp.categoria || classificarTexto(dp.descricao)
+
+      resultado.push({
+        id: `dp_${dp.id}`,
+        descricao: dp.descricao,
+        data: dt,
+        data_baixa: dt,
+        categoria: categoriaFinal,
+        fornecedorNome: 'Lançamento Manual',
+        valor: val,
+        observacao: dp.observacao,
+        origem_tipo: 'manual',
+      })
     })
-  }, [despesasPrestacao, filtroConferenciaParceiro, parceiros])
+
+    return resultado
+  }, [contasPagarPagasMes, despesasPrestacao, filtroConferenciaParceiro, parceiros])
 
   // Agrupamento de receitas por origem / subsetor no Relatório de Conferência
   const agrupamentoOrigensReceitas = useMemo(() => {
@@ -2828,36 +2955,41 @@ export default function PrestacaoContas() {
                   {/* Tabela dos Lançamentos de Despesa */}
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                      Despesas Lançadas no Período ({conferenciaDespesas.length})
+                      Despesas Deduzidas / Baixadas no Período ({conferenciaDespesas.length})
                     </span>
                     <div className="overflow-x-auto border border-[#222736] rounded-lg max-h-96 overflow-y-auto">
                       <table className="w-full text-xs text-left">
                         <thead className="bg-[#11131B] text-slate-400 uppercase tracking-wider text-[10px]/[11px] sticky top-0 border-b border-[#222736]">
                           <tr>
-                            <th className="py-2 px-3 font-semibold">Data</th>
                             <th className="py-2 px-3 font-semibold">Descrição</th>
+                            <th className="py-2 px-3 font-semibold">Data da Baixa</th>
                             <th className="py-2 px-3 font-semibold">Categoria</th>
-                            <th className="py-2 px-3 text-right font-semibold">Valor (R$)</th>
+                            <th className="py-2 px-3 font-semibold">Fornecedor</th>
+                            <th className="py-2 px-3 text-right font-semibold">Valor Pago</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#222736]">
                           {conferenciaDespesas.length === 0 ? (
                             <tr>
-                              <td colSpan={4} className="py-8 text-center text-slate-500 italic">
-                                Nenhuma despesa deduzida no período selecionado.
+                              <td colSpan={5} className="py-8 text-center text-slate-500 italic">
+                                Nenhuma despesa deduzida ou baixada no período selecionado.
                               </td>
                             </tr>
                           ) : (
                             conferenciaDespesas.map((d) => (
                               <tr key={d.id} className="hover:bg-[#11131B]/50 transition-colors">
-                                <td className="py-2 px-3 text-slate-400 whitespace-nowrap">
-                                  {d.data ? formatarData(d.data) : '—'}
-                                </td>
                                 <td className="py-2 px-3">
                                   <div className="font-semibold text-slate-200">{d.descricao}</div>
                                   {d.observacao && (
                                     <div className="text-[10px] text-slate-500">{d.observacao}</div>
                                   )}
+                                </td>
+                                <td className="py-2 px-3 text-slate-300 whitespace-nowrap font-mono">
+                                  {d.data_baixa
+                                    ? formatarData(d.data_baixa)
+                                    : d.data
+                                      ? formatarData(d.data)
+                                      : '—'}
                                 </td>
                                 <td className="py-2 px-3 whitespace-nowrap">
                                   <Badge
@@ -2874,8 +3006,20 @@ export default function PrestacaoContas() {
                                   >
                                     {d.categoria === 'certificado_digital'
                                       ? 'Certificado'
-                                      : d.categoria}
+                                      : d.categoria === 'guia'
+                                        ? 'Guia'
+                                        : d.categoria === 'taxa'
+                                          ? 'Taxa'
+                                          : 'Outros'}
                                   </Badge>
+                                </td>
+                                <td className="py-2 px-3 text-slate-300 whitespace-nowrap">
+                                  <span
+                                    className="truncate max-w-[150px] inline-block"
+                                    title={d.fornecedorNome || '—'}
+                                  >
+                                    {d.fornecedorNome || '—'}
+                                  </span>
                                 </td>
                                 <td className="py-2 px-3 text-right font-bold text-rose-400 whitespace-nowrap font-mono tabular-nums">
                                   {formatarMoeda(d.valor)}
@@ -2887,10 +3031,10 @@ export default function PrestacaoContas() {
                         <tfoot className="bg-[#11131B] font-bold border-t border-[#222736] text-slate-300 sticky bottom-0">
                           <tr>
                             <td
-                              colSpan={3}
+                              colSpan={4}
                               className="py-2.5 px-3 uppercase text-[10px] text-slate-400"
                             >
-                              Total de Despesas Deduzidas:
+                              Total de Despesas Deduzidas / Baixadas:
                             </td>
                             <td className="py-2.5 px-3 text-right text-rose-400 font-mono font-bold tabular-nums">
                               {formatarMoeda(totaisConferencia.totalDespesas)}

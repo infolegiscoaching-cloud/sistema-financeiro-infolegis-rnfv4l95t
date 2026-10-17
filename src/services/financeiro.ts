@@ -14,6 +14,31 @@ export const contasPagarService = {
   },
 
   /**
+   * Obtém as contas a pagar com status='pago' cuja data_pagamento esteja dentro do mês informado.
+   * Usado na Prestação de Contas (Relatório de Detalhamento das Despesas Deduzidas / Conferência).
+   */
+  async listarPagasPorDataPagamento(mes: string): Promise<ContaPagar[]> {
+    if (!mes || !/^\d{4}-\d{2}$/.test(mes)) {
+      return []
+    }
+    const [anoStr, mesStr] = mes.split('-')
+    const ano = parseInt(anoStr, 10)
+    const mesNum = parseInt(mesStr, 10)
+    const ultimoDia = new Date(ano, mesNum, 0).getDate()
+    const dataInicio = `${mes}-01`
+    const dataFim = `${mes}-${String(ultimoDia).padStart(2, '0')} 23:59:59`
+
+    const filter = `status = 'pago' && data_pagamento >= '${dataInicio}' && data_pagamento <= '${dataFim}'`
+
+    return await pb.collection('contas_pagar').getFullList<ContaPagar>({
+      sort: '-data_pagamento',
+      filter,
+      expand: 'fornecedor',
+      requestKey: null,
+    })
+  },
+
+  /**
    * Obtém os registros do mês indicado (ou lista completa se mesAno for omitido)
    * de forma otimizada para o Dashboard e Conciliação.
    */
