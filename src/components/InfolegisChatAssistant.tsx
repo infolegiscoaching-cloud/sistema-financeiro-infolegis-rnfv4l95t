@@ -978,7 +978,74 @@ export function InfolegisChatAssistant() {
                                 {/* Dados da Ação */}
                                 {message.proposedAction.data &&
                                   Object.keys(message.proposedAction.data).length > 0 && (
-                                    <div className="bg-[#151821] rounded-lg p-2 text-[11px] space-y-1 mb-3 border border-[#222736]">
+                                    <div className="bg-[#151821] rounded-lg p-2.5 text-[11px] space-y-1.5 mb-3 border border-[#222736]">
+                                      {message.proposedAction.action === 'emitir_recibo' && (
+                                        <div className="mb-2 pb-1.5 border-b border-[#222736] flex items-center justify-between text-xs">
+                                          <span className="text-slate-400">Layout do recibo:</span>
+                                          <div className="flex gap-1.5">
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                const pa = message.proposedAction
+                                                if (pa) {
+                                                  setMessages((prev) =>
+                                                    prev.map((m) =>
+                                                      m.id === message.id
+                                                        ? {
+                                                            ...m,
+                                                            proposedAction: {
+                                                              ...pa,
+                                                              data: { ...pa.data, layout: 'a4' },
+                                                            },
+                                                          }
+                                                        : m,
+                                                    ),
+                                                  )
+                                                }
+                                              }}
+                                              className={cn(
+                                                'px-2 py-0.5 rounded text-[10px] font-semibold transition-colors',
+                                                (message.proposedAction.data.layout || 'a4') ===
+                                                  'a4'
+                                                  ? 'bg-[#D4AF37] text-slate-950'
+                                                  : 'bg-[#0B0C11] text-slate-400 hover:text-slate-200 border border-[#222736]',
+                                              )}
+                                            >
+                                              A4
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                const pa = message.proposedAction
+                                                if (pa) {
+                                                  setMessages((prev) =>
+                                                    prev.map((m) =>
+                                                      m.id === message.id
+                                                        ? {
+                                                            ...m,
+                                                            proposedAction: {
+                                                              ...pa,
+                                                              data: { ...pa.data, layout: 'carne' },
+                                                            },
+                                                          }
+                                                        : m,
+                                                    ),
+                                                  )
+                                                }
+                                              }}
+                                              className={cn(
+                                                'px-2 py-0.5 rounded text-[10px] font-semibold transition-colors',
+                                                message.proposedAction.data.layout === 'carne'
+                                                  ? 'bg-[#D4AF37] text-slate-950'
+                                                  : 'bg-[#0B0C11] text-slate-400 hover:text-slate-200 border border-[#222736]',
+                                              )}
+                                            >
+                                              Carnê (9×20cm - 3 vias)
+                                            </button>
+                                          </div>
+                                        </div>
+                                      )}
+
                                       {Object.entries(message.proposedAction.data).map(([k, v]) => (
                                         <div
                                           key={k}
@@ -990,7 +1057,9 @@ export function InfolegisChatAssistant() {
                                           <span className="font-semibold text-slate-200 truncate ml-2">
                                             {typeof v === 'number'
                                               ? `R$ ${v.toFixed(2).replace('.', ',')}`
-                                              : String(v)}
+                                              : Array.isArray(v)
+                                                ? v.join(', ')
+                                                : String(v)}
                                           </span>
                                         </div>
                                       ))}
@@ -999,12 +1068,44 @@ export function InfolegisChatAssistant() {
 
                                 {/* Estado da Ação */}
                                 {message.actionStatus === 'confirmed' ? (
-                                  <div className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 p-2 rounded-lg">
-                                    <Check className="h-3.5 w-3.5" />
-                                    <span>
-                                      {message.actionResult ||
-                                        'Ação confirmada e executada com sucesso!'}
-                                    </span>
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 p-2 rounded-lg">
+                                      <Check className="h-3.5 w-3.5 shrink-0" />
+                                      <span className="flex-1">
+                                        {message.actionResult ||
+                                          'Ação confirmada e executada com sucesso!'}
+                                      </span>
+                                    </div>
+                                    {message.proposedAction.action === 'disparar_cobranca' && (
+                                      <div className="flex items-center gap-2 pt-1">
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          onClick={() => {
+                                            const tel = String(
+                                              message.proposedAction?.data?.telefone ||
+                                                message.proposedAction?.data?.whatsapp ||
+                                                '',
+                                            ).replace(/\D/g, '')
+                                            const textoMsg = encodeURIComponent(
+                                              String(
+                                                message.proposedAction?.data?.teor_mensagem ||
+                                                  message.proposedAction?.data?.mensagem ||
+                                                  '',
+                                              ),
+                                            )
+                                            const url = tel
+                                              ? `https://wa.me/55${tel}?text=${textoMsg}`
+                                              : `https://wa.me/?text=${textoMsg}`
+                                            window.open(url, '_blank')
+                                          }}
+                                          className="h-7 text-[11px] border-[#222736] bg-[#151821] hover:bg-[#1f2533] text-slate-300 gap-1.5"
+                                        >
+                                          <ExternalLink className="h-3 w-3 text-emerald-400" />
+                                          Abrir WhatsApp Web (Opção Manual)
+                                        </Button>
+                                      </div>
+                                    )}
                                   </div>
                                 ) : message.actionStatus === 'rejected' ? (
                                   <div className="flex items-center gap-1.5 text-xs text-rose-400 bg-rose-950/40 border border-rose-800/40 p-2 rounded-lg">
@@ -1030,10 +1131,31 @@ export function InfolegisChatAssistant() {
                                     </Button>
                                     <Button
                                       size="sm"
-                                      onClick={() =>
-                                        message.proposedAction &&
-                                        handleConfirmAction(message.id, message.proposedAction)
-                                      }
+                                      onClick={() => {
+                                        // Regra de Permissão no front: Se for ação exclusiva de admin e o usuário não for admin, recusa
+                                        const ACOES_EXCLUSIVAS_ADMIN = [
+                                          'gerenciar_usuarios',
+                                          'criar_usuario',
+                                          'excluir_usuario',
+                                          'alterar_permissao',
+                                          'editar_usuario',
+                                        ]
+                                        if (
+                                          !isAdmin &&
+                                          ACOES_EXCLUSIVAS_ADMIN.includes(
+                                            message.proposedAction?.action || '',
+                                          )
+                                        ) {
+                                          setErrorMessage(
+                                            'Esta ação é restrita a administradores do sistema e não pode ser executada pelo seu perfil atual.',
+                                          )
+                                          return
+                                        }
+
+                                        if (message.proposedAction) {
+                                          handleConfirmAction(message.id, message.proposedAction)
+                                        }
+                                      }}
                                       className="h-7 text-xs bg-[#D4AF37] hover:bg-[#c29d2b] text-[#0B0C11] font-bold shadow-xs gap-1"
                                     >
                                       <Check className="h-3.5 w-3.5" />

@@ -45,6 +45,9 @@ export interface ExecuteActionResult {
   layout?: 'a4' | 'carne'
   abrir_impressao?: boolean
   codigo?: string
+  telefone?: string
+  teor_mensagem?: string
+  disparo_api?: boolean
 }
 
 export const agentChatService = {

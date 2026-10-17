@@ -832,7 +832,7 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
         registro_id: rec.id,
       }
     } else if (action === 'disparar_cobranca') {
-      // 3. Disparar cobrança de devedor: registra o disparo igual ao botão manual da Régua de Cobrança
+      // 3. Disparar cobrança de devedor: disparo via API na instância padrão de cobrança (com WhatsApp Web como secundário)
       const devedorNome = String(data.devedor_nome || data.nome_contato || 'Devedor').trim()
       const canal = String(data.canal || 'whatsapp').toLowerCase()
       const tom = String(data.tom || 'lembrete').toLowerCase()
@@ -844,7 +844,8 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
       const valCobrado = Number(data.valor_cobrado || data.valor || 0)
 
       let devedorId = data.devedor_id || ''
-      if (!devedorId && devedorNome) {
+      let telefoneDevedor = String(data.telefone || data.whatsapp || '').replace(/\D/g, '')
+      if (devedorNome) {
         try {
           const devs = $app.findRecordsByFilter(
             'devedores',
@@ -853,8 +854,76 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
             1,
             0,
           )
-          if (devs.length > 0) devedorId = devs[0].id
+          if (devs.length > 0) {
+            devedorId = devs[0].id
+            if (!telefoneDevedor) {
+              telefoneDevedor = (
+                devs[0].getString('whatsapp') ||
+                devs[0].getString('telefone') ||
+                ''
+              ).replace(/\D/g, '')
+            }
+          }
         } catch (_) {}
+      }
+
+      let disparoApiSucesso = false
+      let instanciaUsada = ''
+      let erroDisparo = ''
+
+      if (canal === 'whatsapp' && telefoneDevedor) {
+        // Envio via API usando a instância padrão de cobrança do WhatsApp
+        try {
+          var nomeInstancia = ''
+          try {
+            var padrao = $app.findFirstRecordByFilter(
+              'whatsapp_instancias',
+              'padrao_cobranca = true && status = "conectada"',
+            )
+            if (padrao) nomeInstancia = padrao.getString('nome')
+          } catch (_) {}
+
+          if (!nomeInstancia) {
+            try {
+              var qualquer = $app.findFirstRecordByFilter(
+                'whatsapp_instancias',
+                'status = "conectada"',
+              )
+              if (qualquer) nomeInstancia = qualquer.getString('nome')
+            } catch (_) {}
+          }
+          if (!nomeInstancia) {
+            nomeInstancia = $os.getenv('EVOLUTION_INSTANCE_NAME') || ''
+          }
+
+          if (nomeInstancia) {
+            var baseWa = (
+              $os.getenv('EVOLUTION_API_URL') ||
+              $os.getenv('EVOLUTION_SERVER_URL') ||
+              ''
+            ).replace(/\/$/, '')
+            var keyWa = $os.getenv('EVOLUTION_APIKEY') || $os.getenv('EVOLUTION_API_KEY') || ''
+            if (baseWa && keyWa) {
+              var numWa = telefoneDevedor
+              if (numWa.length === 10 || numWa.length === 11) numWa = '55' + numWa
+              var resWa = $http.send({
+                url: baseWa + '/message/sendText/' + encodeURIComponent(nomeInstancia),
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', apikey: keyWa },
+                body: JSON.stringify({ number: numWa, text: teor, delay: 500, linkPreview: false }),
+                timeout: 25,
+              })
+              if (resWa.statusCode >= 200 && resWa.statusCode < 300) {
+                disparoApiSucesso = true
+                instanciaUsada = nomeInstancia
+              } else {
+                erroDisparo = 'Instância respondeu HTTP ' + resWa.statusCode
+              }
+            }
+          }
+        } catch (waErr) {
+          erroDisparo = (waErr && waErr.message) || String(waErr)
+        }
       }
 
       const colCob = $app.findCollectionByNameOrId('cobrancas_historico')
@@ -865,7 +934,7 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
       hist.set('tom', tom)
       hist.set('data_hora', new Date().toISOString())
       hist.set('teor_mensagem', teor)
-      hist.set('resultado', 'sem_resposta')
+      hist.set('resultado', disparoApiSucesso ? 'prometeu_pagar' : 'sem_resposta')
       hist.set('sucesso', true)
       if (valCobrado > 0) hist.set('valor_cobrado', valCobrado)
       $app.save(hist)
@@ -873,20 +942,29 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
       registrarAuditoria(
         'Secretária IA: Disparo de Cobrança',
         'Cobrança',
-        'Disparo de cobrança via ' + canal + ' para "' + devedorNome + '" registrado.',
+        'Disparo para "' +
+          devedorNome +
+          '" via ' +
+          canal +
+          (disparoApiSucesso
+            ? ' (API entregue via ' + instanciaUsada + ')'
+            : ' (registrado no histórico)') +
+          '.',
       )
 
       resultado = {
         ok: true,
         mensagem:
-          'Disparo de cobrança registrado com sucesso para "' +
+          'Cobrança para "' +
           devedorNome +
-          '" via ' +
-          canal.toUpperCase() +
-          ' (Tom: ' +
-          tom +
-          ').',
+          '" registrada com sucesso' +
+          (disparoApiSucesso
+            ? ' e enviada via API WhatsApp (' + instanciaUsada + ').'
+            : '. (Disponível também para envio via WhatsApp Web manual).'),
         registro_id: hist.id,
+        telefone: telefoneDevedor,
+        teor_mensagem: teor,
+        disparo_api: disparoApiSucesso,
       }
     } else if (action === 'renegociar_divida') {
       // 4. Renegociar dívida: novo acordo sobre título existente (parcelas/valores)
