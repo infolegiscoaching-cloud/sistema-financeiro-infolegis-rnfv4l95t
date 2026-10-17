@@ -12,6 +12,161 @@
 //  GET  /backend/v1/agent/conversations/{id}/messages
 // ============================================================
 
+function normalizarTexto(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+function proximoNumeroRecibo() {
+  try {
+    const records = $app.findRecordsByFilter('recibos', '', '-numero', 1, 0)
+    if (records.length > 0) {
+      const ult = records[0].getInt('numero')
+      if (ult > 0) return ult + 1
+    }
+  } catch (_) {}
+  return 1001
+}
+
+function buscarPagadorAutocomplete(termo) {
+  if (!termo) return null
+  const termoNorm = normalizarTexto(termo)
+  const termoLimpo = termo.replace(/"/g, '')
+
+  // 1. Clientes
+  try {
+    const clientes = $app.findRecordsByFilter(
+      'clientes',
+      'nome ~ "' + termoLimpo + '" || cpf_cnpj ~ "' + termoLimpo + '"',
+      '-created',
+      1,
+      0,
+    )
+    if (clientes.length > 0) {
+      const c = clientes[0]
+      return {
+        nome: c.getString('nome'),
+        documento: c.getString('cpf_cnpj'),
+        endereco: c.getString('endereco'),
+        tipo: 'cliente',
+        id: c.id,
+      }
+    }
+  } catch (_) {}
+
+  // 2. Alunos
+  try {
+    const alunos = $app.findRecordsByFilter(
+      'alunos',
+      'nome ~ "' + termoLimpo + '" || cpf ~ "' + termoLimpo + '"',
+      '-created',
+      1,
+      0,
+    )
+    if (alunos.length > 0) {
+      const a = alunos[0]
+      return {
+        nome: a.getString('nome'),
+        documento: a.getString('cpf'),
+        endereco: a.getString('endereco'),
+        tipo: 'aluno',
+        id: a.id,
+      }
+    }
+  } catch (_) {}
+
+  // 3. Fornecedores
+  try {
+    const fornecedores = $app.findRecordsByFilter(
+      'fornecedores',
+      'nome ~ "' + termoLimpo + '" || cpf_cnpj ~ "' + termoLimpo + '"',
+      '-created',
+      1,
+      0,
+    )
+    if (fornecedores.length > 0) {
+      const f = fornecedores[0]
+      return {
+        nome: f.getString('nome'),
+        documento: f.getString('cpf_cnpj'),
+        endereco: f.getString('endereco'),
+        tipo: 'fornecedor',
+        id: f.id,
+      }
+    }
+  } catch (_) {}
+
+  return null
+}
+
+function montarSystemPrompt(userRole, userName) {
+  const isAdmin = userRole === 'Administrador'
+
+  return (
+    'Você é a Secretária e Assessora Financeira Executiva Oficial do Sistema Financeiro Infolegis. ' +
+    'Você atende o usuário ' +
+    (userName || 'Usuário') +
+    ' (Perfil: ' +
+    (userRole || 'Operador') +
+    '). ' +
+    'Você possui conhecimento integral de TODAS as coleções do sistema: ' +
+    '1. Contas a Pagar e Contas a Receber (receitas, despesas, vencimentos, liquidações, baixas parciais por saldo_restante); ' +
+    '2. Clientes e Fornecedores (cadastros PF/PJ, CNPJ, dados de contato, endereço); ' +
+    '3. Turmas, Alunos e Matrículas (cursos, matrículas ativas, parcelamentos e documentos); ' +
+    '4. Devedores, Inadimplência e Histórico de Cobranças (ranking de inadimplentes, >60 dias, régua de cobrança); ' +
+    '5. Acordos de Renegociação (renegociações ativas, cancelamento e parcelas); ' +
+    '6. Colaboradores, Comissões, PLR e Vales/Adiantamentos; ' +
+    '7. Prestação de Contas (parceiros, fechamentos mensais, repasses e despesas de parceiros); ' +
+    '8. Saldos e Contas Bancárias/Caixa, além de Transferências entre Caixas PJ/PF; ' +
+    '9. Assinaturas Digitais de documentos e pacotes de matrícula; ' +
+    '10. Recibos Avulsos (A4 ou carnê) e emissão de comprovantes; ' +
+    '11. Cursos e Treinamentos cadastrados. ' +
+    '\n\nDIRETRIZES DE COMUNICAÇÃO: ' +
+    '- Português do Brasil, tom executivo, corporativo, polido, claro e objetivo. ' +
+    '- Formate SEMPRE valores monetários em R$ 1.234,56 e datas em DD/MM/AAAA. ' +
+    '- Sem uso de termos informais. ' +
+    '- HONESTIDADE: Se a informação não existir nos registros, responda: "Não possuo essa informação nos registros financeiros atuais do sistema." NUNCA invente números, devedores ou cadastros. ' +
+    '\n\nREGRAS DE PERMISSÃO POR PERFIL: ' +
+    (isAdmin
+      ? 'O usuário logado é ADMINISTRADOR: ele tem permissão total para pedir QUALQUER ação e consulta no sistema. '
+      : 'O usuário NÃO é Administrador (Perfil: ' +
+        userRole +
+        '). Ele pode solicitar ações operacionais normais (emitir recibo, lançar receitas, registrar despesas, marcar contas pagas, renegociar dívidas, matricular alunos, cadastrar fornecedores e parceiros, disparar cobranças). ' +
+        'PORÉM, se ele solicitar ações EXCLUSIVAS DE ADMINISTRADOR (como cadastrar/excluir usuários do sistema, trocar senhas de outros usuários ou alterar permissões de perfis), você DEVE RECUSAR educadamente informando: "Esta ação é restrita a administradores do sistema e não pode ser executada pelo seu perfil atual." ') +
+    '\n\nCRITÉRIOS DE NEGÓCIO DO PAINEL: ' +
+    '- Títulos em aberto = status "pendente", respeitando baixas parciais via saldo_restante. ' +
+    '- Inadimplência = contas a receber vencidas e pendentes agrupadas por devedor único. ' +
+    '- Projeção de fluxo de caixa = entradas previstas menos saídas previstas somado ao saldo de caixa/bancos, ignorando vales operacionais. ' +
+    '\n\nCAPACIDADE DE EXECUTAR TAREFAS PELO CHAT COM CONFIRMAÇÃO PRÉVIA: ' +
+    'Quando o usuário pedir para executar uma tarefa operacional, você DEVE primeiro propor a ação para que ele confirme. NUNCA diga que já realizou a gravação antes de haver a confirmação do usuário. ' +
+    'Apresente os dados da ação com clareza e pergunte explicitamente: "Deseja confirmar a execução desta ação?". ' +
+    'No final da sua resposta, adicione OBRIGATORIAMENTE um bloco JSON formatado com a tag action_proposal: ' +
+    '\n```action_proposal\n' +
+    '{\n' +
+    '  "action": "marcar_pago" | "registrar_despesa" | "cancelar_acordo" | "cadastrar_cliente" | "emitir_recibo" | "lancar_receita" | "disparar_cobranca" | "renegociar_divida" | "matricular_aluno" | "cadastrar_fornecedor" | "cadastrar_parceiro",\n' +
+    '  "title": "Título descritivo da ação",\n' +
+    '  "summary": "Resumo objetivo da operação",\n' +
+    '  "data": { ...campos relevantes para a ação... }\n' +
+    '}\n' +
+    '```\n' +
+    'Exemplos de campos no data para cada ação:\n' +
+    '1. emitir_recibo: {"nome_pessoa": "...", "documento": "...", "endereco": "...", "valor": 500.00, "natureza": "Entrada"|"Saida", "descricao": "...", "layout": "a4"|"carne", "forma_pagamento": "PIX"}\n' +
+    '2. lancar_receita: {"cliente_nome": "...", "valor": 1200.00, "data_vencimento": "AAAA-MM-DD", "descricao": "...", "setor": "Cursos", "origem": "Turmas"}\n' +
+    '3. disparar_cobranca: {"devedor_nome": "...", "canal": "whatsapp"|"email"|"telefone", "tom": "amigavel"|"firme"|"lembrete", "teor_mensagem": "...", "valor_cobrado": 850.00}\n' +
+    '4. renegociar_divida: {"devedor_nome": "...", "valor_original": 2000.00, "valor_acordo": 1800.00, "parcelas": 3, "valor_parcela": 600.00, "data_primeiro_vencimento": "AAAA-MM-DD", "observacao": "..."}\n' +
+    '5. matricular_aluno: {"nome_aluno": "...", "nome_turma": "...", "cpf": "...", "telefone": "...", "email": "..."}\n' +
+    '6. cadastrar_fornecedor: {"nome": "...", "tipo": "pj"|"pf", "cpf_cnpj": "...", "telefone": "...", "email": "..."}\n' +
+    '7. cadastrar_parceiro: {"nome": "...", "percentual": 20, "base_calculo": "lucro"|"receita", "setores": ["Cursos"]}\n' +
+    '8. marcar_pago: {"conta_id": "...", "descricao": "...", "valor_pago": 350.00, "data_pagamento": "AAAA-MM-DD", "forma_pagamento": "pix"}\n' +
+    '9. registrar_despesa: {"descricao": "...", "valor": 350.00, "data_vencimento": "AAAA-MM-DD", "setor": "Operacional"}\n' +
+    '10. cancelar_acordo: {"acordo_id": "...", "codigo": "AC-...", "motivo": "..."}\n' +
+    '11. cadastrar_cliente: {"nome": "...", "tipo": "pj"|"pf", "cpf_cnpj": "...", "telefone": "..."}'
+  )
+}
+
 routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
   try {
     const body = e.requestInfo().body || {}
@@ -21,11 +176,12 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
     if (!body.message || !String(body.message).trim()) {
       return e.badRequestError('A mensagem é obrigatória')
     }
-    if (body.adminOnly) {
-      const userRole = authUser.getString('role')
-      if (userRole !== 'Administrador') {
-        return e.forbiddenError('Acesso restrito ao perfil de Administrador')
-      }
+
+    const userRole = authUser.getString('role') || 'Operador'
+    const userName = authUser.getString('name') || 'Usuário'
+
+    if (body.adminOnly && userRole !== 'Administrador') {
+      return e.forbiddenError('Acesso restrito ao perfil de Administrador')
     }
 
     const msgCol = $app.findCollectionByNameOrId('agent_messages')
@@ -51,46 +207,7 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
       0,
     )
 
-    const FIN_SYSTEM_PROMPT =
-      'Você é a Secretária e Assessora Financeira Executiva Oficial do Sistema Financeiro Infolegis. ' +
-      'Você possui conhecimento integral de TODAS as coleções do sistema: ' +
-      '1. Contas a Pagar e Contas a Receber (receitas, despesas, vencimentos, liquidações, baixas parciais por saldo_restante); ' +
-      '2. Clientes e Fornecedores (cadastros PF/PJ, CNPJ, dados de contato); ' +
-      '3. Turmas, Alunos e Matrículas (cursos, matrículas ativas, parcelamentos e documentos); ' +
-      '4. Devedores, Inadimplência e Histórico de Cobranças (ranking de inadimplentes, >60 dias, régua de cobrança); ' +
-      '5. Acordos de Renegociação (renegociações ativas, cancelamento e parcelas); ' +
-      '6. Colaboradores, Comissões, PLR e Vales/Adiantamentos; ' +
-      '7. Prestação de Contas (parceiros, fechamentos mensais, repasses e despesas de parceiros); ' +
-      '8. Saldos e Contas Bancárias/Caixa, além de Transferências entre Caixas PJ/PF; ' +
-      '9. Assinaturas Digitais de documentos e pacotes de matrícula; ' +
-      '10. Cursos e Treinamentos cadastrados. ' +
-      '\n\nDIRETRIZES DE COMUNICAÇÃO: ' +
-      '- Português do Brasil, tom executivo, corporativo, polido, claro e objetivo. ' +
-      '- Formate SEMPRE valores monetários em R$ 1.234,56 e datas em DD/MM/AAAA. ' +
-      '- Sem uso de termos informais. ' +
-      '- HONESTIDADE: Se a informação não existir nos registros, responda: "Não possuo essa informação nos registros financeiros atuais do sistema." NUNCA invente números, devedores ou cadastros. ' +
-      '\n\nCRITÉRIOS DE NEGÓCIO DO PAINEL: ' +
-      '- Títulos em aberto = status "pendente", respeitando baixas parciais via saldo_restante. ' +
-      '- Inadimplência = contas a receber vencidas e pendentes agrupadas por devedor único. ' +
-      '- Projeção de fluxo de caixa = entradas previstas menos saídas previstas somado ao saldo de caixa/bancos, ignorando vales operacionais. ' +
-      '\n\nCAPACIDADE DE EXECUTAR TAREFAS PELO CHAT COM CONFIRMAÇÃO PRÉVIA: ' +
-      'Quando o usuário pedir para executar uma tarefa operacional (ex.: marcar conta como paga, registrar despesa, cancelar acordo, cadastrar cliente, etc.), ' +
-      'você DEVE primeiro propor a ação para que ele confirme. NUNCA diga que já realizou a gravação antes de haver a confirmação do usuário. ' +
-      'Apresente os dados da ação com clareza e pergunte explicitamente: "Deseja confirmar a execução desta ação?". ' +
-      'No final da sua resposta, adicione OBRIGATORIAMENTE um bloco JSON formatado com a tag action_proposal: ' +
-      '\n```action_proposal\n' +
-      '{\n' +
-      '  "action": "marcar_pago" | "registrar_despesa" | "cancelar_acordo" | "cadastrar_cliente" | "registrar_receita",\n' +
-      '  "title": "Título curto da ação",\n' +
-      '  "summary": "Resumo objetivo da operação",\n' +
-      '  "data": { ...campos relevantes para a ação... }\n' +
-      '}\n' +
-      '```\n' +
-      'Exemplos de campos no data: ' +
-      '- marcar_pago: {"conta_id": "...", "descricao": "...", "valor_pago": 350.00, "data_pagamento": "AAAA-MM-DD", "forma_pagamento": "pix", "tipo_saida": "pagamento"} ' +
-      '- registrar_despesa: {"descricao": "...", "valor": 350.00, "data_vencimento": "AAAA-MM-DD", "setor": "Operacional", "fornecedor_nome": "..."} ' +
-      '- cancelar_acordo: {"acordo_id": "...", "codigo": "AC-...", "motivo": "..."} ' +
-      '- cadastrar_cliente: {"nome": "...", "tipo": "pj" | "pf", "cpf_cnpj": "...", "telefone": "...", "email": "..."} '
+    const FIN_SYSTEM_PROMPT = montarSystemPrompt(userRole, userName)
 
     const messages = [{ role: 'system', content: FIN_SYSTEM_PROMPT }]
     for (let i = 0; i < history.length; i++) {
@@ -249,11 +366,12 @@ routerAdd('POST', '/backend/v1/agent/chat', (e) => {
     if (!body.message || !String(body.message).trim()) {
       return e.badRequestError('A mensagem é obrigatória')
     }
-    if (body.adminOnly) {
-      const userRole = authUser.getString('role')
-      if (userRole !== 'Administrador') {
-        return e.forbiddenError('Acesso restrito ao perfil de Administrador')
-      }
+
+    const userRole = authUser.getString('role') || 'Operador'
+    const userName = authUser.getString('name') || 'Usuário'
+
+    if (body.adminOnly && userRole !== 'Administrador') {
+      return e.forbiddenError('Acesso restrito ao perfil de Administrador')
     }
 
     const col = $app.findCollectionByNameOrId('agent_messages')
@@ -279,46 +397,7 @@ routerAdd('POST', '/backend/v1/agent/chat', (e) => {
       0,
     )
 
-    const FIN_SYSTEM_PROMPT =
-      'Você é a Secretária e Assessora Financeira Executiva Oficial do Sistema Financeiro Infolegis. ' +
-      'Você possui conhecimento integral de TODAS as coleções do sistema: ' +
-      '1. Contas a Pagar e Contas a Receber (receitas, despesas, vencimentos, liquidações, baixas parciais por saldo_restante); ' +
-      '2. Clientes e Fornecedores (cadastros PF/PJ, CNPJ, dados de contato); ' +
-      '3. Turmas, Alunos e Matrículas (cursos, matrículas ativas, parcelamentos e documentos); ' +
-      '4. Devedores, Inadimplência e Histórico de Cobranças (ranking de inadimplentes, >60 dias, régua de cobrança); ' +
-      '5. Acordos de Renegociação (renegociações ativas, cancelamento e parcelas); ' +
-      '6. Colaboradores, Comissões, PLR e Vales/Adiantamentos; ' +
-      '7. Prestação de Contas (parceiros, fechamentos mensais, repasses e despesas de parceiros); ' +
-      '8. Saldos e Contas Bancárias/Caixa, além de Transferências entre Caixas PJ/PF; ' +
-      '9. Assinaturas Digitais de documentos e pacotes de matrícula; ' +
-      '10. Cursos e Treinamentos cadastrados. ' +
-      '\n\nDIRETRIZES DE COMUNICAÇÃO: ' +
-      '- Português do Brasil, tom executivo, corporativo, polido, claro e objetivo. ' +
-      '- Formate SEMPRE valores monetários em R$ 1.234,56 e datas em DD/MM/AAAA. ' +
-      '- Sem uso de termos informais. ' +
-      '- HONESTIDADE: Se a informação não existir nos registros, responda: "Não possuo essa informação nos registros financeiros atuais do sistema." NUNCA invente números, devedores ou cadastros. ' +
-      '\n\nCRITÉRIOS DE NEGÓCIO DO PAINEL: ' +
-      '- Títulos em aberto = status "pendente", respeitando baixas parciais via saldo_restante. ' +
-      '- Inadimplência = contas a receber vencidas e pendentes agrupadas por devedor único. ' +
-      '- Projeção de fluxo de caixa = entradas previstas menos saídas previstas somado ao saldo de caixa/bancos, ignorando vales operacionais. ' +
-      '\n\nCAPACIDADE DE EXECUTAR TAREFAS PELO CHAT COM CONFIRMAÇÃO PRÉVIA: ' +
-      'Quando o usuário pedir para executar uma tarefa operacional (ex.: marcar conta como paga, registrar despesa, cancelar acordo, cadastrar cliente, etc.), ' +
-      'você DEVE primeiro propor a ação para que ele confirme. NUNCA diga que já realizou a gravação antes de haver a confirmação do usuário. ' +
-      'Apresente os dados da ação com clareza e pergunte explicitamente: "Deseja confirmar a execução desta ação?". ' +
-      'No final da sua resposta, adicione OBRIGATORIAMENTE um bloco JSON formatado com a tag action_proposal: ' +
-      '\n```action_proposal\n' +
-      '{\n' +
-      '  "action": "marcar_pago" | "registrar_despesa" | "cancelar_acordo" | "cadastrar_cliente" | "registrar_receita",\n' +
-      '  "title": "Título curto da ação",\n' +
-      '  "summary": "Resumo objetivo da operação",\n' +
-      '  "data": { ...campos relevantes para a ação... }\n' +
-      '}\n' +
-      '```\n' +
-      'Exemplos de campos no data: ' +
-      '- marcar_pago: {"conta_id": "...", "descricao": "...", "valor_pago": 350.00, "data_pagamento": "AAAA-MM-DD", "forma_pagamento": "pix", "tipo_saida": "pagamento"} ' +
-      '- registrar_despesa: {"descricao": "...", "valor": 350.00, "data_vencimento": "AAAA-MM-DD", "setor": "Operacional", "fornecedor_nome": "..."} ' +
-      '- cancelar_acordo: {"acordo_id": "...", "codigo": "AC-...", "motivo": "..."} ' +
-      '- cadastrar_cliente: {"nome": "...", "tipo": "pj" | "pf", "cpf_cnpj": "...", "telefone": "...", "email": "..."} '
+    const FIN_SYSTEM_PROMPT = montarSystemPrompt(userRole, userName)
 
     const messages = [{ role: 'system', content: FIN_SYSTEM_PROMPT }]
     for (let i = 0; i < history.length; i++) {
@@ -413,10 +492,8 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
     const userId = authUser && authUser.id
     if (!userId) return e.unauthorizedError('Autenticação necessária')
 
-    const userRole = authUser.getString('role')
-    if (userRole !== 'Administrador') {
-      return e.forbiddenError('Apenas administradores podem executar ações no sistema')
-    }
+    const userRole = authUser.getString('role') || 'Operador'
+    const userName = authUser.getString('name') || 'Usuário'
 
     const body = e.requestInfo().body || {}
     const action = String(body.action || '').trim()
@@ -425,6 +502,38 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
 
     if (!action) {
       return e.badRequestError('Ação não informada')
+    }
+
+    // Regra de Permissão: Administrador pode qualquer ação. Demais perfis podem tudo operacional,
+    // exceto ações exclusivas de administrador (gestão de usuários, permissões, etc.)
+    const ACOES_EXCLUSIVAS_ADMIN = [
+      'gerenciar_usuarios',
+      'criar_usuario',
+      'excluir_usuario',
+      'alterar_permissao',
+      'editar_usuario',
+    ]
+
+    if (userRole !== 'Administrador' && ACOES_EXCLUSIVAS_ADMIN.includes(action)) {
+      return e.forbiddenError(
+        'Ação exclusiva para usuários com perfil de Administrador. Seu perfil atual (' +
+          userRole +
+          ') não possui permissão para esta operação.',
+      )
+    }
+
+    function registrarAuditoria(acao, area, detalhe) {
+      try {
+        const auditCol = $app.findCollectionByNameOrId('audit_log')
+        const aud = new Record(auditCol)
+        aud.set('usuario', userId)
+        aud.set('usuario_nome', userName)
+        aud.set('usuario_email', authUser.getString('email'))
+        aud.set('acao', acao)
+        aud.set('area', area)
+        aud.set('detalhe', detalhe)
+        $app.save(aud)
+      } catch (_) {}
     }
 
     let resultado = { ok: false, mensagem: '' }
@@ -462,21 +571,11 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
       if (data.forma_pagamento) contaRec.set('forma_pagamento', data.forma_pagamento)
       $app.save(contaRec)
 
-      // Registrar auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const aud = new Record(auditCol)
-        aud.set('usuario', userId)
-        aud.set('usuario_nome', authUser.getString('name') || 'Admin')
-        aud.set('usuario_email', authUser.getString('email'))
-        aud.set('acao', 'Secretária IA: Marcar Conta como Paga')
-        aud.set('area', 'Contas a Pagar')
-        aud.set(
-          'detalhe',
-          'Conta "' + contaRec.getString('descricao') + '" marcada como paga via chat.',
-        )
-        $app.save(aud)
-      } catch (_) {}
+      registrarAuditoria(
+        'Secretária IA: Marcar Conta como Paga',
+        'Contas a Pagar',
+        'Conta "' + contaRec.getString('descricao') + '" marcada como paga via chat.',
+      )
 
       resultado = {
         ok: true,
@@ -507,18 +606,11 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
       if (data.observacao) rec.set('observacao', data.observacao)
       $app.save(rec)
 
-      // Auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const aud = new Record(auditCol)
-        aud.set('usuario', userId)
-        aud.set('usuario_nome', authUser.getString('name') || 'Admin')
-        aud.set('usuario_email', authUser.getString('email'))
-        aud.set('acao', 'Secretária IA: Registrar Despesa')
-        aud.set('area', 'Contas a Pagar')
-        aud.set('detalhe', 'Despesa "' + desc + '" no valor de R$ ' + val + ' cadastrada via chat.')
-        $app.save(aud)
-      } catch (_) {}
+      registrarAuditoria(
+        'Secretária IA: Registrar Despesa',
+        'Contas a Pagar',
+        'Despesa "' + desc + '" no valor de R$ ' + val + ' cadastrada via chat.',
+      )
 
       resultado = {
         ok: true,
@@ -554,23 +646,16 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
       }
 
       acordoRec.set('status', 'Cancelado')
-      const motivo = data.motivo || 'Cancelamento solicitado pelo Administrador via Secretária IA.'
+      const motivo = data.motivo || 'Cancelamento solicitado via Secretária IA.'
       const obsAtual = acordoRec.getString('observacao')
       acordoRec.set('observacao', (obsAtual ? obsAtual + '\n' : '') + '[Cancelado]: ' + motivo)
       $app.save(acordoRec)
 
-      // Auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const aud = new Record(auditCol)
-        aud.set('usuario', userId)
-        aud.set('usuario_nome', authUser.getString('name') || 'Admin')
-        aud.set('usuario_email', authUser.getString('email'))
-        aud.set('acao', 'Secretária IA: Cancelamento de Acordo')
-        aud.set('area', 'Acordos de Renegociação')
-        aud.set('detalhe', 'Acordo ' + acordoRec.getString('codigo') + ' cancelado via chat.')
-        $app.save(aud)
-      } catch (_) {}
+      registrarAuditoria(
+        'Secretária IA: Cancelamento de Acordo',
+        'Acordos de Renegociação',
+        'Acordo ' + acordoRec.getString('codigo') + ' cancelado via chat.',
+      )
 
       resultado = {
         ok: true,
@@ -599,22 +684,477 @@ routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
       if (data.estado) rec.set('estado', data.estado)
       $app.save(rec)
 
-      // Auditoria
-      try {
-        const auditCol = $app.findCollectionByNameOrId('audit_log')
-        const aud = new Record(auditCol)
-        aud.set('usuario', userId)
-        aud.set('usuario_nome', authUser.getString('name') || 'Admin')
-        aud.set('usuario_email', authUser.getString('email'))
-        aud.set('acao', 'Secretária IA: Cadastrar Cliente')
-        aud.set('area', 'Clientes')
-        aud.set('detalhe', 'Cliente "' + nome + '" cadastrado via chat.')
-        $app.save(aud)
-      } catch (_) {}
+      registrarAuditoria(
+        'Secretária IA: Cadastrar Cliente',
+        'Clientes',
+        'Cliente "' + nome + '" cadastrado via chat.',
+      )
 
       resultado = {
         ok: true,
         mensagem: 'Cliente "' + nome + '" cadastrado com sucesso com ID ' + rec.id + '.',
+        registro_id: rec.id,
+      }
+    } else if (action === 'emitir_recibo') {
+      // 1. Emitir recibo avulso com autocomplete de pagador e layout A4/carnê
+      let nomePessoa = String(data.nome_pessoa || data.pagador || '').trim()
+      let documento = String(data.documento || data.cpf_cnpj || '').trim()
+      let endereco = String(data.endereco || '').trim()
+
+      if (!nomePessoa) {
+        return e.badRequestError(
+          'Nome do pagador/beneficiário é obrigatório para emissão de recibo.',
+        )
+      }
+
+      // Autocomplete preventivo: se documento ou endereço estiverem em branco, tenta auto-completar
+      if (!documento || !endereco) {
+        const pagadorAuto = buscarPagadorAutocomplete(nomePessoa)
+        if (pagadorAuto) {
+          if (!documento && pagadorAuto.documento) documento = pagadorAuto.documento
+          if (!endereco && pagadorAuto.endereco) endereco = pagadorAuto.endereco
+          if (pagadorAuto.nome && !nomePessoa) nomePessoa = pagadorAuto.nome
+        }
+      }
+
+      const valor = Number(data.valor || 0)
+      if (valor <= 0) {
+        return e.badRequestError('Valor do recibo deve ser maior que zero.')
+      }
+
+      const numRecibo = proximoNumeroRecibo()
+      const dataEmissao = data.data || new Date().toISOString().slice(0, 10)
+      const natureza = String(data.natureza || 'Entrada') === 'Saida' ? 'Saida' : 'Entrada'
+      const descricao = String(
+        data.descricao || 'Referente a serviços prestados / pagamentos.',
+      ).trim()
+      const layout = data.layout === 'carne' ? 'carne' : 'a4'
+
+      const colRecibos = $app.findCollectionByNameOrId('recibos')
+      const rec = new Record(colRecibos)
+      rec.set('numero', numRecibo)
+      rec.set('tipo', data.tipo || 'avulso')
+      rec.set('origem', data.origem || 'avulso')
+      rec.set('natureza', natureza)
+      rec.set('nome_pessoa', nomePessoa)
+      if (documento) rec.set('documento', documento)
+      if (endereco) rec.set('endereco', endereco)
+      rec.set('valor', valor)
+      rec.set('data', dataEmissao)
+      rec.set('descricao', descricao)
+      if (data.forma_pagamento) rec.set('forma_pagamento', data.forma_pagamento)
+      if (data.observacao) rec.set('observacao', data.observacao)
+      $app.save(rec)
+
+      registrarAuditoria(
+        'Secretária IA: Emitir Recibo',
+        'Recibos',
+        'Recibo Nº ' +
+          numRecibo +
+          ' emitido para "' +
+          nomePessoa +
+          '" no valor de R$ ' +
+          valor.toFixed(2),
+      )
+
+      resultado = {
+        ok: true,
+        mensagem:
+          'Recibo Nº ' +
+          numRecibo +
+          ' emitido com sucesso para "' +
+          nomePessoa +
+          '" no valor de R$ ' +
+          valor.toFixed(2).replace('.', ',') +
+          '. Pré-visualização pronta para impressão.',
+        registro_id: rec.id,
+        recibo: {
+          id: rec.id,
+          numero: numRecibo,
+          tipo: data.tipo || 'avulso',
+          origem: data.origem || 'avulso',
+          natureza: natureza,
+          nome_pessoa: nomePessoa,
+          documento: documento,
+          endereco: endereco,
+          valor: valor,
+          data: dataEmissao,
+          descricao: descricao,
+          forma_pagamento: data.forma_pagamento || '',
+          observacao: data.observacao || '',
+        },
+        layout: layout,
+        abrir_impressao: true,
+      }
+    } else if (action === 'lancar_receita' || action === 'registrar_receita') {
+      // 2. Lançar receita (conta a receber): cliente/aluno, valor, vencimento, descrição, setor/origem
+      const clienteNome = String(
+        data.cliente_nome || data.cliente || data.aluno_nome || data.aluno || '',
+      ).trim()
+      const desc = String(data.descricao || 'Receita - ' + clienteNome).trim()
+      const val = Number(data.valor || 0)
+      if (val <= 0) {
+        return e.badRequestError('Valor da receita deve ser maior que zero.')
+      }
+      const venc = data.data_vencimento || data.vencimento || new Date().toISOString().slice(0, 10)
+      const setor = data.setor || 'Operacional'
+      const origem = data.origem || 'Secretária IA'
+
+      const col = $app.findCollectionByNameOrId('contas_receber')
+      const rec = new Record(col)
+      rec.set('descricao', desc)
+      rec.set('valor', val)
+      rec.set('saldo_restante', val)
+      rec.set('data_vencimento', venc)
+      rec.set('status', 'pendente')
+      rec.set('setor', setor)
+      rec.set('origem', origem)
+      if (data.cliente_id) rec.set('cliente', data.cliente_id)
+      if (data.observacao) rec.set('observacao', data.observacao)
+      $app.save(rec)
+
+      registrarAuditoria(
+        'Secretária IA: Lançar Receita',
+        'Contas a Receber',
+        'Receita "' + desc + '" no valor de R$ ' + val + ' lançada com vencimento em ' + venc,
+      )
+
+      resultado = {
+        ok: true,
+        mensagem:
+          'Receita "' +
+          desc +
+          '" de R$ ' +
+          val.toFixed(2).replace('.', ',') +
+          ' com vencimento em ' +
+          venc +
+          ' lançada com sucesso em Contas a Receber.',
+        registro_id: rec.id,
+      }
+    } else if (action === 'disparar_cobranca') {
+      // 3. Disparar cobrança de devedor: registra o disparo igual ao botão manual da Régua de Cobrança
+      const devedorNome = String(data.devedor_nome || data.nome_contato || 'Devedor').trim()
+      const canal = String(data.canal || 'whatsapp').toLowerCase()
+      const tom = String(data.tom || 'lembrete').toLowerCase()
+      const teor = String(
+        data.teor_mensagem ||
+          data.mensagem ||
+          'Lembrete de cobrança emitido via Secretária Infolegis.',
+      ).trim()
+      const valCobrado = Number(data.valor_cobrado || data.valor || 0)
+
+      let devedorId = data.devedor_id || ''
+      if (!devedorId && devedorNome) {
+        try {
+          const devs = $app.findRecordsByFilter(
+            'devedores',
+            'nome ~ "' + devedorNome.replace(/"/g, '') + '"',
+            '-created',
+            1,
+            0,
+          )
+          if (devs.length > 0) devedorId = devs[0].id
+        } catch (_) {}
+      }
+
+      const colCob = $app.findCollectionByNameOrId('cobrancas_historico')
+      const hist = new Record(colCob)
+      if (devedorId) hist.set('devedor', devedorId)
+      hist.set('nome_contato', devedorNome)
+      hist.set('canal', canal)
+      hist.set('tom', tom)
+      hist.set('data_hora', new Date().toISOString())
+      hist.set('teor_mensagem', teor)
+      hist.set('resultado', 'sem_resposta')
+      hist.set('sucesso', true)
+      if (valCobrado > 0) hist.set('valor_cobrado', valCobrado)
+      $app.save(hist)
+
+      registrarAuditoria(
+        'Secretária IA: Disparo de Cobrança',
+        'Cobrança',
+        'Disparo de cobrança via ' + canal + ' para "' + devedorNome + '" registrado.',
+      )
+
+      resultado = {
+        ok: true,
+        mensagem:
+          'Disparo de cobrança registrado com sucesso para "' +
+          devedorNome +
+          '" via ' +
+          canal.toUpperCase() +
+          ' (Tom: ' +
+          tom +
+          ').',
+        registro_id: hist.id,
+      }
+    } else if (action === 'renegociar_divida') {
+      // 4. Renegociar dívida: novo acordo sobre título existente (parcelas/valores)
+      const devedorNome = String(data.devedor_nome || data.cliente || 'Devedor').trim()
+      const valOriginal = Number(data.valor_original || data.valor_total || 0)
+      const valAcordo = Number(data.valor_acordo || valOriginal)
+      const parcelas = Math.max(1, parseInt(String(data.parcelas || '1'), 10))
+      const valParcela = Number(data.valor_parcela || valAcordo / parcelas)
+      const primeiroVenc = data.data_primeiro_vencimento || new Date().toISOString().slice(0, 10)
+      const codigoAcordo = 'AC-' + Math.floor(1000 + Math.random() * 9000)
+
+      let devedorId = data.devedor_id || ''
+      if (!devedorId && devedorNome) {
+        try {
+          const devs = $app.findRecordsByFilter(
+            'devedores',
+            'nome ~ "' + devedorNome.replace(/"/g, '') + '"',
+            '-created',
+            1,
+            0,
+          )
+          if (devs.length > 0) devedorId = devs[0].id
+        } catch (_) {}
+      }
+
+      const colAcordos = $app.findCollectionByNameOrId('acordos_renegociacao')
+      const acordo = new Record(colAcordos)
+      acordo.set('codigo', codigoAcordo)
+      if (devedorId) acordo.set('devedor', devedorId)
+      acordo.set('valor_original', valOriginal)
+      acordo.set('valor_acordo', valAcordo)
+      acordo.set('desconto_concedido', Math.max(0, valOriginal - valAcordo))
+      acordo.set('parcelas', parcelas)
+      acordo.set('valor_parcela', valParcela)
+      acordo.set('data_primeiro_vencimento', primeiroVenc)
+      acordo.set('status', 'Em Aberto')
+      acordo.set(
+        'observacao',
+        (data.observacao ? data.observacao + '\n' : '') +
+          'Acordo firmado para ' +
+          devedorNome +
+          ' via Secretária IA.',
+      )
+      $app.save(acordo)
+
+      registrarAuditoria(
+        'Secretária IA: Novo Acordo de Renegociação',
+        'Acordos de Renegociação',
+        'Acordo ' +
+          codigoAcordo +
+          ' criado para ' +
+          devedorNome +
+          ' em ' +
+          parcelas +
+          'x de R$ ' +
+          valParcela.toFixed(2),
+      )
+
+      resultado = {
+        ok: true,
+        mensagem:
+          'Acordo ' +
+          codigoAcordo +
+          ' gerado com sucesso para "' +
+          devedorNome +
+          '" no valor de R$ ' +
+          valAcordo.toFixed(2).replace('.', ',') +
+          ' em ' +
+          parcelas +
+          'x de R$ ' +
+          valParcela.toFixed(2).replace('.', ',') +
+          '.',
+        registro_id: acordo.id,
+        codigo: codigoAcordo,
+      }
+    } else if (action === 'matricular_aluno') {
+      // 5. Matricular aluno em turma
+      const nomeAluno = String(data.nome_aluno || data.aluno || data.nome || '').trim()
+      const nomeTurma = String(data.nome_turma || data.turma || '').trim()
+
+      if (!nomeAluno) {
+        return e.badRequestError('Nome do aluno é obrigatório para matrícula.')
+      }
+
+      let turmaId = data.turma_id || ''
+      let turmaRec = null
+      if (turmaId) {
+        try {
+          turmaRec = $app.findRecordById('turmas', turmaId)
+        } catch (_) {}
+      }
+      if (!turmaRec && nomeTurma) {
+        try {
+          const turmas = $app.findRecordsByFilter(
+            'turmas',
+            'nome ~ "' + nomeTurma.replace(/"/g, '') + '"',
+            '-created',
+            1,
+            0,
+          )
+          if (turmas.length > 0) {
+            turmaRec = turmas[0]
+            turmaId = turmaRec.id
+          }
+        } catch (_) {}
+      }
+
+      // Procura aluno existente por nome ou CPF
+      let alunoRec = null
+      if (data.aluno_id) {
+        try {
+          alunoRec = $app.findRecordById('alunos', data.aluno_id)
+        } catch (_) {}
+      }
+      if (!alunoRec) {
+        const cpf = String(data.cpf || '').trim()
+        let filtroAluno = 'nome ~ "' + nomeAluno.replace(/"/g, '') + '"'
+        if (cpf) filtroAluno += ' || cpf = "' + cpf.replace(/"/g, '') + '"'
+        try {
+          const alunos = $app.findRecordsByFilter('alunos', filtroAluno, '-created', 1, 0)
+          if (alunos.length > 0) alunoRec = alunos[0]
+        } catch (_) {}
+      }
+
+      const colAlunos = $app.findCollectionByNameOrId('alunos')
+      if (!alunoRec) {
+        alunoRec = new Record(colAlunos)
+        alunoRec.set('nome', nomeAluno)
+        if (data.cpf) alunoRec.set('cpf', data.cpf)
+        if (data.telefone) alunoRec.set('telefone', data.telefone)
+        if (data.email) alunoRec.set('email', data.email)
+        alunoRec.set('status', 'ativo')
+      }
+      if (turmaId) {
+        alunoRec.set('turma', turmaId)
+      }
+      $app.save(alunoRec)
+
+      // Atualiza contagem de alunos na turma se encontrada
+      if (turmaRec) {
+        try {
+          const count = turmaRec.getInt('total_alunos') || 0
+          turmaRec.set('total_alunos', count + 1)
+          $app.save(turmaRec)
+        } catch (_) {}
+      }
+
+      registrarAuditoria(
+        'Secretária IA: Matrícula de Aluno',
+        'Alunos',
+        'Aluno "' +
+          nomeAluno +
+          '" matriculado' +
+          (turmaRec ? ' na turma "' + turmaRec.getString('nome') + '"' : '') +
+          '.',
+      )
+
+      resultado = {
+        ok: true,
+        mensagem:
+          'Aluno "' +
+          nomeAluno +
+          '" matriculado com sucesso' +
+          (turmaRec ? ' na turma "' + turmaRec.getString('nome') + '"' : '') +
+          '.',
+        registro_id: alunoRec.id,
+      }
+    } else if (action === 'cadastrar_fornecedor') {
+      // 6. Cadastrar fornecedor
+      const nome = String(data.nome || '').trim()
+      if (!nome) {
+        return e.badRequestError('Nome do fornecedor é obrigatório.')
+      }
+
+      const tipo = data.tipo === 'pf' ? 'pf' : 'pj'
+      const col = $app.findCollectionByNameOrId('fornecedores')
+      const rec = new Record(col)
+      rec.set('nome', nome)
+      rec.set('tipo', tipo)
+      if (data.cpf_cnpj) rec.set('cpf_cnpj', data.cpf_cnpj)
+      if (data.telefone) rec.set('telefone', data.telefone)
+      if (data.whatsapp) rec.set('whatsapp', data.whatsapp || data.telefone)
+      if (data.email) rec.set('email', data.email)
+      if (data.endereco) rec.set('endereco', data.endereco)
+      if (data.cidade) rec.set('cidade', data.cidade)
+      if (data.estado) rec.set('estado', data.estado)
+      if (data.cep) rec.set('cep', data.cep)
+      if (data.observacao) rec.set('observacao', data.observacao)
+      $app.save(rec)
+
+      registrarAuditoria(
+        'Secretária IA: Cadastrar Fornecedor',
+        'Fornecedores',
+        'Fornecedor "' + nome + '" (' + tipo.toUpperCase() + ') cadastrado via chat.',
+      )
+
+      resultado = {
+        ok: true,
+        mensagem: 'Fornecedor "' + nome + '" cadastrado com sucesso com ID ' + rec.id + '.',
+        registro_id: rec.id,
+      }
+    } else if (action === 'cadastrar_parceiro') {
+      // 7. Cadastrar parceiro de prestação de contas com validação de duplicidade por normalização de acentos
+      const nome = String(data.nome || '').trim()
+      if (!nome) {
+        return e.badRequestError('Nome do parceiro é obrigatório.')
+      }
+
+      const nomeNorm = normalizarTexto(nome)
+
+      // Validação de duplicidade preventiva com normalização
+      try {
+        const parceirosExistentes = $app.findRecordsByFilter(
+          'prestacao_contas_parceiros',
+          '',
+          'nome',
+          200,
+          0,
+        )
+        for (let pi = 0; pi < parceirosExistentes.length; pi++) {
+          const p = parceirosExistentes[pi]
+          if (normalizarTexto(p.getString('nome')) === nomeNorm) {
+            return e.badRequestError(
+              'Já existe um parceiro cadastrado com o nome "' +
+                p.getString('nome') +
+                '". Verifique na tela de Prestação de Contas.',
+            )
+          }
+        }
+      } catch (_) {}
+
+      const chaveDerivada = data.chave_identificador || nomeNorm.replace(/[^a-z0-9]/g, '')
+      const percentual = Number(data.percentual || 0)
+      const baseCalculo = data.base_calculo === 'receita' ? 'receita' : 'lucro'
+
+      const col = $app.findCollectionByNameOrId('prestacao_contas_parceiros')
+      const rec = new Record(col)
+      rec.set('nome', nome)
+      rec.set('chave_identificador', chaveDerivada)
+      rec.set('percentual', percentual)
+      rec.set('base_calculo', baseCalculo)
+      rec.set('ativo', data.ativo !== false)
+      if (data.setores) rec.set('setores', data.setores)
+      if (data.observacao) rec.set('observacao', data.observacao)
+      $app.save(rec)
+
+      registrarAuditoria(
+        'Secretária IA: Cadastrar Parceiro',
+        'Prestação de Contas',
+        'Parceiro "' +
+          nome +
+          '" (' +
+          percentual +
+          '% sobre ' +
+          baseCalculo +
+          ') cadastrado via chat.',
+      )
+
+      resultado = {
+        ok: true,
+        mensagem:
+          'Parceiro de prestação de contas "' +
+          nome +
+          '" (' +
+          percentual +
+          '% sobre ' +
+          baseCalculo +
+          ') cadastrado com sucesso.',
         registro_id: rec.id,
       }
     } else {

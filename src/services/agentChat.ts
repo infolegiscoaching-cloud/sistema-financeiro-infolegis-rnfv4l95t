@@ -19,7 +19,19 @@ export interface AgentConversationItem {
 }
 
 export interface ProposedAction {
-  action: 'marcar_pago' | 'registrar_despesa' | 'cancelar_acordo' | 'cadastrar_cliente' | string
+  action:
+    | 'marcar_pago'
+    | 'registrar_despesa'
+    | 'cancelar_acordo'
+    | 'cadastrar_cliente'
+    | 'emitir_recibo'
+    | 'lancar_receita'
+    | 'disparar_cobranca'
+    | 'renegociar_divida'
+    | 'matricular_aluno'
+    | 'cadastrar_fornecedor'
+    | 'cadastrar_parceiro'
+    | string
   title: string
   summary: string
   data: Record<string, any>
@@ -29,6 +41,10 @@ export interface ExecuteActionResult {
   ok: boolean
   mensagem: string
   registro_id?: string
+  recibo?: any
+  layout?: 'a4' | 'carne'
+  abrir_impressao?: boolean
+  codigo?: string
 }
 
 export const agentChatService = {

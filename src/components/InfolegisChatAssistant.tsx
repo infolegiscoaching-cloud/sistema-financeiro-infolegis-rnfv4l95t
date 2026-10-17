@@ -23,11 +23,14 @@ import {
   Check,
   Ban,
   Layers,
+  Printer,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useNavigate } from 'react-router-dom'
 import { Textarea } from '@/components/ui/textarea'
 import { agentChatService, type ProposedAction } from '@/services/agentChat'
+import { ReciboModal } from '@/components/ReciboModal'
+import type { Recibo } from '@/types/financeiro'
 import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
 import type { DisplayMessage, AgentCitation } from '@/lib/skipAi'
@@ -248,9 +251,13 @@ export function InfolegisChatAssistant() {
     scrollToBottom()
   }, [messages, isLoading, activeTool, speechInterimText, scrollToBottom])
 
+  // Estado para visualização/impressão imediata de recibo emitido pelo chat
+  const [reciboVisualizacao, setReciboVisualizacao] = useState<Recibo | null>(null)
+  const [modalReciboAberto, setModalReciboAberto] = useState(false)
+
   // Carrega histórico se houver conversa salva
   useEffect(() => {
-    if (!conversationId || !user || !isAdmin) return
+    if (!conversationId || !user) return
 
     let isMounted = true
     agentChatService
@@ -298,7 +305,7 @@ export function InfolegisChatAssistant() {
   // Ouvinte global para abrir o painel da Secretária ao clicar na notificação
   useEffect(() => {
     const handleAbrirSecretaria = () => {
-      if (isAdmin) {
+      if (user) {
         setIsOpen(true)
       }
     }
@@ -306,7 +313,7 @@ export function InfolegisChatAssistant() {
     return () => {
       window.removeEventListener('abrir-secretaria-infolegis', handleAbrirSecretaria)
     }
-  }, [isAdmin])
+  }, [user])
 
   // Para síntese de fala quando o componente desmontar
   useEffect(() => {
@@ -391,6 +398,12 @@ export function InfolegisChatAssistant() {
             : m,
         ),
       )
+
+      // Se a ação gerou um recibo, abre a pré-visualização oficial pronta para imprimir
+      if (res.recibo && (res.abrir_impressao || proposal.action === 'emitir_recibo')) {
+        setReciboVisualizacao(res.recibo as Recibo)
+        setModalReciboAberto(true)
+      }
 
       if (isTtsEnabled && res.mensagem) {
         speakText(res.mensagem)
@@ -701,8 +714,8 @@ export function InfolegisChatAssistant() {
     }
   }
 
-  // Restrição: apenas administradores têm acesso à Secretária
-  if (!user || !isAdmin) return null
+  // Secretária disponível para todos os perfis autenticados (com permissões aplicadas por perfil)
+  if (!user) return null
 
   return (
     <>
@@ -759,9 +772,9 @@ export function InfolegisChatAssistant() {
                   </h3>
                   {/* Chip Escuro com borda dourada — NADA DE TEAL */}
                   <span className="text-[10px] font-semibold uppercase tracking-wider bg-[#0B0C11] text-[#D4AF37] border border-[#D4AF37]/50 px-2 py-0.5 rounded-full shadow-xs">
-                    IA • VOZ • TEXTO
+                    {isAdmin ? 'ADMIN • VOZ • TEXTO' : 'IA • VOZ • TEXTO'}
                   </span>
-                </div>
+                </div>{' '}
                 <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37] animate-pulse" />
                   Conectada ao banco financeiro em tempo real
@@ -1283,6 +1296,20 @@ export function InfolegisChatAssistant() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal de Pré-visualização e Impressão de Recibo Oficial */}
+      {reciboVisualizacao && (
+        <ReciboModal
+          recibo={reciboVisualizacao}
+          open={modalReciboAberto}
+          onOpenChange={(aberto) => {
+            setModalReciboAberto(aberto)
+            if (!aberto) {
+              setReciboVisualizacao(null)
+            }
+          }}
+        />
       )}
     </>
   )
