@@ -245,8 +245,17 @@ export function calcularRepasseParceiro(
   // ou se houver despesas do mês cadastradas no contas_pagar, consolida.
   // No caso específico do Adão com despesas da prestação (guias, taxas, certificado),
   // somam-se as despesas da prestação às despesas dos setores.
+  // Respeita valor_pago quando disponível e maior que zero (baixa efetiva), com fallback para valor.
+  const somarValorEfetivoDespesa = (d: ContaPagar) => {
+    if (d.valor_pago !== undefined && d.valor_pago !== null && Number(d.valor_pago) > 0) {
+      return Number(d.valor_pago)
+    }
+    return Number(d.valor || 0)
+  }
+
   const despesasTotal =
-    despesasFiltradas.reduce((acc, d) => acc + Number(d.valor || 0), 0) + totalDespesasPrestacao
+    despesasFiltradas.reduce((acc, d) => acc + somarValorEfetivoDespesa(d), 0) +
+    totalDespesasPrestacao
   const lucroCalculado = receitasTotal - despesasTotal
 
   // 4. Aplicação da base de cálculo
@@ -426,7 +435,11 @@ export function calcularResumoPorSetor(
       quantidadeReceitas: 0,
       quantidadeDespesas: 0,
     }
-    atual.totalDespesas += Number(d.valor || 0)
+    const valorEfetivo =
+      d.valor_pago !== undefined && d.valor_pago !== null && Number(d.valor_pago) > 0
+        ? Number(d.valor_pago)
+        : Number(d.valor || 0)
+    atual.totalDespesas += valorEfetivo
     atual.quantidadeDespesas += 1
     mapa.set(s, atual)
   }

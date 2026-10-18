@@ -282,14 +282,14 @@ export default function PrestacaoContas() {
 
   // Cálculo ao vivo global (sem filtros) — usado na hora de confirmar o fechamento oficial
   const apuracaoAoVivoCompleta = useMemo(() => {
-    return calcularFechamentoMensal(parceiros, contasReceber, contasPagar, {
+    return calcularFechamentoMensal(parceiros, contasReceber, contasPagarPagasMes, {
       despesasPrestacao,
     })
-  }, [parceiros, contasReceber, contasPagar, despesasPrestacao])
+  }, [parceiros, contasReceber, contasPagarPagasMes, despesasPrestacao])
 
   // Cálculo ao vivo filtrado (respeita setores e subsetores selecionados pelo usuário)
   const apuracaoAoVivoFiltrada = useMemo(() => {
-    return calcularFechamentoMensal(parceiros, contasReceber, contasPagar, {
+    return calcularFechamentoMensal(parceiros, contasReceber, contasPagarPagasMes, {
       filtroSetores:
         filtroSetoresSubsetores.setores.length > 0 ? filtroSetoresSubsetores.setores : undefined,
       filtroSubsetores:
@@ -298,7 +298,7 @@ export default function PrestacaoContas() {
           : undefined,
       despesasPrestacao,
     })
-  }, [parceiros, contasReceber, contasPagar, filtroSetoresSubsetores, despesasPrestacao])
+  }, [parceiros, contasReceber, contasPagarPagasMes, filtroSetoresSubsetores, despesasPrestacao])
 
   // Itens para a tabela de detalhamento:
   // Se fechamento confirmado e SEM filtro: exibe snapshot histórico gravado
@@ -560,15 +560,20 @@ export default function PrestacaoContas() {
       percentuaisMap[r.id] = obterPercentualConta(r)
     })
 
-    return calcularRepasseParceiro(parceiroSelecionado, receitasElegiveisParceiro, contasPagar, {
-      receitasSelecionadasIds,
-      percentuaisCustomizados: percentuaisMap,
-      despesasPrestacao,
-    })
+    return calcularRepasseParceiro(
+      parceiroSelecionado,
+      receitasElegiveisParceiro,
+      contasPagarPagasMes,
+      {
+        receitasSelecionadasIds,
+        percentuaisCustomizados: percentuaisMap,
+        despesasPrestacao,
+      },
+    )
   }, [
     parceiroSelecionado,
     receitasElegiveisParceiro,
-    contasPagar,
+    contasPagarPagasMes,
     receitasSelecionadasIds,
     obterPercentualConta,
     despesasPrestacao,
@@ -746,13 +751,30 @@ export default function PrestacaoContas() {
       valor: number
       observacao?: string
       origem_tipo: 'contas_pagar' | 'manual'
+      parceiro_identificador?: string
     }
 
     const resultado: ItemConferenciaDespesa[] = []
     const assinaturasVistas = new Set<string>()
 
     // 1. Contas a pagar reais com baixa (status='pago' e data_pagamento no mês selecionado)
+    const parceiroAtivo =
+      filtroConferenciaParceiro !== 'todos'
+        ? parceiros.find((p) => p.id === filtroConferenciaParceiro)
+        : null
+
     contasPagarPagasMes.forEach((cp) => {
+      if (parceiroAtivo) {
+        const sub = extrairSubsetorDespesa(cp)
+        const pertence = lancamentoPertenceAoParceiro(
+          cp.setor,
+          sub,
+          parceiroAtivo.setores || [],
+          parceiroAtivo.subsetores || [],
+        )
+        if (!pertence) return // despesa de setor fora do parceiro não entra no relatório nem na dedução
+      }
+
       const valorEfetivo =
         cp.valor_pago !== undefined && cp.valor_pago !== null && Number(cp.valor_pago) > 0
           ? Number(cp.valor_pago)

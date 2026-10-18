@@ -787,6 +787,43 @@ describe('Motor de Cálculo de Prestação de Contas', () => {
         // 30% de 10.000 = 3.000, intocado e sem dedução de despesas
         expect(resultadoJael.valorRepasse).toBe(3000)
       })
+
+      it('utiliza valor_pago quando presente na apuração de despesas do parceiro Adão (base lucro)', () => {
+        const adao: ParceiroPrestacaoContas = {
+          id: 'adao_1',
+          nome: 'Adão',
+          percentual: 50,
+          base_calculo: 'lucro',
+          setores: ['contabil', 'certificado_digital'],
+          subsetores: [],
+          ativo: true,
+          chave_identificador: 'adao',
+          created: '2026-09-01',
+          updated: '2026-09-01',
+          collectionId: 'cp',
+          collectionName: 'prestacao_contas_parceiros',
+        }
+
+        const receitas = [criarReceita({ id: 'r1', setor: 'contabil', valor: 10000 })]
+
+        // Despesa com valor nominal 3000 mas valor_pago 2500 (com desconto obtido na baixa)
+        const despesasPagas = [
+          criarDespesa({
+            id: 'd1',
+            setor: 'contabil',
+            valor: 3000,
+            valor_pago: 2500,
+            status: 'pago',
+          }),
+        ]
+
+        const resultado = calcularRepasseParceiro(adao, receitas, despesasPagas)
+
+        expect(resultado.receitasTotal).toBe(10000)
+        expect(resultado.despesasTotal).toBe(2500) // Deve considerar valor_pago
+        expect(resultado.lucroCalculado).toBe(7500) // 10000 - 2500
+        expect(resultado.valorRepasse).toBe(3750) // 50% de 7500
+      })
     })
   })
 })
