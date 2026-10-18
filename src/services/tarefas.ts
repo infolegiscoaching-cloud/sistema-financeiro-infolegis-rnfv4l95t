@@ -1,4 +1,4 @@
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import type { Tarefa, TarefaInput } from '@/types/tarefas'
 
 export const tarefasService = {
