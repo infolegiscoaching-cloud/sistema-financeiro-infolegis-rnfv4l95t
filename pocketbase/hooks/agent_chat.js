@@ -894,9 +894,10 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
     }
     messages.push({ role: 'user', content: String(body.message) })
 
-    // LLM call — Gemini → Groq 120b → Ollama
+    // LLM call — Gemini → Groq 120b → Nemotron 550B (NVIDIA) → Ollama
     const GEMINI_KEY = $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
     const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
+    const NVIDIA_KEY = $secrets.get('NVIDIA_API_KEY') || $os.getenv('NVIDIA_API_KEY') || ''
     const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
     let content = ''
     let engine = ''
@@ -961,6 +962,34 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
         if (content) engine = 'groq-120b'
       } catch (gErr) {
         console.log('[agent_chat] Groq falhou:', gErr && gErr.message)
+      }
+    }
+
+    if (!content && NVIDIA_KEY) {
+      try {
+        const nvRes = $http.send({
+          url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + NVIDIA_KEY },
+          body: JSON.stringify({
+            model: 'nvidia/nemotron-3-ultra-550b-a55b',
+            messages: messages,
+            max_tokens: 2000,
+            temperature: 0.3,
+          }),
+          timeout: 120,
+        })
+        const nvj = nvRes.json || {}
+        const nvMsg = (nvj.choices && nvj.choices[0] && nvj.choices[0].message) || {}
+        // reasoning models: content pode vir vazio com reasoning_content separado
+        let nvText = String(nvMsg.content || '').trim()
+        if (!nvText && nvMsg.reasoning_content) {
+          nvText = String(nvMsg.reasoning_content).trim()
+        }
+        content = nvText
+        if (content) engine = 'nemotron-550b'
+      } catch (nvErr) {
+        console.log('[agent_chat] Nemotron falhou:', nvErr && nvErr.message)
       }
     }
 
