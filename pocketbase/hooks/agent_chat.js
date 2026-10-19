@@ -14,7 +14,7 @@
 
 routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
   try {
-    const utils = require(`${__hooks}/agent_utils.js`)
+    const utils = require(`${__hooks}/agent_utils.pb.js`)
 
     const body = e.requestInfo().body || {}
     const authUser = e.auth
@@ -264,7 +264,7 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
 
 routerAdd('POST', '/backend/v1/agent/chat', (e) => {
   try {
-    const utils = require(`${__hooks}/agent_utils.js`)
+    const utils = require(`${__hooks}/agent_utils.pb.js`)
 
     const body = e.requestInfo().body || {}
     const authUser = e.auth
@@ -494,7 +494,7 @@ routerAdd('POST', '/backend/v1/agent/chat', (e) => {
 // Endpoint para executar ação confirmada pelo usuário
 routerAdd('POST', '/backend/v1/agent/execute-action', (e) => {
   try {
-    const utils = require(`${__hooks}/agent_utils.js`)
+    const utils = require(`${__hooks}/agent_utils.pb.js`)
 
     const authUser = e.auth
     const userId = authUser && authUser.id

@@ -4,6 +4,8 @@
 // POST /backend/v1/vps/result → resultado { id, ok, stdout, stderr }
 // POST /backend/v1/vps/queue  → enfileira comando (uso do Maestro)
 // GET  /backend/v1/vps/last   → último resultado (leitura pelo Maestro)
+// POST /backend/v1/vps/query  → consulta de leitura para OpenClaw (dados reais via buscarContextoBanco)
+// GET  /backend/v1/vps/query  → consulta de leitura (suporte alternativo via query params ?q= ou ?pergunta=)
 // Auth: header X-Bridge-Token (normalização defensiva) ou ?token=.
 // Sem requireAuth — a VPS não tem login no Skip; token é a credencial, tráfego é TLS.
 // ============================================================
@@ -232,4 +234,176 @@ routerAdd('GET', '/backend/v1/vps/last', (e) => {
     erro: r.getString('erro'),
     updated: r.getString('updated'),
   })
+})
+
+// ------------------------------------------------------------
+// CONSULTA OPENCLAW WHATSAPP (SOMENTE LEITURA AUTENTICADA)
+// Permite que o agente OpenClaw / WhatsApp faça perguntas e obtenha
+// o contexto real do banco de dados (11 coleções) via agent_utils.
+// ------------------------------------------------------------
+routerAdd('POST', '/backend/v1/vps/query', (e) => {
+  try {
+    const info = e.requestInfo() || {}
+    const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || $os.getenv('BRIDGE_TOKEN') || ''
+    const hs = info.headers || {}
+    let tk = ''
+    for (const k in hs) {
+      if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
+        tk = hs[k]
+        break
+      }
+    }
+    if (!tk) tk = (info.query && info.query.token) || (info.body && info.body.token) || ''
+    if (!BRIDGE_TOKEN) {
+      return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
+    }
+    if (tk !== BRIDGE_TOKEN) {
+      return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
+    }
+
+    const b = info.body || {}
+    const pergunta = String(b.pergunta || b.q || b.mensagem || b.query || '').trim()
+    if (!pergunta) {
+      return e.json(400, { ok: false, erro: 'Campo "pergunta" ou "q" é obrigatório.' })
+    }
+
+    let utils = null
+    try {
+      utils = require(`${__hooks}/agent_utils.pb.js`)
+    } catch (_) {
+      try {
+        utils = require(`${__hooks}/agent_utils.js`)
+      } catch (errReq) {
+        return e.json(500, {
+          ok: false,
+          erro:
+            'Falha ao carregar utilitários do agente: ' +
+            String(errReq && errReq.message ? errReq.message : errReq),
+        })
+      }
+    }
+
+    const perfil = String(b.perfil || b.role || 'Administrador')
+    const termos = utils.extrairTermosBusca ? utils.extrairTermosBusca(pergunta) : []
+    const contextoBanco = utils.buscarContextoBanco
+      ? utils.buscarContextoBanco(pergunta, perfil)
+      : ''
+
+    // Registra consulta em audit_log
+    try {
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const aud = new Record(auditCol)
+      aud.set('usuario_nome', 'OpenClaw VPS Bridge')
+      aud.set('usuario_email', 'openclaw@vps.sistema')
+      aud.set('acao', 'OpenClaw VPS: Consulta Banco')
+      aud.set('area', 'OpenClaw Bridge')
+      aud.set(
+        'detalhe',
+        JSON.stringify({
+          pergunta: pergunta.substring(0, 150),
+          termos: termos,
+          encontrouDados: contextoBanco.length > 0,
+        }),
+      )
+      $app.save(aud)
+    } catch (_) {}
+
+    return e.json(200, {
+      ok: true,
+      pergunta: pergunta,
+      termos_busca: termos,
+      tem_dados: contextoBanco.length > 0,
+      contexto: contextoBanco,
+    })
+  } catch (errGeral) {
+    return e.json(500, {
+      ok: false,
+      erro:
+        'Erro interno ao processar consulta OpenClaw: ' +
+        String(errGeral && errGeral.message ? errGeral.message : errGeral),
+    })
+  }
+})
+
+routerAdd('GET', '/backend/v1/vps/query', (e) => {
+  try {
+    const info = e.requestInfo() || {}
+    const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || $os.getenv('BRIDGE_TOKEN') || ''
+    const hs = info.headers || {}
+    let tk = ''
+    for (const k in hs) {
+      if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
+        tk = hs[k]
+        break
+      }
+    }
+    if (!tk) tk = (info.query && info.query.token) || ''
+    if (!BRIDGE_TOKEN) {
+      return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
+    }
+    if (tk !== BRIDGE_TOKEN) {
+      return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
+    }
+
+    const q = info.query || {}
+    const pergunta = String(q.pergunta || q.q || q.mensagem || q.query || '').trim()
+    if (!pergunta) {
+      return e.json(400, { ok: false, erro: 'Parâmetro "pergunta" ou "q" é obrigatório.' })
+    }
+
+    let utils = null
+    try {
+      utils = require(`${__hooks}/agent_utils.pb.js`)
+    } catch (_) {
+      try {
+        utils = require(`${__hooks}/agent_utils.js`)
+      } catch (errReq) {
+        return e.json(500, {
+          ok: false,
+          erro:
+            'Falha ao carregar utilitários do agente: ' +
+            String(errReq && errReq.message ? errReq.message : errReq),
+        })
+      }
+    }
+
+    const perfil = String(q.perfil || q.role || 'Administrador')
+    const termos = utils.extrairTermosBusca ? utils.extrairTermosBusca(pergunta) : []
+    const contextoBanco = utils.buscarContextoBanco
+      ? utils.buscarContextoBanco(pergunta, perfil)
+      : ''
+
+    try {
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const aud = new Record(auditCol)
+      aud.set('usuario_nome', 'OpenClaw VPS Bridge')
+      aud.set('usuario_email', 'openclaw@vps.sistema')
+      aud.set('acao', 'OpenClaw VPS: Consulta Banco (GET)')
+      aud.set('area', 'OpenClaw Bridge')
+      aud.set(
+        'detalhe',
+        JSON.stringify({
+          pergunta: pergunta.substring(0, 150),
+          termos: termos,
+          encontrouDados: contextoBanco.length > 0,
+        }),
+      )
+      $app.save(aud)
+    } catch (_) {}
+
+    return e.json(200, {
+      ok: true,
+      pergunta: pergunta,
+      termos_busca: termos,
+      tem_dados: contextoBanco.length > 0,
+      contexto: contextoBanco,
+    })
+  } catch (errGeral) {
+    return e.json(500, {
+      ok: false,
+      erro:
+        'Erro interno ao processar consulta OpenClaw: ' +
+        String(errGeral && errGeral.message ? errGeral.message : errGeral),
+    })
+  }
 })
