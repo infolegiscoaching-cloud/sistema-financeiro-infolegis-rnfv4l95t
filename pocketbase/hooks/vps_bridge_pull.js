@@ -4,8 +4,8 @@
 // POST /backend/v1/vps/result → resultado { id, ok, stdout, stderr }
 // POST /backend/v1/vps/queue  → enfileira comando (uso do Maestro)
 // GET  /backend/v1/vps/last   → último resultado (leitura pelo Maestro)
-// POST /backend/v1/vps/query  → consulta de leitura para OpenClaw (dados reais via buscarContextoBanco)
-// GET  /backend/v1/vps/query  → consulta de leitura (suporte alternativo via query params ?q= ou ?pergunta=)
+// POST /backend/v1/vps/query  → BLOQUEADO: recusa padrão de consulta WhatsApp (sem acesso a dados)
+// GET  /backend/v1/vps/query  → BLOQUEADO: recusa padrão de consulta WhatsApp (sem acesso a dados)
 // Auth: header X-Bridge-Token (normalização defensiva) ou ?token=.
 // Sem requireAuth — a VPS não tem login no Skip; token é a credencial, tráfego é TLS.
 // ============================================================
@@ -237,173 +237,190 @@ routerAdd('GET', '/backend/v1/vps/last', (e) => {
 })
 
 // ------------------------------------------------------------
-// CONSULTA OPENCLAW WHATSAPP (SOMENTE LEITURA AUTENTICADA)
-// Permite que o agente OpenClaw / WhatsApp faça perguntas e obtenha
-// o contexto real do banco de dados (11 coleções) via agent_utils.
+// CONSULTA OPENCLAW WHATSAPP — TOTALMENTE BLOQUEADA
+// Decisão definitiva do usuário: NENHUM número externo de WhatsApp
+// pode consultar dados do sistema, sem exceção (nem autorizados).
+// Qualquer requisição de pergunta recebida por este endpoint é
+// recusada com resposta padrão em português, SEM consultar o banco
+// e SEM devolver nenhum dado interno, mesmo com token válido.
+// Toda tentativa de consulta é registrada na coleção audit_log.
 // ------------------------------------------------------------
 routerAdd('POST', '/backend/v1/vps/query', (e) => {
   try {
-    const info = e.requestInfo() || {}
-    const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || $os.getenv('BRIDGE_TOKEN') || ''
-    const hs = info.headers || {}
-    let tk = ''
-    for (const k in hs) {
+    function obterBridgeToken() {
+      var tk = ''
+      try {
+        tk = $secrets.get('BRIDGE_TOKEN') || ''
+      } catch (_) {}
+      if (!tk) {
+        try {
+          tk = $os.getenv('BRIDGE_TOKEN') || ''
+        } catch (_) {}
+      }
+      return tk
+    }
+
+    function registrarTentativaBloqueada(detalhes) {
+      try {
+        var auditCol = $app.findCollectionByNameOrId('audit_log')
+        var aud = new Record(auditCol)
+        aud.set('usuario_nome', 'OpenClaw WhatsApp (Bloqueado)')
+        aud.set('usuario_email', 'openclaw@vps.sistema')
+        aud.set('acao', 'Tentativa de Consulta WhatsApp Bloqueada (POST)')
+        aud.set('area', 'OpenClaw Bridge')
+        aud.set('detalhe', JSON.stringify(detalhes || {}))
+        $app.save(aud)
+      } catch (errAudit) {
+        console.log(
+          '[vps_bridge_pull] Falha ao registrar auditoria de bloqueio: ' + String(errAudit),
+        )
+      }
+    }
+
+    var info = e.requestInfo() || {}
+    var hs = info.headers || {}
+    var tokenRecebido = ''
+    for (var k in hs) {
       if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
-        tk = hs[k]
+        tokenRecebido = hs[k]
         break
       }
     }
-    if (!tk) tk = (info.query && info.query.token) || (info.body && info.body.token) || ''
-    if (!BRIDGE_TOKEN) {
-      return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
-    }
-    if (tk !== BRIDGE_TOKEN) {
-      return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
+    if (!tokenRecebido) {
+      tokenRecebido = (info.query && info.query.token) || (info.body && info.body.token) || ''
     }
 
-    const b = info.body || {}
-    const pergunta = String(b.pergunta || b.q || b.mensagem || b.query || '').trim()
-    if (!pergunta) {
-      return e.json(400, { ok: false, erro: 'Campo "pergunta" ou "q" é obrigatório.' })
-    }
+    var bridgeToken = obterBridgeToken()
+    var tokenValido = !!(bridgeToken && tokenRecebido && tokenRecebido === bridgeToken)
 
-    let utils = null
-    try {
-      utils = require(`${__hooks}/agent_utils.pb.js`)
-    } catch (_) {
-      try {
-        utils = require(`${__hooks}/agent_utils.js`)
-      } catch (errReq) {
-        return e.json(500, {
-          ok: false,
-          erro:
-            'Falha ao carregar utilitários do agente: ' +
-            String(errReq && errReq.message ? errReq.message : errReq),
-        })
-      }
-    }
+    var b = info.body || {}
+    var pergunta = String(b.pergunta || b.q || b.mensagem || b.query || '').trim()
+    var remetente = String(b.de || b.from || b.numero || b.sender || b.telefone || '')
+    var perfil = String(b.perfil || b.role || '')
 
-    const perfil = String(b.perfil || b.role || 'Administrador')
-    const termos = utils.extrairTermosBusca ? utils.extrairTermosBusca(pergunta) : []
-    const contextoBanco = utils.buscarContextoBanco
-      ? utils.buscarContextoBanco(pergunta, perfil)
-      : ''
+    var mensagemRecusa =
+      'O acesso a consultas de dados do sistema via WhatsApp está desativado por política de segurança da instituição. Utilize o chat da Secretária diretamente no Dashboard Executivo do sistema.'
 
-    // Registra consulta em audit_log
-    try {
-      const auditCol = $app.findCollectionByNameOrId('audit_log')
-      const aud = new Record(auditCol)
-      aud.set('usuario_nome', 'OpenClaw VPS Bridge')
-      aud.set('usuario_email', 'openclaw@vps.sistema')
-      aud.set('acao', 'OpenClaw VPS: Consulta Banco')
-      aud.set('area', 'OpenClaw Bridge')
-      aud.set(
-        'detalhe',
-        JSON.stringify({
-          pergunta: pergunta.substring(0, 150),
-          termos: termos,
-          encontrouDados: contextoBanco.length > 0,
-        }),
-      )
-      $app.save(aud)
-    } catch (_) {}
+    registrarTentativaBloqueada({
+      metodo: 'POST',
+      url: '/backend/v1/vps/query',
+      bloqueado: true,
+      motivo: 'Consulta externa via WhatsApp bloqueada por diretriz de segurança institucional',
+      pergunta: pergunta.substring(0, 300),
+      remetente: remetente,
+      perfil: perfil,
+      tokenValido: tokenValido,
+      ip: info.remoteIP || '',
+    })
 
-    return e.json(200, {
-      ok: true,
-      pergunta: pergunta,
-      termos_busca: termos,
-      tem_dados: contextoBanco.length > 0,
-      contexto: contextoBanco,
+    return e.json(403, {
+      ok: false,
+      bloqueado: true,
+      mensagem: mensagemRecusa,
+      erro: mensagemRecusa,
+      motivo: 'Acesso de consulta pelo WhatsApp desativado.',
+      tem_dados: false,
+      contexto: '',
     })
   } catch (errGeral) {
-    return e.json(500, {
+    return e.json(403, {
       ok: false,
-      erro:
-        'Erro interno ao processar consulta OpenClaw: ' +
-        String(errGeral && errGeral.message ? errGeral.message : errGeral),
+      bloqueado: true,
+      mensagem:
+        'O acesso a consultas de dados do sistema via WhatsApp está desativado por política de segurança da instituição.',
+      erro: 'Consulta bloqueada.',
+      tem_dados: false,
+      contexto: '',
     })
   }
 })
 
 routerAdd('GET', '/backend/v1/vps/query', (e) => {
   try {
-    const info = e.requestInfo() || {}
-    const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || $os.getenv('BRIDGE_TOKEN') || ''
-    const hs = info.headers || {}
-    let tk = ''
-    for (const k in hs) {
+    function obterBridgeToken() {
+      var tk = ''
+      try {
+        tk = $secrets.get('BRIDGE_TOKEN') || ''
+      } catch (_) {}
+      if (!tk) {
+        try {
+          tk = $os.getenv('BRIDGE_TOKEN') || ''
+        } catch (_) {}
+      }
+      return tk
+    }
+
+    function registrarTentativaBloqueada(detalhes) {
+      try {
+        var auditCol = $app.findCollectionByNameOrId('audit_log')
+        var aud = new Record(auditCol)
+        aud.set('usuario_nome', 'OpenClaw WhatsApp (Bloqueado)')
+        aud.set('usuario_email', 'openclaw@vps.sistema')
+        aud.set('acao', 'Tentativa de Consulta WhatsApp Bloqueada (GET)')
+        aud.set('area', 'OpenClaw Bridge')
+        aud.set('detalhe', JSON.stringify(detalhes || {}))
+        $app.save(aud)
+      } catch (errAudit) {
+        console.log(
+          '[vps_bridge_pull] Falha ao registrar auditoria de bloqueio: ' + String(errAudit),
+        )
+      }
+    }
+
+    var info = e.requestInfo() || {}
+    var hs = info.headers || {}
+    var tokenRecebido = ''
+    for (var k in hs) {
       if (String(k).toLowerCase().replace(/_/g, '-') === 'x-bridge-token') {
-        tk = hs[k]
+        tokenRecebido = hs[k]
         break
       }
     }
-    if (!tk) tk = (info.query && info.query.token) || ''
-    if (!BRIDGE_TOKEN) {
-      return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
-    }
-    if (tk !== BRIDGE_TOKEN) {
-      return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
+    if (!tokenRecebido) {
+      tokenRecebido = (info.query && info.query.token) || ''
     }
 
-    const q = info.query || {}
-    const pergunta = String(q.pergunta || q.q || q.mensagem || q.query || '').trim()
-    if (!pergunta) {
-      return e.json(400, { ok: false, erro: 'Parâmetro "pergunta" ou "q" é obrigatório.' })
-    }
+    var bridgeToken = obterBridgeToken()
+    var tokenValido = !!(bridgeToken && tokenRecebido && tokenRecebido === bridgeToken)
 
-    let utils = null
-    try {
-      utils = require(`${__hooks}/agent_utils.pb.js`)
-    } catch (_) {
-      try {
-        utils = require(`${__hooks}/agent_utils.js`)
-      } catch (errReq) {
-        return e.json(500, {
-          ok: false,
-          erro:
-            'Falha ao carregar utilitários do agente: ' +
-            String(errReq && errReq.message ? errReq.message : errReq),
-        })
-      }
-    }
+    var q = info.query || {}
+    var pergunta = String(q.pergunta || q.q || q.mensagem || q.query || '').trim()
+    var remetente = String(q.de || q.from || q.numero || q.sender || q.telefone || '')
+    var perfil = String(q.perfil || q.role || '')
 
-    const perfil = String(q.perfil || q.role || 'Administrador')
-    const termos = utils.extrairTermosBusca ? utils.extrairTermosBusca(pergunta) : []
-    const contextoBanco = utils.buscarContextoBanco
-      ? utils.buscarContextoBanco(pergunta, perfil)
-      : ''
+    var mensagemRecusa =
+      'O acesso a consultas de dados do sistema via WhatsApp está desativado por política de segurança da instituição. Utilize o chat da Secretária diretamente no Dashboard Executivo do sistema.'
 
-    try {
-      const auditCol = $app.findCollectionByNameOrId('audit_log')
-      const aud = new Record(auditCol)
-      aud.set('usuario_nome', 'OpenClaw VPS Bridge')
-      aud.set('usuario_email', 'openclaw@vps.sistema')
-      aud.set('acao', 'OpenClaw VPS: Consulta Banco (GET)')
-      aud.set('area', 'OpenClaw Bridge')
-      aud.set(
-        'detalhe',
-        JSON.stringify({
-          pergunta: pergunta.substring(0, 150),
-          termos: termos,
-          encontrouDados: contextoBanco.length > 0,
-        }),
-      )
-      $app.save(aud)
-    } catch (_) {}
+    registrarTentativaBloqueada({
+      metodo: 'GET',
+      url: '/backend/v1/vps/query',
+      bloqueado: true,
+      motivo: 'Consulta externa via WhatsApp bloqueada por diretriz de segurança institucional',
+      pergunta: pergunta.substring(0, 300),
+      remetente: remetente,
+      perfil: perfil,
+      tokenValido: tokenValido,
+      ip: info.remoteIP || '',
+    })
 
-    return e.json(200, {
-      ok: true,
-      pergunta: pergunta,
-      termos_busca: termos,
-      tem_dados: contextoBanco.length > 0,
-      contexto: contextoBanco,
+    return e.json(403, {
+      ok: false,
+      bloqueado: true,
+      mensagem: mensagemRecusa,
+      erro: mensagemRecusa,
+      motivo: 'Acesso de consulta pelo WhatsApp desativado.',
+      tem_dados: false,
+      contexto: '',
     })
   } catch (errGeral) {
-    return e.json(500, {
+    return e.json(403, {
       ok: false,
-      erro:
-        'Erro interno ao processar consulta OpenClaw: ' +
-        String(errGeral && errGeral.message ? errGeral.message : errGeral),
+      bloqueado: true,
+      mensagem:
+        'O acesso a consultas de dados do sistema via WhatsApp está desativado por política de segurança da instituição.',
+      erro: 'Consulta bloqueada.',
+      tem_dados: false,
+      contexto: '',
     })
   }
 })
