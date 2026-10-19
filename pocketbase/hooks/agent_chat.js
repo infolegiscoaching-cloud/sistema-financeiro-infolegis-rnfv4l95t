@@ -316,11 +316,53 @@ routerAdd('POST', '/backend/v1/agent/chat', (e) => {
     }
     messages.push({ role: 'user', content: String(body.message) })
 
+    const GEMINI_KEY = $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
     const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
+    const NVIDIA_KEY = $secrets.get('NVIDIA_API_KEY') || $os.getenv('NVIDIA_API_KEY') || ''
+    const CF_ACCOUNT = $secrets.get('CF_ACCOUNT_ID') || $os.getenv('CF_ACCOUNT_ID') || ''
+    const CF_TOKEN = $secrets.get('CF_API_TOKEN') || $os.getenv('CF_API_TOKEN') || ''
     const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
     let content = ''
     let engine = ''
-    if (GROQ_KEY) {
+
+    if (GEMINI_KEY) {
+      try {
+        const gemContents = []
+        for (let gi = 0; gi < messages.length; gi++) {
+          gemContents.push({
+            role: messages[gi].role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: messages[gi].content }],
+          })
+        }
+        const gemRes = $http.send({
+          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-goog-api-key': GEMINI_KEY },
+          body: JSON.stringify({
+            contents: gemContents,
+            generationConfig: { maxOutputTokens: 1400, temperature: 0.3 },
+          }),
+          timeout: 60,
+        })
+        const gemJson = gemRes.json || {}
+        const gemParts =
+          (gemJson.candidates &&
+            gemJson.candidates[0] &&
+            gemJson.candidates[0].content &&
+            gemJson.candidates[0].content.parts) ||
+          []
+        let gemText = ''
+        for (let gpi = 0; gpi < gemParts.length; gpi++) {
+          if (gemParts[gpi].text) gemText += gemParts[gpi].text
+        }
+        content = gemText.trim()
+        if (content) engine = 'gemini'
+      } catch (gemErr) {
+        console.log('[agent_chat] Gemini falhou, tentando Groq:', gemErr && gemErr.message)
+      }
+    }
+
+    if (!content && GROQ_KEY) {
       try {
         const res = $http.send({
           url: 'https://api.groq.com/openai/v1/chat/completions',
@@ -345,6 +387,61 @@ routerAdd('POST', '/backend/v1/agent/chat', (e) => {
         console.log('[agent_chat] Groq falhou:', gErr && gErr.message)
       }
     }
+
+    if (!content && NVIDIA_KEY) {
+      try {
+        const nvRes = $http.send({
+          url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + NVIDIA_KEY },
+          body: JSON.stringify({
+            model: 'nvidia/nemotron-3-ultra-550b-a55b',
+            messages: messages,
+            max_tokens: 2000,
+            temperature: 0.3,
+          }),
+          timeout: 120,
+        })
+        const nvj = nvRes.json || {}
+        const nvMsg = (nvj.choices && nvj.choices[0] && nvj.choices[0].message) || {}
+        let nvText = String(nvMsg.content || '').trim()
+        if (!nvText && nvMsg.reasoning_content) {
+          nvText = String(nvMsg.reasoning_content).trim()
+        }
+        content = nvText
+        if (content) engine = 'nemotron-550b'
+      } catch (nvErr) {
+        console.log('[agent_chat] Nemotron falhou:', nvErr && nvErr.message)
+      }
+    }
+
+    if (!content && CF_ACCOUNT && CF_TOKEN) {
+      try {
+        const cfRes = $http.send({
+          url:
+            'https://api.cloudflare.com/client/v4/accounts/' +
+            CF_ACCOUNT +
+            '/ai/run/@cf/meta/llama-3.1-8b-instruct',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + CF_TOKEN },
+          body: JSON.stringify({ messages: messages, max_tokens: 1400 }),
+          timeout: 60,
+        })
+        const cfj = cfRes.json || {}
+        content = String(
+          (cfj.result &&
+            cfj.result.choices &&
+            cfj.result.choices[0] &&
+            cfj.result.choices[0].message &&
+            cfj.result.choices[0].message.content) ||
+            '',
+        ).trim()
+        if (content) engine = 'cloudflare'
+      } catch (cfErr) {
+        console.log('[agent_chat] Cloudflare falhou:', cfErr && cfErr.message)
+      }
+    }
+
     if (!content && OLLAMA_URL) {
       try {
         const res2 = $http.send({
@@ -361,8 +458,9 @@ routerAdd('POST', '/backend/v1/agent/chat', (e) => {
         console.log('[agent_chat] Ollama falhou:', oErr && oErr.message)
       }
     }
+
     if (!content) {
-      return e.json(503, { error: 'Serviço de IA temporariamente indisponível (Groq e Ollama).' })
+      return e.json(503, { error: 'Serviço de IA temporariamente indisponível.' })
     }
 
     const um = new Record(col)

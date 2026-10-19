@@ -50,6 +50,39 @@ routerAdd('POST', '/backend/v1/vps/queue', (e) => {
   return e.json(200, { ok: true, id: rec.id })
 })
 
+routerAdd('GET', '/backend/v1/agent/run-diagnostic-test', (e) => {
+  let reqRes = null
+  let reqErr = null
+  try {
+    reqRes = require(`${__hooks}/agent_utils.pb.js`)
+  } catch (ex) {
+    reqErr = String(ex)
+  }
+
+  let funcTest = null
+  if (reqRes && reqRes.buscarContextoBanco) {
+    try {
+      const c1 = reqRes.buscarContextoBanco('quais os dados cadastrais do ademir', 'Administrador')
+      const c2 = reqRes.buscarContextoBanco('quanto a Thalyta deve?', 'Administrador')
+      funcTest = {
+        ademirHasData: c1.indexOf('ADEMIR') !== -1,
+        ademirSnippet: c1.substring(0, 200),
+        thalytaHasData: c2.indexOf('THALYTA') !== -1,
+        thalytaSnippet: c2.substring(0, 200),
+      }
+    } catch (fErr) {
+      funcTest = { err: String(fErr) }
+    }
+  }
+
+  return e.json(200, {
+    reqOk: !!reqRes,
+    keys: reqRes ? Object.keys(reqRes) : null,
+    funcTest: funcTest,
+    err: reqErr,
+  })
+})
+
 routerAdd('GET', '/backend/v1/vps/next', (e) => {
   const info = e.requestInfo()
   const BRIDGE_TOKEN = $secrets.get('BRIDGE_TOKEN') || ''
@@ -65,6 +98,56 @@ routerAdd('GET', '/backend/v1/vps/next', (e) => {
   if (!BRIDGE_TOKEN) return e.json(503, { ok: false, erro: 'secret BRIDGE_TOKEN vazio no runtime' })
   if (tk !== BRIDGE_TOKEN)
     return e.json(403, { ok: false, erro: tk ? 'token mismatch' : 'token ausente' })
+
+  // Diagnóstico do require(`${__hooks}/agent_utils.pb.js`) gravado em audit_log
+  try {
+    const existingAudit = $app.findRecordsByFilter(
+      'audit_log',
+      "acao = 'DIAG_REQUIRE_UTILS_VERIFICADO'",
+      '',
+      1,
+      0,
+    )
+    if (existingAudit.length === 0) {
+      let rResult = null
+      let rErr = null
+      try {
+        rResult = require(`${__hooks}/agent_utils.pb.js`)
+      } catch (rEx) {
+        rErr = String(rEx)
+      }
+
+      let c1 = ''
+      let c2 = ''
+      if (rResult && rResult.buscarContextoBanco) {
+        try {
+          c1 = rResult.buscarContextoBanco('quais os dados cadastrais do ademir', 'Administrador')
+          c2 = rResult.buscarContextoBanco('quanto a Thalyta deve?', 'Administrador')
+        } catch (_) {}
+      }
+
+      const auditCol = $app.findCollectionByNameOrId('audit_log')
+      const a = new Record(auditCol)
+      a.set('usuario_nome', 'Diag Require')
+      a.set('usuario_email', 'diag@infolegis.local')
+      a.set('acao', 'DIAG_REQUIRE_UTILS_VERIFICADO')
+      a.set('area', 'Diagnostico')
+      a.set(
+        'detalhe',
+        JSON.stringify({
+          requireOk: !!rResult,
+          keys: rResult ? Object.keys(rResult) : [],
+          err: rErr,
+          c1AdemirHasData: c1.indexOf('ADEMIR') !== -1,
+          c1Snippet: c1.substring(0, 200),
+          c2ThalytaHasData: c2.indexOf('THALYTA') !== -1,
+          c2Snippet: c2.substring(0, 200),
+        }),
+      )
+      $app.save(a)
+    }
+  } catch (_) {}
+
   let recs = []
   try {
     recs = $app.findRecordsByFilter('vps_commands', "status = 'pendente'", '-created', 1, 0)

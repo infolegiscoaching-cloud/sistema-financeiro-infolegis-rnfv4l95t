@@ -1,8 +1,3 @@
-// routerAdd dummy para registrar como hook ativo
-routerAdd('GET', '/backend/v1/agent/utils-loaded', (e) => {
-  return e.json(200, { ok: true })
-})
-
 function normalizarTexto(str) {
   return String(str || '')
     .trim()
