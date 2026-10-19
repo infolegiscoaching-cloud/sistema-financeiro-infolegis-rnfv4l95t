@@ -66,10 +66,12 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
     }
     messages.push({ role: 'user', content: String(body.message) })
 
-    // LLM call — Gemini → Groq 120b → Nemotron 550B (NVIDIA) → Ollama
+    // LLM call — Gemini → Groq 120b → Nemotron 550B → Cloudflare → Ollama
     const GEMINI_KEY = $secrets.get('GEMINI_API_KEY') || $os.getenv('GEMINI_API_KEY') || ''
     const GROQ_KEY = $secrets.get('GROQ_API_KEY') || $os.getenv('GROQ_API_KEY') || ''
     const NVIDIA_KEY = $secrets.get('NVIDIA_API_KEY') || $os.getenv('NVIDIA_API_KEY') || ''
+    const CF_ACCOUNT = $secrets.get('CF_ACCOUNT_ID') || $os.getenv('CF_ACCOUNT_ID') || ''
+    const CF_TOKEN = $secrets.get('CF_API_TOKEN') || $os.getenv('CF_API_TOKEN') || ''
     const OLLAMA_URL = ($os.getenv('OLLAMA_API_URL') || '').replace(/\/$/, '')
     let content = ''
     let engine = ''
@@ -161,6 +163,33 @@ routerAdd('POST', '/backend/v1/agent/chat-stream', (e) => {
         if (content) engine = 'nemotron-550b'
       } catch (nvErr) {
         console.log('[agent_chat] Nemotron falhou:', nvErr && nvErr.message)
+      }
+    }
+
+    if (!content && CF_ACCOUNT && CF_TOKEN) {
+      try {
+        const cfRes = $http.send({
+          url:
+            'https://api.cloudflare.com/client/v4/accounts/' +
+            CF_ACCOUNT +
+            '/ai/run/@cf/meta/llama-3.1-8b-instruct',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + CF_TOKEN },
+          body: JSON.stringify({ messages: messages, max_tokens: 1400 }),
+          timeout: 60,
+        })
+        const cfj = cfRes.json || {}
+        content = String(
+          (cfj.result &&
+            cfj.result.choices &&
+            cfj.result.choices[0] &&
+            cfj.result.choices[0].message &&
+            cfj.result.choices[0].message.content) ||
+            '',
+        ).trim()
+        if (content) engine = 'cloudflare'
+      } catch (cfErr) {
+        console.log('[agent_chat] Cloudflare falhou:', cfErr && cfErr.message)
       }
     }
 
