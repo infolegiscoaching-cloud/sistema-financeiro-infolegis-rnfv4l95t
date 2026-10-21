@@ -32,7 +32,6 @@ import {
   Wallet,
   Receipt,
   Search,
-  CheckSquare,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -137,12 +136,6 @@ const navSections: NavSectionDef[] = [
         path: '/prestacao-contas',
         icon: FileSpreadsheet,
         areaId: 'prestacao-contas',
-      },
-      {
-        name: 'Tarefas & Checklist',
-        path: '/tarefas',
-        icon: CheckSquare,
-        areaId: 'tarefas',
       },
       {
         name: 'Relatórios Financeiros',

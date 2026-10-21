@@ -37,7 +37,6 @@ export type AreaSistemaId =
   | 'importar-dados'
   | 'gestao-operadores'
   | 'prestacao-contas'
-  | 'tarefas'
   | 'configuracoes'
 
 export interface DefinicaoArea {
@@ -204,13 +203,6 @@ export const AREAS_SISTEMA: DefinicaoArea[] = [
     path: '/prestacao-contas',
     descricao:
       'Configuração de parceiros, apuração mensal de repasses sobre lucro ou receita e fechamento de contas a pagar.',
-    acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
-  },
-  {
-    id: 'tarefas',
-    nome: 'Tarefas com Checklist',
-    path: '/tarefas',
-    descricao: 'Gestão de tarefas operacionais, atribuição por setor, checklist e duplicação.',
     acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
   },
   {
