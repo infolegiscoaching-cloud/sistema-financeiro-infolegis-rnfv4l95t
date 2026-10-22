@@ -143,8 +143,6 @@ function extrairTermosBusca(pergunta) {
     'acordos',
     'recibo',
     'recibos',
-    'tarefa',
-    'tarefas',
     'parceiro',
     'parceiros',
   ]
@@ -621,44 +619,6 @@ function buscarContextoBanco(pergunta, userRole) {
         )
       }
     } catch (_) {}
-
-    // 11. Tarefas
-    try {
-      var tarefas = $app.findRecordsByFilter(
-        'tarefas',
-        'titulo ~ "' +
-          termo +
-          '" || descricao ~ "' +
-          termo +
-          '" || responsavel ~ "' +
-          termo +
-          '" || setor ~ "' +
-          termo +
-          '"',
-        '-created',
-        LIMITE,
-        0,
-      )
-      if (tarefas && tarefas.length > 0) {
-        var linhasTar = []
-        for (var itar = 0; itar < tarefas.length; itar++) {
-          var tr = tarefas[itar]
-          linhasTar.push(
-            '- Tarefa [ID ' +
-              tr.id +
-              ']: Título: ' +
-              tr.getString('titulo') +
-              ' | Status: ' +
-              tr.getString('status') +
-              (tr.getString('responsavel')
-                ? ' | Responsável: ' + tr.getString('responsavel')
-                : '') +
-              (tr.getString('prazo') ? ' | Prazo: ' + tr.getString('prazo') : ''),
-          )
-        }
-        blocos.push('### Tarefas encontradas (termo "' + termo + '"):\n' + linhasTar.join('\n'))
-      }
-    } catch (_) {}
   }
 
   if (blocos.length === 0) return ''
@@ -772,8 +732,7 @@ function montarSystemPrompt(userRole, userName, contextoBanco) {
     '8. Saldos e Contas Bancárias/Caixa, além de Transferências entre Caixas PJ/PF; ' +
     '9. Assinaturas Digitais de documentos e pacotes de matrícula; ' +
     '10. Recibos Avulsos (A4 ou carnê) e emissão de comprovantes; ' +
-    '11. Cursos e Treinamentos cadastrados; ' +
-    '12. Tarefas e checklists operacionais. ' +
+    '11. Cursos e Treinamentos cadastrados. ' +
     '\n\nDIRETRIZES DE COMUNICAÇÃO: ' +
     '- Português do Brasil, tom executivo, corporativo, polido, claro e objetivo. ' +
     '- Formate SEMPRE valores monetários em R$ 1.234,56 e datas em DD/MM/AAAA. ' +

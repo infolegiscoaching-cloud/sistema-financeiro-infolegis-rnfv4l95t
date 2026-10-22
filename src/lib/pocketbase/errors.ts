@@ -2,6 +2,48 @@ import { ClientResponseError } from 'pocketbase'
 
 export type FieldErrors = Record<string, string>
 
+const FIELD_LABELS_PT: Record<string, string> = {
+  descricao: 'Descrição',
+  valor: 'Valor',
+  data_vencimento: 'Data de vencimento',
+  data_pagamento: 'Data de pagamento',
+  data_recebimento: 'Data de recebimento',
+  cliente: 'Cliente',
+  fornecedor: 'Fornecedor',
+  colaborador: 'Colaborador',
+  conta: 'Conta bancária / Caixa',
+  nome: 'Nome',
+  email: 'E-mail',
+  cpf_cnpj: 'CPF/CNPJ',
+  cpf: 'CPF',
+  cnpj: 'CNPJ',
+  telefone: 'Telefone',
+  setor: 'Setor',
+  origem: 'Origem',
+  status: 'Status',
+  saldo_restante: 'Saldo restante',
+  valor_pago: 'Valor pago',
+  valor_recebido: 'Valor recebido',
+  tipo: 'Tipo',
+  token: 'Token',
+  role: 'Perfil de acesso',
+  percentual: 'Percentual',
+}
+
+function traduzirMensagemBruta(msg: string): string {
+  const m = msg.trim()
+  if (/^Cannot be blank\.?$/i.test(m)) return 'não pode ficar em branco.'
+  if (/^Value must be positive\.?$/i.test(m)) return 'deve ser positivo.'
+  if (/^Failed to update record\.?$/i.test(m)) return 'Não foi possível atualizar o registro.'
+  if (/^Failed to create record\.?$/i.test(m)) return 'Não foi possível cadastrar o registro.'
+  if (/^Failed to delete record\.?$/i.test(m)) return 'Não foi possível excluir o registro.'
+  if (/^Failed to authenticate\.?$/i.test(m)) return 'Credenciais inválidas.'
+  if (/^The request requires valid administrator authorization\.?$/i.test(m)) {
+    return 'Requer autorização de administrador.'
+  }
+  return m
+}
+
 export function extractFieldErrors(error: unknown): FieldErrors {
   if (!(error instanceof ClientResponseError)) return {}
   const data = error.response?.data
@@ -20,129 +62,69 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-const NOMES_CAMPOS_PT: Record<string, string> = {
-  descricao: 'Descrição',
-  valor: 'Valor',
-  vencimento: 'Vencimento',
-  data_vencimento: 'Data de Vencimento',
-  data_emissao: 'Data de Emissão',
-  status: 'Status',
-  cliente: 'Cliente',
-  fornecedor: 'Fornecedor',
-  colaborador: 'Colaborador',
-  setor: 'Setor',
-  subdivisao: 'Subdivisão',
-  origem: 'Origem',
-  conta_bancaria: 'Conta Bancária',
-  nome: 'Nome',
-  cpf_cnpj: 'CPF/CNPJ',
-  email: 'E-mail',
-  telefone: 'Telefone',
-  percentual: 'Percentual',
-  base_calculo: 'Base de Cálculo',
-  turma: 'Turma',
-  aluno: 'Aluno',
-  numero_documento: 'Número do Documento',
-  saldo: 'Saldo',
-}
-
-const TRADUCOES_MENSAGENS: Record<string, string> = {
-  'cannot be blank.': 'não pode ficar em branco.',
-  'cannot be blank': 'não pode ficar em branco.',
-  'is required.': 'é obrigatório.',
-  'is required': 'é obrigatório.',
-  'failed to create record.': 'Não foi possível cadastrar o registro.',
-  'failed to create record': 'Não foi possível cadastrar o registro.',
-  'failed to update record.': 'Não foi possível atualizar o registro.',
-  'failed to update record': 'Não foi possível atualizar o registro.',
-  'failed to delete record.': 'Não foi possível excluir o registro.',
-  'failed to delete record': 'Não foi possível excluir o registro.',
-  'the request was aborted.': 'A requisição foi cancelada.',
-  'an unexpected error occurred.': 'Ocorreu um erro inesperado.',
-  'value must be positive.': 'deve ser positivo.',
-  'value must be positive': 'deve ser positivo.',
-  'must be a valid email.': 'deve ser um e-mail válido.',
-  'value must be unique.': 'já está cadastrado e precisa ser único.',
-}
-
-function traduzirTextoIngles(msg: string): string {
-  const limpo = msg.trim()
-  const lower = limpo.toLowerCase()
-  if (TRADUCOES_MENSAGENS[lower]) {
-    return TRADUCOES_MENSAGENS[lower]
-  }
-  if (lower.includes('failed to update record')) {
-    return 'Não foi possível atualizar o registro.'
-  }
-  if (lower.includes('failed to create record')) {
-    return 'Não foi possível cadastrar o registro.'
-  }
-  if (lower.includes('failed to delete record')) {
-    return 'Não foi possível excluir o registro.'
-  }
-  if (lower.includes('cannot be blank')) {
-    return 'não pode ficar em branco.'
-  }
-  return limpo
-}
-
 export function formatarMensagemErroPt(error: unknown, acaoContexto?: string): string {
+  const acaoPrefixo = acaoContexto
+    ? `Não foi possível ${acaoContexto.trim().replace(/^não foi possível\s+/i, '')}`
+    : 'Não foi possível concluir a operação'
+
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    const entries = Object.entries(fieldErrors)
+    const fieldKeys = Object.keys(fieldErrors)
 
-    if (entries.length > 0) {
-      const detalhes = entries.map(([campo, msg]) => {
-        const nomeCampo = NOMES_CAMPOS_PT[campo] || campo
-        const msgTraduzida = traduzirTextoIngles(msg)
-        return `${nomeCampo}: ${msgTraduzida}`
-      })
-
-      const prefixo = acaoContexto
-        ? `Não foi possível ${acaoContexto}. Verifique os campos:`
-        : 'Verifique os campos inválidos:'
-      return `${prefixo} ${detalhes.join('; ')}`
+    if (fieldKeys.length > 0) {
+      const detalhes = fieldKeys
+        .map((campo) => {
+          const rotulo = FIELD_LABELS_PT[campo] || campo
+          const detalhe = traduzirMensagemBruta(fieldErrors[campo] || '')
+          return `${rotulo}: ${detalhe}`
+        })
+        .join('; ')
+      return `${acaoPrefixo}: ${detalhes}`
     }
 
-    if (error.message) {
-      const msgTrad = traduzirTextoIngles(error.message)
-      if (acaoContexto && msgTrad.toLowerCase().includes('não foi possível')) {
-        return `Não foi possível ${acaoContexto}.`
-      }
-      return msgTrad
+    const respMsg = error.response?.message || error.message
+    if (
+      respMsg &&
+      respMsg !== 'Failed to update record.' &&
+      respMsg !== 'Failed to create record.'
+    ) {
+      const trad = traduzirMensagemBruta(respMsg)
+      if (trad !== respMsg) return `${acaoPrefixo}. ${trad}`
+      return `${acaoPrefixo}. ${respMsg}`
     }
 
-    return acaoContexto
-      ? `Não foi possível ${acaoContexto}.`
-      : 'Ocorreu um erro ao processar a requisição.'
+    return `${acaoPrefixo}. Por favor, verifique os dados informados.`
   }
 
   if (error instanceof Error) {
-    const msg = error.message || ''
-    const msgTrad = traduzirTextoIngles(msg)
-    if (msgTrad !== msg) {
-      return msgTrad
+    const m = error.message.trim()
+    if (m === 'Failed to update record.') {
+      return 'Não foi possível atualizar o registro.'
     }
-    return msg || 'Ocorreu um erro inesperado.'
+    if (m === 'Failed to create record.') {
+      return 'Não foi possível cadastrar o registro.'
+    }
+    if (m === 'Failed to delete record.') {
+      return 'Não foi possível excluir o registro.'
+    }
+    return m
   }
 
-  return 'Ocorreu um erro inesperado.'
+  return `${acaoPrefixo}. Ocorreu um erro inesperado.`
 }
 
 export function getErrorMessage(error: unknown): string {
-  if (!(error instanceof ClientResponseError)) {
-    if (error instanceof Error) {
-      return traduzirTextoIngles(error.message)
-    }
-    return 'Ocorreu um erro inesperado.'
+  if (error instanceof ClientResponseError) {
+    const msgs = Object.entries(extractFieldErrors(error)).map(([campo, msg]) => {
+      const rotulo = FIELD_LABELS_PT[campo] || campo
+      return `${rotulo}: ${traduzirMensagemBruta(msg)}`
+    })
+    if (msgs.length > 0) return msgs.join(' ')
+    if (error.response?.message) return traduzirMensagemBruta(error.response.message)
+    return traduzirMensagemBruta(error.message || 'Erro inesperado.')
   }
-  const fieldErrors = extractFieldErrors(error)
-  const msgs = Object.entries(fieldErrors).map(([campo, msg]) => {
-    const nomeCampo = NOMES_CAMPOS_PT[campo] || campo
-    return `${nomeCampo}: ${traduzirTextoIngles(msg)}`
-  })
-  if (msgs.length > 0) {
-    return msgs.join(' ')
+  if (error instanceof Error) {
+    return traduzirMensagemBruta(error.message)
   }
-  return traduzirTextoIngles(error.message || 'Ocorreu um erro inesperado.')
+  return 'Ocorreu um erro inesperado.'
 }
