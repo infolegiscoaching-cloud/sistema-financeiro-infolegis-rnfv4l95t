@@ -1,10 +1,11 @@
 import pb from '@/lib/pocketbase/client'
-import type {
-  ContaPagar,
-  ContaReceber,
-  ContaReceberInput,
-  ItemHistoricoRecebimento,
-  StatusRecebimento,
+import {
+  formatarMoeda,
+  type ContaPagar,
+  type ContaReceber,
+  type ContaReceberInput,
+  type ItemHistoricoRecebimento,
+  type StatusRecebimento,
 } from '@/types/financeiro'
 import { auditService } from '@/services/audit'
 import { derivarSetorContas } from '@/utils/derivacaoSetor'
@@ -653,6 +654,8 @@ export const contasReceberService = {
       contaId?: string | null
       numeroDocumento?: string | null
       observacao?: string | null
+      desconto?: number | null
+      juros?: number | null
       tipoAjuste?: 'nenhum' | 'desconto' | 'juros' | null
       valorAjuste?: number | null
       tipoValorAjuste?: 'reais' | 'percentual' | null
@@ -664,9 +667,8 @@ export const contasReceberService = {
     const atual = await pb.collection('contas_receber').getOne<ContaReceber>(id)
     const valorNominal = Number(atual.valor || 0)
 
-    // Determina o saldo atual da conta
-    // Se saldo_restante estiver gravado e for > 0, usa ele; senão usa valorNominal
-    // Caso especial: se já tiver historico ou total_recebido > 0, saldo é valorNominal - total_recebido
+    // Determina o saldo atual da conta antes desta baixa
+    // Se saldo_restante estiver gravado e for > 0, usa ele; senão usa valorNominal - totalJaRecebido
     const totalJaRecebido =
       atual.total_recebido !== undefined &&
       atual.total_recebido !== null &&
@@ -690,26 +692,51 @@ export const contasReceberService = {
       saldoAtual = valorNominal
     }
 
-    const valorBaixa = Number(params.valorBaixa || 0)
-    if (isNaN(valorBaixa) || valorBaixa <= 0) {
-      throw new Error('Informe um valor de baixa maior que zero.')
-    }
+    // Processamento de Juros/Multa e Desconto
+    const juros = Math.max(0, Number(params.juros || 0))
+    const desconto = Math.max(0, Number(params.desconto || 0))
 
-    if (valorBaixa > saldoAtual + 0.009) {
+    // Saldo ajustado pelos juros e descontos
+    // Juros SOMAM ao saldo restante, Desconto ABATE
+    const saldoAjustado = Number((saldoAtual + juros - desconto).toFixed(2))
+
+    if (saldoAjustado < 0) {
       throw new Error(
-        `O valor da baixa (R$ ${valorBaixa.toFixed(2)}) não pode ser maior que o saldo restante (R$ ${saldoAtual.toFixed(2)}).`,
+        `O valor do desconto (${formatarMoeda(desconto)}) não pode ser superior ao saldo com juros (${formatarMoeda(saldoAtual + juros)}).`,
       )
     }
 
-    const novoSaldoRestante = Math.max(0, Number((saldoAtual - valorBaixa).toFixed(2)))
-    const novoTotalRecebido = Number((totalJaRecebido + valorBaixa).toFixed(2))
+    let valorEfetivoBaixa = Number(params.valorBaixa || 0)
 
-    // O status vira 'recebido' se o saldo zerar (<= 0.009) ou se for baixa total
+    if (params.tipoBaixa === 'total') {
+      // Na baixa total, quita o saldo ajustado (saldo + juros - desconto)
+      // Se não informado ou diferente, assume o saldo ajustado
+      valorEfetivoBaixa = saldoAjustado > 0 ? saldoAjustado : valorEfetivoBaixa
+      if (valorEfetivoBaixa <= 0 && saldoAjustado <= 0) {
+        valorEfetivoBaixa = 0
+      }
+    } else {
+      // Baixa parcial: validação do valor pago
+      if (isNaN(valorEfetivoBaixa) || valorEfetivoBaixa <= 0) {
+        throw new Error('Informe um valor de baixa maior que zero.')
+      }
+
+      if (valorEfetivoBaixa > saldoAjustado + 0.009) {
+        throw new Error(
+          `O valor da baixa (${formatarMoeda(valorEfetivoBaixa)}) não pode ser maior que o saldo ajustado (${formatarMoeda(saldoAjustado)}).`,
+        )
+      }
+    }
+
+    const novoSaldoRestante = Math.max(0, Number((saldoAjustado - valorEfetivoBaixa).toFixed(2)))
+    const novoTotalRecebido = Number((totalJaRecebido + valorEfetivoBaixa).toFixed(2))
+
+    // O status vira 'recebido' se for baixa total ou se o saldo zerar (<= 0.009)
     const deveQuitar = params.tipoBaixa === 'total' || novoSaldoRestante <= 0.009
     const novoStatus: StatusRecebimento = deveQuitar ? 'recebido' : 'pendente'
     const saldoFinalGravado = deveQuitar ? 0 : novoSaldoRestante
 
-    // Montar histórico de recebimentos
+    // Montar histórico de recebimentos com detalhes completos
     const historicoExistente: ItemHistoricoRecebimento[] = Array.isArray(
       atual.historico_recebimentos,
     )
@@ -718,7 +745,11 @@ export const contasReceberService = {
 
     const novoItemHistorico: ItemHistoricoRecebimento = {
       data: params.dataRecebimento,
-      valor: valorBaixa,
+      valor: valorEfetivoBaixa,
+      valor_principal: saldoAtual,
+      juros: juros > 0 ? juros : undefined,
+      desconto: desconto > 0 ? desconto : undefined,
+      total_pago: valorEfetivoBaixa,
       forma_pagamento: params.formaPagamento || atual.tipo_pagamento || undefined,
       observacao: params.observacao?.trim() || undefined,
       usuario: params.usuarioNome?.trim() || undefined,
@@ -759,17 +790,39 @@ export const contasReceberService = {
       payload.numero_documento = params.numeroDocumento?.trim() || null
     }
 
-    if (params.observacao !== undefined && params.observacao?.trim()) {
-      payload.observacao = atual.observacao
-        ? `${atual.observacao}\n[Baixa ${params.tipoBaixa === 'total' ? 'Total' : 'Parcial'} ${params.dataRecebimento.slice(0, 10)}]: ${params.observacao.trim()}`
-        : `[Baixa ${params.tipoBaixa === 'total' ? 'Total' : 'Parcial'} ${params.dataRecebimento.slice(0, 10)}]: ${params.observacao.trim()}`
-    }
-
-    if (params.tipoAjuste && params.tipoAjuste !== 'nenhum') {
+    // Tratamento de tipo_ajuste / valor_ajuste caso informado diretamente ou derivado
+    if (juros > 0 && desconto <= 0) {
+      payload.tipo_ajuste = 'juros'
+      payload.valor_ajuste = juros
+      payload.tipo_valor_ajuste = params.tipoValorAjuste || 'reais'
+      payload.ajuste_original_input = params.ajusteOriginalInput ?? juros
+    } else if (desconto > 0 && juros <= 0) {
+      payload.tipo_ajuste = 'desconto'
+      payload.valor_ajuste = desconto
+      payload.tipo_valor_ajuste = params.tipoValorAjuste || 'reais'
+      payload.ajuste_original_input = params.ajusteOriginalInput ?? desconto
+    } else if (params.tipoAjuste && params.tipoAjuste !== 'nenhum') {
       payload.tipo_ajuste = params.tipoAjuste
       payload.valor_ajuste = params.valorAjuste ?? null
       payload.tipo_valor_ajuste = params.tipoValorAjuste ?? null
       payload.ajuste_original_input = params.ajusteOriginalInput ?? null
+    }
+
+    // Montar observação com detalhes dos ajustes se houver
+    const trechosAjuste: string[] = []
+    if (juros > 0) trechosAjuste.push(`Juros: +${formatarMoeda(juros)}`)
+    if (desconto > 0) trechosAjuste.push(`Desconto: -${formatarMoeda(desconto)}`)
+    const infoAjusteTexto = trechosAjuste.length > 0 ? ` (${trechosAjuste.join(', ')})` : ''
+
+    const prefixoBaixa = `[Baixa ${params.tipoBaixa === 'total' ? 'Total' : 'Parcial'} ${params.dataRecebimento.slice(0, 10)}${infoAjusteTexto}]`
+    if (params.observacao !== undefined && params.observacao?.trim()) {
+      payload.observacao = atual.observacao
+        ? `${atual.observacao}\n${prefixoBaixa}: ${params.observacao.trim()}`
+        : `${prefixoBaixa}: ${params.observacao.trim()}`
+    } else if (trechosAjuste.length > 0) {
+      payload.observacao = atual.observacao
+        ? `${atual.observacao}\n${prefixoBaixa}: Recebimento efetuado`
+        : `${prefixoBaixa}: Recebimento efetuado`
     }
 
     const updated = await pb.collection('contas_receber').update<ContaReceber>(id, payload, {
@@ -782,7 +835,7 @@ export const contasReceberService = {
           ? 'Baixa Parcial de Conta a Receber'
           : 'Baixa de Conta a Receber',
       area: 'Contas a Receber',
-      detalhe: `Título "${updated.descricao}" (ID: ${id}) recebeu baixa ${params.tipoBaixa} de R$ ${valorBaixa.toFixed(2)}. Saldo restante: R$ ${saldoFinalGravado.toFixed(2)}. Status: ${novoStatus}.`,
+      detalhe: `Título "${updated.descricao}" (ID: ${id}) recebeu baixa ${params.tipoBaixa} de R$ ${valorEfetivoBaixa.toFixed(2)}. Saldo restante: R$ ${saldoFinalGravado.toFixed(2)}. Status: ${novoStatus}.`,
     })
 
     return updated

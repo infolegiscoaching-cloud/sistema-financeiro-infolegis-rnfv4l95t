@@ -358,4 +358,82 @@ describe('Correção de total e fluxo de ações em lote de contas a receber', (
     )
     expect(totalBaixado).toBe(500) // 300 + 200
   })
+
+  describe('Cálculo ao vivo e regras de juros e desconto na baixa (total e parcial)', () => {
+    function calcularSaldoAjustadoEFinal(params: {
+      saldoRestante: number
+      juros: number
+      desconto: number
+      tipoBaixa: 'total' | 'parcial'
+      valorPagoParcial?: number
+    }) {
+      const { saldoRestante, juros, desconto, tipoBaixa, valorPagoParcial } = params
+      const saldoAjustado = Number((saldoRestante + juros - desconto).toFixed(2))
+      const valorPagoEfetivo = tipoBaixa === 'total' ? saldoAjustado : Number(valorPagoParcial || 0)
+      const saldoFinal = Math.max(
+        0,
+        Number((saldoRestante + juros - desconto - valorPagoEfetivo).toFixed(2)),
+      )
+      return {
+        saldoAjustado,
+        valorPagoEfetivo,
+        saldoFinal,
+      }
+    }
+
+    it('baixa total com juros: juros somam ao saldo e quitação é saldo + juros com saldo final 0', () => {
+      const calc = calcularSaldoAjustadoEFinal({
+        saldoRestante: 500,
+        juros: 50,
+        desconto: 0,
+        tipoBaixa: 'total',
+      })
+      expect(calc.saldoAjustado).toBe(550)
+      expect(calc.valorPagoEfetivo).toBe(550)
+      expect(calc.saldoFinal).toBe(0)
+    })
+
+    it('baixa total com desconto: desconto abate do saldo e quitação é saldo - desconto com saldo final 0', () => {
+      const calc = calcularSaldoAjustadoEFinal({
+        saldoRestante: 1000,
+        juros: 0,
+        desconto: 100,
+        tipoBaixa: 'total',
+      })
+      expect(calc.saldoAjustado).toBe(900)
+      expect(calc.valorPagoEfetivo).toBe(900)
+      expect(calc.saldoFinal).toBe(0)
+    })
+
+    it('baixa parcial com juros e desconto: saldo final = saldo + juros - desconto - valor pago', () => {
+      // Saldo anterior: 1000
+      // Juros: +50 => 1050
+      // Desconto: -20 => 1030
+      // Valor pago nesta baixa parcial: 400
+      // Saldo final: 1030 - 400 = 630
+      const calc = calcularSaldoAjustadoEFinal({
+        saldoRestante: 1000,
+        juros: 50,
+        desconto: 20,
+        tipoBaixa: 'parcial',
+        valorPagoParcial: 400,
+      })
+      expect(calc.saldoAjustado).toBe(1030)
+      expect(calc.valorPagoEfetivo).toBe(400)
+      expect(calc.saldoFinal).toBe(630)
+    })
+
+    it('baixa parcial quitando o saldo ajustado inteiro zera o saldo restante', () => {
+      const calc = calcularSaldoAjustadoEFinal({
+        saldoRestante: 300,
+        juros: 30,
+        desconto: 10,
+        tipoBaixa: 'parcial',
+        valorPagoParcial: 320,
+      })
+      expect(calc.saldoAjustado).toBe(320)
+      expect(calc.valorPagoEfetivo).toBe(320)
+      expect(calc.saldoFinal).toBe(0)
+    })
+  })
 })

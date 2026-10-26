@@ -23,34 +23,52 @@ export function extractFieldErrors(error: unknown): FieldErrors {
 const NOMES_CAMPOS_PT: Record<string, string> = {
   descricao: 'Descrição',
   valor: 'Valor',
+  setor: 'Setor',
+  origem: 'Origem / Categoria',
+  curso: 'Curso / Subdivisão',
   data_vencimento: 'Data de Vencimento',
   data_recebimento: 'Data de Recebimento',
   data_pagamento: 'Data de Pagamento',
-  setor: 'Setor',
-  origem: 'Origem',
   cliente: 'Cliente',
   fornecedor: 'Fornecedor',
-  conta: 'Conta',
+  conta: 'Conta Bancária',
   tipo_pagamento: 'Forma de Pagamento',
+  numero_documento: 'Número do Documento',
   status: 'Status',
-  nome: 'Nome',
-  email: 'E-mail',
-  password: 'Senha',
+  saldo_restante: 'Saldo Restante',
+  valor_recebido: 'Valor Recebido',
+  total_recebido: 'Total Recebido',
+  historico_recebimentos: 'Histórico de Recebimentos',
 }
 
-function traduzirMensagemCampo(msg: string): string {
-  const m = msg.trim()
-  if (/cannot be blank/i.test(m)) return 'não pode ficar em branco.'
-  if (/must be positive/i.test(m)) return 'deve ser um valor positivo.'
-  if (/must be valid/i.test(m)) return 'formato inválido.'
-  if (/already exists|must be unique/i.test(m)) return 'já está cadastrado.'
-  return m
+export function traduzirMensagemTecnica(msg: string): string {
+  if (!msg) return 'Ocorreu um erro inesperado.'
+  const lower = msg.toLowerCase()
+  if (lower.includes('failed to update record')) {
+    return 'Não foi possível atualizar o registro.'
+  }
+  if (lower.includes('failed to create record')) {
+    return 'Não foi possível cadastrar o registro.'
+  }
+  if (lower.includes('failed to delete record')) {
+    return 'Não foi possível excluir o registro.'
+  }
+  if (lower.includes('cannot be blank')) {
+    return 'não pode ficar em branco.'
+  }
+  if (lower.includes('must be positive') || lower.includes('value must be positive')) {
+    return 'deve ser um valor positivo.'
+  }
+  if (lower.includes('something went wrong')) {
+    return 'Ocorreu um erro no servidor. Tente novamente.'
+  }
+  return msg
 }
 
 export function getErrorMessage(error: unknown): string {
   if (!(error instanceof ClientResponseError)) {
     if (error instanceof Error) {
-      if (error.message === 'Failed to update record.') {
+      if (error.message.includes('Failed to update record.')) {
         return 'Não foi possível atualizar o registro.'
       }
       return error.message
@@ -59,47 +77,46 @@ export function getErrorMessage(error: unknown): string {
   }
   const fieldErrors = extractFieldErrors(error)
   const msgs = Object.entries(fieldErrors).map(([campo, msg]) => {
-    const nomeCampo = NOMES_CAMPOS_PT[campo] || campo
-    return `${nomeCampo}: ${traduzirMensagemCampo(msg)}`
+    const nomeAmigavel = NOMES_CAMPOS_PT[campo] || campo
+    const msgTraduzida = traduzirMensagemTecnica(msg)
+    return `${nomeAmigavel}: ${msgTraduzida}`
   })
-  if (msgs.length > 0) {
-    return msgs.join(' ')
-  }
-  if (error.message === 'Failed to update record.') {
-    return 'Não foi possível atualizar o registro.'
-  }
-  return error.message || 'Ocorreu um erro inesperado.'
+  if (msgs.length > 0) return msgs.join(' ')
+  return traduzirMensagemTecnica(error.message || 'Ocorreu um erro inesperado.')
 }
 
-export function formatarMensagemErroPt(error: unknown, acaoContexto?: string): string {
-  if (!error) return 'Ocorreu um erro inesperado.'
+export function formatarMensagemErroPt(
+  error: unknown,
+  acaoContexto = 'concluir a operação',
+): string {
+  if (!error) return `Não foi possível ${acaoContexto}.`
 
-  const prefixoAcao = acaoContexto
-    ? `Não foi possível ${acaoContexto}.`
-    : 'Não foi possível atualizar o registro.'
-
-  if (error instanceof ClientResponseError) {
-    const fieldErrors = extractFieldErrors(error)
-    const detalhes = Object.entries(fieldErrors).map(([campo, msg]) => {
-      const nomeCampo = NOMES_CAMPOS_PT[campo] || campo
-      return `${nomeCampo}: ${traduzirMensagemCampo(msg)}`
-    })
-
-    if (detalhes.length > 0) {
-      return `${prefixoAcao} ${detalhes.join(' ')}`
+  if (!(error instanceof ClientResponseError)) {
+    if (error instanceof Error) {
+      if (error.message.includes('Failed to update record.')) {
+        return 'Não foi possível atualizar o registro.'
+      }
+      return error.message
     }
-    return prefixoAcao
+    if (typeof error === 'string') return error
+    return `Não foi possível ${acaoContexto}.`
   }
 
-  if (error instanceof Error) {
-    if (
-      error.message === 'Failed to update record.' ||
-      error.message === 'Failed to create record.'
-    ) {
-      return 'Não foi possível atualizar o registro.'
-    }
-    return error.message
+  const fieldErrors = extractFieldErrors(error)
+  const detalhes = Object.entries(fieldErrors).map(([campo, msg]) => {
+    const nomeAmigavel = NOMES_CAMPOS_PT[campo] || campo
+    const msgTraduzida = traduzirMensagemTecnica(msg)
+    return `${nomeAmigavel}: ${msgTraduzida}`
+  })
+
+  if (detalhes.length > 0) {
+    return `Não foi possível ${acaoContexto}. Verifique os seguintes campos: ${detalhes.join('; ')}`
   }
 
-  return prefixoAcao
+  const msgTecnica = error.response?.message || error.message
+  if (msgTecnica && !msgTecnica.toLowerCase().includes('failed to')) {
+    return traduzirMensagemTecnica(msgTecnica)
+  }
+
+  return `Não foi possível ${acaoContexto}. Ocorreu um erro ao processar a requisição.`
 }

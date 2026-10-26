@@ -242,11 +242,13 @@ export default function ContasReceber() {
   const [confirmarDescarteReceitaAberto, setConfirmarDescarteReceitaAberto] = useState(false)
   const [confirmarSemClienteAberto, setConfirmarSemClienteAberto] = useState(false)
 
-  // Modal de Baixa de Título (Total ou Parcial)
+  // Modal de Baixa de Título (Total ou Parcial) com Desconto e Juros
   const [modalBaixaAberto, setModalBaixaAberto] = useState(false)
   const [itemParaBaixa, setItemParaBaixa] = useState<ContaReceber | null>(null)
   const [tipoBaixaModal, setTipoBaixaModal] = useState<'total' | 'parcial'>('total')
   const [valorBaixaModal, setValorBaixaModal] = useState<string>('')
+  const [descontoBaixaModal, setDescontoBaixaModal] = useState<string>('')
+  const [jurosBaixaModal, setJurosBaixaModal] = useState<string>('')
   const [dataRecebimentoBaixa, setDataRecebimentoBaixa] = useState<string>(
     new Date().toISOString().slice(0, 10),
   )
@@ -1146,10 +1148,13 @@ export default function ContasReceber() {
     await executarGravacaoReceita()
   }
 
-  // Abrir modal de Baixa de Título (Total ou Parcial)
+  // Abrir modal de Baixa de Título (Total ou Parcial) com Desconto e Juros
   const handleAbrirBaixa = (item: ContaReceber) => {
     setItemParaBaixa(item)
     setTipoBaixaModal('total')
+    setDescontoBaixaModal('')
+    setJurosBaixaModal('')
+
     const saldo =
       item.saldo_restante !== undefined && item.saldo_restante !== null
         ? Number(item.saldo_restante)
@@ -1172,9 +1177,22 @@ export default function ContasReceber() {
       itemParaBaixa.saldo_restante !== undefined && itemParaBaixa.saldo_restante !== null
         ? Number(itemParaBaixa.saldo_restante)
         : Number(itemParaBaixa.valor || 0) - Number(itemParaBaixa.total_recebido || 0)
-    const saldoMaximo = saldoCalculado > 0 ? saldoCalculado : Number(itemParaBaixa.valor || 0)
+    const saldoBase = saldoCalculado > 0 ? saldoCalculado : Number(itemParaBaixa.valor || 0)
 
-    let valorEfetivo = saldoMaximo
+    const jurosNum = Math.max(0, parseFloat(jurosBaixaModal.replace(',', '.')) || 0)
+    const descontoNum = Math.max(0, parseFloat(descontoBaixaModal.replace(',', '.')) || 0)
+    const saldoAjustado = Number((saldoBase + jurosNum - descontoNum).toFixed(2))
+
+    if (saldoAjustado < 0) {
+      toast({
+        title: 'Desconto excessivo',
+        description: `O desconto (${formatarMoeda(descontoNum)}) não pode ser superior ao saldo com juros (${formatarMoeda(saldoBase + jurosNum)}).`,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    let valorEfetivo = saldoAjustado
     if (tipoBaixaModal === 'parcial') {
       const parsed = parseFloat(valorBaixaModal.replace(',', '.'))
       if (isNaN(parsed) || parsed < 0.01) {
@@ -1185,15 +1203,17 @@ export default function ContasReceber() {
         })
         return
       }
-      if (parsed > saldoMaximo + 0.009) {
+      if (parsed > saldoAjustado + 0.009) {
         toast({
-          title: 'Valor excede o saldo',
-          description: `O valor não pode ser maior que o saldo restante de ${formatarMoeda(saldoMaximo)}.`,
+          title: 'Valor excede o saldo ajustado',
+          description: `O valor não pode ser maior que o saldo ajustado de ${formatarMoeda(saldoAjustado)}.`,
           variant: 'destructive',
         })
         return
       }
       valorEfetivo = parsed
+    } else {
+      valorEfetivo = saldoAjustado
     }
 
     setSalvandoBaixa(true)
@@ -1206,6 +1226,8 @@ export default function ContasReceber() {
         formaPagamento: formaPagamentoBaixa,
         contaId: contaBaixaId !== 'nenhuma' ? contaBaixaId : undefined,
         observacao: observacaoBaixa.trim() || undefined,
+        desconto: descontoNum > 0 ? descontoNum : undefined,
+        juros: jurosNum > 0 ? jurosNum : undefined,
         usuarioNome,
       })
 
@@ -3883,10 +3905,25 @@ export default function ContasReceber() {
                   : valorNominal - jaRecebido
               const saldoValido = saldoAtual > 0 ? saldoAtual : valorNominal
 
+              // Ajustes ao vivo: Juros/Multa (+) e Desconto (-)
+              const jurosNum = Math.max(0, parseFloat(jurosBaixaModal.replace(',', '.')) || 0)
+              const descontoNum = Math.max(0, parseFloat(descontoBaixaModal.replace(',', '.')) || 0)
+              const saldoComJurosEDesconto = Math.max(
+                0,
+                Number((saldoValido + jurosNum - descontoNum).toFixed(2)),
+              )
+
               const valorDigitado = parseFloat(valorBaixaModal.replace(',', '.'))
               const valorBaixaNum =
-                tipoBaixaModal === 'total' ? saldoValido : !isNaN(valorDigitado) ? valorDigitado : 0
-              const saldoAposBaixa = Math.max(0, saldoValido - valorBaixaNum)
+                tipoBaixaModal === 'total'
+                  ? saldoComJurosEDesconto
+                  : !isNaN(valorDigitado)
+                    ? valorDigitado
+                    : 0
+              const saldoFinalAoVivo = Math.max(
+                0,
+                Number((saldoValido + jurosNum - descontoNum - valorBaixaNum).toFixed(2)),
+              )
 
               return (
                 <form onSubmit={handleConfirmarBaixa} className="space-y-4">
@@ -3898,7 +3935,8 @@ export default function ContasReceber() {
                       </DialogTitle>
                     </div>
                     <DialogDescription className="text-xs text-slate-400">
-                      Selecione o tipo de baixa para dar entrada no valor do título financeiro.
+                      Informe eventuais juros, multas ou descontos e confirme a baixa do título
+                      financeiro.
                     </DialogDescription>
                   </DialogHeader>
 
@@ -3934,7 +3972,7 @@ export default function ContasReceber() {
                         </strong>
                       </div>
                       <div className="bg-[#151821] p-2 rounded border border-amber-500/30">
-                        <span className="text-[10px] text-amber-400/90 block">Saldo Restante</span>
+                        <span className="text-[10px] text-amber-400/90 block">Saldo Atual</span>
                         <strong className="text-xs text-amber-400 font-bold">
                           {formatarMoeda(saldoValido)}
                         </strong>
@@ -3950,7 +3988,7 @@ export default function ContasReceber() {
                         type="button"
                         onClick={() => {
                           setTipoBaixaModal('total')
-                          setValorBaixaModal(saldoValido.toFixed(2))
+                          setValorBaixaModal('')
                         }}
                         className={`py-2 px-3 rounded-md text-xs font-semibold transition-all ${
                           tipoBaixaModal === 'total'
@@ -3962,7 +4000,12 @@ export default function ContasReceber() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setTipoBaixaModal('parcial')}
+                        onClick={() => {
+                          setTipoBaixaModal('parcial')
+                          if (!valorBaixaModal) {
+                            setValorBaixaModal(saldoComJurosEDesconto.toFixed(2))
+                          }
+                        }}
                         className={`py-2 px-3 rounded-md text-xs font-semibold transition-all ${
                           tipoBaixaModal === 'parcial'
                             ? 'bg-amber-500 text-slate-950 shadow-sm font-bold'
@@ -3971,6 +4014,114 @@ export default function ContasReceber() {
                       >
                         Baixa Parcial
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Bloco de Ajustes Financeiros: Desconto (-) e Juros/Multa (+) */}
+                  <div className="p-3 bg-[#1B1F2B] border border-amber-500/20 rounded-lg space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-amber-400">
+                        Ajustes Financeiros (Desconto & Juros/Multa)
+                      </span>
+                      {(descontoNum > 0 || jurosNum > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDescontoBaixaModal('')
+                            setJurosBaixaModal('')
+                          }}
+                          className="text-[10px] text-slate-400 hover:text-rose-400 transition-colors"
+                        >
+                          Limpar ajustes
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="descontoBaixaInput"
+                          className="text-[11px] font-medium text-rose-300 flex items-center justify-between"
+                        >
+                          <span>Desconto (-)</span>
+                          <span className="text-[10px] text-slate-400">Abate do saldo</span>
+                        </Label>
+                        <Input
+                          id="descontoBaixaInput"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0,00"
+                          value={descontoBaixaModal}
+                          onChange={(e) => setDescontoBaixaModal(e.target.value)}
+                          className="bg-[#151821] border-rose-900/40 text-rose-200 placeholder:text-slate-600 h-8 text-xs focus-visible:ring-rose-500/50"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="jurosBaixaInput"
+                          className="text-[11px] font-medium text-amber-300 flex items-center justify-between"
+                        >
+                          <span>Juros / Multa (+)</span>
+                          <span className="text-[10px] text-slate-400">Soma ao saldo</span>
+                        </Label>
+                        <Input
+                          id="jurosBaixaInput"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0,00"
+                          value={jurosBaixaModal}
+                          onChange={(e) => setJurosBaixaModal(e.target.value)}
+                          className="bg-[#151821] border-amber-900/40 text-amber-200 placeholder:text-slate-600 h-8 text-xs focus-visible:ring-amber-500/50"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Resumo do Cálculo ao Vivo: saldo + juros - desconto - valor pago = saldo final */}
+                    <div className="p-2.5 rounded bg-[#151821] border border-amber-500/30 text-[11px] space-y-1.5">
+                      <div className="text-slate-400 text-[10px] font-semibold tracking-wider uppercase">
+                        Demonstrativo do Cálculo ao Vivo
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-slate-300 font-mono">
+                        <div className="flex items-center gap-1">
+                          <span>
+                            Saldo: <strong>{formatarMoeda(saldoValido)}</strong>
+                          </span>
+                          {jurosNum > 0 && (
+                            <span className="text-amber-400">
+                              + {formatarMoeda(jurosNum)} (juros)
+                            </span>
+                          )}
+                          {descontoNum > 0 && (
+                            <span className="text-rose-400">
+                              − {formatarMoeda(descontoNum)} (desc.)
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-slate-500">=</span>
+                        <div className="text-amber-300 font-bold">
+                          Saldo Ajustado: {formatarMoeda(saldoComJurosEDesconto)}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-800 text-[11px]">
+                        <span className="text-slate-400">
+                          {tipoBaixaModal === 'total'
+                            ? `Quitação total: ${formatarMoeda(saldoComJurosEDesconto)}`
+                            : `Valor pago nesta baixa: ${formatarMoeda(valorBaixaNum)}`}
+                        </span>
+                        <span className="font-semibold text-slate-200">
+                          Saldo Final:{' '}
+                          <strong
+                            className={
+                              saldoFinalAoVivo <= 0.009
+                                ? 'text-emerald-400 font-bold'
+                                : 'text-amber-400 font-bold'
+                            }
+                          >
+                            {formatarMoeda(saldoFinalAoVivo)}
+                          </strong>
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -3984,16 +4135,16 @@ export default function ContasReceber() {
                             htmlFor="valorBaixaInput"
                             className="text-xs font-semibold text-amber-400"
                           >
-                            Valor Recebido nesta Baixa (R$) *
+                            Valor Pago nesta Baixa (R$) *
                           </Label>
                           <Button
                             type="button"
                             size="sm"
                             variant="ghost"
-                            onClick={() => setValorBaixaModal(saldoValido.toFixed(2))}
+                            onClick={() => setValorBaixaModal(saldoComJurosEDesconto.toFixed(2))}
                             className="h-6 px-2 text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 font-medium"
                           >
-                            Preencher Saldo Total ({formatarMoeda(saldoValido)})
+                            Preencher Saldo Ajustado ({formatarMoeda(saldoComJurosEDesconto)})
                           </Button>
                         </div>
                         <Input
@@ -4001,7 +4152,7 @@ export default function ContasReceber() {
                           type="number"
                           step="0.01"
                           min="0.01"
-                          max={saldoValido}
+                          max={saldoComJurosEDesconto}
                           placeholder="0,00"
                           value={valorBaixaModal}
                           onChange={(e) => setValorBaixaModal(e.target.value)}
@@ -4012,9 +4163,9 @@ export default function ContasReceber() {
                         <div className="flex items-center justify-between text-[11px] pt-1">
                           <span className="text-slate-400">Saldo restante após esta baixa:</span>
                           <strong
-                            className={`font-semibold ${saldoAposBaixa === 0 ? 'text-emerald-400' : 'text-amber-400'}`}
+                            className={`font-semibold ${saldoFinalAoVivo <= 0.009 ? 'text-emerald-400' : 'text-amber-400'}`}
                           >
-                            {formatarMoeda(saldoAposBaixa)}
+                            {formatarMoeda(saldoFinalAoVivo)}
                           </strong>
                         </div>
                       </div>
@@ -4143,7 +4294,7 @@ export default function ContasReceber() {
                           Registrando baixa...
                         </>
                       ) : tipoBaixaModal === 'total' ? (
-                        `Quitar ${formatarMoeda(saldoValido)}`
+                        `Quitar ${formatarMoeda(saldoComJurosEDesconto)}`
                       ) : (
                         `Confirmar Baixa de ${formatarMoeda(valorBaixaNum)}`
                       )}
