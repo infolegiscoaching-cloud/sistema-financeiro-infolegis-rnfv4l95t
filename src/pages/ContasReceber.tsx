@@ -44,6 +44,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -72,6 +73,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { Link } from 'react-router-dom'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
+import { useAuth } from '@/contexts/AuthContext'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasReceberService } from '@/services/financeiro'
 import { clientesService } from '@/services/clientes'
@@ -158,6 +160,7 @@ export function calcularValorContaParaSelecao(conta: {
 }
 
 export default function ContasReceber() {
+  const { user } = useAuth()
   const { currentOption, selectedMonth } = useMonthFilter()
   const { toast } = useToast()
   const {
@@ -239,24 +242,18 @@ export default function ContasReceber() {
   const [confirmarDescarteReceitaAberto, setConfirmarDescarteReceitaAberto] = useState(false)
   const [confirmarSemClienteAberto, setConfirmarSemClienteAberto] = useState(false)
 
-  // Modal rápido de Marcar como Recebido (espelho do Contas a Pagar)
-  const [modalMarcarRecebidoAberto, setModalMarcarRecebidoAberto] = useState(false)
-  const [itemParaReceber, setItemParaReceber] = useState<ContaReceber | null>(null)
-  const [valorRecebidoModal, setValorRecebidoModal] = useState<string>('')
-  const [numeroDocumentoModal, setNumeroDocumentoModal] = useState<string>('')
-  const [dataRecebimentoModal, setDataRecebimentoModal] = useState('')
-  const [contaModalId, setContaModalId] = useState<string>('nenhuma')
-  const [tipoPagamentoModal, setTipoPagamentoModal] = useState<TipoPagamentoReceber>('pix')
-  const [salvandoRecebimento, setSalvandoRecebimento] = useState(false)
-  const [gerarReciboAoReceber, setGerarReciboAoReceber] = useState(true)
-  const [confirmarDescarteRecebimentoAberto, setConfirmarDescarteRecebimentoAberto] =
-    useState(false)
-
-  // Desconto / Juros no Recebimento
-  const [tipoAjusteModal, setTipoAjusteModal] = useState<'nenhum' | 'desconto' | 'juros'>('nenhum')
-  const [modoAjusteModal, setModoAjusteModal] = useState<'reais' | 'percentual'>('reais')
-  const [valorAjusteInputModal, setValorAjusteInputModal] = useState<string>('')
-  const [editouValorManual, setEditouValorManual] = useState<boolean>(false)
+  // Modal de Baixa de Título (Total ou Parcial)
+  const [modalBaixaAberto, setModalBaixaAberto] = useState(false)
+  const [itemParaBaixa, setItemParaBaixa] = useState<ContaReceber | null>(null)
+  const [tipoBaixaModal, setTipoBaixaModal] = useState<'total' | 'parcial'>('total')
+  const [valorBaixaModal, setValorBaixaModal] = useState<string>('')
+  const [dataRecebimentoBaixa, setDataRecebimentoBaixa] = useState<string>(
+    new Date().toISOString().slice(0, 10),
+  )
+  const [formaPagamentoBaixa, setFormaPagamentoBaixa] = useState<string>('Pix')
+  const [contaBaixaId, setContaBaixaId] = useState<string>('nenhuma')
+  const [observacaoBaixa, setObservacaoBaixa] = useState<string>('')
+  const [salvandoBaixa, setSalvandoBaixa] = useState(false)
 
   // Importação e Conciliação de Extrato Sicredi
   const [modalImportarExtratoAberto, setModalImportarExtratoAberto] = useState(false)
@@ -455,61 +452,6 @@ export default function ContasReceber() {
     opcoesNomenclaturas,
   ])
 
-  // Verificação de alterações no modal rápido de recebimento
-  const isRecebimentoDirty = useMemo(() => {
-    if (!modalMarcarRecebidoAberto || !itemParaReceber) return false
-    const valorNumGravado =
-      itemParaReceber.valor_recebido !== undefined && itemParaReceber.valor_recebido !== null
-        ? Number(itemParaReceber.valor_recebido)
-        : 0
-    const valorOriginalReceb =
-      valorNumGravado > 0 ? String(valorNumGravado) : String(itemParaReceber.valor ?? '')
-    const tipoAjusteOriginal = itemParaReceber.tipo_ajuste || 'nenhum'
-    const modoAjusteOriginal = itemParaReceber.tipo_valor_ajuste || 'reais'
-    const valorAjusteInputOriginal =
-      itemParaReceber.ajuste_original_input !== undefined &&
-      itemParaReceber.ajuste_original_input !== null
-        ? String(itemParaReceber.ajuste_original_input)
-        : itemParaReceber.valor_ajuste !== undefined && itemParaReceber.valor_ajuste !== null
-          ? String(itemParaReceber.valor_ajuste)
-          : ''
-    const docBoletoInicial =
-      itemParaReceber.tipo_pagamento === 'boleto'
-        ? itemParaReceber.numero_documento || itemParaReceber.identificador_titulo || ''
-        : itemParaReceber.numero_documento || ''
-    const today = new Date().toISOString().slice(0, 10)
-    const dataInicial = itemParaReceber.data_vencimento
-      ? itemParaReceber.data_vencimento.slice(0, 10)
-      : today
-    const contaInicial = itemParaReceber.conta || obterIdContaPadraoSicredi(contas, 'nenhuma')
-    const tipoPagInicial = itemParaReceber.tipo_pagamento || 'pix'
-
-    return (
-      valorRecebidoModal.trim() !== valorOriginalReceb.trim() ||
-      tipoAjusteModal !== tipoAjusteOriginal ||
-      modoAjusteModal !== modoAjusteOriginal ||
-      valorAjusteInputModal.trim() !== valorAjusteInputOriginal.trim() ||
-      numeroDocumentoModal.trim() !== docBoletoInicial.trim() ||
-      dataRecebimentoModal !== dataInicial ||
-      contaModalId !== contaInicial ||
-      tipoPagamentoModal !== tipoPagInicial ||
-      !gerarReciboAoReceber
-    )
-  }, [
-    modalMarcarRecebidoAberto,
-    itemParaReceber,
-    valorRecebidoModal,
-    tipoAjusteModal,
-    modoAjusteModal,
-    valorAjusteInputModal,
-    numeroDocumentoModal,
-    dataRecebimentoModal,
-    contaModalId,
-    tipoPagamentoModal,
-    gerarReciboAoReceber,
-    contas,
-  ])
-
   // Verificação de alterações no modal de baixa em lote
   const isLoteDirty = useMemo(() => {
     if (!modalLoteAberto) return false
@@ -530,13 +472,9 @@ export default function ContasReceber() {
     }
   }
 
-  const tentarFecharModalRecebimento = () => {
-    if (isRecebimentoDirty) {
-      setConfirmarDescarteRecebimentoAberto(true)
-    } else {
-      setModalMarcarRecebidoAberto(false)
-      setItemParaReceber(null)
-    }
+  const tentarFecharModalBaixa = () => {
+    setModalBaixaAberto(false)
+    setItemParaBaixa(null)
   }
 
   const tentarFecharModalLote = () => {
@@ -1208,85 +1146,88 @@ export default function ContasReceber() {
     await executarGravacaoReceita()
   }
 
-  // Abrir modal rápido "Marcar como Recebido"
-  const handleAbrirMarcarComoRecebido = (item: ContaReceber) => {
-    setItemParaReceber(item)
-    // Se valor_recebido for 0, menor ou igual a 0, ou inexistente, pré-preencher com o valor nominal da conta
-    const valorNumGravado =
-      item.valor_recebido !== undefined && item.valor_recebido !== null
-        ? Number(item.valor_recebido)
-        : 0
-    const valorInicial = valorNumGravado > 0 ? String(valorNumGravado) : String(item.valor ?? '')
-    setValorRecebidoModal(valorInicial)
-    setEditouValorManual(false)
-
-    // Restaurar ou zerar campos de desconto/juros
-    if (item.tipo_ajuste && item.tipo_ajuste !== 'nenhum') {
-      setTipoAjusteModal(item.tipo_ajuste)
-      setModoAjusteModal(item.tipo_valor_ajuste || 'reais')
-      setValorAjusteInputModal(
-        item.ajuste_original_input !== undefined && item.ajuste_original_input !== null
-          ? String(item.ajuste_original_input)
-          : item.valor_ajuste !== undefined && item.valor_ajuste !== null
-            ? String(item.valor_ajuste)
-            : '',
-      )
-    } else {
-      setTipoAjusteModal('nenhum')
-      setModoAjusteModal('reais')
-      setValorAjusteInputModal('')
-    }
-
-    // Para boleto, pré-preencher com o número do documento existente ou identificador do título
-    const docBoletoInicial =
-      item.tipo_pagamento === 'boleto'
-        ? item.numero_documento || item.identificador_titulo || ''
-        : item.numero_documento || ''
-    setNumeroDocumentoModal(docBoletoInicial)
-    const today = new Date().toISOString().slice(0, 10)
-    const venc = item.data_vencimento ? item.data_vencimento.slice(0, 10) : today
-    setDataRecebimentoModal(venc)
-    setContaModalId(item.conta || obterIdContaPadraoSicredi(contas, 'nenhuma'))
-    setTipoPagamentoModal(item.tipo_pagamento || 'pix')
-    setModalMarcarRecebidoAberto(true)
+  // Abrir modal de Baixa de Título (Total ou Parcial)
+  const handleAbrirBaixa = (item: ContaReceber) => {
+    setItemParaBaixa(item)
+    setTipoBaixaModal('total')
+    const saldo =
+      item.saldo_restante !== undefined && item.saldo_restante !== null
+        ? Number(item.saldo_restante)
+        : Number(item.valor || 0) - Number(item.total_recebido || 0)
+    const saldoSeguro = saldo > 0 ? saldo : Number(item.valor || 0)
+    setValorBaixaModal(saldoSeguro > 0 ? saldoSeguro.toFixed(2) : '')
+    setDataRecebimentoBaixa(new Date().toISOString().slice(0, 10))
+    setFormaPagamentoBaixa('Pix')
+    setContaBaixaId(item.conta || obterIdContaPadraoSicredi(contas, 'nenhuma'))
+    setObservacaoBaixa('')
+    setModalBaixaAberto(true)
   }
 
-  // Recalcular valor recebido em tempo real com base no tipo de ajuste e modo (R$ / %)
-  const aplicarCalculoAjuste = (
-    novoTipo: 'nenhum' | 'desconto' | 'juros',
-    novoModo: 'reais' | 'percentual',
-    novoInput: string,
-    manterManual = false,
-  ) => {
-    if (!itemParaReceber) return
-    const valorOriginal = Number(itemParaReceber.valor || 0)
-    const valInput = parseFloat(novoInput.replace(',', '.'))
+  // Confirmar Baixa (chama contasReceberService.registrarBaixa)
+  const handleConfirmarBaixa = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!itemParaBaixa) return
 
-    if (manterManual && editouValorManual) {
-      return
+    const saldoCalculado =
+      itemParaBaixa.saldo_restante !== undefined && itemParaBaixa.saldo_restante !== null
+        ? Number(itemParaBaixa.saldo_restante)
+        : Number(itemParaBaixa.valor || 0) - Number(itemParaBaixa.total_recebido || 0)
+    const saldoMaximo = saldoCalculado > 0 ? saldoCalculado : Number(itemParaBaixa.valor || 0)
+
+    let valorEfetivo = saldoMaximo
+    if (tipoBaixaModal === 'parcial') {
+      const parsed = parseFloat(valorBaixaModal.replace(',', '.'))
+      if (isNaN(parsed) || parsed < 0.01) {
+        toast({
+          title: 'Valor inválido',
+          description: 'O valor da baixa deve ser de pelo menos R$ 0,01.',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (parsed > saldoMaximo + 0.009) {
+        toast({
+          title: 'Valor excede o saldo',
+          description: `O valor não pode ser maior que o saldo restante de ${formatarMoeda(saldoMaximo)}.`,
+          variant: 'destructive',
+        })
+        return
+      }
+      valorEfetivo = parsed
     }
 
-    if (novoTipo === 'nenhum' || isNaN(valInput) || valInput <= 0) {
-      setValorRecebidoModal(valorOriginal > 0 ? valorOriginal.toFixed(2) : '')
-      return
-    }
+    setSalvandoBaixa(true)
+    try {
+      const usuarioNome = user?.nome || user?.name || user?.email || 'Usuário'
+      await contasReceberService.registrarBaixa(itemParaBaixa.id, {
+        tipoBaixa: tipoBaixaModal,
+        valorBaixa: valorEfetivo,
+        dataRecebimento: dataRecebimentoBaixa || new Date().toISOString().slice(0, 10),
+        formaPagamento: formaPagamentoBaixa,
+        contaId: contaBaixaId !== 'nenhuma' ? contaBaixaId : undefined,
+        observacao: observacaoBaixa.trim() || undefined,
+        usuarioNome,
+      })
 
-    let deltaEmReais = 0
-    if (novoModo === 'reais') {
-      deltaEmReais = valInput
-    } else {
-      deltaEmReais = (valorOriginal * valInput) / 100
-    }
+      toast({
+        title:
+          tipoBaixaModal === 'total' ? 'Título quitado com sucesso!' : 'Baixa parcial registrada!',
+        description: `Recebimento de ${formatarMoeda(valorEfetivo)} registrado para "${itemParaBaixa.descricao}".`,
+      })
 
-    let resultadoFinal = valorOriginal
-    if (novoTipo === 'desconto') {
-      resultadoFinal = Math.max(0.01, valorOriginal - deltaEmReais)
-    } else if (novoTipo === 'juros') {
-      resultadoFinal = valorOriginal + deltaEmReais
+      setModalBaixaAberto(false)
+      setItemParaBaixa(null)
+      await carregarReceitas()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao registrar baixa',
+        description: error?.message || 'Falha ao processar o recebimento do título.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoBaixa(false)
     }
-
-    setValorRecebidoModal(resultadoFinal.toFixed(2))
-    setEditouValorManual(false)
   }
 
   // Visualizar ou abrir recibo de uma receita
@@ -1322,210 +1263,6 @@ export default function ContasReceber() {
         description: 'Não foi possível localizar ou gerar o recibo desta conta.',
         variant: 'destructive',
       })
-    }
-  }
-
-  // Confirmar "Marcar como Recebido"
-  const handleConfirmarRecebimento = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!itemParaReceber) return
-
-    const parsedModal =
-      valorRecebidoModal.trim() !== '' ? parseFloat(valorRecebidoModal.replace(',', '.')) : NaN
-    // Gravar valor_recebido como o valor digitado se > 0, senão o valor nominal da conta — nunca zero.
-    const valorRecebidoNum =
-      !isNaN(parsedModal) && parsedModal > 0
-        ? parsedModal
-        : itemParaReceber.valor > 0
-          ? itemParaReceber.valor
-          : 0.01
-
-    if (isNaN(valorRecebidoNum) || valorRecebidoNum <= 0) {
-      toast({
-        title: 'Valor recebido inválido',
-        description: 'Informe um valor numérico válido maior que zero.',
-        variant: 'destructive',
-      })
-      return
-    }
-
-    // Definir tipo_pagamento, forma_quitacao e numero_documento preservando dados originais:
-    // Se a conta já era boleto (ou foi digitado número de boleto):
-    // - Preserva tipo_pagamento original (ex.: 'boleto')
-    // - Preserva numero_documento e identificador_titulo originais do boleto
-    // - Grava o meio de quitação efetivo escolhido no modal (ex.: 'pix') em forma_quitacao
-    const contaSelecionadaObj = contas.find((c) => c.id === contaModalId)
-    const isOriginalBoleto =
-      itemParaReceber.tipo_pagamento === 'boleto' ||
-      Boolean(itemParaReceber.numero_documento && itemParaReceber.numero_documento.trim())
-
-    let tipoPagamentoFinal = itemParaReceber.tipo_pagamento || tipoPagamentoModal
-    let formaQuitacaoFinal: string | null = tipoPagamentoModal
-    let numeroDocFinal = ''
-
-    if (isOriginalBoleto) {
-      // Mantém forma original intacta (ex: 'boleto') e preserva número original
-      tipoPagamentoFinal = itemParaReceber.tipo_pagamento || 'boleto'
-      numeroDocFinal =
-        itemParaReceber.numero_documento ||
-        itemParaReceber.identificador_titulo ||
-        numeroDocumentoModal.trim() ||
-        ''
-    } else if (tipoPagamentoModal === 'boleto') {
-      tipoPagamentoFinal = 'boleto'
-      numeroDocFinal =
-        numeroDocumentoModal.trim() ||
-        itemParaReceber.numero_documento ||
-        itemParaReceber.identificador_titulo ||
-        ''
-    } else {
-      tipoPagamentoFinal = itemParaReceber.tipo_pagamento || tipoPagamentoModal
-      if (itemParaReceber.numero_documento && itemParaReceber.numero_documento.trim()) {
-        numeroDocFinal = itemParaReceber.numero_documento.trim()
-      } else {
-        const nomeContaRef = contaSelecionadaObj
-          ? `${contaSelecionadaObj.nome}${contaSelecionadaObj.instituicao ? ` — ${contaSelecionadaObj.instituicao}` : ''}`
-          : 'Conta Não Informada'
-        const prefixoForma =
-          tipoPagamentoModal === 'pix'
-            ? 'PIX'
-            : tipoPagamentoModal === 'cartao'
-              ? 'Cartão'
-              : tipoPagamentoModal === 'dinheiro'
-                ? 'Dinheiro'
-                : tipoPagamentoModal.toUpperCase()
-        numeroDocFinal = `${prefixoForma} — ${nomeContaRef}`
-      }
-    }
-
-    setSalvandoRecebimento(true)
-    try {
-      const dataFinal = dataRecebimentoModal || new Date().toISOString().slice(0, 10)
-      const dataRecebimentoIso = `${dataFinal} 12:00:00.000Z`
-      const numeroDocLimpo = numeroDocFinal.trim()
-
-      // Calcular valor_ajuste em reais e guardar input original
-      const valorNominal = Number(itemParaReceber.valor || 0)
-      const inputAjusteNum = parseFloat(valorAjusteInputModal.replace(',', '.'))
-      let valorAjusteReais: number | null = null
-      let ajusteOriginalInputFinal: number | null = null
-
-      if (tipoAjusteModal !== 'nenhum' && !isNaN(inputAjusteNum) && inputAjusteNum > 0) {
-        ajusteOriginalInputFinal = inputAjusteNum
-        if (modoAjusteModal === 'reais') {
-          valorAjusteReais = inputAjusteNum
-        } else {
-          valorAjusteReais = Number(((valorNominal * inputAjusteNum) / 100).toFixed(2))
-        }
-      } else if (Math.abs(valorRecebidoNum - valorNominal) > 0.01) {
-        // Se o usuário digitou diretamente sem preencher o seletor, deduz o ajuste
-        const dif = valorRecebidoNum - valorNominal
-        if (dif > 0) {
-          valorAjusteReais = Number(dif.toFixed(2))
-        } else {
-          valorAjusteReais = Number(Math.abs(dif).toFixed(2))
-        }
-      }
-
-      const setorSeguroReceber = derivarSetorContas({
-        setor: itemParaReceber.setor,
-        origem: itemParaReceber.origem,
-        curso: itemParaReceber.curso as string,
-        descricao: itemParaReceber.descricao,
-      })
-
-      await contasReceberService.atualizar(itemParaReceber.id, {
-        status: 'recebido',
-        data_recebimento: dataRecebimentoIso,
-        valor_recebido: valorRecebidoNum,
-        numero_documento: numeroDocLimpo || null,
-        tipo_ajuste: tipoAjusteModal !== 'nenhum' ? tipoAjusteModal : null,
-        valor_ajuste: valorAjusteReais,
-        tipo_valor_ajuste: tipoAjusteModal !== 'nenhum' ? modoAjusteModal : null,
-        ajuste_original_input: ajusteOriginalInputFinal,
-        tipo_pagamento: tipoPagamentoFinal,
-        forma_quitacao: formaQuitacaoFinal,
-        conta: contaModalId !== 'nenhuma' ? contaModalId : null,
-        setor: setorSeguroReceber,
-      })
-
-      // Gerar recibo se solicitado e ainda não existir
-      let reciboGerado: Recibo | null = null
-      if (gerarReciboAoReceber) {
-        try {
-          const existente = await recibosService.buscarPorReferencia(itemParaReceber.id)
-          if (!existente) {
-            const clienteNome = itemParaReceber.expand?.cliente?.nome || 'Cliente / Aluno'
-            const docCliente = itemParaReceber.expand?.cliente?.cpf_cnpj || ''
-            reciboGerado = await recibosService.criar({
-              tipo: 'Vinculado',
-              origem: 'Contas a Receber',
-              natureza: 'Entrada',
-              referencia_id: itemParaReceber.id,
-              nome_pessoa: clienteNome,
-              documento: docCliente,
-              valor: calcularValorReciboContaReceber({
-                valor: itemParaReceber.valor,
-                valor_recebido: valorRecebidoNum,
-              }),
-              data: dataRecebimentoIso,
-              descricao: `Recebimento referente a: ${itemParaReceber.descricao}${itemParaReceber.curso ? ` (${itemParaReceber.curso})` : ''}${numeroDocLimpo ? ` (Boleto: ${numeroDocLimpo})` : ''}`,
-              forma_pagamento: tipoPagamentoModal.toUpperCase(),
-              observacao: `Recibo gerado automaticamente na liquidação de Contas a Receber.${numeroDocLimpo ? ` Doc/Boleto: ${numeroDocLimpo}` : ''}`,
-            })
-          } else {
-            reciboGerado = existente
-          }
-        } catch (recErr) {
-          console.warn('Erro ao auto-gerar recibo:', recErr)
-        }
-      }
-
-      toast({
-        title: 'Recebimento confirmado!',
-        description: `Receita "${itemParaReceber.descricao}" marcada como recebida com sucesso no valor de ${formatarMoeda(valorRecebidoNum)}.${reciboGerado ? ` Recibo Nº ${reciboGerado.numero} gerado.` : ''}`,
-      })
-
-      setModalMarcarRecebidoAberto(false)
-      setItemParaReceber(null)
-
-      // Atualiza o registro na lista local imediatamente para resposta instantânea
-      setReceitas((prev) =>
-        prev.map((r) =>
-          r.id === itemParaReceber.id
-            ? {
-                ...r,
-                status: 'recebido',
-                data_recebimento: dataRecebimentoIso,
-                valor_recebido: valorRecebidoNum,
-                tipo_ajuste: tipoAjusteModal !== 'nenhum' ? tipoAjusteModal : undefined,
-                valor_ajuste: valorAjusteReais ?? undefined,
-                tipo_valor_ajuste: tipoAjusteModal !== 'nenhum' ? modoAjusteModal : undefined,
-                ajuste_original_input: ajusteOriginalInputFinal ?? undefined,
-                numero_documento: numeroDocLimpo || undefined,
-                tipo_pagamento: tipoPagamentoFinal as TipoPagamentoReceber,
-                forma_quitacao: formaQuitacaoFinal,
-                conta: contaModalId !== 'nenhuma' ? contaModalId : undefined,
-              }
-            : r,
-        ),
-      )
-
-      await carregarReceitas()
-
-      if (reciboGerado) {
-        setReciboSelecionado(reciboGerado)
-        setReciboModalAberto(true)
-      }
-    } catch (err: unknown) {
-      const error = err as { message?: string }
-      toast({
-        title: 'Erro ao registrar recebimento',
-        description: error?.message || 'Falha ao confirmar o recebimento da receita.',
-        variant: 'destructive',
-      })
-    } finally {
-      setSalvandoRecebimento(false)
     }
   }
 
@@ -3033,6 +2770,13 @@ export default function ContasReceber() {
                       {/* Valor */}
                       <td className="py-2.5 px-3 text-right whitespace-nowrap text-xs sm:text-sm">
                         {(() => {
+                          const totRecebido = Number(r.total_recebido || 0)
+                          const saldoRest =
+                            r.saldo_restante !== undefined && r.saldo_restante !== null
+                              ? Number(r.saldo_restante)
+                              : Number(r.valor || 0) - totRecebido
+                          const isBaixaParcial = totRecebido > 0 && saldoRest > 0
+
                           const numRecebido =
                             r.valor_recebido !== undefined && r.valor_recebido !== null
                               ? Number(r.valor_recebido)
@@ -3053,6 +2797,24 @@ export default function ContasReceber() {
                               {isPf ? 'PF' : 'PJ'}
                             </span>
                           )
+
+                          if (isBaixaParcial) {
+                            return (
+                              <div className="flex flex-col items-end gap-0.5">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  {chipTipo}
+                                  <span className="font-bold text-amber-500">
+                                    {formatarMoeda(totRecebido)} de {formatarMoeda(valorOriginal)}
+                                  </span>
+                                </div>
+                                <div className="inline-flex items-center gap-1">
+                                  <Badge className="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[9px] px-1 py-0 h-4 font-semibold">
+                                    Saldo Pendente: {formatarMoeda(saldoRest)}
+                                  </Badge>
+                                </div>
+                              </div>
+                            )
+                          }
 
                           if (isRecebido) {
                             return (
@@ -3083,7 +2845,7 @@ export default function ContasReceber() {
                       {/* Ações */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
-                          {/* Ação Rápida: Recebido, Renegociada ou Reabrir */}
+                          {/* Ação Rápida: Recebido, Renegociada, Baixar (Total/Parcial) ou Reabrir */}
                           {isRenegociada ? (
                             <Link to="/renegociacoes">
                               <Button
@@ -3096,10 +2858,11 @@ export default function ContasReceber() {
                                 Ver Acordo
                               </Button>
                             </Link>
-                          ) : !isRecebido ? (
+                          ) : !isRecebido ||
+                            ((r.saldo_restante ?? 0) > 0 && (r.total_recebido ?? 0) > 0) ? (
                             <Button
                               size="sm"
-                              onClick={() => handleAbrirMarcarComoRecebido(r)}
+                              onClick={() => handleAbrirBaixa(r)}
                               className="h-7 px-2.5 text-[11px] text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 font-bold shrink-0 shadow-xs transition-all"
                               title="Baixar / Receber receita"
                             >
@@ -3262,16 +3025,6 @@ export default function ContasReceber() {
         onCancel={() => {
           setConfirmarSemClienteAberto(false)
         }}
-      />
-
-      <ConfirmarDescarteDialog
-        open={confirmarDescarteRecebimentoAberto}
-        onConfirm={() => {
-          setConfirmarDescarteRecebimentoAberto(false)
-          setModalMarcarRecebidoAberto(false)
-          setItemParaReceber(null)
-        }}
-        onCancel={() => setConfirmarDescarteRecebimentoAberto(false)}
       />
 
       <ConfirmarDescarteDialog
@@ -4108,359 +3861,297 @@ export default function ContasReceber() {
         </DialogContent>
       </Dialog>
 
-      {/* MODAL RÁPIDO: CONFIRMAR RECEBIMENTO (ESPELHO DO CONTAS A PAGAR) */}
+      {/* MODAL DE RECEBIMENTO DE TÍTULO (BAIXA TOTAL OU PARCIAL) */}
       <Dialog
-        open={modalMarcarRecebidoAberto}
+        open={modalBaixaAberto}
         onOpenChange={(aberto) => {
           if (!aberto) {
-            tentarFecharModalRecebimento()
+            tentarFecharModalBaixa()
           } else {
-            setModalMarcarRecebidoAberto(true)
+            setModalBaixaAberto(true)
           }
         }}
       >
-        <DialogContent
-          preventClose={isRecebimentoDirty}
-          onCloseAttempt={tentarFecharModalRecebimento}
-          className="sm:max-w-md bg-white border-[#E5E9F0]"
-        >
-          <form onSubmit={handleConfirmarRecebimento}>
-            <DialogHeader>
-              <div className="flex items-center gap-2 text-emerald-600">
-                <CheckCircle2 className="h-5 w-5" />
-                <DialogTitle className="text-base font-bold text-slate-800">
-                  Confirmar Recebimento da Receita
-                </DialogTitle>
-              </div>
-              <DialogDescription className="text-xs text-slate-500">
-                Confirme a data de recebimento, forma de pagamento e a conta de destino para{' '}
-                <strong className="text-slate-700">"{itemParaReceber?.descricao}"</strong> (
-                <span className="text-emerald-600 font-semibold">
-                  {formatarMoeda(itemParaReceber?.valor || 0)}
-                </span>
-                ).
-              </DialogDescription>
-            </DialogHeader>
+        <DialogContent className="sm:max-w-lg bg-[#151821] border border-amber-500/30 text-slate-100 shadow-2xl p-6">
+          {itemParaBaixa &&
+            (() => {
+              const valorNominal = Number(itemParaBaixa.valor || 0)
+              const jaRecebido = Number(itemParaBaixa.total_recebido || 0)
+              const saldoAtual =
+                itemParaBaixa.saldo_restante !== undefined && itemParaBaixa.saldo_restante !== null
+                  ? Number(itemParaBaixa.saldo_restante)
+                  : valorNominal - jaRecebido
+              const saldoValido = saldoAtual > 0 ? saldoAtual : valorNominal
 
-            <div className="space-y-4 py-4 text-xs">
-              {/* AJUSTE 2: SEÇÃO DE DESCONTO OU JUROS */}
-              <div className="p-3 bg-slate-50 rounded-lg border border-[#E5E9F0] space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700">
-                    Ajuste: Desconto ou Juros / Acréscimo
-                  </span>
-                  {itemParaReceber && (
-                    <span className="text-[11px] font-medium text-slate-500">
-                      Original:{' '}
-                      <strong className="text-slate-800">
-                        {formatarMoeda(itemParaReceber.valor)}
-                      </strong>
-                    </span>
-                  )}
-                </div>
+              const valorDigitado = parseFloat(valorBaixaModal.replace(',', '.'))
+              const valorBaixaNum =
+                tipoBaixaModal === 'total' ? saldoValido : !isNaN(valorDigitado) ? valorDigitado : 0
+              const saldoAposBaixa = Math.max(0, saldoValido - valorBaixaNum)
 
-                {/* Seletor do tipo de ajuste: Nenhum | Desconto | Juros/Acréscimo */}
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-white rounded-md border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTipoAjusteModal('nenhum')
-                      setValorAjusteInputModal('')
-                      aplicarCalculoAjuste('nenhum', modoAjusteModal, '')
-                    }}
-                    className={`py-1 text-xs rounded font-medium transition-colors ${
-                      tipoAjusteModal === 'nenhum'
-                        ? 'bg-slate-200 text-slate-800 font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Nenhum
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTipoAjusteModal('desconto')
-                      aplicarCalculoAjuste('desconto', modoAjusteModal, valorAjusteInputModal)
-                    }}
-                    className={`py-1 text-xs rounded font-medium transition-colors ${
-                      tipoAjusteModal === 'desconto'
-                        ? 'bg-rose-500 text-white font-semibold'
-                        : 'text-slate-600 hover:text-rose-700'
-                    }`}
-                  >
-                    Desconto (-)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTipoAjusteModal('juros')
-                      aplicarCalculoAjuste('juros', modoAjusteModal, valorAjusteInputModal)
-                    }}
-                    className={`py-1 text-xs rounded font-medium transition-colors ${
-                      tipoAjusteModal === 'juros'
-                        ? 'bg-amber-600 text-white font-semibold'
-                        : 'text-slate-600 hover:text-amber-700'
-                    }`}
-                  >
-                    Juros/Acrésc. (+)
-                  </button>
-                </div>
+              return (
+                <form onSubmit={handleConfirmarBaixa} className="space-y-4">
+                  <DialogHeader className="space-y-1">
+                    <div className="flex items-center gap-2 text-amber-400">
+                      <CheckCircle2 className="h-5 w-5" />
+                      <DialogTitle className="text-base font-bold text-amber-400">
+                        Recebimento de Título
+                      </DialogTitle>
+                    </div>
+                    <DialogDescription className="text-xs text-slate-400">
+                      Selecione o tipo de baixa para dar entrada no valor do título financeiro.
+                    </DialogDescription>
+                  </DialogHeader>
 
-                {/* Campo de valor com alternância R$ e % */}
-                {tipoAjusteModal !== 'nenhum' && (
-                  <div className="space-y-2 pt-1 animate-fade-in">
-                    <div className="flex items-center gap-2">
-                      <div className="relative flex-1">
+                  {/* Resumo do título no topo */}
+                  <div className="p-3.5 bg-[#1B1F2B] border border-amber-500/20 rounded-lg space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-slate-100">
+                          {itemParaBaixa.descricao}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Cliente:{' '}
+                          <strong className="text-slate-200">
+                            {itemParaBaixa.expand?.cliente?.nome || 'Não vinculado / Geral'}
+                          </strong>
+                        </p>
+                      </div>
+                      <Badge className="bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] shrink-0">
+                        {itemParaBaixa.setor?.toUpperCase() || 'RECEITA'}
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-700/60 text-center">
+                      <div className="bg-[#151821] p-2 rounded border border-slate-800">
+                        <span className="text-[10px] text-slate-400 block">Valor Nominal</span>
+                        <strong className="text-xs text-slate-200">
+                          {formatarMoeda(valorNominal)}
+                        </strong>
+                      </div>
+                      <div className="bg-[#151821] p-2 rounded border border-slate-800">
+                        <span className="text-[10px] text-slate-400 block">Já Recebido</span>
+                        <strong className="text-xs text-emerald-400">
+                          {formatarMoeda(jaRecebido)}
+                        </strong>
+                      </div>
+                      <div className="bg-[#151821] p-2 rounded border border-amber-500/30">
+                        <span className="text-[10px] text-amber-400/90 block">Saldo Restante</span>
+                        <strong className="text-xs text-amber-400 font-bold">
+                          {formatarMoeda(saldoValido)}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Seletor Segmentado: Baixa Total vs Baixa Parcial */}
+                  <div className="space-y-1">
+                    <Label className="text-xs font-semibold text-slate-300">Tipo de Baixa</Label>
+                    <div className="grid grid-cols-2 gap-2 p-1 bg-[#1B1F2B] rounded-lg border border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTipoBaixaModal('total')
+                          setValorBaixaModal(saldoValido.toFixed(2))
+                        }}
+                        className={`py-2 px-3 rounded-md text-xs font-semibold transition-all ${
+                          tipoBaixaModal === 'total'
+                            ? 'bg-amber-500 text-slate-950 shadow-sm font-bold'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                        }`}
+                      >
+                        Baixa Total (Quitar Saldo)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTipoBaixaModal('parcial')}
+                        className={`py-2 px-3 rounded-md text-xs font-semibold transition-all ${
+                          tipoBaixaModal === 'parcial'
+                            ? 'bg-amber-500 text-slate-950 shadow-sm font-bold'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                        }`}
+                      >
+                        Baixa Parcial
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Campos do Formulário */}
+                  <div className="space-y-3 pt-1 text-xs">
+                    {/* Se for baixa parcial: campo de valor com botão de atalho e indicador ao vivo */}
+                    {tipoBaixaModal === 'parcial' && (
+                      <div className="p-3 bg-[#1B1F2B] border border-amber-500/30 rounded-lg space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label
+                            htmlFor="valorBaixaInput"
+                            className="text-xs font-semibold text-amber-400"
+                          >
+                            Valor Recebido nesta Baixa (R$) *
+                          </Label>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setValorBaixaModal(saldoValido.toFixed(2))}
+                            className="h-6 px-2 text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 font-medium"
+                          >
+                            Preencher Saldo Total ({formatarMoeda(saldoValido)})
+                          </Button>
+                        </div>
                         <Input
-                          id="valorAjusteInput"
+                          id="valorBaixaInput"
                           type="number"
                           step="0.01"
-                          placeholder={modoAjusteModal === 'reais' ? 'Valor em R$' : 'Taxa em %'}
-                          value={valorAjusteInputModal}
-                          onChange={(e) => {
-                            const val = e.target.value
-                            setValorAjusteInputModal(val)
-                            aplicarCalculoAjuste(tipoAjusteModal, modoAjusteModal, val)
-                          }}
-                          className="bg-white border-[#E5E9F0] h-8 text-xs font-medium"
+                          min="0.01"
+                          max={saldoValido}
+                          placeholder="0,00"
+                          value={valorBaixaModal}
+                          onChange={(e) => setValorBaixaModal(e.target.value)}
+                          className="bg-[#151821] border-slate-700 text-slate-100 font-semibold focus-visible:ring-amber-500/50"
+                          required
                           autoFocus
+                        />
+                        <div className="flex items-center justify-between text-[11px] pt-1">
+                          <span className="text-slate-400">Saldo restante após esta baixa:</span>
+                          <strong
+                            className={`font-semibold ${saldoAposBaixa === 0 ? 'text-emerald-400' : 'text-amber-400'}`}
+                          >
+                            {formatarMoeda(saldoAposBaixa)}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Linha com Data e Forma de Pagamento */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="dataRecebimentoBaixa"
+                          className="text-xs font-semibold text-slate-300"
+                        >
+                          Data de Recebimento *
+                        </Label>
+                        <Input
+                          id="dataRecebimentoBaixa"
+                          type="date"
+                          value={dataRecebimentoBaixa}
+                          onChange={(e) => setDataRecebimentoBaixa(e.target.value)}
+                          className="bg-[#1B1F2B] border-slate-700 text-slate-100"
+                          required
                         />
                       </div>
 
-                      {/* Alternador de Unidade: R$ / % */}
-                      <div className="flex rounded-md border border-slate-200 bg-white p-0.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setModoAjusteModal('reais')
-                            aplicarCalculoAjuste(tipoAjusteModal, 'reais', valorAjusteInputModal)
-                          }}
-                          className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
-                            modoAjusteModal === 'reais'
-                              ? 'bg-sky-500 text-slate-950 font-bold'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="formaPagamentoBaixa"
+                          className="text-xs font-semibold text-slate-300"
                         >
-                          R$
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setModoAjusteModal('percentual')
-                            aplicarCalculoAjuste(
-                              tipoAjusteModal,
-                              'percentual',
-                              valorAjusteInputModal,
-                            )
-                          }}
-                          className={`px-2.5 py-1 text-xs rounded font-semibold transition-colors ${
-                            modoAjusteModal === 'percentual'
-                              ? 'bg-sky-500 text-slate-950 font-bold'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          %
-                        </button>
+                          Forma de Pagamento *
+                        </Label>
+                        <Select value={formaPagamentoBaixa} onValueChange={setFormaPagamentoBaixa}>
+                          <SelectTrigger
+                            id="formaPagamentoBaixa"
+                            className="bg-[#1B1F2B] border-slate-700 text-slate-100"
+                          >
+                            <SelectValue placeholder="Selecione a forma" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-[#151821] border-slate-700 text-slate-100">
+                            <SelectItem value="Pix" className="text-xs">
+                              Pix
+                            </SelectItem>
+                            <SelectItem value="Dinheiro" className="text-xs">
+                              Dinheiro
+                            </SelectItem>
+                            <SelectItem value="Transferência Bancária" className="text-xs">
+                              Transferência Bancária
+                            </SelectItem>
+                            <SelectItem value="Cartão de Débito" className="text-xs">
+                              Cartão de Débito
+                            </SelectItem>
+                            <SelectItem value="Cartão de Crédito" className="text-xs">
+                              Cartão de Crédito
+                            </SelectItem>
+                            <SelectItem value="Boleto Bancário" className="text-xs">
+                              Boleto Bancário
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
 
-                    {/* Resumo visual do cálculo */}
-                    {itemParaReceber && (
-                      <div className="text-[11px] p-2 rounded bg-white border border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-1">
-                        <span>
-                          Valor original: <strong>{formatarMoeda(itemParaReceber.valor)}</strong>
-                        </span>
-                        <span className="text-slate-300">&bull;</span>
-                        <span
-                          className={
-                            tipoAjusteModal === 'desconto'
-                              ? 'text-rose-600 font-semibold'
-                              : 'text-amber-700 font-semibold'
-                          }
+                    {/* Conta Bancária de Destino */}
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="contaBaixaId"
+                        className="text-xs font-semibold text-slate-300"
+                      >
+                        Conta Bancária de Destino
+                      </Label>
+                      <Select value={contaBaixaId} onValueChange={setContaBaixaId}>
+                        <SelectTrigger
+                          id="contaBaixaId"
+                          className="bg-[#1B1F2B] border-slate-700 text-slate-100"
                         >
-                          {tipoAjusteModal === 'desconto' ? 'Desconto' : 'Juros'}:{' '}
-                          {tipoAjusteModal === 'desconto' ? '−' : '+'}
-                          {(() => {
-                            const valNum = parseFloat(valorAjusteInputModal.replace(',', '.'))
-                            if (isNaN(valNum) || valNum <= 0) return 'R$ 0,00'
-                            const valorOriginal = Number(itemParaReceber.valor || 0)
-                            const delta =
-                              modoAjusteModal === 'reais' ? valNum : (valorOriginal * valNum) / 100
-                            return formatarMoeda(delta)
-                          })()}
-                          {modoAjusteModal === 'percentual' &&
-                            valorAjusteInputModal &&
-                            ` (${valorAjusteInputModal}%)`}
-                        </span>
-                        <span className="text-slate-300">&bull;</span>
-                        <span className="text-emerald-700 font-bold">
-                          A receber:{' '}
-                          {formatarMoeda(parseFloat(valorRecebidoModal.replace(',', '.')) || 0)}
-                        </span>
-                      </div>
-                    )}
+                          <SelectValue placeholder="Selecione a conta" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#151821] border-slate-700 text-slate-100">
+                          <SelectItem value="nenhuma" className="text-xs text-slate-400">
+                            Nenhuma conta específica
+                          </SelectItem>
+                          {contas.map((c) => (
+                            <SelectItem key={c.id} value={c.id} className="text-xs">
+                              {c.nome} {c.instituicao ? `(${c.instituicao})` : ''}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Observação (opcional) */}
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="observacaoBaixa"
+                        className="text-xs font-semibold text-slate-300"
+                      >
+                        Observação (opcional)
+                      </Label>
+                      <Textarea
+                        id="observacaoBaixa"
+                        placeholder="Ex.: Comprovante enviado via WhatsApp, 1ª parcela da dívida, etc."
+                        value={observacaoBaixa}
+                        onChange={(e) => setObservacaoBaixa(e.target.value)}
+                        className="bg-[#1B1F2B] border-slate-700 text-slate-100 min-h-[60px] text-xs resize-none"
+                      />
+                    </div>
                   </div>
-                )}
-              </div>
 
-              {/* Valor Realmente Recebido (R$) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label
-                    htmlFor="valorRecebidoModal"
-                    className="text-xs font-semibold text-slate-700"
-                  >
-                    Valor Recebido (R$) *
-                  </Label>
-                  {itemParaReceber && (
-                    <span className="text-[10px] text-slate-400">
-                      Original: {formatarMoeda(itemParaReceber.valor)}
-                    </span>
-                  )}
-                </div>
-                <Input
-                  id="valorRecebidoModal"
-                  type="number"
-                  step="0.01"
-                  placeholder="0,00"
-                  value={valorRecebidoModal}
-                  onChange={(e) => {
-                    setValorRecebidoModal(e.target.value)
-                    setEditouValorManual(true)
-                  }}
-                  className="bg-slate-50 border-[#E5E9F0] font-semibold text-emerald-700"
-                  required
-                />
-                <p className="text-[10px] text-slate-400">
-                  Calculado automaticamente a partir do desconto/juros ou valor original. Você pode
-                  ajustar ou arredondar manualmente se necessário.
-                </p>
-              </div>
-
-              {/* Tipo de Pagamento */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Forma / Meio de Pagamento *
-                </Label>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {TIPOS_PAGAMENTO.map((tp) => (
-                    <button
-                      key={tp.id}
+                  <DialogFooter className="gap-2 pt-2 border-t border-slate-800">
+                    <Button
                       type="button"
-                      onClick={() => setTipoPagamentoModal(tp.id)}
-                      className={`py-2 px-2 rounded-lg border text-xs font-medium text-center transition-colors ${
-                        tipoPagamentoModal === tp.id
-                          ? 'bg-sky-500/20 text-sky-300 border-sky-400/40 shadow-xs font-semibold'
-                          : 'bg-slate-50 text-slate-700 border-[#E5E9F0] hover:bg-slate-100'
-                      }`}
+                      variant="outline"
+                      onClick={tentarFecharModalBaixa}
+                      className="text-xs border-slate-700 bg-transparent text-slate-300 hover:bg-slate-800"
                     >
-                      {tp.nome}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Número do Documento do Boleto (quando forma de pagamento for boleto) */}
-              {tipoPagamentoModal === 'boleto' && (
-                <div className="space-y-1.5 animate-fade-in">
-                  <Label
-                    htmlFor="numeroDocumentoModal"
-                    className="text-xs font-semibold text-slate-700"
-                  >
-                    Número do Documento do Boleto
-                  </Label>
-                  <Input
-                    id="numeroDocumentoModal"
-                    placeholder="Ex.: 00190.00009 01234.567890..."
-                    value={numeroDocumentoModal}
-                    onChange={(e) => setNumeroDocumentoModal(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0] font-mono text-[11px]"
-                  />
-                  <p className="text-[10px] text-slate-400">
-                    Número de autenticação ou identificador do documento bancário.
-                  </p>
-                </div>
-              )}
-
-              {/* Conta Bancária / Caixa */}
-              <div className="space-y-1.5">
-                <Label htmlFor="contaModal" className="text-xs font-semibold text-slate-700">
-                  Conta em que entrou o valor *
-                </Label>
-                <Select value={contaModalId} onValueChange={setContaModalId}>
-                  <SelectTrigger id="contaModal" className="bg-slate-50 border-[#E5E9F0]">
-                    <SelectValue placeholder="Selecione a conta" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    <SelectItem value="nenhuma" className="text-xs text-slate-400">
-                      Nenhuma conta
-                    </SelectItem>
-                    {contas.map((c) => (
-                      <SelectItem key={c.id} value={c.id} className="text-xs">
-                        {c.nome} ({c.tipo === 'caixa' ? 'Caixa' : c.instituicao})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Data em que foi recebido */}
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="dataRecebimentoModal"
-                  className="text-xs font-semibold text-slate-700"
-                >
-                  Data de Recebimento *
-                </Label>
-                <Input
-                  id="dataRecebimentoModal"
-                  type="date"
-                  value={dataRecebimentoModal}
-                  onChange={(e) => setDataRecebimentoModal(e.target.value)}
-                  className="bg-slate-50 border-[#E5E9F0]"
-                  required
-                />
-              </div>
-
-              {/* Checkbox / Opção Gerar Recibo Oficial */}
-              <label className="flex items-center gap-2 pt-1 text-xs text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={gerarReciboAoReceber}
-                  onChange={(e) => setGerarReciboAoReceber(e.target.checked)}
-                  className="rounded border-slate-300 text-sky-400 focus:ring-sky-400"
-                />
-                <span className="font-semibold text-sky-400">
-                  Gerar recibo oficial imediatamente e abrir visualização para impressão
-                </span>
-              </label>
-            </div>
-
-            <DialogFooter className="gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={tentarFecharModalRecebimento}
-                className="text-xs border-[#E5E9F0]"
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="submit"
-                disabled={salvandoRecebimento}
-                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-              >
-                {salvandoRecebimento ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                    Registrando...
-                  </>
-                ) : (
-                  'Confirmar Recebimento'
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
+                      Cancelar
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={salvandoBaixa}
+                      className="text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-md"
+                    >
+                      {salvandoBaixa ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                          Registrando baixa...
+                        </>
+                      ) : tipoBaixaModal === 'total' ? (
+                        `Quitar ${formatarMoeda(saldoValido)}`
+                      ) : (
+                        `Confirmar Baixa de ${formatarMoeda(valorBaixaNum)}`
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              )
+            })()}
         </DialogContent>
       </Dialog>
 
