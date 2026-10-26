@@ -8,40 +8,30 @@ const FIELD_LABELS_PT: Record<string, string> = {
   data_vencimento: 'Data de vencimento',
   data_pagamento: 'Data de pagamento',
   data_recebimento: 'Data de recebimento',
-  cliente: 'Cliente',
-  fornecedor: 'Fornecedor',
-  colaborador: 'Colaborador',
-  conta: 'Conta bancária / Caixa',
-  nome: 'Nome',
-  email: 'E-mail',
-  cpf_cnpj: 'CPF/CNPJ',
-  cpf: 'CPF',
-  cnpj: 'CNPJ',
-  telefone: 'Telefone',
+  status: 'Status',
   setor: 'Setor',
   origem: 'Origem',
-  status: 'Status',
-  saldo_restante: 'Saldo restante',
-  valor_pago: 'Valor pago',
-  valor_recebido: 'Valor recebido',
-  tipo: 'Tipo',
-  token: 'Token',
-  role: 'Perfil de acesso',
-  percentual: 'Percentual',
+  cliente: 'Cliente',
+  fornecedor: 'Fornecedor',
+  conta: 'Conta bancária',
+  nome: 'Nome',
+  cpf_cnpj: 'CPF/CNPJ',
+  telefone: 'Telefone',
+  email: 'E-mail',
+  tipo_pagamento: 'Forma de pagamento',
+  forma_pagamento: 'Forma de pagamento',
+  subdivisoes: 'Subdivisões',
+  ordem: 'Ordem',
 }
 
-function traduzirMensagemBruta(msg: string): string {
-  const m = msg.trim()
-  if (/^Cannot be blank\.?$/i.test(m)) return 'não pode ficar em branco.'
-  if (/^Value must be positive\.?$/i.test(m)) return 'deve ser positivo.'
-  if (/^Failed to update record\.?$/i.test(m)) return 'Não foi possível atualizar o registro.'
-  if (/^Failed to create record\.?$/i.test(m)) return 'Não foi possível cadastrar o registro.'
-  if (/^Failed to delete record\.?$/i.test(m)) return 'Não foi possível excluir o registro.'
-  if (/^Failed to authenticate\.?$/i.test(m)) return 'Credenciais inválidas.'
-  if (/^The request requires valid administrator authorization\.?$/i.test(m)) {
-    return 'Requer autorização de administrador.'
-  }
-  return m
+const ERROR_MESSAGES_PT: Record<string, string> = {
+  'Cannot be blank.': 'não pode ficar em branco.',
+  'Failed to create record.': 'Não foi possível cadastrar o registro.',
+  'Failed to update record.': 'Não foi possível atualizar o registro.',
+  'Failed to delete record.': 'Não foi possível remover o registro.',
+  'Value must be positive.': 'o valor deve ser positivo.',
+  'Value must be greater than 0.': 'o valor deve ser maior que zero.',
+  'Value must be unique.': 'já existe um registro com este valor.',
 }
 
 export function extractFieldErrors(error: unknown): FieldErrors {
@@ -62,69 +52,68 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-export function formatarMensagemErroPt(error: unknown, acaoContexto?: string): string {
-  const acaoPrefixo = acaoContexto
-    ? `Não foi possível ${acaoContexto.trim().replace(/^não foi possível\s+/i, '')}`
-    : 'Não foi possível concluir a operação'
+export function traduzirMensagemTecnica(msg: string): string {
+  if (!msg) return msg
+  const trimmed = msg.trim()
+  if (ERROR_MESSAGES_PT[trimmed]) return ERROR_MESSAGES_PT[trimmed]
+  if (trimmed.includes('Failed to update record')) return 'Não foi possível atualizar o registro.'
+  if (trimmed.includes('Failed to create record')) return 'Não foi possível cadastrar o registro.'
+  if (trimmed.includes('Failed to delete record')) return 'Não foi possível remover o registro.'
+  return trimmed
+}
+
+export function formatarMensagemErroPt(
+  error: unknown,
+  acaoFallback = 'realizar a operação',
+): string {
+  if (!error) return `Não foi possível ${acaoFallback}.`
 
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    const fieldKeys = Object.keys(fieldErrors)
+    const detalhesCampos = Object.entries(fieldErrors).map(([campo, mensagem]) => {
+      const nomeLegivel = FIELD_LABELS_PT[campo] || campo
+      const msgTraduzida = ERROR_MESSAGES_PT[mensagem] || mensagem
+      return `${nomeLegivel}: ${msgTraduzida}`
+    })
 
-    if (fieldKeys.length > 0) {
-      const detalhes = fieldKeys
-        .map((campo) => {
-          const rotulo = FIELD_LABELS_PT[campo] || campo
-          const detalhe = traduzirMensagemBruta(fieldErrors[campo] || '')
-          return `${rotulo}: ${detalhe}`
-        })
-        .join('; ')
-      return `${acaoPrefixo}: ${detalhes}`
+    if (detalhesCampos.length > 0) {
+      return `Não foi possível ${acaoFallback}. Verifique os campos: ${detalhesCampos.join('; ')}`
     }
 
-    const respMsg = error.response?.message || error.message
-    if (
-      respMsg &&
-      respMsg !== 'Failed to update record.' &&
-      respMsg !== 'Failed to create record.'
-    ) {
-      const trad = traduzirMensagemBruta(respMsg)
-      if (trad !== respMsg) return `${acaoPrefixo}. ${trad}`
-      return `${acaoPrefixo}. ${respMsg}`
+    const rawMsg = error.response?.message || error.message
+    if (rawMsg) {
+      const traduzida = traduzirMensagemTecnica(rawMsg)
+      if (traduzida !== rawMsg) return traduzida
     }
 
-    return `${acaoPrefixo}. Por favor, verifique os dados informados.`
+    return `Não foi possível ${acaoFallback}. Verifique os dados informados.`
   }
 
   if (error instanceof Error) {
-    const m = error.message.trim()
-    if (m === 'Failed to update record.') {
-      return 'Não foi possível atualizar o registro.'
-    }
-    if (m === 'Failed to create record.') {
-      return 'Não foi possível cadastrar o registro.'
-    }
-    if (m === 'Failed to delete record.') {
-      return 'Não foi possível excluir o registro.'
-    }
-    return m
+    const msg = error.message || ''
+    if (msg.includes('Failed to update record')) return 'Não foi possível atualizar o registro.'
+    if (msg.includes('Failed to create record')) return 'Não foi possível cadastrar o registro.'
+    if (msg.includes('Failed to delete record')) return 'Não foi possível remover o registro.'
+    if (msg.trim().length > 0) return msg
   }
 
-  return `${acaoPrefixo}. Ocorreu um erro inesperado.`
+  return `Não foi possível ${acaoFallback}. Tente novamente.`
 }
 
 export function getErrorMessage(error: unknown): string {
-  if (error instanceof ClientResponseError) {
-    const msgs = Object.entries(extractFieldErrors(error)).map(([campo, msg]) => {
-      const rotulo = FIELD_LABELS_PT[campo] || campo
-      return `${rotulo}: ${traduzirMensagemBruta(msg)}`
-    })
-    if (msgs.length > 0) return msgs.join(' ')
-    if (error.response?.message) return traduzirMensagemBruta(error.response.message)
-    return traduzirMensagemBruta(error.message || 'Erro inesperado.')
+  if (!(error instanceof ClientResponseError)) {
+    if (error instanceof Error) {
+      return traduzirMensagemTecnica(error.message)
+    }
+    return 'Ocorreu um erro inesperado.'
   }
-  if (error instanceof Error) {
-    return traduzirMensagemBruta(error.message)
-  }
-  return 'Ocorreu um erro inesperado.'
+  const fieldErrors = extractFieldErrors(error)
+  const msgs = Object.entries(fieldErrors).map(([campo, msg]) => {
+    const nomeLegivel = FIELD_LABELS_PT[campo] || campo
+    const msgTrad = ERROR_MESSAGES_PT[msg] || msg
+    return `${nomeLegivel}: ${msgTrad}`
+  })
+  if (msgs.length > 0) return msgs.join(' ')
+  const rawMsg = error.response?.message || error.message
+  return traduzirMensagemTecnica(rawMsg || 'Ocorreu um erro inesperado.')
 }

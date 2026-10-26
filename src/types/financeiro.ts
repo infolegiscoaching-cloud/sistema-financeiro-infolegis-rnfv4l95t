@@ -265,7 +265,12 @@ export interface Recibo extends RecordModel {
 export interface ItemHistoricoRecebimento {
   data: string
   valor: number
+  forma_pagamento?: string
   observacao?: string
+  usuario?: string
+  tipo_baixa?: 'total' | 'parcial'
+  saldo_anterior?: number
+  saldo_restante?: number
 }
 
 export interface ContaReceberInput {

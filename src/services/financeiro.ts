@@ -627,6 +627,160 @@ export const contasReceberService = {
     })
     return result
   },
+
+  /**
+   * Registra uma baixa (total ou parcial) em uma conta a receber.
+   * Regras:
+   * - Atualiza valor_recebido e total_recebido (somando o valor da baixa)
+   * - Deduz do saldo_restante
+   * - Registra a operação no historico_recebimentos (JSON: data, valor, forma_pagamento, observacao, usuario, tipo_baixa, saldo_restante)
+   * - O título permanece status='pendente' enquanto saldo_restante > 0 e vira 'recebido' quando o saldo zerar
+   * - Validações: valorBaixa > 0 e valorBaixa <= saldoAtual
+   */
+  async registrarBaixa(
+    id: string,
+    params: {
+      tipoBaixa: 'total' | 'parcial'
+      valorBaixa: number
+      dataRecebimento: string
+      formaPagamento?: string
+      contaId?: string | null
+      numeroDocumento?: string | null
+      observacao?: string | null
+      tipoAjuste?: 'nenhum' | 'desconto' | 'juros' | null
+      valorAjuste?: number | null
+      tipoValorAjuste?: 'reais' | 'percentual' | null
+      ajusteOriginalInput?: number | null
+      formaQuitacao?: string | null
+      usuarioNome?: string | null
+    },
+  ): Promise<ContaReceber> {
+    const atual = await pb.collection('contas_receber').getOne<ContaReceber>(id)
+    const valorNominal = Number(atual.valor || 0)
+
+    // Determina o saldo atual da conta
+    // Se saldo_restante estiver gravado e for > 0, usa ele; senão usa valorNominal
+    // Caso especial: se já tiver historico ou total_recebido > 0, saldo é valorNominal - total_recebido
+    const totalJaRecebido =
+      atual.total_recebido !== undefined &&
+      atual.total_recebido !== null &&
+      Number(atual.total_recebido) > 0
+        ? Number(atual.total_recebido)
+        : atual.valor_recebido !== undefined &&
+            atual.valor_recebido !== null &&
+            atual.status !== 'recebido' &&
+            Number(atual.valor_recebido) > 0
+          ? Number(atual.valor_recebido)
+          : 0
+
+    let saldoAtual =
+      atual.saldo_restante !== undefined &&
+      atual.saldo_restante !== null &&
+      Number(atual.saldo_restante) > 0
+        ? Number(atual.saldo_restante)
+        : Math.max(0, valorNominal - totalJaRecebido)
+
+    if (saldoAtual <= 0 && valorNominal > 0 && atual.status !== 'recebido') {
+      saldoAtual = valorNominal
+    }
+
+    const valorBaixa = Number(params.valorBaixa || 0)
+    if (isNaN(valorBaixa) || valorBaixa <= 0) {
+      throw new Error('Informe um valor de baixa maior que zero.')
+    }
+
+    if (valorBaixa > saldoAtual + 0.009) {
+      throw new Error(
+        `O valor da baixa (R$ ${valorBaixa.toFixed(2)}) não pode ser maior que o saldo restante (R$ ${saldoAtual.toFixed(2)}).`,
+      )
+    }
+
+    const novoSaldoRestante = Math.max(0, Number((saldoAtual - valorBaixa).toFixed(2)))
+    const novoTotalRecebido = Number((totalJaRecebido + valorBaixa).toFixed(2))
+
+    // O status vira 'recebido' se o saldo zerar (<= 0.009) ou se for baixa total
+    const deveQuitar = params.tipoBaixa === 'total' || novoSaldoRestante <= 0.009
+    const novoStatus: StatusRecebimento = deveQuitar ? 'recebido' : 'pendente'
+    const saldoFinalGravado = deveQuitar ? 0 : novoSaldoRestante
+
+    // Montar histórico de recebimentos
+    const historicoExistente: ItemHistoricoRecebimento[] = Array.isArray(
+      atual.historico_recebimentos,
+    )
+      ? [...atual.historico_recebimentos]
+      : []
+
+    const novoItemHistorico: ItemHistoricoRecebimento = {
+      data: params.dataRecebimento,
+      valor: valorBaixa,
+      forma_pagamento: params.formaPagamento || atual.tipo_pagamento || undefined,
+      observacao: params.observacao?.trim() || undefined,
+      usuario: params.usuarioNome?.trim() || undefined,
+      tipo_baixa: params.tipoBaixa,
+      saldo_anterior: saldoAtual,
+      saldo_restante: saldoFinalGravado,
+    }
+
+    const novoHistorico = [...historicoExistente, novoItemHistorico]
+
+    const setorSeguro = derivarSetorContas({
+      setor: atual.setor,
+      origem: atual.origem,
+      curso: atual.curso as string,
+      descricao: atual.descricao,
+    })
+
+    const payload: Partial<ContaReceberInput> & Record<string, any> = {
+      status: novoStatus,
+      data_recebimento: params.dataRecebimento,
+      valor_recebido: novoTotalRecebido,
+      total_recebido: novoTotalRecebido,
+      saldo_restante: saldoFinalGravado,
+      historico_recebimentos: novoHistorico,
+      setor: setorSeguro,
+    }
+
+    if (params.formaPagamento) {
+      payload.tipo_pagamento = (params.formaPagamento.toLowerCase() as any) || atual.tipo_pagamento
+      payload.forma_quitacao = params.formaQuitacao || params.formaPagamento
+    }
+
+    if (params.contaId !== undefined) {
+      payload.conta = params.contaId && params.contaId !== 'nenhuma' ? params.contaId : null
+    }
+
+    if (params.numeroDocumento !== undefined) {
+      payload.numero_documento = params.numeroDocumento?.trim() || null
+    }
+
+    if (params.observacao !== undefined && params.observacao?.trim()) {
+      payload.observacao = atual.observacao
+        ? `${atual.observacao}\n[Baixa ${params.tipoBaixa === 'total' ? 'Total' : 'Parcial'} ${params.dataRecebimento.slice(0, 10)}]: ${params.observacao.trim()}`
+        : `[Baixa ${params.tipoBaixa === 'total' ? 'Total' : 'Parcial'} ${params.dataRecebimento.slice(0, 10)}]: ${params.observacao.trim()}`
+    }
+
+    if (params.tipoAjuste && params.tipoAjuste !== 'nenhum') {
+      payload.tipo_ajuste = params.tipoAjuste
+      payload.valor_ajuste = params.valorAjuste ?? null
+      payload.tipo_valor_ajuste = params.tipoValorAjuste ?? null
+      payload.ajuste_original_input = params.ajusteOriginalInput ?? null
+    }
+
+    const updated = await pb.collection('contas_receber').update<ContaReceber>(id, payload, {
+      expand: 'cliente,conta',
+    })
+
+    auditService.registrar({
+      acao:
+        params.tipoBaixa === 'parcial'
+          ? 'Baixa Parcial de Conta a Receber'
+          : 'Baixa de Conta a Receber',
+      area: 'Contas a Receber',
+      detalhe: `Título "${updated.descricao}" (ID: ${id}) recebeu baixa ${params.tipoBaixa} de R$ ${valorBaixa.toFixed(2)}. Saldo restante: R$ ${saldoFinalGravado.toFixed(2)}. Status: ${novoStatus}.`,
+    })
+
+    return updated
+  },
 }
 
 export interface ConciliarBatchParams {
