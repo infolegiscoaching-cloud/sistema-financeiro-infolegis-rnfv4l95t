@@ -266,21 +266,45 @@ export default function ContasEmAtraso() {
     return contasComUrgencia.filter((c) => c.urgencia.dias > 0 && c.urgencia.dias <= 15)
   }, [contasComUrgencia])
 
-  // Totalizadores de topo (Cards)
+  // Totalizadores de topo (Cards) - Consideram saldo_restante quando > 0 para consistência com Contas a Receber
   const totalEmAtraso = useMemo(() => {
-    return contasVencidasGerais.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    return contasVencidasGerais.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null && Number(c.saldo_restante) > 0
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
   }, [contasVencidasGerais])
 
   const totalAVencer15Dias = useMemo(() => {
-    return contasProximos15DiasGerais.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    return contasProximos15DiasGerais.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null && Number(c.saldo_restante) > 0
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
   }, [contasProximos15DiasGerais])
 
   const totalVenceHoje = useMemo(() => {
-    return contasVenceHojeGerais.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    return contasVenceHojeGerais.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null && Number(c.saldo_restante) > 0
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
   }, [contasVenceHojeGerais])
 
   const totalProximos7Dias = useMemo(() => {
-    return contasProximos7DiasGerais.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    return contasProximos7DiasGerais.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null && Number(c.saldo_restante) > 0
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
   }, [contasProximos7DiasGerais])
 
   // Filtragem dos itens exibidos na tabela/lista
@@ -347,9 +371,15 @@ export default function ContasEmAtraso() {
     })
   }, [contasComUrgencia, tabAtiva, dataInicio, dataFim, filtroSetor, filtroCliente, busca])
 
-  // Total dos itens filtrados atualmente visíveis
+  // Total dos itens filtrados atualmente visíveis (considerando saldo_restante para títulos com baixa parcial)
   const totalFiltrado = useMemo(() => {
-    return contasFiltradas.reduce((sum, c) => sum + Number(c.valor || 0), 0)
+    return contasFiltradas.reduce((sum, c) => {
+      const saldo =
+        c.saldo_restante !== undefined && c.saldo_restante !== null && Number(c.saldo_restante) > 0
+          ? Number(c.saldo_restante)
+          : Number(c.valor || 0)
+      return sum + saldo
+    }, 0)
   }, [contasFiltradas])
 
   // Abertura do modal de Quitação / Recebimento
@@ -1283,12 +1313,41 @@ export default function ContasEmAtraso() {
 
                       {/* Valor */}
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <span className="font-extrabold text-sm sm:text-base text-slate-900 block">
-                          {formatarMoeda(r.valor)}
-                        </span>
-                        <span className="text-[10px] text-amber-600 font-semibold uppercase">
-                          Pendente
-                        </span>
+                        {(() => {
+                          const saldoRest =
+                            r.saldo_restante !== undefined && r.saldo_restante !== null
+                              ? Number(r.saldo_restante)
+                              : 0
+                          const valorOriginal = Number(r.valor || 0)
+                          const temParcial = saldoRest > 0 && saldoRest < valorOriginal
+
+                          if (temParcial) {
+                            return (
+                              <div className="flex flex-col items-end">
+                                <span className="font-extrabold text-sm sm:text-base text-amber-500 block">
+                                  {formatarMoeda(saldoRest)}
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-normal">
+                                  de {formatarMoeda(valorOriginal)}
+                                </span>
+                                <span className="text-[9px] text-amber-500 font-semibold uppercase">
+                                  Saldo Pendente
+                                </span>
+                              </div>
+                            )
+                          }
+
+                          return (
+                            <div>
+                              <span className="font-extrabold text-sm sm:text-base text-slate-900 block">
+                                {formatarMoeda(valorOriginal)}
+                              </span>
+                              <span className="text-[10px] text-amber-600 font-semibold uppercase">
+                                Pendente
+                              </span>
+                            </div>
+                          )
+                        })()}
                       </td>
 
                       {/* Ações de Cobrança */}

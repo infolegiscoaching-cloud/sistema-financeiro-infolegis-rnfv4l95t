@@ -1,5 +1,11 @@
 import pb from '@/lib/pocketbase/client'
-import type { ContaPagar, ContaReceber } from '@/types/financeiro'
+import type {
+  ContaPagar,
+  ContaReceber,
+  ContaReceberInput,
+  ItemHistoricoRecebimento,
+  StatusRecebimento,
+} from '@/types/financeiro'
 import { auditService } from '@/services/audit'
 import { derivarSetorContas } from '@/utils/derivacaoSetor'
 
