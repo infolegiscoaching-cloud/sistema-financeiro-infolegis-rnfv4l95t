@@ -138,12 +138,14 @@ export function ModalImprimirRecibosLote({
               style={{
                 width: '210mm',
                 maxWidth: '100%',
-                minHeight: '290mm',
-                padding: '8mm 10mm',
+                minHeight: '297mm',
+                height: '297mm',
+                padding: '6mm 7mm',
                 boxSizing: 'border-box',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '4mm',
+                justifyContent: 'space-between',
+                gap: '3.5mm',
               }}
             >
               {grupo.map((recibo) => (

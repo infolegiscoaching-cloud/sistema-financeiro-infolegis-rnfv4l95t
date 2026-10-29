@@ -10,8 +10,8 @@ export interface ReciboCardItemProps {
   recibo: Recibo
   emitente: DadosEmitenteFormatados
   /**
-   * Quando true, aplica dimensões compactas com altura máxima de ~92mm para caber
-   * perfeitamente 3 recibos por folha A4 vertical (297mm).
+   * Quando true, aplica dimensões ampliadas com altura proporcional de ~91-93mm para ocupar
+   * a folha A4 com 3 recibos por folha (297mm), preenchendo melhor a largura e altura.
    */
   compacto?: boolean
   className?: string
@@ -33,35 +33,36 @@ export function ReciboCardItem({
         className={`recibo-card-item w-full bg-white border-2 border-[#1F3864] rounded-lg p-3 sm:p-4 text-slate-800 font-sans box-border flex flex-col justify-between ${className}`}
         style={{
           boxSizing: 'border-box',
-          minHeight: '88mm',
-          maxHeight: '94mm',
+          minHeight: '89mm',
+          maxHeight: '92.5mm',
+          height: '92.5mm',
           pageBreakInside: 'avoid',
           breakInside: 'avoid',
         }}
       >
         {/* Topo: Logo + Emitente + Número e Valor */}
-        <div className="border-b-2 border-[#1F3864] pb-2 mb-2 flex flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="bg-white p-0.5 rounded border border-slate-200 shrink-0 shadow-2xs">
+        <div className="border-b-2 border-[#1F3864] pb-2 mb-1.5 flex flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="bg-white p-1 rounded border border-slate-200 shrink-0 shadow-2xs">
               <InfolegisLogo
                 variant="horizontal"
                 alt="INFOLEGIS"
-                className="h-9 w-auto max-w-[130px] object-contain"
+                className="h-10 sm:h-11 w-auto max-w-[150px] object-contain"
               />
             </div>
-            <div className="text-[10px] text-slate-600 leading-tight min-w-0">
+            <div className="text-[11px] text-slate-600 leading-tight min-w-0">
               <div className="flex items-baseline gap-1.5 truncate">
-                <span className="font-black text-xs text-[#1F3864] tracking-tight">
+                <span className="font-black text-sm text-[#1F3864] tracking-tight">
                   {emitente.nomeFantasia}
                 </span>
-                <span className="text-[9.5px] font-semibold text-slate-700 hidden sm:inline">
+                <span className="text-[10.5px] font-semibold text-slate-700 hidden sm:inline">
                   &bull; {emitente.razaoSocial}
                 </span>
               </div>
-              <p className="font-bold text-slate-800 text-[9.5px]">
+              <p className="font-bold text-slate-800 text-[10.5px] mt-0.5">
                 CNPJ: <span className="font-mono">{emitente.cnpj}</span>
               </p>
-              <p className="text-[8.5px] text-slate-500 truncate">
+              <p className="text-[9.5px] text-slate-500 truncate mt-0.5">
                 {emitente.cidadeUf} &bull; Tel: {emitente.telefones}
               </p>
             </div>
@@ -69,30 +70,30 @@ export function ReciboCardItem({
 
           {/* Destaque: Número e Valor */}
           <div className="text-right shrink-0">
-            <div className="inline-block bg-[#0F4C81] text-white font-mono text-[10px] font-bold px-2 py-0.5 rounded">
+            <div className="inline-block bg-[#0F4C81] text-white font-mono text-xs font-bold px-2.5 py-0.5 rounded">
               Nº {String(recibo.numero).padStart(5, '0')}
             </div>
-            <div className="text-lg font-black text-[#1F3864] tracking-tight leading-tight mt-0.5">
+            <div className="text-xl sm:text-2xl font-black text-[#1F3864] tracking-tight leading-tight mt-0.5">
               {formatarMoeda(recibo.valor)}
             </div>
-            <span className="text-[7.5px] font-extrabold uppercase text-[#B5A419] tracking-wider block">
+            <span className="text-[8.5px] font-extrabold uppercase text-[#B5A419] tracking-wider block">
               {termoQuadro}
             </span>
           </div>
         </div>
 
         {/* Corpo: Declaração e Referência */}
-        <div className="space-y-1.5 text-[10.5px] text-slate-700 leading-snug grow">
-          <div className="p-1.5 bg-slate-50 rounded border border-slate-200 flex items-baseline justify-between gap-2">
-            <span className="font-bold text-slate-500 uppercase text-[8px] tracking-wider shrink-0">
+        <div className="space-y-1.5 text-xs text-slate-700 leading-snug grow flex flex-col justify-around">
+          <div className="p-2 bg-slate-50 rounded border border-slate-200 flex items-baseline justify-between gap-2">
+            <span className="font-bold text-slate-500 uppercase text-[9px] tracking-wider shrink-0">
               Valor por Extenso:
             </span>
-            <span className="font-extrabold text-slate-900 italic text-[10px] text-right truncate">
+            <span className="font-extrabold text-slate-900 italic text-xs text-right truncate">
               ({valorPorExtenso(recibo.valor)})
             </span>
           </div>
 
-          <p className="leading-tight">
+          <p className="leading-snug text-[11.5px] sm:text-xs">
             <strong>{termoAcao}:</strong>{' '}
             <span className="font-bold text-slate-900 uppercase">{recibo.nome_pessoa}</span>
             {recibo.documento && (
@@ -102,52 +103,52 @@ export function ReciboCardItem({
               </span>
             )}
             {recibo.endereco && (
-              <span className="text-slate-500 block text-[9px] truncate">
+              <span className="text-slate-500 block text-[10px] truncate mt-0.5">
                 End: {recibo.endereco}
               </span>
             )}
           </p>
 
-          <div className="bg-slate-50/80 p-1.5 rounded border border-slate-200/80 text-[10px] flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+          <div className="bg-slate-50/80 p-2 rounded border border-slate-200/80 text-[11px] flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <div className="min-w-0 flex-1 truncate">
               <strong className="text-slate-800">Referente a:</strong>{' '}
               <span className="text-slate-900 font-medium">{recibo.descricao}</span>
             </div>
             {recibo.forma_pagamento && (
-              <div className="text-slate-600 text-[9px] shrink-0">
+              <div className="text-slate-600 text-[10.5px] shrink-0">
                 <strong>Forma:</strong> {recibo.forma_pagamento}
               </div>
             )}
           </div>
 
           {recibo.observacao && (
-            <div className="text-[9px] text-slate-600 italic border-l-2 border-[#B5A419] pl-2 py-0.5 bg-amber-50/40 rounded-r truncate">
+            <div className="text-[10px] text-slate-600 italic border-l-2 border-[#B5A419] pl-2 py-0.5 bg-amber-50/40 rounded-r truncate">
               <strong className="not-italic text-slate-800">Obs:</strong> {recibo.observacao}
             </div>
           )}
 
-          <p className="text-[8.5px] text-slate-500 pt-0.5 leading-tight">
+          <p className="text-[9.5px] text-slate-500 pt-0.5 leading-tight">
             Damos plena, geral e irrevogável quitação da quantia acima.
           </p>
         </div>
 
         {/* Rodapé: Local, Data e Assinatura */}
-        <div className="pt-1.5 border-t border-slate-200 flex items-end justify-between gap-4 text-[9px] mt-1">
+        <div className="pt-2 border-t border-slate-200 flex items-end justify-between gap-4 text-[10px] mt-1">
           <div className="text-slate-600 space-y-0.5 leading-tight">
-            <p className="font-semibold text-slate-900">
+            <p className="font-semibold text-slate-900 text-[10.5px]">
               {emitente.cidadeUf}, {formatarData(recibo.data)}
             </p>
-            <p className="text-[8px] text-slate-400 font-mono">
+            <p className="text-[8.5px] text-slate-400 font-mono">
               REF: #{recibo.id ? recibo.id.slice(0, 8) : 'OFICIAL'}
             </p>
           </div>
 
-          <div className="text-center w-[180px] shrink-0">
-            <div className="border-t border-slate-800 w-full mb-1" />
-            <p className="text-[9px] font-extrabold text-[#1F3864] uppercase truncate">
+          <div className="text-center w-[200px] sm:w-[220px] shrink-0">
+            <div className="border-t-2 border-slate-800 w-full mb-1" />
+            <p className="text-[10.5px] font-extrabold text-[#1F3864] uppercase truncate">
               {isEntrada ? emitente.nomeFantasia : recibo.nome_pessoa}
             </p>
-            <p className="text-[7.5px] text-slate-500">
+            <p className="text-[8.5px] text-slate-500">
               {isEntrada ? 'Assinatura do Emitente' : 'Assinatura do Recebedor'}
             </p>
           </div>

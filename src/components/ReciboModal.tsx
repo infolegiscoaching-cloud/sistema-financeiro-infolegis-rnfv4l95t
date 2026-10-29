@@ -62,9 +62,9 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl print:border-none print:shadow-none print:max-w-full print:bg-white print:text-slate-900 transition-all sm:max-w-3xl">
+      <DialogContent className="bg-[#151821] border-[#222736] text-slate-100 p-0 overflow-hidden shadow-2xl print:border-none print:shadow-none print:max-w-full print:bg-white print:text-slate-900 transition-all sm:max-w-4xl max-h-[92vh] flex flex-col">
         {/* Barra superior de ações (oculta na impressão) */}
-        <div className="px-6 py-3.5 bg-[#0B0C11]/90 border-b border-[#222736] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 print:hidden">
+        <div className="px-6 py-3.5 bg-[#0B0C11]/90 border-b border-[#222736] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0 print:hidden">
           <DialogHeader className="p-0 space-y-0 text-left">
             <DialogTitle className="text-sm font-bold text-slate-100 flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-[#D4AF37]" />
@@ -114,13 +114,32 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
           </div>
         </div>
 
-        {/* ÁREA IMPRIMÍVEL DO RECIBO */}
+        {/* ÁREA IMPRIMÍVEL DO RECIBO (Simulação fiel da folha A4) */}
         <div
           id="area-recibo-impressao"
-          className="p-4 sm:p-6 font-sans text-slate-800 bg-white overflow-x-auto"
+          className="p-4 sm:p-6 font-sans text-slate-800 bg-slate-100/70 overflow-y-auto grow print:p-0 print:m-0 print:bg-white"
         >
-          <div className="max-w-[210mm] mx-auto">
-            <ReciboCardItem recibo={recibo} emitente={emitente} compacto={true} />
+          <div
+            className="folha-a4-recibos bg-white shadow-md mx-auto rounded border border-slate-200 print:shadow-none print:border-none print:rounded-none"
+            style={{
+              width: '210mm',
+              maxWidth: '100%',
+              minHeight: '297mm',
+              height: '297mm',
+              padding: '6mm 7mm',
+              boxSizing: 'border-box',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'flex-start',
+              gap: '3.5mm',
+            }}
+          >
+            <ReciboCardItem
+              recibo={recibo}
+              emitente={emitente}
+              compacto={true}
+              className="shadow-2xs print:shadow-none"
+            />
           </div>
         </div>
       </DialogContent>

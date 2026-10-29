@@ -150,82 +150,82 @@ export function renderizarHtmlReciboCompacto(
   const numRecibo = String(recibo.numero).padStart(5, '0')
 
   return `
-    <div style="background-color: #ffffff; border: 2px solid #1F3864; border-radius: 6px; padding: 14px 18px; box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; height: 320px; display: flex; flex-direction: column; justify-content: space-between;">
+    <div style="background-color: #ffffff; border: 2px solid #1F3864; border-radius: 8px; padding: 14px 18px; box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; height: 346px; display: flex; flex-direction: column; justify-content: space-between;">
       <!-- Cabeçalho -->
       <div style="border-bottom: 2px solid #1F3864; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="background-color: #ffffff; padding: 2px 8px; border: 1px solid #e2e8f0; border-radius: 4px; display: inline-flex; align-items: center;">
-            <img src="${logoSidebarImg}" alt="INFOLEGIS" style="height: 38px; width: auto; max-width: 140px; display: block; object-fit: contain;" />
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <div style="background-color: #ffffff; padding: 3px 8px; border: 1px solid #e2e8f0; border-radius: 4px; display: inline-flex; align-items: center;">
+            <img src="${logoSidebarImg}" alt="INFOLEGIS" style="height: 42px; width: auto; max-width: 155px; display: block; object-fit: contain;" />
           </div>
-          <div style="color: #475569; font-size: 10px; line-height: 1.3;">
+          <div style="color: #475569; font-size: 11px; line-height: 1.35;">
             <div>
-              <span style="font-weight: 900; font-size: 12px; color: #1F3864;">${emitente.nomeFantasia}</span>
-              <span style="font-size: 9.5px; color: #64748b;"> &bull; ${emitente.razaoSocial}</span>
+              <span style="font-weight: 900; font-size: 14px; color: #1F3864; letter-spacing: -0.2px;">${emitente.nomeFantasia}</span>
+              <span style="font-size: 10.5px; font-weight: 600; color: #475569;"> &bull; ${emitente.razaoSocial}</span>
             </div>
-            <div style="font-weight: 700; color: #1e293b;">CNPJ: ${emitente.cnpj}</div>
-            <div style="font-size: 8.5px; color: #64748b;">${emitente.cidadeUf} &bull; Tel: ${emitente.telefones}</div>
+            <div style="font-weight: 700; color: #1e293b; margin-top: 1px;">CNPJ: ${emitente.cnpj}</div>
+            <div style="font-size: 9.5px; color: #64748b; margin-top: 1px;">${emitente.cidadeUf} &bull; Tel: ${emitente.telefones}</div>
           </div>
         </div>
 
         <div style="text-align: right;">
-          <div style="display: inline-block; background-color: #0F4C81; color: #ffffff; font-family: monospace; font-size: 10.5px; font-weight: bold; padding: 2px 8px; border-radius: 3px;">
+          <div style="display: inline-block; background-color: #0F4C81; color: #ffffff; font-family: monospace; font-size: 11.5px; font-weight: bold; padding: 2px 10px; border-radius: 4px;">
             Nº ${numRecibo}
           </div>
-          <div style="font-size: 18px; font-weight: 900; color: #1F3864; margin-top: 2px;">
+          <div style="font-size: 22px; font-weight: 900; color: #1F3864; margin-top: 2px; letter-spacing: -0.5px; line-height: 1.1;">
             ${valorFormatado}
           </div>
-          <div style="font-size: 8px; font-weight: 800; color: #B5A419; text-transform: uppercase;">
+          <div style="font-size: 9px; font-weight: 800; color: #B5A419; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 1px;">
             ${termoQuadro}
           </div>
         </div>
       </div>
 
       <!-- Corpo -->
-      <div style="font-size: 11px; color: #334155; line-height: 1.45; margin: 6px 0;">
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: baseline;">
-          <span style="font-size: 8px; font-weight: bold; text-transform: uppercase; color: #64748b;">Valor por Extenso:</span>
-          <span style="font-size: 10.5px; font-weight: 800; font-style: italic; color: #0f172a;">(${extenso})</span>
+      <div style="font-size: 12px; color: #334155; line-height: 1.5; margin: 6px 0; display: flex; flex-direction: column; justify-content: space-around; flex-grow: 1;">
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: baseline;">
+          <span style="font-size: 9px; font-weight: bold; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px;">Valor por Extenso:</span>
+          <span style="font-size: 12px; font-weight: 800; font-style: italic; color: #0f172a;">(${extenso})</span>
         </div>
 
-        <p style="margin: 0 0 5px 0;">
-          <strong>${termoAcao}:</strong> <strong style="text-transform: uppercase; color: #0f172a;">${recibo.nome_pessoa}</strong>
+        <p style="margin: 3px 0 3px 0; line-height: 1.35;">
+          <strong style="color: #334155;">${termoAcao}:</strong> <strong style="text-transform: uppercase; color: #0f172a; font-size: 12.5px;">${recibo.nome_pessoa}</strong>
           ${recibo.documento ? ` &bull; CPF/CNPJ: <strong>${recibo.documento}</strong>` : ''}
-          ${recibo.endereco ? `<br/><span style="font-size: 9.5px; color: #64748b;">End: ${recibo.endereco}</span>` : ''}
+          ${recibo.endereco ? `<br/><span style="font-size: 10.5px; color: #64748b;">End: ${recibo.endereco}</span>` : ''}
         </p>
 
-        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 5px 8px; margin-bottom: 4px; font-size: 10px; display: flex; justify-content: space-between; align-items: baseline;">
-          <div><strong>Referente a:</strong> <span style="color: #0f172a;">${recibo.descricao}</span></div>
-          ${recibo.forma_pagamento ? `<div style="color: #475569; font-size: 9.5px;"><strong>Forma:</strong> ${recibo.forma_pagamento}</div>` : ''}
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px 10px; font-size: 11.5px; display: flex; justify-content: space-between; align-items: baseline;">
+          <div><strong style="color: #334155;">Referente a:</strong> <span style="color: #0f172a; font-weight: 600;">${recibo.descricao}</span></div>
+          ${recibo.forma_pagamento ? `<div style="color: #475569; font-size: 10.5px;"><strong>Forma:</strong> ${recibo.forma_pagamento}</div>` : ''}
         </div>
 
         ${
           recibo.observacao
             ? `
-          <div style="font-size: 9px; color: #475569; font-style: italic; border-left: 2px solid #B5A419; padding: 2px 6px; background-color: #fefce8; border-radius: 0 3px 3px 0; margin-bottom: 4px;">
+          <div style="font-size: 10px; color: #475569; font-style: italic; border-left: 2px solid #B5A419; padding: 3px 8px; background-color: #fefce8; border-radius: 0 4px 4px 0;">
             <strong>Obs:</strong> ${recibo.observacao}
           </div>
         `
             : ''
         }
 
-        <p style="font-size: 8.5px; color: #64748b; margin: 0;">
+        <p style="font-size: 9.5px; color: #64748b; margin: 0; line-height: 1.2;">
           Damos plena, geral e irrevogável quitação da quantia acima.
         </p>
       </div>
 
       <!-- Rodapé -->
-      <div style="border-top: 1px solid #cbd5e1; padding-top: 6px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 9.5px;">
+      <div style="border-top: 1px solid #cbd5e1; padding-top: 8px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 10.5px;">
         <div style="color: #64748b;">
-          <div style="font-weight: 600; color: #0f172a;">${emitente.cidadeUf}, ${dataFormatada}</div>
-          <div style="font-size: 8px; color: #94a3b8; font-family: monospace;">REF: #${recibo.id ? recibo.id.slice(0, 8) : 'OFICIAL'}</div>
+          <div style="font-weight: 600; color: #0f172a; font-size: 11px;">${emitente.cidadeUf}, ${dataFormatada}</div>
+          <div style="font-size: 9px; color: #94a3b8; font-family: monospace;">REF: #${recibo.id ? recibo.id.slice(0, 8) : 'OFICIAL'}</div>
         </div>
 
-        <div style="text-align: center; width: 200px;">
-          <div style="border-top: 1.5px solid #1e293b; width: 100%; margin-bottom: 3px;"></div>
-          <div style="font-size: 9.5px; font-weight: 800; color: #1F3864; text-transform: uppercase;">
+        <div style="text-align: center; width: 220px;">
+          <div style="border-top: 1.5px solid #1e293b; width: 100%; margin-bottom: 4px;"></div>
+          <div style="font-size: 11px; font-weight: 800; color: #1F3864; text-transform: uppercase;">
             ${isEntrada ? emitente.nomeFantasia : recibo.nome_pessoa}
           </div>
-          <div style="font-size: 8px; color: #64748b;">
+          <div style="font-size: 9px; color: #64748b;">
             ${isEntrada ? 'Assinatura do Emitente' : 'Assinatura do Recebedor'}
           </div>
         </div>
@@ -261,18 +261,22 @@ export async function baixarPdfMultiplosRecibos(
   for (let pIdx = 0; pIdx < paginas.length; pIdx++) {
     const grupo = paginas[pIdx]
 
-    // Monta o container da página
+    // Monta o container da página com proporções fiéis à A4 (210 x 297 mm)
+    // 794px x 1123px a 96DPI
     const container = document.createElement('div')
     container.style.position = 'fixed'
     container.style.left = '-9999px'
     container.style.top = '0'
     container.style.width = '794px' // ~210mm a 96DPI
+    container.style.height = '1123px' // ~297mm a 96DPI
     container.style.backgroundColor = '#ffffff'
     container.style.zIndex = '-1000'
-    container.style.padding = '20px 24px'
+    // Margens otimizadas para ocupar a folha A4 (6mm topo/base ~23px, 7mm laterais ~26px)
+    container.style.padding = '22px 26px'
     container.style.boxSizing = 'border-box'
     container.style.display = 'flex'
     container.style.flexDirection = 'column'
+    container.style.justifyContent = 'space-between'
     container.style.gap = '14px'
 
     container.innerHTML = grupo
@@ -297,12 +301,14 @@ export async function baixarPdfMultiplosRecibos(
         pdf.addPage('a4', 'portrait')
       }
 
+      // Preenche a página A4 inteira com as margens reais em mm definidas no container
       const pdfWidth = 210
-      const margin = 8
-      const contentWidth = pdfWidth - margin * 2
+      const marginX = 6
+      const marginY = 5
+      const contentWidth = pdfWidth - marginX * 2
       const imgHeight = (canvas.height * contentWidth) / canvas.width
 
-      pdf.addImage(imgData, 'JPEG', margin, margin, contentWidth, imgHeight, undefined, 'FAST')
+      pdf.addImage(imgData, 'JPEG', marginX, marginY, contentWidth, imgHeight, undefined, 'FAST')
     } finally {
       document.body.removeChild(container)
     }
