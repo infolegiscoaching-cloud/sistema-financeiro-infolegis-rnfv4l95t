@@ -113,7 +113,7 @@
   }
 
   /* Linhas e cartões brancos herdados são mapeados para o tema escuro elegante Linear */
-  .bg-white {
+  .bg-white:not(.folha-a4-recibos):not(.recibo-card-item):not(.folha-a4-recibos *) {
     background-color: #151821 !important;
   }
 
@@ -123,11 +123,15 @@
     border-color: #222736 !important;
   }
 
-  .text-slate-800:not(.doc-page *):not(#area-recibo-impressao *):not(#area-documento-impressao *),
-  .text-slate-900:not(.doc-page *):not(#area-recibo-impressao *):not(#area-documento-impressao *),
+  .text-slate-800:not(.doc-page *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.folha-a4-recibos *):not(#area-documento-impressao *),
+  .text-slate-900:not(.doc-page *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.folha-a4-recibos *):not(#area-documento-impressao *),
   .text-\[\#1F3864\]:not(.doc-page *):not(#area-recibo-impressao *):not(
-      #area-documento-impressao *
-    ) {
+      #area-recibos-lote-impressao *
+    ):not(.folha-a4-recibos *):not(#area-documento-impressao *) {
     color: #f1f5f9 !important;
   }
 
@@ -572,9 +576,10 @@
 
 @media print {
   @page {
-    margin: 0;
+    margin: 8mm 10mm;
     size: A4 portrait;
   }
+
   html,
   body {
     background: #ffffff !important;
@@ -582,55 +587,119 @@
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-  body * {
-    visibility: hidden;
-  }
-
-  /* Seletor abrangente para áreas imprimíveis */
-  #area-recibo-impressao,
-  #area-recibo-impressao *,
-  #area-recibos-lote-impressao,
-  #area-recibos-lote-impressao *,
-  #area-documento-impressao,
-  #area-documento-impressao *,
-  [data-documento-impressao='true'],
-  [data-documento-impressao='true'] * {
-    visibility: visible !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    position: static !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
+  /* Forçar fundo branco e texto preto nos componentes de impressão de recibos */
+  .folha-a4-recibos,
+  .folha-a4-recibos * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Quando há modal aberto ou overlay na árvore do body */
+  body > *:not([data-radix-portal]):not(#root):not([role='region']):not([aria-live]) {
+    display: none !important;
+  }
+
+  /* Oculta tudo que não faz parte da impressão direta */
+  #root:has([role='dialog']) {
+    display: none !important;
+  }
+
+  /* Oculta overlays escuros do Dialog/Modal */
+  [data-radix-portal] [data-state] > [class*='fixed'][class*='bg-black'],
+  [data-radix-portal] > div:first-child[class*='fixed'][class*='bg-black'],
+  [data-radix-portal] [class*='DialogOverlay'],
+  div[data-state='open'][class*='bg-black\/80'],
+  div[data-state='open'][class*='bg-black'] {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+
+  /* Zera posição e overflow do DialogContent e seus ancestrais no Portal */
+  [data-radix-portal] {
+    position: static !important;
+    overflow: visible !important;
+    display: block !important;
+    background: transparent !important;
+  }
+
+  [role='dialog'] {
+    position: static !important;
+    transform: none !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Elementos a serem omitidos na impressão */
+  .print\:hidden,
+  [role='dialog'] > div.print\:hidden,
+  button,
+  [aria-label='Close'],
+  [role='dialog'] button {
+    display: none !important;
+  }
+
+  /* Áreas de recibos: reset de overflow e posicionamento */
   #area-recibo-impressao,
   #area-recibos-lote-impressao {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    background: white !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: block !important;
   }
 
+  /* Folha A4 de Recibos: 190mm de largura, min-height automático sem estouro de páginas */
   .folha-a4-recibos {
-    width: 210mm !important;
-    max-width: 210mm !important;
-    min-height: 297mm !important;
-    height: 297mm !important;
+    width: 190mm !important;
+    max-width: 190mm !important;
+    min-height: auto !important;
+    height: auto !important;
+    max-height: none !important;
     margin: 0 auto !important;
-    padding: 6mm 7mm !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
     page-break-after: always !important;
     break-after: page !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
-    background-color: #ffffff !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: space-between !important;
-    gap: 3.5mm !important;
+    justify-content: flex-start !important;
+    gap: 4mm !important;
+    overflow: visible !important;
   }
 
   .folha-a4-recibos:last-child {
@@ -638,26 +707,20 @@
     break-after: auto !important;
   }
 
-  /* Guia de corte tracejada para impressão em papel físico */
-  .linha-corte-impressao {
-    border-left: 1.5px dashed #94a3b8 !important;
-    position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 10px 0 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+  /* Cada recibo dentro da folha tem break-inside: avoid e sem overflow */
+  .recibo-card-item {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    border: 2px solid #1f3864 !important;
+    box-shadow: none !important;
   }
 
-  /* Container pai do documento: centralização precisa sem deslocamento à direita nem cortes */
+  /* Preserva compatibilidade com impressão de documentos/contratos isolados */
   #area-documento-impressao,
   [data-documento-impressao='true'] {
-    position: absolute !important;
-    left: 0 !important;
-    right: 0 !important;
-    top: 0 !important;
+    position: static !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -668,7 +731,7 @@
     padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
-    background: transparent !important;
+    background: #ffffff !important;
     overflow: visible !important;
   }
 
@@ -686,16 +749,7 @@
     background: transparent !important;
   }
 
-  /* Regras de impressão para páginas do documento (A4 exato: 210mm x 297mm) */
-  .doc-page,
-  .doc-page * {
-    visibility: visible !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
   .doc-page {
-    visibility: visible !important;
     width: 210mm !important;
     max-width: 210mm !important;
     min-height: 297mm !important;
@@ -714,7 +768,13 @@
     background-color: #ffffff !important;
   }
 
-  /* Rodapé do contrato ancorado a 1.2cm da borda inferior */
+  .doc-page:last-child,
+  .doc-page:last-of-type,
+  .doc-page-ultima {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
   .doc-rodape-contrato {
     position: absolute !important;
     bottom: 1.2cm !important;
@@ -723,16 +783,13 @@
     box-sizing: border-box !important;
   }
 
-  /* Rubrica lateral de autenticidade visível na margem da página */
-  .doc-rubrica-lateral,
-  .doc-rubrica-lateral * {
-    visibility: visible !important;
+  .doc-rubrica-lateral {
+    display: flex !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
   .doc-page img {
-    visibility: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     max-width: 100% !important;
@@ -745,9 +802,7 @@
     print-color-adjust: exact !important;
   }
 
-  /* Selo de autenticidade digital Infolegis (integrado na folha final) */
   .doc-selo-autenticidade-integrado {
-    visibility: visible !important;
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -760,14 +815,11 @@
   }
 
   .doc-selo-autenticidade-integrado * {
-    visibility: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Selo de auditoria/assinatura pós-documento: evita ficar quebrado ou gerar página órfã desnecessária */
   .doc-page-assinatura-extra {
-    visibility: visible !important;
     page-break-before: auto !important;
     break-before: auto !important;
     page-break-inside: avoid !important;
@@ -777,16 +829,15 @@
     background: transparent !important;
   }
 
-  .doc-page-assinatura-extra * {
-    visibility: visible !important;
+  .linha-corte-impressao {
+    border-left: 1.5px dashed #94a3b8 !important;
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 10px 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-  }
-
-  .doc-page:last-child,
-  .doc-page:last-of-type,
-  .doc-page-ultima {
-    page-break-after: auto !important;
-    break-after: auto !important;
   }
 }

@@ -135,18 +135,6 @@ export function ModalImprimirRecibosLote({
             <div
               key={paginaIdx}
               className="folha-a4-recibos bg-white shadow-md mx-auto rounded border border-slate-200 print:shadow-none print:border-none print:rounded-none"
-              style={{
-                width: '210mm',
-                maxWidth: '100%',
-                minHeight: '297mm',
-                height: '297mm',
-                padding: '6mm 7mm',
-                boxSizing: 'border-box',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '3.5mm',
-              }}
             >
               {grupo.map((recibo) => (
                 <ReciboCardItem

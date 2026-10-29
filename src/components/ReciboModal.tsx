@@ -119,21 +119,7 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
           id="area-recibo-impressao"
           className="p-4 sm:p-6 font-sans text-slate-800 bg-slate-100/70 overflow-y-auto grow print:p-0 print:m-0 print:bg-white"
         >
-          <div
-            className="folha-a4-recibos bg-white shadow-md mx-auto rounded border border-slate-200 print:shadow-none print:border-none print:rounded-none"
-            style={{
-              width: '210mm',
-              maxWidth: '100%',
-              minHeight: '297mm',
-              height: '297mm',
-              padding: '6mm 7mm',
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-start',
-              gap: '3.5mm',
-            }}
-          >
+          <div className="folha-a4-recibos bg-white shadow-md mx-auto rounded border border-slate-200 print:shadow-none print:border-none print:rounded-none">
             <ReciboCardItem
               recibo={recibo}
               emitente={emitente}

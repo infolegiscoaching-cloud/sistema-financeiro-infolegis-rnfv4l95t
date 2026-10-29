@@ -63,7 +63,7 @@ export function ReciboCardItem({
                 CNPJ: <span className="font-mono">{emitente.cnpj}</span>
               </p>
               <p className="text-[9.5px] text-slate-500 truncate mt-0.5">
-                {emitente.cidadeUf} &bull; Tel: {emitente.telefones}
+                Sidrolândia - MS • Tel: (67) 3272-5750 e (67) 99932-9516
               </p>
             </div>
           </div>
@@ -189,7 +189,7 @@ export function ReciboCardItem({
             <div className="flex items-center gap-3 text-[10px] text-slate-600">
               <span className="flex items-center gap-1">
                 <Phone className="h-3 w-3 text-[#B5A419]" />
-                {emitente.telefones}
+                (67) 3272-5750 e (67) 99932-9516
               </span>
               <span className="flex items-center gap-1">
                 <Mail className="h-3 w-3 text-[#B5A419]" />

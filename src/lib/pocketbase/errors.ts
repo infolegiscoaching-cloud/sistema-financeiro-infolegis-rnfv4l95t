@@ -20,114 +20,81 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-const MAPEAMENTO_CAMPOS_PT: Record<string, string> = {
+const TRADUCOES_CAMPOS: Record<string, string> = {
   descricao: 'Descrição',
   valor: 'Valor',
-  data_vencimento: 'Data de vencimento',
-  data_emissao: 'Data de emissão',
-  categoria: 'Categoria',
-  setor: 'Setor',
-  subdivisao: 'Subdivisão',
+  data_vencimento: 'Data de Vencimento',
+  data_competencia: 'Data de Competência',
   cliente: 'Cliente',
   fornecedor: 'Fornecedor',
-  colaborador: 'Colaborador',
+  forma_pagamento: 'Forma de Pagamento',
+  setor: 'Setor',
+  subdivisao: 'Subdivisão',
+  aluno: 'Aluno',
+  turma: 'Turma',
   status: 'Status',
-  forma_pagamento: 'Forma de pagamento',
-  observacao: 'Observação',
-  nome: 'Nome',
-  email: 'E-mail',
-  cpf_cnpj: 'CPF/CNPJ',
-  telefone: 'Telefone',
 }
 
-const MAPEAMENTO_MENSAGENS_PT: Record<string, string> = {
-  'Cannot be blank.': 'não pode ficar em branco.',
-  'Failed to update record.': 'Não foi possível atualizar o registro.',
-  'Failed to create record.': 'Não foi possível criar o registro.',
-  'Failed to delete record.': 'Não foi possível excluir o registro.',
-  'Failed to authenticate.': 'Falha na autenticação.',
-  'Something went wrong while processing your request.':
-    'Ocorreu um erro ao processar a solicitação.',
+const TRADUCOES_MENSAGENS_CAMPO: Record<string, string> = {
+  'cannot be blank.': 'não pode ficar em branco.',
+  'cannot be blank': 'não pode ficar em branco.',
+  'value must be positive.': 'deve ser positivo.',
+  'value must be positive': 'deve ser positivo.',
+  'failed to create record.': 'Não foi possível cadastrar o registro.',
+  'failed to update record.': 'Não foi possível atualizar o registro.',
+  'failed to delete record.': 'Não foi possível excluir o registro.',
 }
 
-export function formatarMensagemErroPt(
-  error: unknown,
-  acaoContexto = 'concluir a operação',
-): string {
-  if (!error) return `Não foi possível ${acaoContexto}.`
+export function formatarMensagemErroPt(error: unknown, acaoFallback?: string): string {
+  const prefixo = acaoFallback ? `Não foi possível ${acaoFallback}` : 'Ocorreu um erro'
 
-  // Mensagem direta se for string
-  if (typeof error === 'string') {
-    if (error === 'Failed to update record.') return 'Não foi possível atualizar o registro.'
-    return error
-  }
-
-  // Tratamento de ClientResponseError do PocketBase
   if (error instanceof ClientResponseError) {
-    const rawData = error.response?.data
-    if (rawData && typeof rawData === 'object') {
-      const detalhesCampos: string[] = []
-      for (const [campo, item] of Object.entries(rawData)) {
-        const nomeAmigavel = MAPEAMENTO_CAMPOS_PT[campo] || campo
-        let msgCampo = ''
-        if (
-          item &&
-          typeof item === 'object' &&
-          'message' in item &&
-          typeof (item as { message: unknown }).message === 'string'
-        ) {
-          msgCampo = (item as { message: string }).message
-        } else if (typeof item === 'string') {
-          msgCampo = item
-        }
-        if (msgCampo) {
-          const traduzida = MAPEAMENTO_MENSAGENS_PT[msgCampo] || msgCampo
-          detalhesCampos.push(`${nomeAmigavel}: ${traduzida}`)
-        }
-      }
-      if (detalhesCampos.length > 0) {
-        return `Não foi possível ${acaoContexto}. Verifique os campos: ${detalhesCampos.join('; ')}`
-      }
+    const fieldErrors = extractFieldErrors(error)
+    const fieldKeys = Object.keys(fieldErrors)
+
+    if (fieldKeys.length > 0) {
+      const detalhes = fieldKeys.map((campo) => {
+        const nomeAmigavel = TRADUCOES_CAMPOS[campo] || campo
+        const msgOriginal = fieldErrors[campo] || ''
+        const traduzida = TRADUCOES_MENSAGENS_CAMPO[msgOriginal.toLowerCase()] || msgOriginal
+        return `${nomeAmigavel}: ${traduzida}`
+      })
+      return `${prefixo}: ${detalhes.join('; ')}`
     }
 
-    if (error.response?.message) {
-      const msg = error.response.message
-      if (MAPEAMENTO_MENSAGENS_PT[msg])
-        return `Não foi possível ${acaoContexto}. ${MAPEAMENTO_MENSAGENS_PT[msg]}`
-      if (msg === 'Failed to update record.') return `Não foi possível ${acaoContexto}.`
+    const rawMsg = (error.message || '').trim()
+    if (TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]) {
+      return TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]
     }
 
-    return `Não foi possível ${acaoContexto}.`
+    return `${prefixo}. Tente novamente.`
   }
 
-  // Tratamento de Error padrão do JS
   if (error instanceof Error) {
-    if (error.message === 'Failed to update record.') {
-      return 'Não foi possível atualizar o registro.'
+    const msg = error.message || ''
+    if (TRADUCOES_MENSAGENS_CAMPO[msg.toLowerCase()]) {
+      return TRADUCOES_MENSAGENS_CAMPO[msg.toLowerCase()]
     }
-    if (error.message === 'Failed to create record.') {
-      return 'Não foi possível criar o registro.'
-    }
-    return error.message
+    return msg || `${prefixo}.`
   }
 
-  return `Não foi possível ${acaoContexto}.`
+  return `${prefixo}.`
 }
 
 export function getErrorMessage(error: unknown): string {
+  if (error instanceof Error && TRADUCOES_MENSAGENS_CAMPO[error.message.toLowerCase()]) {
+    return TRADUCOES_MENSAGENS_CAMPO[error.message.toLowerCase()]
+  }
   if (!(error instanceof ClientResponseError)) {
-    if (error instanceof Error) {
-      if (error.message === 'Failed to update record.') {
-        return 'Não foi possível atualizar o registro.'
-      }
-      return error.message
-    }
-    return 'Ocorreu um erro inesperado.'
+    return error instanceof Error ? error.message : 'An unexpected error occurred.'
   }
   const msgs = Object.values(extractFieldErrors(error))
-  if (msgs.length > 0) return msgs.join(' ')
-  if (error.message === 'Failed to update record.') {
-    return 'Não foi possível atualizar o registro.'
+  if (msgs.length > 0) {
+    return msgs.join(' ')
   }
-  return error.message || 'Ocorreu um erro inesperado.'
+  const rawMsg = (error.message || '').trim()
+  if (TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]) {
+    return TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]
+  }
+  return error.message || 'An unexpected error occurred.'
 }
