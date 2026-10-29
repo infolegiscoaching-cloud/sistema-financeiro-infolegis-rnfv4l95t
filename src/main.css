@@ -112,26 +112,34 @@
     color: #f1f3f9;
   }
 
-  /* Linhas e cartões brancos herdados são mapeados para o tema escuro elegante Linear */
-  .bg-white:not(.folha-a4-recibos):not(.recibo-card-item):not(.folha-a4-recibos *) {
+  /* Linhas e cartões brancos herdados são mapeados para o tema escuro elegante Linear (preservando recibos e documentos) */
+  .bg-white:not(.folha-a4-recibos):not(.recibo-card-item):not(.folha-a4-recibos *):not(
+      .recibo-card-item *
+    ):not(#area-recibo-impressao *):not(#area-recibos-lote-impressao *) {
     background-color: #151821 !important;
   }
 
-  .border-\[\#E5E9F0\],
-  .border-slate-200,
-  .border-slate-300 {
+  .border-\[\#E5E9F0\]:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-slate-200:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-slate-300:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *) {
     border-color: #222736 !important;
   }
 
   .text-slate-800:not(.doc-page *):not(#area-recibo-impressao *):not(
       #area-recibos-lote-impressao *
-    ):not(.folha-a4-recibos *):not(#area-documento-impressao *),
+    ):not(.folha-a4-recibos *):not(.recibo-card-item *):not(#area-documento-impressao *),
   .text-slate-900:not(.doc-page *):not(#area-recibo-impressao *):not(
       #area-recibos-lote-impressao *
-    ):not(.folha-a4-recibos *):not(#area-documento-impressao *),
+    ):not(.folha-a4-recibos *):not(.recibo-card-item *):not(#area-documento-impressao *),
   .text-\[\#1F3864\]:not(.doc-page *):not(#area-recibo-impressao *):not(
       #area-recibos-lote-impressao *
-    ):not(.folha-a4-recibos *):not(#area-documento-impressao *) {
+    ):not(.folha-a4-recibos *):not(.recibo-card-item *):not(#area-documento-impressao *) {
     color: #f1f5f9 !important;
   }
 
@@ -147,44 +155,106 @@
     background-color: #11131b !important;
   }
 
-  .border-\[\#E5E9F0\],
-  .border-\[\#E2E8F0\],
-  .border-slate-100,
-  .border-slate-200,
-  .border-slate-300,
-  .border-gray-100,
-  .border-gray-200,
-  .border-gray-300 {
+  .border-\[\#E5E9F0\]:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-\[\#E2E8F0\]:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-slate-100:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-slate-200:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-slate-300:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-gray-100:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-gray-200:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .border-gray-300:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *) {
     border-color: #222736 !important;
   }
 
-  .bg-slate-50,
-  .bg-slate-100,
-  .bg-slate-200,
-  .bg-slate-300,
-  .bg-gray-50,
-  .bg-gray-100,
-  .bg-gray-200,
-  .bg-gray-300,
-  .bg-zinc-50,
-  .bg-zinc-100,
-  .bg-zinc-200,
-  .bg-zinc-300 {
+  .bg-slate-50:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-slate-100:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-slate-200:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-slate-300:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-gray-50:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-gray-100:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-gray-200:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-gray-300:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-zinc-50:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-zinc-100:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-zinc-200:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *),
+  .bg-zinc-300:not(.recibo-card-item *):not(.folha-a4-recibos *):not(#area-recibo-impressao *):not(
+      #area-recibos-lote-impressao *
+    ):not(.doc-page *) {
     background-color: #0b0c11 !important;
   }
 
   /* Classes com opacidade do Tailwind: ex. bg-slate-50/50, bg-slate-50/70, bg-slate-100/60 */
-  [class*='bg-slate-50/'],
-  [class*='bg-slate-100/'],
-  [class*='bg-slate-200/'],
-  [class*='bg-slate-300/'],
-  [class*='bg-gray-50/'],
-  [class*='bg-gray-100/'],
-  [class*='bg-gray-200/'],
-  [class*='bg-gray-300/'],
-  [class*='bg-zinc-50/'],
-  [class*='bg-zinc-100/'],
-  [class*='bg-zinc-200/'] {
+  [class*='bg-slate-50/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-slate-100/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-slate-200/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-slate-300/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-gray-50/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-gray-100/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-gray-200/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-gray-300/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-zinc-50/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-zinc-100/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  [class*='bg-zinc-200/']:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *) {
     background-color: #11131b !important;
   }
 
@@ -249,27 +319,127 @@
   }
 
   /* Proteção global de legibilidade: textos âmbar-escuros convertidos em tons claros legíveis sobre fundo escuro */
-  .text-amber-700,
-  .text-amber-800,
-  .text-amber-900,
-  .text-amber-950 {
+  .text-amber-700:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .text-amber-800:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .text-amber-900:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .text-amber-950:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *) {
     color: #fcd34d !important;
   }
 
-  .text-slate-900,
-  .text-slate-800,
-  .text-\[\#1F3864\] {
-    color: #f1f3f9 !important;
+  .text-slate-900:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .text-slate-800:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .text-\[\#1F3864\]:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *) {
+    color: #f1f5f9 !important;
   }
 
-  .text-slate-700,
-  .text-slate-600 {
+  .text-slate-700:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .text-slate-600:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *) {
     color: #cbd5e1 !important;
   }
 
-  .text-slate-500,
-  .text-slate-400 {
+  .text-slate-500:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *),
+  .text-slate-400:not(.recibo-card-item *):not(.folha-a4-recibos *):not(
+      #area-recibo-impressao *
+    ):not(#area-recibos-lote-impressao *):not(.doc-page *) {
     color: #94a3b8 !important;
+  }
+
+  /* BLINDAGEM VISUAL DE RECIBOS (TELA E IMPRESSÃO): FUNDO BRANCO, TEXTO ESCURO NÍTIDO IDÊNTICO AO PDF */
+  .folha-a4-recibos,
+  .recibo-card-item {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border-color: #1f3864 !important;
+  }
+
+  .recibo-card-item .bg-white {
+    background-color: #ffffff !important;
+  }
+
+  .recibo-card-item .bg-slate-50,
+  .recibo-card-item [class*='bg-slate-50/'],
+  .folha-a4-recibos .bg-slate-50,
+  .folha-a4-recibos [class*='bg-slate-50/'] {
+    background-color: #f8fafc !important;
+  }
+
+  .recibo-card-item .border-slate-200,
+  .recibo-card-item [class*='border-slate-200/'],
+  .folha-a4-recibos .border-slate-200,
+  .folha-a4-recibos [class*='border-slate-200/'] {
+    border-color: #e2e8f0 !important;
+  }
+
+  .recibo-card-item .text-slate-900,
+  .folha-a4-recibos .text-slate-900 {
+    color: #0f172a !important;
+  }
+
+  .recibo-card-item .text-slate-800,
+  .folha-a4-recibos .text-slate-800 {
+    color: #1e293b !important;
+  }
+
+  .recibo-card-item .text-slate-700,
+  .folha-a4-recibos .text-slate-700 {
+    color: #334155 !important;
+  }
+
+  .recibo-card-item .text-slate-600,
+  .folha-a4-recibos .text-slate-600 {
+    color: #475569 !important;
+  }
+
+  .recibo-card-item .text-slate-500,
+  .folha-a4-recibos .text-slate-500 {
+    color: #64748b !important;
+  }
+
+  .recibo-card-item .text-slate-400,
+  .folha-a4-recibos .text-slate-400 {
+    color: #94a3b8 !important;
+  }
+
+  .recibo-card-item .text-\[\#1F3864\],
+  .folha-a4-recibos .text-\[\#1F3864\] {
+    color: #1f3864 !important;
+  }
+
+  .recibo-card-item .bg-\[\#0F4C81\],
+  .folha-a4-recibos .bg-\[\#0F4C81\] {
+    background-color: #0f4c81 !important;
+    color: #ffffff !important;
+  }
+
+  .recibo-card-item .text-\[\#B5A419\],
+  .folha-a4-recibos .text-\[\#B5A419\] {
+    color: #b5a419 !important;
+  }
+
+  .recibo-card-item .bg-amber-50\/40,
+  .folha-a4-recibos .bg-amber-50\/40 {
+    background-color: #fefce8 !important;
+    color: #475569 !important;
   }
 
   /* Inputs, selects e textareas globais escuros */
@@ -602,33 +772,54 @@
     print-color-adjust: exact !important;
   }
 
-  /* Quando há modal aberto ou overlay na árvore do body */
-  body > *:not([data-radix-portal]):not(#root):not([role='region']):not([aria-live]) {
+  /* ISOLAMENTO DA IMPRESSÃO DE RECIBOS EM QUALQUER PÁGINA DO SISTEMA */
+  /* Quando há modal de recibo aberto ou acionamento de impressão de recibos: OCULTA COMPLETAMENTE O #root (toda a interface do sistema) */
+  body[data-recibo-aberto='true'] #root,
+  body:has(#area-recibo-impressao) #root,
+  body:has(#area-recibos-lote-impressao) #root,
+  body:has(.folha-a4-recibos) #root {
     display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
-  /* Oculta tudo que não faz parte da impressão direta */
-  #root:has([role='dialog']) {
+  /* Oculta tudo que não for o portal/recibo quando um recibo estiver aberto */
+  body[data-recibo-aberto='true']
+    > *:not([data-radix-portal]):not(:has(#area-recibo-impressao)):not(
+      :has(#area-recibos-lote-impressao)
+    ):not(:has([role='dialog'])),
+  body[data-recibo-aberto='true'] section[aria-label='Notifications alt+T'],
+  body[data-recibo-aberto='true'] [role='region'],
+  body[data-recibo-aberto='true'] [aria-live] {
     display: none !important;
   }
 
   /* Oculta overlays escuros do Dialog/Modal */
-  [data-radix-portal] [data-state] > [class*='fixed'][class*='bg-black'],
-  [data-radix-portal] > div:first-child[class*='fixed'][class*='bg-black'],
+  [data-radix-portal] [data-state] > [class*='fixed'],
+  [data-radix-portal] > div:first-child[class*='fixed'],
   [data-radix-portal] [class*='DialogOverlay'],
   div[data-state='open'][class*='bg-black\/80'],
-  div[data-state='open'][class*='bg-black'] {
+  div[data-state='open'][class*='bg-black'],
+  div[data-state='open'][class*='bg-slate-900'] {
     display: none !important;
     opacity: 0 !important;
     visibility: hidden !important;
   }
 
   /* Zera posição e overflow do DialogContent e seus ancestrais no Portal */
-  [data-radix-portal] {
+  [data-radix-portal],
+  body > div:has([role='dialog']) {
     position: static !important;
     overflow: visible !important;
     display: block !important;
     background: transparent !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
   [role='dialog'] {
@@ -656,6 +847,7 @@
   [role='dialog'] > div.print\:hidden,
   button,
   [aria-label='Close'],
+  [aria-label='Fechar'],
   [role='dialog'] button {
     display: none !important;
   }
@@ -677,7 +869,7 @@
     display: block !important;
   }
 
-  /* Folha A4 de Recibos: 190mm de largura, min-height automático sem estouro de páginas */
+  /* Folha A4 de Recibos: 190mm de largura centrada na folha A4 (210mm) */
   .folha-a4-recibos {
     width: 190mm !important;
     max-width: 190mm !important;
@@ -702,12 +894,14 @@
     overflow: visible !important;
   }
 
+  /* Recibo individual em #area-recibo-impressao ou última folha de lote: sem quebra de página posterior */
+  #area-recibo-impressao .folha-a4-recibos,
   .folha-a4-recibos:last-child {
     page-break-after: auto !important;
     break-after: auto !important;
   }
 
-  /* Cada recibo dentro da folha tem break-inside: avoid e sem overflow */
+  /* Cada recibo dentro da folha tem break-inside: avoid e fundo branco com borda azul */
   .recibo-card-item {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
@@ -715,6 +909,7 @@
     background: #ffffff !important;
     border: 2px solid #1f3864 !important;
     box-shadow: none !important;
+    color: #1e293b !important;
   }
 
   /* Preserva compatibilidade com impressão de documentos/contratos isolados */

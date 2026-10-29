@@ -20,81 +20,112 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-const TRADUCOES_CAMPOS: Record<string, string> = {
+const NOMES_CAMPOS_PT: Record<string, string> = {
   descricao: 'Descrição',
   valor: 'Valor',
   data_vencimento: 'Data de Vencimento',
-  data_competencia: 'Data de Competência',
+  data_recebimento: 'Data de Recebimento',
+  data_pagamento: 'Data de Pagamento',
   cliente: 'Cliente',
   fornecedor: 'Fornecedor',
-  forma_pagamento: 'Forma de Pagamento',
+  colaborador: 'Colaborador',
   setor: 'Setor',
-  subdivisao: 'Subdivisão',
-  aluno: 'Aluno',
-  turma: 'Turma',
+  origem: 'Origem',
+  curso: 'Curso',
+  tipo_pagamento: 'Tipo de Pagamento',
   status: 'Status',
+  conta: 'Conta Bancária',
+  nome: 'Nome',
+  email: 'E-mail',
+  cpf_cnpj: 'CPF/CNPJ',
+  telefone: 'Telefone',
 }
 
-const TRADUCOES_MENSAGENS_CAMPO: Record<string, string> = {
-  'cannot be blank.': 'não pode ficar em branco.',
-  'cannot be blank': 'não pode ficar em branco.',
-  'value must be positive.': 'deve ser positivo.',
-  'value must be positive': 'deve ser positivo.',
-  'failed to create record.': 'Não foi possível cadastrar o registro.',
-  'failed to update record.': 'Não foi possível atualizar o registro.',
-  'failed to delete record.': 'Não foi possível excluir o registro.',
+function traduzirMensagemTecnicaPt(msg: string): string {
+  if (!msg) return msg
+  const trimmed = msg.trim()
+  if (trimmed === 'Failed to update record.') {
+    return 'Não foi possível atualizar o registro.'
+  }
+  if (trimmed === 'Failed to create record.') {
+    return 'Não foi possível criar o registro.'
+  }
+  if (trimmed === 'Failed to delete record.') {
+    return 'Não foi possível excluir o registro.'
+  }
+  if (trimmed === 'Cannot be blank.') {
+    return 'não pode ficar em branco.'
+  }
+  if (trimmed === 'Value must be positive.') {
+    return 'deve ser um valor positivo.'
+  }
+  return msg
 }
 
-export function formatarMensagemErroPt(error: unknown, acaoFallback?: string): string {
-  const prefixo = acaoFallback ? `Não foi possível ${acaoFallback}` : 'Ocorreu um erro'
+export function formatarMensagemErroPt(error: unknown, acao?: string): string {
+  const prefixoAcao = acao ? `Não foi possível ${acao}. ` : ''
 
   if (error instanceof ClientResponseError) {
-    const fieldErrors = extractFieldErrors(error)
-    const fieldKeys = Object.keys(fieldErrors)
-
-    if (fieldKeys.length > 0) {
-      const detalhes = fieldKeys.map((campo) => {
-        const nomeAmigavel = TRADUCOES_CAMPOS[campo] || campo
-        const msgOriginal = fieldErrors[campo] || ''
-        const traduzida = TRADUCOES_MENSAGENS_CAMPO[msgOriginal.toLowerCase()] || msgOriginal
-        return `${nomeAmigavel}: ${traduzida}`
-      })
-      return `${prefixo}: ${detalhes.join('; ')}`
+    const rawData = error.response?.data || error.data
+    if (rawData && typeof rawData === 'object') {
+      const detalhes: string[] = []
+      for (const [campo, item] of Object.entries(rawData)) {
+        let msgItem = ''
+        if (item && typeof item === 'object' && 'message' in item) {
+          msgItem = String((item as { message: unknown }).message || '')
+        } else if (typeof item === 'string') {
+          msgItem = item
+        }
+        if (msgItem) {
+          const campoPt = NOMES_CAMPOS_PT[campo] || campo.charAt(0).toUpperCase() + campo.slice(1)
+          const msgTraduzida = traduzirMensagemTecnicaPt(msgItem)
+          detalhes.push(`${campoPt}: ${msgTraduzida}`)
+        }
+      }
+      if (detalhes.length > 0) {
+        return `${prefixoAcao}${detalhes.join(' ')}`.trim()
+      }
     }
 
-    const rawMsg = (error.message || '').trim()
-    if (TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]) {
-      return TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]
+    if (error.response?.message) {
+      return `${prefixoAcao}${traduzirMensagemTecnicaPt(error.response.message)}`.trim()
     }
-
-    return `${prefixo}. Tente novamente.`
+    if (error.message) {
+      return `${prefixoAcao}${traduzirMensagemTecnicaPt(error.message)}`.trim()
+    }
   }
 
   if (error instanceof Error) {
-    const msg = error.message || ''
-    if (TRADUCOES_MENSAGENS_CAMPO[msg.toLowerCase()]) {
-      return TRADUCOES_MENSAGENS_CAMPO[msg.toLowerCase()]
+    const msg = error.message
+    if (msg.includes('Failed to update record.')) {
+      return 'Não foi possível atualizar o registro.'
     }
-    return msg || `${prefixo}.`
+    if (msg.includes('Failed to create record.')) {
+      return 'Não foi possível criar o registro.'
+    }
+    return msg
   }
 
-  return `${prefixo}.`
+  if (typeof error === 'string') {
+    return traduzirMensagemTecnicaPt(error)
+  }
+
+  return `${prefixoAcao}Ocorreu um erro inesperado.`.trim()
 }
 
 export function getErrorMessage(error: unknown): string {
-  if (error instanceof Error && TRADUCOES_MENSAGENS_CAMPO[error.message.toLowerCase()]) {
-    return TRADUCOES_MENSAGENS_CAMPO[error.message.toLowerCase()]
+  if (error instanceof Error && error.message.includes('Failed to update record.')) {
+    return 'Não foi possível atualizar o registro.'
   }
   if (!(error instanceof ClientResponseError)) {
     return error instanceof Error ? error.message : 'An unexpected error occurred.'
   }
   const msgs = Object.values(extractFieldErrors(error))
   if (msgs.length > 0) {
-    return msgs.join(' ')
+    return msgs.map((m) => traduzirMensagemTecnicaPt(m)).join(' ')
   }
-  const rawMsg = (error.message || '').trim()
-  if (TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]) {
-    return TRADUCOES_MENSAGENS_CAMPO[rawMsg.toLowerCase()]
+  if (error.response?.message) {
+    return traduzirMensagemTecnicaPt(error.response.message)
   }
-  return error.message || 'An unexpected error occurred.'
+  return traduzirMensagemTecnicaPt(error.message || 'An unexpected error occurred.')
 }

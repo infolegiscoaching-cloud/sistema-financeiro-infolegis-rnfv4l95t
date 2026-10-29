@@ -41,28 +41,37 @@ export function ReciboCardItem({
         }}
       >
         {/* Topo: Logo + Emitente + Número e Valor */}
-        <div className="border-b-2 border-[#1F3864] pb-2 mb-1.5 flex flex-row items-center justify-between gap-3">
+        <div
+          className="border-b-2 pb-2 mb-1.5 flex flex-row items-center justify-between gap-3"
+          style={{ borderColor: '#1F3864' }}
+        >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="bg-white p-1 rounded border border-slate-200 shrink-0 shadow-2xs">
+            <div
+              className="p-1 rounded border shrink-0 shadow-2xs"
+              style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
+            >
               <InfolegisLogo
                 variant="horizontal"
                 alt="INFOLEGIS"
                 className="h-10 sm:h-11 w-auto max-w-[150px] object-contain"
               />
             </div>
-            <div className="text-[11px] text-slate-600 leading-tight min-w-0">
+            <div className="text-[11px] leading-tight min-w-0" style={{ color: '#475569' }}>
               <div className="flex items-baseline gap-1.5 truncate">
-                <span className="font-black text-sm text-[#1F3864] tracking-tight">
+                <span className="font-black text-sm tracking-tight" style={{ color: '#1F3864' }}>
                   {emitente.nomeFantasia}
                 </span>
-                <span className="text-[10.5px] font-semibold text-slate-700 hidden sm:inline">
+                <span
+                  className="text-[10.5px] font-semibold hidden sm:inline"
+                  style={{ color: '#475569' }}
+                >
                   &bull; {emitente.razaoSocial}
                 </span>
               </div>
-              <p className="font-bold text-slate-800 text-[10.5px] mt-0.5">
+              <p className="font-bold text-[10.5px] mt-0.5" style={{ color: '#1e293b' }}>
                 CNPJ: <span className="font-mono">{emitente.cnpj}</span>
               </p>
-              <p className="text-[9.5px] text-slate-500 truncate mt-0.5">
+              <p className="text-[9.5px] truncate mt-0.5" style={{ color: '#64748b' }}>
                 Sidrolândia - MS • Tel: (67) 3272-5750 e (67) 99932-9516
               </p>
             </div>
@@ -70,85 +79,125 @@ export function ReciboCardItem({
 
           {/* Destaque: Número e Valor */}
           <div className="text-right shrink-0">
-            <div className="inline-block bg-[#0F4C81] text-white font-mono text-xs font-bold px-2.5 py-0.5 rounded">
+            <div
+              className="inline-block font-mono text-xs font-bold px-2.5 py-0.5 rounded"
+              style={{ backgroundColor: '#0F4C81', color: '#ffffff' }}
+            >
               Nº {String(recibo.numero).padStart(5, '0')}
             </div>
-            <div className="text-xl sm:text-2xl font-black text-[#1F3864] tracking-tight leading-tight mt-0.5">
+            <div
+              className="text-xl sm:text-2xl font-black tracking-tight leading-tight mt-0.5"
+              style={{ color: '#1F3864' }}
+            >
               {formatarMoeda(recibo.valor)}
             </div>
-            <span className="text-[8.5px] font-extrabold uppercase text-[#B5A419] tracking-wider block">
+            <span
+              className="text-[8.5px] font-extrabold uppercase tracking-wider block"
+              style={{ color: '#B5A419' }}
+            >
               {termoQuadro}
             </span>
           </div>
         </div>
 
         {/* Corpo: Declaração e Referência */}
-        <div className="space-y-1.5 text-xs text-slate-700 leading-snug grow flex flex-col justify-around">
-          <div className="p-2 bg-slate-50 rounded border border-slate-200 flex items-baseline justify-between gap-2">
-            <span className="font-bold text-slate-500 uppercase text-[9px] tracking-wider shrink-0">
+        <div className="space-y-1.5 text-xs text-[#334155] leading-snug grow flex flex-col justify-around">
+          <div
+            className="p-2 rounded border flex items-baseline justify-between gap-2"
+            style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }}
+          >
+            <span
+              className="font-bold uppercase text-[9px] tracking-wider shrink-0"
+              style={{ color: '#64748b' }}
+            >
               Valor por Extenso:
             </span>
-            <span className="font-extrabold text-slate-900 italic text-xs text-right truncate">
+            <span
+              className="font-extrabold italic text-xs text-right truncate"
+              style={{ color: '#0f172a' }}
+            >
               ({valorPorExtenso(recibo.valor)})
             </span>
           </div>
 
-          <p className="leading-snug text-[11.5px] sm:text-xs">
-            <strong>{termoAcao}:</strong>{' '}
-            <span className="font-bold text-slate-900 uppercase">{recibo.nome_pessoa}</span>
+          <p className="leading-snug text-[11.5px] sm:text-xs" style={{ color: '#334155' }}>
+            <strong style={{ color: '#334155' }}>{termoAcao}:</strong>{' '}
+            <span className="font-bold uppercase" style={{ color: '#0f172a' }}>
+              {recibo.nome_pessoa}
+            </span>
             {recibo.documento && (
-              <span className="text-slate-600">
+              <span style={{ color: '#475569' }}>
                 {' '}
-                &bull; CPF/CNPJ: <strong>{recibo.documento}</strong>
+                &bull; CPF/CNPJ: <strong style={{ color: '#0f172a' }}>{recibo.documento}</strong>
               </span>
             )}
             {recibo.endereco && (
-              <span className="text-slate-500 block text-[10px] truncate mt-0.5">
+              <span className="block text-[10px] truncate mt-0.5" style={{ color: '#64748b' }}>
                 End: {recibo.endereco}
               </span>
             )}
           </p>
 
-          <div className="bg-slate-50/80 p-2 rounded border border-slate-200/80 text-[11px] flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <div
+            className="p-2 rounded border text-[11px] flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+            style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }}
+          >
             <div className="min-w-0 flex-1 truncate">
-              <strong className="text-slate-800">Referente a:</strong>{' '}
-              <span className="text-slate-900 font-medium">{recibo.descricao}</span>
+              <strong style={{ color: '#334155' }}>Referente a:</strong>{' '}
+              <span className="font-medium" style={{ color: '#0f172a' }}>
+                {recibo.descricao}
+              </span>
             </div>
             {recibo.forma_pagamento && (
-              <div className="text-slate-600 text-[10.5px] shrink-0">
-                <strong>Forma:</strong> {recibo.forma_pagamento}
+              <div className="text-[10.5px] shrink-0" style={{ color: '#475569' }}>
+                <strong style={{ color: '#334155' }}>Forma:</strong> {recibo.forma_pagamento}
               </div>
             )}
           </div>
 
           {recibo.observacao && (
-            <div className="text-[10px] text-slate-600 italic border-l-2 border-[#B5A419] pl-2 py-0.5 bg-amber-50/40 rounded-r truncate">
-              <strong className="not-italic text-slate-800">Obs:</strong> {recibo.observacao}
+            <div
+              className="text-[10px] italic border-l-2 border-[#B5A419] pl-2 py-0.5 rounded-r truncate"
+              style={{ backgroundColor: '#fefce8', color: '#475569' }}
+            >
+              <strong className="not-italic" style={{ color: '#1e293b' }}>
+                Obs:
+              </strong>{' '}
+              {recibo.observacao}
             </div>
           )}
 
-          <p className="text-[9.5px] text-slate-500 pt-0.5 leading-tight">
+          <p className="text-[9.5px] pt-0.5 leading-tight" style={{ color: '#64748b' }}>
             Damos plena, geral e irrevogável quitação da quantia acima.
           </p>
         </div>
 
         {/* Rodapé: Local, Data e Assinatura */}
-        <div className="pt-2 border-t border-slate-200 flex items-end justify-between gap-4 text-[10px] mt-1">
-          <div className="text-slate-600 space-y-0.5 leading-tight">
-            <p className="font-semibold text-slate-900 text-[10.5px]">
+        <div
+          className="pt-2 border-t flex items-end justify-between gap-4 text-[10px] mt-1"
+          style={{ borderColor: '#e2e8f0' }}
+        >
+          <div className="space-y-0.5 leading-tight" style={{ color: '#64748b' }}>
+            <p className="font-semibold text-[10.5px]" style={{ color: '#0f172a' }}>
               {emitente.cidadeUf}, {formatarData(recibo.data)}
             </p>
-            <p className="text-[8.5px] text-slate-400 font-mono">
+            <p className="text-[8.5px] font-mono" style={{ color: '#94a3b8' }}>
               REF: #{recibo.id ? recibo.id.slice(0, 8) : 'OFICIAL'}
             </p>
           </div>
 
           <div className="text-center w-[200px] sm:w-[220px] shrink-0">
-            <div className="border-t-2 border-slate-800 w-full mb-1" />
-            <p className="text-[10.5px] font-extrabold text-[#1F3864] uppercase truncate">
+            <div
+              className="border-t-2 border-slate-800 w-full mb-1"
+              style={{ borderColor: '#1e293b' }}
+            />
+            <p
+              className="text-[10.5px] font-extrabold uppercase truncate"
+              style={{ color: '#1F3864' }}
+            >
               {isEntrada ? emitente.nomeFantasia : recibo.nome_pessoa}
             </p>
-            <p className="text-[8.5px] text-slate-500">
+            <p className="text-[8.5px]" style={{ color: '#64748b' }}>
               {isEntrada ? 'Assinatura do Emitente' : 'Assinatura do Recebedor'}
             </p>
           </div>
@@ -161,32 +210,38 @@ export function ReciboCardItem({
   return (
     <div className={`border-2 border-[#1F3864] rounded-lg p-6 space-y-5 bg-white ${className}`}>
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row items-start justify-between gap-4 border-b-2 border-[#1F3864] pb-4">
+      <div
+        className="flex flex-col sm:flex-row items-start justify-between gap-4 border-b-2 pb-4"
+        style={{ borderColor: '#1F3864' }}
+      >
         <div className="flex items-center gap-3">
-          <div className="bg-white p-1 rounded border border-slate-200 shrink-0 shadow-2xs">
+          <div
+            className="p-1 rounded border shrink-0 shadow-2xs"
+            style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
+          >
             <InfolegisLogo
               variant="horizontal"
               alt="INFOLEGIS"
               className="h-12 w-auto max-w-[170px]"
             />
           </div>
-          <div className="space-y-0.5 text-xs text-slate-600">
+          <div className="space-y-0.5 text-xs" style={{ color: '#475569' }}>
             <div className="flex items-baseline gap-2">
-              <span className="font-black text-sm text-[#1F3864] tracking-tight">
+              <span className="font-black text-sm tracking-tight" style={{ color: '#1F3864' }}>
                 {emitente.nomeFantasia}
               </span>
-              <span className="text-[11px] font-medium text-slate-700">
+              <span className="text-[11px] font-medium" style={{ color: '#475569' }}>
                 &bull; {emitente.razaoSocial}
               </span>
             </div>
-            <p className="text-[11px] font-semibold text-slate-800">
-              <strong className="text-slate-900">CNPJ:</strong> {emitente.cnpj}
+            <p className="text-[11px] font-semibold" style={{ color: '#1e293b' }}>
+              <strong style={{ color: '#0f172a' }}>CNPJ:</strong> {emitente.cnpj}
             </p>
-            <p className="text-[10px] text-slate-600 flex items-start gap-1">
+            <p className="text-[10px] flex items-start gap-1" style={{ color: '#475569' }}>
               <MapPin className="h-3 w-3 text-[#B5A419] shrink-0 mt-0.5" />
               <span>{emitente.endereco}</span>
             </p>
-            <div className="flex items-center gap-3 text-[10px] text-slate-600">
+            <div className="flex items-center gap-3 text-[10px]" style={{ color: '#475569' }}>
               <span className="flex items-center gap-1">
                 <Phone className="h-3 w-3 text-[#B5A419]" />
                 (67) 3272-5750 e (67) 99932-9516
@@ -200,89 +255,117 @@ export function ReciboCardItem({
         </div>
 
         <div className="text-right shrink-0">
-          <div className="inline-block bg-slate-100 border border-slate-300 rounded px-2.5 py-0.5 font-mono text-xs font-bold text-[#1F3864]">
+          <div
+            className="inline-block border rounded px-2.5 py-0.5 font-mono text-xs font-bold"
+            style={{ backgroundColor: '#f1f5f9', borderColor: '#cbd5e1', color: '#1F3864' }}
+          >
             Nº {String(recibo.numero).padStart(5, '0')}
           </div>
-          <div className="mt-1 text-2xl font-black text-[#1F3864] tracking-tight">
+          <div className="mt-1 text-2xl font-black tracking-tight" style={{ color: '#1F3864' }}>
             {formatarMoeda(recibo.valor)}
           </div>
-          <span className="text-[10px] uppercase tracking-wider font-bold text-[#B5A419] block">
+          <span
+            className="text-[10px] uppercase tracking-wider font-bold block"
+            style={{ color: '#B5A419' }}
+          >
             {termoQuadro}
           </span>
         </div>
       </div>
 
       {/* Corpo */}
-      <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
-        <div className="p-3 bg-slate-50/80 rounded border border-slate-200">
-          <span className="font-bold text-slate-500 uppercase text-[9px] tracking-wider block mb-0.5">
+      <div className="space-y-3 text-xs sm:text-sm leading-relaxed" style={{ color: '#334155' }}>
+        <div
+          className="p-3 rounded border"
+          style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }}
+        >
+          <span
+            className="font-bold uppercase text-[9px] tracking-wider block mb-0.5"
+            style={{ color: '#64748b' }}
+          >
             Valor por Extenso
           </span>
-          <span className="font-extrabold text-slate-900 italic text-sm">
+          <span className="font-extrabold italic text-sm" style={{ color: '#0f172a' }}>
             ({valorPorExtenso(recibo.valor)})
           </span>
         </div>
 
-        <p>
-          <strong>{termoAcao}:</strong>{' '}
-          <span className="font-bold text-slate-900 uppercase">{recibo.nome_pessoa}</span>
+        <p style={{ color: '#334155' }}>
+          <strong style={{ color: '#334155' }}>{termoAcao}:</strong>{' '}
+          <span className="font-bold uppercase" style={{ color: '#0f172a' }}>
+            {recibo.nome_pessoa}
+          </span>
           {recibo.documento && (
-            <span className="text-slate-600">
+            <span style={{ color: '#475569' }}>
               {' '}
-              &bull; CPF/CNPJ: <strong>{recibo.documento}</strong>
+              &bull; CPF/CNPJ: <strong style={{ color: '#0f172a' }}>{recibo.documento}</strong>
             </span>
           )}
           {recibo.endereco && (
-            <span className="text-slate-500 block text-xs mt-0.5">
-              <strong>Endereço:</strong> {recibo.endereco}
+            <span className="block text-xs mt-0.5" style={{ color: '#64748b' }}>
+              <strong style={{ color: '#475569' }}>Endereço:</strong> {recibo.endereco}
             </span>
           )}
           , a importância supra discriminada de{' '}
-          <strong className="text-slate-900">{formatarMoeda(recibo.valor)}</strong> (
+          <strong style={{ color: '#0f172a' }}>{formatarMoeda(recibo.valor)}</strong> (
           {valorPorExtenso(recibo.valor)}).
         </p>
 
-        <div className="bg-white p-2.5 rounded border border-slate-200/80 space-y-1 text-xs">
+        <div
+          className="p-2.5 rounded border space-y-1 text-xs"
+          style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
+        >
           <div>
-            <strong className="text-slate-800">Referente a:</strong>{' '}
-            <span className="text-slate-900 font-medium">{recibo.descricao}</span>
+            <strong style={{ color: '#334155' }}>Referente a:</strong>{' '}
+            <span className="font-medium" style={{ color: '#0f172a' }}>
+              {recibo.descricao}
+            </span>
           </div>
           {recibo.forma_pagamento && (
-            <div className="text-slate-600">
-              <strong className="text-slate-700">Forma de liquidação:</strong>{' '}
+            <div style={{ color: '#475569' }}>
+              <strong style={{ color: '#334155' }}>Forma de liquidação:</strong>{' '}
               {recibo.forma_pagamento}
             </div>
           )}
         </div>
 
         {recibo.observacao && (
-          <div className="text-xs text-slate-600 italic border-l-2 border-[#B5A419] pl-3 py-1 bg-amber-50/40 rounded-r">
-            <strong className="text-slate-800 not-italic">Observação:</strong> {recibo.observacao}
+          <div
+            className="text-xs italic border-l-2 border-[#B5A419] pl-3 py-1 rounded-r"
+            style={{ backgroundColor: '#fefce8', color: '#475569' }}
+          >
+            <strong className="not-italic" style={{ color: '#1e293b' }}>
+              Observação:
+            </strong>{' '}
+            {recibo.observacao}
           </div>
         )}
 
-        <p className="text-xs text-slate-600 pt-1 border-t border-slate-100">
+        <p className="text-xs pt-1 border-t" style={{ borderColor: '#f1f5f9', color: '#64748b' }}>
           Damos plena, geral e irrevogável quitação da quantia acima.
         </p>
       </div>
 
       {/* Assinatura */}
-      <div className="pt-4 border-t border-slate-200 flex items-end justify-between text-xs">
-        <div className="text-slate-600 space-y-0.5">
-          <p className="font-semibold text-slate-900">
+      <div
+        className="pt-4 border-t flex items-end justify-between text-xs"
+        style={{ borderColor: '#e2e8f0' }}
+      >
+        <div className="space-y-0.5" style={{ color: '#64748b' }}>
+          <p className="font-semibold" style={{ color: '#0f172a' }}>
             {emitente.cidadeUf}, {formatarData(recibo.data)}
           </p>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px]" style={{ color: '#94a3b8' }}>
             Emitente: {emitente.nomeFantasia} &bull; CNPJ {emitente.cnpj}
           </p>
         </div>
 
         <div className="text-center w-[220px]">
-          <div className="border-t-2 border-slate-800 w-full mb-1" />
-          <p className="text-xs font-extrabold text-[#1F3864] uppercase">
+          <div className="border-t-2 w-full mb-1" style={{ borderColor: '#1e293b' }} />
+          <p className="text-xs font-extrabold uppercase" style={{ color: '#1F3864' }}>
             {isEntrada ? emitente.nomeFantasia : recibo.nome_pessoa}
           </p>
-          <p className="text-[10px] text-slate-500">
+          <p className="text-[10px]" style={{ color: '#64748b' }}>
             {isEntrada ? 'Assinatura do Emitente' : 'Assinatura do Recebedor'}
           </p>
         </div>

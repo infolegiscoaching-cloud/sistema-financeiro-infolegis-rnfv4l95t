@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Printer, X, CheckCircle2, Download, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -31,9 +31,22 @@ export function ReciboModal({ recibo, open, onOpenChange }: ReciboModalProps) {
   const { toast } = useToast()
   const [gerandoPdf, setGerandoPdf] = useState(false)
 
+  // Sinaliza ao body que há um modal de recibo aberto para isolamento absoluto em @media print
+  useEffect(() => {
+    if (open && recibo) {
+      document.body.setAttribute('data-recibo-aberto', 'true')
+    } else {
+      document.body.removeAttribute('data-recibo-aberto')
+    }
+    return () => {
+      document.body.removeAttribute('data-recibo-aberto')
+    }
+  }, [open, recibo])
+
   if (!recibo) return null
 
   const handleImprimir = () => {
+    document.body.setAttribute('data-recibo-aberto', 'true')
     window.print()
   }
 
