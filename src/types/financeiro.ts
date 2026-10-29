@@ -136,6 +136,27 @@ export const TIPOS_PAGAMENTO: { id: TipoPagamentoReceber; nome: string }[] = [
   { id: 'transferencia', nome: 'Transferência' },
 ]
 
+/**
+ * Mapeia rótulos por extenso ou identificadores de pagamento para o valor do enum select
+ * aceito na coleção contas_receber do PocketBase: 'pix' | 'cartao' | 'dinheiro' | 'boleto' | 'transferencia'
+ */
+export function mapearTipoPagamentoReceber(forma?: string | null): TipoPagamentoReceber {
+  if (!forma) return 'pix'
+  const f = forma
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
+  if (f.includes('cartao') || f.includes('credito') || f.includes('debito')) return 'cartao'
+  if (f.includes('boleto')) return 'boleto'
+  if (f.includes('transferencia') || f.includes('ted') || f.includes('doc')) return 'transferencia'
+  if (f.includes('dinheiro') || f.includes('especie')) return 'dinheiro'
+  if (f.includes('pix')) return 'pix'
+
+  return 'pix'
+}
+
 export type SetorColaborador =
   | 'Contábil'
   | 'Marketing'

@@ -50,10 +50,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { useToast } from '@/hooks/use-toast'
 import { useMonthFilter } from '@/contexts/MonthFilterContext'
 import { recibosService } from '@/services/recibos'
 import { ReciboModal } from '@/components/ReciboModal'
+import { ModalImprimirRecibosLote } from '@/components/ModalImprimirRecibosLote'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import type { Recibo, TipoRecibo, OrigemRecibo, NaturezaRecibo } from '@/types/financeiro'
@@ -78,6 +80,10 @@ export default function Recibos() {
   const [filtroOrigem, setFiltroOrigem] = useState<string>('todos')
   const [filtroNatureza, setFiltroNatureza] = useState<string>('todos')
   const [apenasMesSelecionado, setApenasMesSelecionado] = useState(false)
+
+  // Seleção múltipla para impressão em lote (até 3 por folha A4)
+  const [recibosSelecionadosIds, setRecibosSelecionadosIds] = useState<string[]>([])
+  const [modalImpressaoLoteAberto, setModalImpressaoLoteAberto] = useState(false)
 
   // Modais
   const [modalVisualizacaoAberto, setModalVisualizacaoAberto] = useState(false)
@@ -409,6 +415,52 @@ export default function Recibos() {
       .reduce((acc, r) => acc + (r.valor || 0), 0)
   }, [recibosFiltrados])
 
+  // Lista de objetos de recibos selecionados
+  const recibosSelecionadosParaLote = useMemo(() => {
+    return recibos.filter((r) => recibosSelecionadosIds.includes(r.id))
+  }, [recibos, recibosSelecionadosIds])
+
+  // Handlers de seleção múltipla
+  const todosFiltradosSelecionados = useMemo(() => {
+    if (recibosFiltrados.length === 0) return false
+    return recibosFiltrados.every((r) => recibosSelecionadosIds.includes(r.id))
+  }, [recibosFiltrados, recibosSelecionadosIds])
+
+  const algumFiltradoSelecionado = useMemo(() => {
+    return recibosFiltrados.some((r) => recibosSelecionadosIds.includes(r.id))
+  }, [recibosFiltrados, recibosSelecionadosIds])
+
+  const handleToggleSelecionarTodos = () => {
+    if (todosFiltradosSelecionados) {
+      // Desmarca todos os filtrados
+      const idsFiltrados = new Set(recibosFiltrados.map((r) => r.id))
+      setRecibosSelecionadosIds((prev) => prev.filter((id) => !idsFiltrados.has(id)))
+    } else {
+      // Marca todos os filtrados
+      const idsAtuais = new Set(recibosSelecionadosIds)
+      recibosFiltrados.forEach((r) => idsAtuais.add(r.id))
+      setRecibosSelecionadosIds(Array.from(idsAtuais))
+    }
+  }
+
+  const handleToggleRecibo = (id: string) => {
+    setRecibosSelecionadosIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
+
+  const handleAbrirImpressaoLote = () => {
+    if (recibosSelecionadosParaLote.length === 0) {
+      toast({
+        title: 'Nenhum recibo selecionado',
+        description: 'Selecione ao menos 1 recibo para imprimir ou baixar em lote.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setModalImpressaoLoteAberto(true)
+  }
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
@@ -627,12 +679,61 @@ export default function Recibos() {
         </CardContent>
       </Card>
 
+      {/* Barra de Ações em Lote (quando há recibos selecionados) */}
+      {recibosSelecionadosIds.length > 0 && (
+        <div className="bg-[#151821] border-2 border-[#D4AF37]/50 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg animate-fade-in text-slate-100">
+          <div className="flex items-center gap-3">
+            <span className="bg-[#D4AF37] text-slate-950 font-black text-xs px-2.5 py-1 rounded-md">
+              {recibosSelecionadosIds.length}{' '}
+              {recibosSelecionadosIds.length === 1 ? 'recibo selecionado' : 'recibos selecionados'}
+            </span>
+            <span className="text-xs text-slate-300">
+              Layout A4 otimizado:{' '}
+              <strong>
+                {Math.ceil(recibosSelecionadosIds.length / 3)}{' '}
+                {Math.ceil(recibosSelecionadosIds.length / 3) === 1 ? 'folha A4' : 'folhas A4'}
+              </strong>{' '}
+              (até 3 recibos de clientes diferentes empilhados por folha).
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRecibosSelecionadosIds([])}
+              className="h-8 text-xs border-[#222736] text-slate-300 hover:bg-[#1a1f2e] bg-[#0B0C11]"
+            >
+              Limpar seleção
+            </Button>
+            <Button
+              onClick={handleAbrirImpressaoLote}
+              size="sm"
+              className="h-8 text-xs bg-[#D4AF37] hover:bg-[#b8972e] text-slate-950 font-bold shadow-xs"
+            >
+              <Printer className="h-3.5 w-3.5 mr-1.5" />
+              Imprimir Selecionados ({recibosSelecionadosIds.length})
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* TABELA DE RECIBOS */}
       <Card className="border-[#E5E9F0] shadow-sm bg-white overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-slate-50 border-b border-[#E5E9F0] text-slate-500 font-semibold">
               <tr>
+                <th className="py-2.5 px-3 text-center w-10">
+                  <div className="flex items-center justify-center">
+                    <Checkbox
+                      checked={todosFiltradosSelecionados}
+                      onCheckedChange={handleToggleSelecionarTodos}
+                      aria-label="Selecionar todos os recibos visíveis"
+                      className="border-slate-300 data-[state=checked]:bg-[#D4AF37] data-[state=checked]:border-[#D4AF37]"
+                    />
+                  </div>
+                </th>
                 <th className="py-2.5 px-3 text-center w-16">Nº</th>
                 <th className="py-2.5 px-3 text-left w-24">Data</th>
                 <th className="py-2.5 px-3 text-left min-w-[140px] max-w-[200px]">
@@ -647,7 +748,7 @@ export default function Recibos() {
             <tbody className="divide-y divide-slate-100">
               {recibosFiltrados.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     Nenhum recibo encontrado com os filtros selecionados.
                   </td>
                 </tr>
@@ -655,9 +756,27 @@ export default function Recibos() {
                 recibosFiltrados.map((item) => {
                   const isEntrada = item.natureza === 'Entrada'
                   const isAvulso = item.tipo === 'Avulso'
+                  const isSelecionado = recibosSelecionadosIds.includes(item.id)
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr
+                      key={item.id}
+                      className={`transition-colors ${
+                        isSelecionado ? 'bg-amber-50/70 hover:bg-amber-50' : 'hover:bg-slate-50/70'
+                      }`}
+                    >
+                      {/* Checkbox de seleção */}
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center">
+                          <Checkbox
+                            checked={isSelecionado}
+                            onCheckedChange={() => handleToggleRecibo(item.id)}
+                            aria-label={`Selecionar recibo Nº ${item.numero}`}
+                            className="border-slate-300 data-[state=checked]:bg-[#D4AF37] data-[state=checked]:border-[#D4AF37]"
+                          />
+                        </div>
+                      </td>
+
                       {/* Número */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap">
                         <span className="font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
@@ -788,11 +907,18 @@ export default function Recibos() {
         </div>
       </Card>
 
-      {/* MODAL DE VISUALIZAÇÃO E IMPRESSÃO DE RECIBO */}
+      {/* MODAL DE VISUALIZAÇÃO E IMPRESSÃO DE RECIBO ÚNICO */}
       <ReciboModal
         recibo={reciboSelecionado}
         open={modalVisualizacaoAberto}
         onOpenChange={setModalVisualizacaoAberto}
+      />
+
+      {/* MODAL DE IMPRESSÃO EM LOTE (ATÉ 3 RECIBOS POR FOLHA A4) */}
+      <ModalImprimirRecibosLote
+        recibos={recibosSelecionadosParaLote}
+        open={modalImpressaoLoteAberto}
+        onOpenChange={setModalImpressaoLoteAberto}
       />
 
       {/* Diálogo de confirmação de descarte de recibo */}

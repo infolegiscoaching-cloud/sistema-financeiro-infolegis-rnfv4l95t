@@ -1,6 +1,7 @@
 import pb from '@/lib/pocketbase/client'
 import {
   formatarMoeda,
+  mapearTipoPagamentoReceber,
   type ContaPagar,
   type ContaReceber,
   type ContaReceberInput,
@@ -778,7 +779,12 @@ export const contasReceberService = {
     }
 
     if (params.formaPagamento) {
-      payload.tipo_pagamento = (params.formaPagamento.toLowerCase() as any) || atual.tipo_pagamento
+      // Mapeamento blindado: o campo select tipo_pagamento aceita apenas:
+      // pix | cartao | dinheiro | boleto | transferencia
+      // O rótulo descritivo por extenso é preservado em forma_pagamento e forma_quitacao.
+      const tipoEnum = mapearTipoPagamentoReceber(params.formaPagamento)
+      payload.tipo_pagamento = tipoEnum || atual.tipo_pagamento
+      payload.forma_pagamento = params.formaPagamento
       payload.forma_quitacao = params.formaQuitacao || params.formaPagamento
     }
 

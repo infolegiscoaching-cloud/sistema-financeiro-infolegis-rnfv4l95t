@@ -122,6 +122,7 @@ import {
   SETORES,
   CURSOS_OPCOES,
   TIPOS_PAGAMENTO,
+  mapearTipoPagamentoReceber,
   formatarMoeda,
   formatarData,
 } from '@/types/financeiro'
@@ -1224,6 +1225,7 @@ export default function ContasReceber() {
         valorBaixa: valorEfetivo,
         dataRecebimento: dataRecebimentoBaixa || new Date().toISOString().slice(0, 10),
         formaPagamento: formaPagamentoBaixa,
+        formaQuitacao: formaPagamentoBaixa,
         contaId: contaBaixaId !== 'nenhuma' ? contaBaixaId : undefined,
         observacao: observacaoBaixa.trim() || undefined,
         desconto: descontoNum > 0 ? descontoNum : undefined,
