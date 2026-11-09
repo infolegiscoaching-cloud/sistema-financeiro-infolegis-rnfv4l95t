@@ -66,9 +66,21 @@ import { turmasService } from '@/services/turmas'
 import { cursosTreinamentosService } from '@/services/cursosTreinamentos'
 import { MatriculaLoteModal } from '@/components/MatriculaLoteModal'
 import { DocumentosMatriculaModal } from '@/components/DocumentosMatriculaModal'
+import { DetalheMatriculaModal } from '@/components/DetalheMatriculaModal'
 import { PainelAssinaturasModal } from '@/components/PainelAssinaturasModal'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
-import { FileText, Download, PenTool, BookMarked } from 'lucide-react'
+import {
+  FileText,
+  Download,
+  PenTool,
+  BookMarked,
+  Eye,
+  ArrowRightLeft,
+  UserCheck,
+  UserX,
+  History,
+  Info,
+} from 'lucide-react'
 import type {
   Aluno,
   Turma,
@@ -80,6 +92,7 @@ import {
   formatarMoeda,
   formatarData,
   formatarDataHora,
+  rotuloCondicao,
   type ItemHistoricoCondicao,
 } from '@/types/financeiro'
 import {
@@ -87,6 +100,8 @@ import {
   alunoPassouSerContratante,
   condicaoAtualMatricula,
 } from '@/services/alunos'
+import { useAuth } from '@/contexts/AuthContext'
+import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 
 export interface CursoAdicionalSelecionado {
   cursoId: string
@@ -1236,10 +1251,44 @@ export default function Alunos() {
 
                   return (
                     <tr key={a.id} className="hover:bg-slate-50/70 transition-colors">
-                      {/* Nome do Aluno */}
+                      {/* Nome do Aluno e Condição Contratante */}
                       <td className="py-2.5 px-3 break-words">
-                        <div className="font-semibold text-slate-900 text-sm leading-snug">
-                          {a.nome}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAlunoDetalhes(a)
+                              setModalDetalhesAberto(true)
+                            }}
+                            className="font-semibold text-slate-900 hover:text-[#D4AF37] text-sm leading-snug text-left transition-colors cursor-pointer"
+                            title="Ver detalhes da matrícula, contratante e histórico"
+                          >
+                            {a.nome}
+                          </button>
+                          {condicaoAtualMatricula(a) === 'menor_dependente' ? (
+                            <Badge
+                              className="bg-amber-500/10 text-amber-700 border border-amber-300 text-[10px] font-semibold py-0 cursor-pointer hover:bg-amber-500/20"
+                              onClick={() => {
+                                setAlunoDetalhes(a)
+                                setModalDetalhesAberto(true)
+                              }}
+                              title={`Contratante: ${a.nome_responsavel || 'Responsável'}. Clique para detalhes.`}
+                            >
+                              Resp.: {a.nome_responsavel || 'Dependente'}
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] border-slate-200 text-slate-500 py-0 cursor-pointer hover:bg-slate-100"
+                              onClick={() => {
+                                setAlunoDetalhes(a)
+                                setModalDetalhesAberto(true)
+                              }}
+                              title="O próprio aluno é o contratante. Clique para detalhes."
+                            >
+                              Próprio aluno
+                            </Badge>
+                          )}
                         </div>
                         {a.endereco && (
                           <div
@@ -1422,6 +1471,18 @@ export default function Alunos() {
                             </Button>
                           )}
 
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setAlunoDetalhes(a)
+                              setModalDetalhesAberto(true)
+                            }}
+                            className="h-7 w-7 text-slate-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded shrink-0"
+                            title="Detalhes da matrícula e condição contratante/beneficiário"
+                          >
+                            <Info className="h-3.5 w-3.5" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -2842,6 +2903,27 @@ export default function Alunos() {
         onAbrirDocumentosAluno={(aluno) => {
           setAlunoDocumentos(aluno)
           setModalDocumentosAberto(true)
+        }}
+      />
+
+      {/* MODAL DE DETALHES DA MATRÍCULA (CONTRATANTE ATUAL, BENEFICIÁRIO, HISTÓRICO E AÇÕES) */}
+      <DetalheMatriculaModal
+        aluno={alunoDetalhes}
+        aberto={modalDetalhesAberto}
+        onOpenChange={(aberto) => {
+          setModalDetalhesAberto(aberto)
+          if (!aberto) setAlunoDetalhes(null)
+        }}
+        onMatriculaAtualizada={async (alunoAtualizado) => {
+          setAlunoDetalhes(alunoAtualizado)
+          await carregarDados()
+        }}
+        onAbrirDocumentos={(aluno) => {
+          setAlunoDocumentos(aluno)
+          setModalDocumentosAberto(true)
+        }}
+        onEditar={(aluno) => {
+          handleEditar(aluno)
         }}
       />
 
