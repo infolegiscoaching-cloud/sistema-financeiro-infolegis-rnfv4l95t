@@ -20,6 +20,13 @@ export interface CriarAcordoInput {
   devedorCpfCnpj?: string
   devedorTelefone?: string
   devedorEmail?: string
+  contratanteNome?: string
+  contratanteCpfCnpj?: string
+  contratanteTelefone?: string
+  contratanteEmail?: string
+  alunoBeneficiarioId?: string
+  alunoBeneficiarioNome?: string
+  tipoContratante?: 'responsavel' | 'proprio_aluno' | 'cliente_direto'
   contasOriginais: ContaOriginalDetalhe[]
   valorTotalOriginal: number
   valorEntrada?: number
@@ -271,6 +278,13 @@ export const acordosService = {
       devedor_cpf_cnpj: input.devedorCpfCnpj || undefined,
       devedor_telefone: input.devedorTelefone || undefined,
       devedor_email: input.devedorEmail || undefined,
+      contratante_nome: input.contratanteNome || input.devedorNome,
+      contratante_cpf_cnpj: input.contratanteCpfCnpj || input.devedorCpfCnpj || undefined,
+      contratante_telefone: input.contratanteTelefone || input.devedorTelefone || undefined,
+      contratante_email: input.contratanteEmail || input.devedorEmail || undefined,
+      aluno_beneficiario_id: input.alunoBeneficiarioId || undefined,
+      aluno_beneficiario_nome: input.alunoBeneficiarioNome || undefined,
+      tipo_contratante: input.tipoContratante || undefined,
       contas_originais_ids: input.contasOriginais.map((c) => c.id),
       contas_originais_detalhes: input.contasOriginais,
       valor_total_original: input.valorTotalOriginal,

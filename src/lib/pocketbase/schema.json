@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-09T20:30:53.770Z",
+  "generatedAt": "2026-11-09T21:07:46.622Z",
   "collections": [
     {
       "name": "users",
@@ -2465,6 +2465,48 @@
           "required": false,
           "system": false,
           "selectValues": ["reais", "percentual"]
+        },
+        {
+          "name": "contratante_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contratante_cpf_cnpj",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contratante_telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contratante_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aluno_beneficiario_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aluno_beneficiario_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipo_contratante",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

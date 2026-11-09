@@ -820,6 +820,13 @@ export interface AcordoRenegociacao extends RecordModel {
   devedor_cpf_cnpj?: string
   devedor_telefone?: string
   devedor_email?: string
+  contratante_nome?: string
+  contratante_cpf_cnpj?: string
+  contratante_telefone?: string
+  contratante_email?: string
+  aluno_beneficiario_id?: string
+  aluno_beneficiario_nome?: string
+  tipo_contratante?: 'responsavel' | 'proprio_aluno' | 'cliente_direto'
   contas_originais_ids?: string[]
   contas_originais_detalhes?: ContaOriginalDetalhe[]
   valor_total_original: number

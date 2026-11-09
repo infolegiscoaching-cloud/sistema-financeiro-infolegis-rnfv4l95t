@@ -32,10 +32,19 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
   const telefonesEmitente = emitente.telefones || '(67) 99932-9516'
   const emailEmitente = emitente.email || 'infolegis.cursos@gmail.com'
 
-  const nomeDevedor = acordo.devedor_nome || 'Devedor'
-  const docDevedor = acordo.devedor_cpf_cnpj || 'Não informado'
-  const telefoneDevedor = acordo.devedor_telefone || 'Não informado'
-  const emailDevedor = acordo.devedor_email || 'Não informado'
+  // Se houver contratante registrado (ex: responsável financeiro de aluno menor/dependente),
+  // o termo sai no nome do Contratante legal e identifica o aluno como Beneficiário.
+  const nomeContratante = acordo.contratante_nome || acordo.devedor_nome || 'Devedor'
+  const docContratante = acordo.contratante_cpf_cnpj || acordo.devedor_cpf_cnpj || 'Não informado'
+  const telefoneContratante =
+    acordo.contratante_telefone || acordo.devedor_telefone || 'Não informado'
+  const emailContratante = acordo.contratante_email || acordo.devedor_email || 'Não informado'
+
+  const alunoBeneficiario = acordo.aluno_beneficiario_nome || ''
+  const isResponsavelDiferente = Boolean(
+    alunoBeneficiario &&
+    alunoBeneficiario.trim().toLowerCase() !== nomeContratante.trim().toLowerCase(),
+  )
 
   const codigoAcordo = acordo.codigo || 'RENEG'
   const dataHojeExtenso = formatarDataExtenso()
@@ -182,10 +191,17 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
               <strong>Endereço:</strong> ${enderecoEmitente}, ${cidadeUfEmitente}
             </td>
             <td style="width: 50%; vertical-align: top; padding-left: 8px;">
-              <strong style="color: #0F4C81; text-transform: uppercase; font-size: 8.5pt;">DEVEDOR(A):</strong><br/>
-              <strong>Nome / Razão Social:</strong> ${nomeDevedor}<br/>
-              <strong>CPF / CNPJ:</strong> ${docDevedor}<br/>
-              <strong>Contatos:</strong> ${telefoneDevedor} &bull; ${emailDevedor}
+              <strong style="color: #0F4C81; text-transform: uppercase; font-size: 8.5pt;">${isResponsavelDiferente ? 'CONTRATANTE RESPONSÁVEL FINANCEIRO:' : 'DEVEDOR(A) / CONTRATANTE:'}</strong><br/>
+              <strong>Nome / Razão Social:</strong> ${nomeContratante}<br/>
+              <strong>CPF / CNPJ:</strong> ${docContratante}<br/>
+              <strong>Contatos:</strong> ${telefoneContratante} &bull; ${emailContratante}
+              ${
+                isResponsavelDiferente
+                  ? `<div style="margin-top: 3px; padding-top: 2px; border-top: 1px dashed #cbd5e1; font-size: 8pt; color: #475569;">
+                      <strong>Aluno(a) Beneficiário(a):</strong> ${alunoBeneficiario}
+                    </div>`
+                  : ''
+              }
             </td>
           </tr>
         </table>
@@ -202,7 +218,11 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
           CLÁUSULA 1ª – DOS TÍTULOS E VALORES ORIGINAIS OBJETO DESTE ACORDO
         </div>
         <div style="text-align: justify; margin-bottom: 6px; font-size: 9pt;">
-          O(A) DEVEDOR(A) reconhece expressamente e confessa a legitimidade, liquidez e exigibilidade dos débitos vencidos discriminados a seguir, os quais passam a integrar esta renegociação:
+          ${
+            isResponsavelDiferente
+              ? `O(A) CONTRATANTE RESPONSÁVEL FINANCEIRO, na condição de responsável pela matrícula do(a) aluno(a) beneficiário(a) <strong>${alunoBeneficiario}</strong>, reconhece expressamente e confessa a legitimidade, liquidez e exigibilidade dos débitos vencidos discriminados a seguir, os quais passam a integrar esta renegociação:`
+              : 'O(A) DEVEDOR(A) / CONTRATANTE reconhece expressamente e confessa a legitimidade, liquidez e exigibilidade dos débitos vencidos discriminados a seguir, os quais passam a integrar esta renegociação:'
+          }
         </div>
 
         <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #0F4C81; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; margin-bottom: 4px;">
@@ -346,15 +366,15 @@ export async function gerarHtmlTermoAcordo(params: TermoAcordoParams): Promise<s
 
             <td style="width: 4%;"></td>
 
-            <!-- Assinatura Devedor -->
+            <!-- Assinatura Devedor / Contratante -->
             <td style="width: 48%; text-align: center; vertical-align: bottom; padding: 0 10px;">
               <div style="height: 34px;"></div>
               <div style="border-top: 1.5px solid #0F4C81; padding-top: 4px;">
                 <strong style="color: #1e293b; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; display: block;">
-                  ${nomeDevedor}
+                  ${nomeContratante}
                 </strong>
                 <span style="font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #64748b; display: block;">
-                  Devedor(a) &bull; CPF/CNPJ: ${docDevedor}
+                  ${isResponsavelDiferente ? `Contratante Responsável (Aluno: ${alunoBeneficiario})` : 'Devedor(a) / Contratante'} &bull; CPF/CNPJ: ${docContratante}
                 </span>
               </div>
             </td>
