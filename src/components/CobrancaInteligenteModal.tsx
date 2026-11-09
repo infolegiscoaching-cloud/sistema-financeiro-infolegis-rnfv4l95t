@@ -16,6 +16,7 @@ import {
   Layers,
   ChevronRight,
   Loader2,
+  UserCheck,
 } from 'lucide-react'
 import {
   Dialog,
@@ -61,6 +62,8 @@ import { instanciasWhatsAppService } from '@/services/instanciasWhatsApp'
 import { reguaCobrancaService } from '@/services/reguaCobranca'
 import { baixarPdfNotificacaoExtrajudicial } from '@/lib/pdfNotificacaoExtrajudicial'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
+import { alunosService, isDependenteMatricula, obterDadosContratante } from '@/services/alunos'
+import type { Aluno } from '@/types/financeiro'
 
 export type TomOpcao = 'leve' | 'formal' | 'firme'
 
@@ -100,6 +103,7 @@ export function CobrancaInteligenteModal({
   // Estado para copiar texto
   const [copiado, setCopiado] = useState(false)
   const [gerandoPdf, setGerandoPdf] = useState(false)
+  const [alunoCorrespondente, setAlunoCorrespondente] = useState<Aluno | null>(null)
 
   // Estado para anotação rápida da equipe ("o que o devedor respondeu")
   const [abaInferior, setAbaInferior] = useState<'registro' | 'timeline'>('registro')
@@ -109,12 +113,45 @@ export function CobrancaInteligenteModal({
   const [proximosPassos, setProximosPassos] = useState('')
   const [dataProximoContato, setDataProximoContato] = useState('')
 
-  // Carregar histórico do devedor ao abrir
+  // Carregar histórico do devedor e identificar se é dependente de aluno
   useEffect(() => {
     if (!open || !devedor?.id) return
 
     let ativo = true
     setCarregandoHistorico(true)
+
+    // Tenta resolver aluno correspondente
+    const resolverAluno = async () => {
+      try {
+        let alunoEnc: Aluno | null = null
+        if (devedor.origem_referencia_id) {
+          alunoEnc = await alunosService.obterPorId(devedor.origem_referencia_id).catch(() => null)
+        }
+        if (!alunoEnc && devedor.cpf_cnpj) {
+          const cpfLimpo = devedor.cpf_cnpj.replace(/\D/g, '')
+          if (cpfLimpo.length === 11) {
+            const lista = await alunosService
+              .listar({ filter: `cpf = "${cpfLimpo}" || cpf = "${devedor.cpf_cnpj}"` })
+              .catch(() => [])
+            if (lista.length > 0) alunoEnc = lista[0]
+          }
+        }
+        if (!alunoEnc && devedor.nome) {
+          const lista = await alunosService
+            .listar({ filter: `nome = "${devedor.nome.replace(/"/g, '\\"')}"` })
+            .catch(() => [])
+          if (lista.length > 0) {
+            alunoEnc = lista[0]
+          }
+        }
+        if (ativo) {
+          setAlunoCorrespondente(alunoEnc)
+        }
+      } catch (e) {
+        console.warn('Erro ao resolver aluno no CobrancaInteligenteModal:', e)
+      }
+    }
+    resolverAluno()
 
     cobrancasHistoricoService
       .listarPorDevedor(devedor.id)
@@ -134,6 +171,23 @@ export function CobrancaInteligenteModal({
       ativo = false
     }
   }, [open, devedor?.id])
+
+  const infoContratante = useMemo(() => {
+    if (!alunoCorrespondente) return null
+    if (!isDependenteMatricula(alunoCorrespondente)) return null
+    const dados = obterDadosContratante(alunoCorrespondente)
+    return {
+      nome: dados.nome || alunoCorrespondente.nome_responsavel || 'Responsável',
+      telefone:
+        dados.telefone ||
+        alunoCorrespondente.whatsapp_responsavel ||
+        alunoCorrespondente.telefone_responsavel ||
+        '',
+      email: dados.email || alunoCorrespondente.email_responsavel || '',
+      cpf: dados.cpf || '',
+      alunoNome: alunoCorrespondente.nome,
+    }
+  }, [alunoCorrespondente])
 
   // Status de Pausa na Régua por Promessa de Pagamento / Data Futura
   const statusPausaRegua = useMemo(() => {
@@ -190,17 +244,22 @@ export function CobrancaInteligenteModal({
   // Geração determinística das mensagens prontas nos 3 tons
   const mensagensProntas = useMemo(() => {
     if (!devedor) return { leveAmigavel: '', formalDireto: '', firme: '' }
+    const nomeDest = infoContratante?.nome || devedor.nome
+    const descExtra = infoContratante?.alunoNome
+      ? `${devedor.descricao_divida || 'Matrícula/Mensalidade'} (Referente ao aluno: ${infoContratante.alunoNome})`
+      : devedor.descricao_divida
+
     return gerarMensagensProntas3Tons({
-      nomeDevedor: devedor.nome,
+      nomeDevedor: nomeDest,
       valorEmAberto: Number(devedor.valor_em_aberto || 0),
       dataVencimento: devedor.data_vencimento,
       parcelasEmAberto: devedor.parcelas_em_aberto || 1,
-      descricaoDivida: devedor.descricao_divida,
+      descricaoDivida: descExtra,
       nomeEmitente: emitente.nomeFantasia || 'INFOLEGIS',
       telefoneEmitente: financeiroFormatado,
       emailEmitente: emitente.email,
     })
-  }, [devedor, emitente, financeiroFormatado])
+  }, [devedor, emitente, financeiroFormatado, infoContratante])
   const mensagemGerada = useMemo(() => {
     if (tomSelecionado === 'leve') return mensagensProntas.leveAmigavel
     if (tomSelecionado === 'formal') return mensagensProntas.formalDireto
@@ -259,7 +318,10 @@ export function CobrancaInteligenteModal({
 
   const handleEnviarWhatsApp = async () => {
     if (!devedor) return
-    const tel = (devedor.whatsapp || devedor.telefone || '').replace(/\D/g, '')
+    const tel = (infoContratante?.telefone || devedor.whatsapp || devedor.telefone || '').replace(
+      /\D/g,
+      '',
+    )
     const encoded = encodeURIComponent(mensagemAtual)
     const url = tel ? `https://wa.me/55${tel}?text=${encoded}` : `https://wa.me/?text=${encoded}`
     window.open(url, '_blank')
@@ -278,11 +340,16 @@ export function CobrancaInteligenteModal({
   const [enviandoApi, setEnviandoApi] = useState(false)
   const handleEnviarWhatsAppApi = async () => {
     if (!devedor) return
-    const tel = (devedor.whatsapp || devedor.telefone || '').replace(/\D/g, '')
+    const tel = (infoContratante?.telefone || devedor.whatsapp || devedor.telefone || '').replace(
+      /\D/g,
+      '',
+    )
     if (!tel) {
       toast({
-        title: 'Devedor sem telefone',
-        description: 'Cadastre o número de telefone/WhatsApp do devedor antes de disparar.',
+        title: infoContratante ? 'Responsável sem telefone' : 'Devedor sem telefone',
+        description: infoContratante
+          ? 'Cadastre o número de telefone/WhatsApp do contratante responsável antes de disparar.'
+          : 'Cadastre o número de telefone/WhatsApp do devedor antes de disparar.',
         variant: 'destructive',
       })
       return
@@ -361,7 +428,7 @@ export function CobrancaInteligenteModal({
 
   const handleEnviarEmail = async () => {
     if (!devedor) return
-    const email = devedor.email || ''
+    const email = infoContratante?.email || devedor.email || ''
     const assunto = encodeURIComponent(
       `Aviso de Cobrança — ${emitente.nomeFantasia || 'INFOLEGIS'}`,
     )
@@ -674,8 +741,16 @@ export function CobrancaInteligenteModal({
           {/* CARD RESUMO DO DEVEDOR E DÉBITO */}
           <div className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm text-slate-100">{devedor.nome}</span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-sm text-slate-100">
+                  {infoContratante ? infoContratante.nome : devedor.nome}
+                </span>
+                {infoContratante && (
+                  <Badge className="bg-[#D4AF37] text-slate-950 font-bold text-[10px] px-2 py-0 flex items-center gap-1">
+                    <UserCheck className="h-3 w-3" />
+                    Contratante responsável
+                  </Badge>
+                )}
                 <Badge
                   variant="outline"
                   className="text-[10px] bg-[#151821] border-[#222736] text-slate-300"
@@ -691,12 +766,23 @@ export function CobrancaInteligenteModal({
                   tipo="receber"
                 />
               </div>
+              {infoContratante && (
+                <p className="text-[11px] text-[#D4AF37] font-medium mt-0.5">
+                  Referente ao aluno: <strong>{infoContratante.alunoNome}</strong>
+                </p>
+              )}
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {devedor.cpf_cnpj ? `CPF/CNPJ: ${devedor.cpf_cnpj} • ` : ''}
-                {devedor.telefone || devedor.whatsapp
-                  ? `Tel/Whats: ${devedor.whatsapp || devedor.telefone}`
+                {infoContratante?.cpf
+                  ? `CPF: ${infoContratante.cpf} • `
+                  : devedor.cpf_cnpj
+                    ? `CPF/CNPJ: ${devedor.cpf_cnpj} • `
+                    : ''}
+                {infoContratante?.telefone || devedor.telefone || devedor.whatsapp
+                  ? `Tel/Whats: ${infoContratante?.telefone || devedor.whatsapp || devedor.telefone}`
                   : 'Sem telefone'}{' '}
-                {devedor.email ? `• ${devedor.email}` : ''}
+                {infoContratante?.email || devedor.email
+                  ? `• ${infoContratante?.email || devedor.email}`
+                  : ''}
               </p>
             </div>
 

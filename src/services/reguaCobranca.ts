@@ -12,6 +12,15 @@ export type EtapaRegua =
 
 export type CanalRegua = 'WhatsApp' | 'E-mail' | 'Ligação' | 'Nenhum'
 
+export interface DestinatarioCobrancaResolvido {
+  nome: string
+  telefone?: string
+  whatsapp?: string
+  email?: string
+  isResponsavel: boolean
+  alunoBeneficiarioNome?: string
+}
+
 export interface ReguaCobranca extends RecordModel {
   devedor?: string
   etapa: EtapaRegua
@@ -23,6 +32,64 @@ export interface ReguaCobranca extends RecordModel {
   observacao?: string
   expand?: {
     devedor?: Devedor
+  }
+}
+
+/**
+ * Resolve os dados do destinatário de cobrança:
+ * Quando o devedor/matrícula for de menor ou dependente com responsável cadastrado,
+ * direciona o destinatário para o responsável financeiro e cita o aluno.
+ * Para aluno maior ou independente (ou cliente geral), mantém o próprio devedor.
+ */
+export function resolverDestinatarioCobranca(
+  devedor:
+    | Devedor
+    | {
+        id?: string
+        nome: string
+        telefone?: string
+        whatsapp?: string
+        email?: string
+        cpf_cnpj?: string
+        origem_referencia_id?: string
+        origem_tipo?: string
+        descricao_divida?: string
+      },
+  alunoCorrespondente?: {
+    nome: string
+    menor_ou_dependente?: boolean
+    nome_responsavel?: string
+    telefone_responsavel?: string
+    whatsapp_responsavel?: string
+    email_responsavel?: string
+  } | null,
+): DestinatarioCobrancaResolvido {
+  if (
+    alunoCorrespondente &&
+    Boolean(alunoCorrespondente.menor_ou_dependente) &&
+    Boolean((alunoCorrespondente.nome_responsavel || '').trim())
+  ) {
+    const nomeResp = alunoCorrespondente.nome_responsavel!.trim()
+    const telResp =
+      alunoCorrespondente.whatsapp_responsavel || alunoCorrespondente.telefone_responsavel || ''
+    const emailResp = alunoCorrespondente.email_responsavel || ''
+
+    return {
+      nome: nomeResp,
+      telefone: telResp || devedor.telefone,
+      whatsapp: telResp || devedor.whatsapp,
+      email: emailResp || devedor.email,
+      isResponsavel: true,
+      alunoBeneficiarioNome: alunoCorrespondente.nome,
+    }
+  }
+
+  return {
+    nome: devedor.nome,
+    telefone: devedor.telefone,
+    whatsapp: devedor.whatsapp,
+    email: devedor.email,
+    isResponsavel: false,
   }
 }
 

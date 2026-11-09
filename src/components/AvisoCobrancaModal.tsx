@@ -34,7 +34,15 @@ import { useToast } from '@/hooks/use-toast'
 import { instanciasWhatsAppService } from '@/services/instanciasWhatsApp'
 import { cobrancasHistoricoService } from '@/services/cobrancasHistorico'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
-import { formatarMoeda, formatarData, type ContaReceber, type Cliente } from '@/types/financeiro'
+import {
+  formatarMoeda,
+  formatarData,
+  type ContaReceber,
+  type Cliente,
+  type Aluno,
+} from '@/types/financeiro'
+import { alunosService, isDependenteMatricula, obterDadosContratante } from '@/services/alunos'
+import { UserCheck } from 'lucide-react'
 
 export type TomMensagem = 'amigavel' | 'profissional' | 'firme' | 'urgente'
 
@@ -133,10 +141,74 @@ export function AvisoCobrancaModal({
   const [tom, setTom] = useState<TomMensagem>('profissional')
   const [modoAgrupado, setModoAgrupado] = useState<boolean>(false)
   const [copiado, setCopiado] = useState(false)
+  const [alunoCorrespondente, setAlunoCorrespondente] = useState<Aluno | null>(null)
 
   // Texto editável da mensagem (editável antes de disparar)
   const [textoEditado, setTextoEditado] = useState<string>('')
   const [editadoManualmente, setEditadoManualmente] = useState(false)
+
+  // Carrega se a conta ou cliente está vinculado a aluno dependente
+  useEffect(() => {
+    if (!open) return
+    let ativo = true
+
+    const resolverAluno = async () => {
+      try {
+        let alunoEnc: Aluno | null = null
+        const alunoId = contaPrincipal?.aluno
+        if (alunoId) {
+          alunoEnc = await alunosService.obterPorId(alunoId).catch(() => null)
+        }
+        const cpfBusca = cliente?.cpf_cnpj || contaPrincipal?.expand?.cliente?.cpf_cnpj
+        if (!alunoEnc && cpfBusca) {
+          const cpfLimpo = cpfBusca.replace(/\D/g, '')
+          if (cpfLimpo.length === 11) {
+            const lista = await alunosService
+              .listar({ filter: `cpf = "${cpfLimpo}" || cpf = "${cpfBusca}"` })
+              .catch(() => [])
+            if (lista.length > 0) alunoEnc = lista[0]
+          }
+        }
+        const nomeBusca =
+          cliente?.nome || contaPrincipal?.expand?.cliente?.nome || contaPrincipal?.origem
+        if (!alunoEnc && nomeBusca) {
+          const lista = await alunosService
+            .listar({ filter: `nome = "${nomeBusca.replace(/"/g, '\\"')}"` })
+            .catch(() => [])
+          if (lista.length > 0) {
+            alunoEnc = lista[0]
+          }
+        }
+        if (ativo) {
+          setAlunoCorrespondente(alunoEnc)
+        }
+      } catch (e) {
+        console.warn('Erro ao resolver aluno no AvisoCobrancaModal:', e)
+      }
+    }
+
+    resolverAluno()
+    return () => {
+      ativo = false
+    }
+  }, [open, contaPrincipal, cliente])
+
+  const infoContratante = useMemo(() => {
+    if (!alunoCorrespondente) return null
+    if (!isDependenteMatricula(alunoCorrespondente)) return null
+    const dados = obterDadosContratante(alunoCorrespondente)
+    return {
+      nome: dados.nome || alunoCorrespondente.nome_responsavel || 'Responsável',
+      telefone:
+        dados.telefone ||
+        alunoCorrespondente.whatsapp_responsavel ||
+        alunoCorrespondente.telefone_responsavel ||
+        '',
+      email: dados.email || alunoCorrespondente.email_responsavel || '',
+      cpf: dados.cpf || '',
+      alunoNome: alunoCorrespondente.nome,
+    }
+  }, [alunoCorrespondente])
 
   // Lista de pendências a incluir: apenas a conta selecionada ou todas as do cliente
   const pendenciasConsideradas = useMemo(() => {
@@ -152,19 +224,22 @@ export function AvisoCobrancaModal({
   }, [pendenciasConsideradas])
 
   const nomeDestinatario = useMemo(() => {
+    if (infoContratante?.nome) return infoContratante.nome
     if (cliente?.nome) return cliente.nome
     if (contaPrincipal?.expand?.cliente?.nome) return contaPrincipal.expand.cliente.nome
     return 'Prezado(a) Cliente'
-  }, [cliente, contaPrincipal])
+  }, [infoContratante, cliente, contaPrincipal])
 
   const telefoneDestinatario = useMemo(() => {
+    if (infoContratante?.telefone) return infoContratante.telefone.replace(/\D/g, '')
     const raw = cliente?.telefone || contaPrincipal?.expand?.cliente?.telefone || ''
     return raw.replace(/\D/g, '')
-  }, [cliente, contaPrincipal])
+  }, [infoContratante, cliente, contaPrincipal])
 
   const emailDestinatario = useMemo(() => {
+    if (infoContratante?.email) return infoContratante.email
     return cliente?.email || contaPrincipal?.expand?.cliente?.email || ''
-  }, [cliente, contaPrincipal])
+  }, [infoContratante, cliente, contaPrincipal])
 
   // Geração determinística da mensagem por Tom
   const mensagemGerada = useMemo(() => {
@@ -180,6 +255,11 @@ export function AvisoCobrancaModal({
       `Atenciosamente,\n` +
       `*Setor Financeiro — ${emitenteNome}*`
     const assinatura = ''
+
+    // Citação do aluno beneficiário quando direcionado ao responsável
+    const linhaAlunoBeneficiario = infoContratante?.alunoNome
+      ? `• *Referente ao aluno:* ${infoContratante.alunoNome}\n\n`
+      : ''
 
     // Detalhamento das pendências
     const ehMultiplo = pendenciasConsideradas.length > 1
@@ -222,7 +302,7 @@ export function AvisoCobrancaModal({
 
         const fechamento = `\n\nSe o pagamento já foi efetuado, por gentileza desconsidere esta mensagem ou nos envie o comprovante. Caso precise de 2ª via do boleto, nova chave PIX ou qualquer apoio para regularização, estamos inteiramente à disposição para te ajudar!`
 
-        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+        return `${saudacao}\n\n${corpo}\n\n${linhaAlunoBeneficiario}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
       }
 
       case 'profissional': {
@@ -233,7 +313,7 @@ export function AvisoCobrancaModal({
 
         const fechamento = `\n\nSolicitamos a gentileza de regularizar a situação ou nos encaminhar o respectivo comprovante de quitação caso o pagamento já tenha sido realizado. Caso necessite de 2ª via ou informações atualizadas para pagamento, estamos à disposição.`
 
-        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+        return `${saudacao}\n\n${corpo}\n\n${linhaAlunoBeneficiario}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
       }
 
       case 'firme': {
@@ -244,7 +324,7 @@ export function AvisoCobrancaModal({
 
         const fechamento = `\n\n*Solicitamos com prioridade a quitação dos valores ou o envio do comprovante*, a fim de manter seu cadastro regularizado e evitar encargos adicionais ou suspensão de serviços/acessos vinculados.\n\nAguardamos seu retorno para confirmação da regularização.`
 
-        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+        return `${saudacao}\n\n${corpo}\n\n${linhaAlunoBeneficiario}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
       }
 
       case 'urgente': {
@@ -255,12 +335,13 @@ export function AvisoCobrancaModal({
 
         const fechamento = `\n\n*PRAZO DE REGULARIZAÇÃO:* Solicitamos a quitação imediata dos valores ou envio do comprovante em até 24 horas úteis para baixa definitiva em nosso sistema financeiro.\n\nCaso o débito já tenha sido liquidado recentemente, solicitamos o envio urgente do comprovante para sustação dos procedimentos de cobrança.`
 
-        return `${saudacao}\n\n${corpo}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
+        return `${saudacao}\n\n${corpo}\n\n${linhaAlunoBeneficiario}${detalhamento}${fechamento}${rodapeContatos}${assinatura}`
       }
     }
   }, [
     tom,
     nomeDestinatario,
+    infoContratante,
     pendenciasConsideradas,
     contaPrincipal,
     valorTotal,
@@ -445,13 +526,32 @@ export function AvisoCobrancaModal({
           {/* Card Resumo do Cliente e Valores */}
           <div className="p-3.5 rounded-xl border border-[#222736] bg-[#0B0C11] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Cliente Notificado
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  {infoContratante ? 'Destinatário da Cobrança' : 'Cliente Notificado'}
+                </p>
+                {infoContratante && (
+                  <Badge className="bg-[#D4AF37] text-slate-950 font-bold text-[10px] px-2 py-0 flex items-center gap-1">
+                    <UserCheck className="h-3 w-3" />
+                    Contratante responsável
+                  </Badge>
+                )}
+              </div>
               <h4 className="text-sm font-bold text-slate-100 mt-0.5">{nomeDestinatario}</h4>
+              {infoContratante && (
+                <p className="text-[11px] text-[#D4AF37] font-medium">
+                  Referente ao aluno: <strong>{infoContratante.alunoNome}</strong>
+                </p>
+              )}
               <p className="text-[11px] text-slate-400">
-                {cliente?.cpf_cnpj ? `CPF/CNPJ: ${cliente.cpf_cnpj} • ` : ''}
-                {cliente?.telefone ? `Tel: ${cliente.telefone}` : 'Sem telefone cadastrado'}
+                {infoContratante?.cpf
+                  ? `CPF: ${infoContratante.cpf} • `
+                  : cliente?.cpf_cnpj
+                    ? `CPF/CNPJ: ${cliente.cpf_cnpj} • `
+                    : ''}
+                {telefoneDestinatario
+                  ? `Tel/WhatsApp: ${telefoneDestinatario}`
+                  : 'Sem telefone cadastrado'}
               </p>
             </div>
 

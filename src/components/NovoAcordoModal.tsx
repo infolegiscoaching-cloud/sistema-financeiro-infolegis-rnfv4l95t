@@ -44,11 +44,12 @@ import {
 import { acordosService, type DefinicaoParcelaInput } from '@/services/acordos'
 import { contasReceberService } from '@/services/financeiro'
 import { contasService } from '@/services/contas'
+import { alunosService, isDependenteMatricula, obterDadosContratante } from '@/services/alunos'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
 import { baixarPdfTermoAcordo } from '@/lib/pdfTermoAcordo'
 import { calcularRefaturamento } from '@/lib/calculoRefaturamento'
-import type { AcordoRenegociacao } from '@/types/financeiro'
+import type { AcordoRenegociacao, Aluno } from '@/types/financeiro'
 
 export interface NovoAcordoModalProps {
   open: boolean
@@ -72,6 +73,7 @@ export function NovoAcordoModal({
   const [acordoCriadoSucesso, setAcordoCriadoSucesso] = useState<AcordoRenegociacao | null>(null)
   const [contasVencidas, setContasVencidas] = useState<ContaReceber[]>([])
   const [contasBancarias, setContasBancarias] = useState<ContaBancaria[]>([])
+  const [alunoCorrespondente, setAlunoCorrespondente] = useState<Aluno | null>(null)
 
   // Seleção de contas
   const [contasSelecionadasIds, setContasSelecionadasIds] = useState<string[]>([])
@@ -167,6 +169,36 @@ export function NovoAcordoModal({
     const buscarContas = async () => {
       setLoadingContas(true)
       try {
+        // Tenta detectar aluno correspondente (caso o devedor seja aluno)
+        let alunoEnc: Aluno | null = null
+        try {
+          if (devedor.origem_referencia_id) {
+            alunoEnc = await alunosService
+              .obterPorId(devedor.origem_referencia_id)
+              .catch(() => null)
+          }
+          if (!alunoEnc && devedor.cpf_cnpj) {
+            const cpfLimpo = devedor.cpf_cnpj.replace(/\D/g, '')
+            if (cpfLimpo.length === 11) {
+              const lista = await alunosService
+                .listar({ filter: `cpf = "${cpfLimpo}" || cpf = "${devedor.cpf_cnpj}"` })
+                .catch(() => [])
+              if (lista.length > 0) alunoEnc = lista[0]
+            }
+          }
+          if (!alunoEnc && devedor.nome) {
+            const lista = await alunosService
+              .listar({ filter: `nome = "${devedor.nome.replace(/"/g, '\\"')}"` })
+              .catch(() => [])
+            if (lista.length > 0) {
+              alunoEnc = lista[0]
+            }
+          }
+        } catch (e) {
+          console.warn('Erro ao resolver aluno do devedor:', e)
+        }
+        setAlunoCorrespondente(alunoEnc)
+
         const hojeIso = new Date().toISOString().slice(0, 10)
         // Busca contas pendentes
         const crs = await contasReceberService.listar({
@@ -380,12 +412,39 @@ export function NovoAcordoModal({
       const numJurosVal = parseFloat(valorJurosInput.replace(',', '.'))
       const numDescVal = parseFloat(valorDescontoInput.replace(',', '.'))
 
+      // Se for dependente de aluno com responsável cadastrado, preenche dados do contratante e beneficiário
+      const ehDependente = alunoCorrespondente ? isDependenteMatricula(alunoCorrespondente) : false
+      const dadosContratante = alunoCorrespondente
+        ? obterDadosContratante(alunoCorrespondente)
+        : null
+
+      const contratanteNome =
+        ehDependente && dadosContratante?.nome ? dadosContratante.nome : undefined
+      const contratanteCpfCnpj =
+        ehDependente && dadosContratante?.cpf ? dadosContratante.cpf : undefined
+      const contratanteTelefone =
+        ehDependente && dadosContratante?.telefone ? dadosContratante.telefone : undefined
+      const contratanteEmail =
+        ehDependente && dadosContratante?.email ? dadosContratante.email : undefined
+      const alunoBeneficiarioId =
+        ehDependente && alunoCorrespondente ? alunoCorrespondente.id : undefined
+      const alunoBeneficiarioNome =
+        ehDependente && alunoCorrespondente ? alunoCorrespondente.nome : undefined
+      const tipoContratante = ehDependente ? 'responsavel' : 'proprio_aluno'
+
       const acordoCriado = await acordosService.criar({
         devedorId: devedor.id,
         devedorNome: devedor.nome,
         devedorCpfCnpj: devedor.cpf_cnpj,
         devedorTelefone: devedor.whatsapp || devedor.telefone,
         devedorEmail: devedor.email,
+        contratanteNome,
+        contratanteCpfCnpj,
+        contratanteTelefone,
+        contratanteEmail,
+        alunoBeneficiarioId,
+        alunoBeneficiarioNome,
+        tipoContratante,
         contasOriginais: contasOriginaisDetalhes,
         valorTotalOriginal: totalSelecionado,
         valorEntrada: vEntrada,
@@ -490,6 +549,20 @@ export function NovoAcordoModal({
               <DialogTitle className="text-xl font-bold text-slate-100">
                 Renegociar Dívida: {devedor.nome}
               </DialogTitle>
+              {alunoCorrespondente && isDependenteMatricula(alunoCorrespondente) && (
+                <div className="mt-1 p-2 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center gap-2 text-xs">
+                  <Badge className="bg-[#D4AF37] text-slate-950 font-bold shrink-0">
+                    Contratante Responsável
+                  </Badge>
+                  <span className="text-[#D4AF37] font-medium">
+                    {alunoCorrespondente.nome_responsavel || 'Responsável cadastrado'}
+                    {alunoCorrespondente.telefone_responsavel
+                      ? ` (${alunoCorrespondente.telefone_responsavel})`
+                      : ''}{' '}
+                    &bull; Aluno Beneficiário: <strong>{alunoCorrespondente.nome}</strong>
+                  </span>
+                </div>
+              )}
               <DialogDescription className="text-xs text-slate-400">
                 Selecione individualmente os títulos em atraso, defina as condições e gere o Termo
                 de Acordo oficial em PDF.

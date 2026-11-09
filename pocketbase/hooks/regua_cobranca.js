@@ -101,14 +101,77 @@ routerAdd(
         }
       }
 
-      function gerarMensagem(etapa, devedor, emitente) {
-        var nome = devedor.getString('nome') || 'Cliente'
+      function resolverDestinatario(devedor) {
+        var nomeDev = devedor.getString('nome') || 'Cliente'
+        var telDev = devedor.getString('whatsapp') || devedor.getString('telefone') || ''
+        var emailDev = devedor.getString('email') || ''
+        var alunoNome = ''
+
+        // Tenta localizar se o devedor refere-se a aluno menor ou dependente
+        var refId = devedor.getString('origem_referencia_id')
+        var alunoRec = null
+
+        if (refId) {
+          try {
+            alunoRec = $app.findRecordById('alunos', refId)
+          } catch (_) {}
+        }
+
+        if (!alunoRec && nomeDev) {
+          try {
+            var nomeEscapado = nomeDev.replace(/"/g, '\\"')
+            alunoRec = $app.findFirstRecordByFilter('alunos', 'nome = "' + nomeEscapado + '"')
+          } catch (_) {}
+        }
+
+        if (
+          alunoRec &&
+          alunoRec.getBool('menor_ou_dependente') &&
+          alunoRec.getString('nome_responsavel') &&
+          alunoRec.getString('nome_responsavel').trim()
+        ) {
+          var nomeResp = alunoRec.getString('nome_responsavel').trim()
+          var telResp =
+            alunoRec.getString('whatsapp_responsavel') ||
+            alunoRec.getString('telefone_responsavel') ||
+            ''
+          var emailResp = alunoRec.getString('email_responsavel') || ''
+
+          return {
+            nome: nomeResp,
+            telefone: telResp || telDev,
+            email: emailResp || emailDev,
+            isResponsavel: true,
+            alunoNome: alunoRec.getString('nome') || nomeDev,
+          }
+        }
+
+        return {
+          nome: nomeDev,
+          telefone: telDev,
+          email: emailDev,
+          isResponsavel: false,
+          alunoNome: '',
+        }
+      }
+
+      function gerarMensagem(etapa, devedor, emitente, dest) {
+        var destinatario = dest || {
+          nome: devedor.getString('nome') || 'Cliente',
+          isResponsavel: false,
+          alunoNome: '',
+        }
+        var nome = destinatario.nome
         var valor = formatarMoeda(devedor.getFloat('valor_em_aberto'))
         var venc = formatarData(devedor.getString('data_vencimento'))
         var descricao = devedor.getString('descricao_divida') || ''
         var descTxt = descricao ? ' referente a ' + descricao : ''
         var parc = devedor.getInt('parcelas_em_aberto') || 1
         var parcTxt = parc > 1 ? ' (' + parc + ' parcelas)' : ''
+        var linhaAluno =
+          destinatario.isResponsavel && destinatario.alunoNome
+            ? '• *Referente ao aluno:* ' + destinatario.alunoNome + '\n'
+            : ''
         var telFinanceiroExibicao = '(67) 3272-5750 e (67) 99932-9516'
         var emailEmitenteExibicao = emitente.email || 'infolegis.contabil@gmail.com'
         var rodape =
@@ -133,6 +196,7 @@ routerAdd(
             ' junto à ' +
             emitente.nome +
             '.\n\n' +
+            linhaAluno +
             '• *Valor em aberto:* ' +
             valor +
             parcTxt +
@@ -153,6 +217,7 @@ routerAdd(
             'O vencimento da sua pendência' +
             descTxt +
             ' é hoje.\n\n' +
+            linhaAluno +
             '• *Valor:* ' +
             valor +
             parcTxt +
@@ -175,6 +240,7 @@ routerAdd(
             'Verificamos que a pendência' +
             descTxt +
             ' segue em aberto.\n\n' +
+            linhaAluno +
             '• *Valor em aberto:* ' +
             valor +
             parcTxt +
@@ -203,6 +269,7 @@ routerAdd(
           ', com vencimento em *' +
           venc +
           '*, permanece em aberto.\n\n' +
+          linhaAluno +
           'Para facilitar a regularização, preparamos condições especiais de acordo ' +
           'com parcelamento e possíveis descontos.\n\n' +
           'Responda *"QUERO ACORDAR"* para receber a proposta personalizada ou ' +
@@ -561,8 +628,10 @@ routerAdd(
         }
 
         var canal = reg.getString('canal') || 'WhatsApp'
-        var telefone = devedor.getString('whatsapp') || devedor.getString('telefone')
-        var email = devedor.getString('email')
+        var dest = resolverDestinatario(devedor)
+        var telefone =
+          dest.telefone || devedor.getString('whatsapp') || devedor.getString('telefone')
+        var email = dest.email || devedor.getString('email')
         var consentimento = devedor.getBool('consentimento_whatsapp')
 
         var resultadoEnvio = { ok: false, motivo: 'sem_canal' }
@@ -570,7 +639,7 @@ routerAdd(
         if (etapaDesejada === 'pos_vencimento') tom = 'Formal e Direto'
         if (etapaDesejada === 'proposta_acordo') tom = 'Firme'
 
-        var texto = gerarMensagem(etapaDesejada, devedor, emitente)
+        var texto = gerarMensagem(etapaDesejada, devedor, emitente, dest)
 
         if (canal === 'WhatsApp') {
           if (!consentimento) {
@@ -645,7 +714,7 @@ routerAdd(
 
           registrarHistorico(
             devedorId,
-            devedor.getString('nome'),
+            dest.nome || devedor.getString('nome'),
             canal,
             tom,
             texto,
