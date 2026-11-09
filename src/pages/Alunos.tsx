@@ -170,6 +170,12 @@ export default function Alunos() {
   const [nomeResponsavel, setNomeResponsavel] = useState('')
   const [cpfResponsavel, setCpfResponsavel] = useState('')
   const [rgResponsavel, setRgResponsavel] = useState('')
+  const [orgaoExpedidorResponsavel, setOrgaoExpedidorResponsavel] = useState('')
+  const [ufOrgaoResponsavel, setUfOrgaoResponsavel] = useState('')
+  const [telefoneResponsavel, setTelefoneResponsavel] = useState('')
+  const [whatsappResponsavel, setWhatsappResponsavel] = useState('')
+  const [emailResponsavel, setEmailResponsavel] = useState('')
+  const [enderecoResponsavel, setEnderecoResponsavel] = useState('')
 
   // Pagamento da Matrícula (separado do curso)
   const [temTaxaMatricula, setTemTaxaMatricula] = useState(false)
@@ -496,6 +502,12 @@ export default function Alunos() {
     setNomeResponsavel('')
     setCpfResponsavel('')
     setRgResponsavel('')
+    setOrgaoExpedidorResponsavel('')
+    setUfOrgaoResponsavel('')
+    setTelefoneResponsavel('')
+    setWhatsappResponsavel('')
+    setEmailResponsavel('')
+    setEnderecoResponsavel('')
     setTemTaxaMatricula(false)
     setValorMatricula('')
     setMeioPagamentoMatricula('pix')
@@ -531,6 +543,12 @@ export default function Alunos() {
     setNomeResponsavel(a.nome_responsavel || '')
     setCpfResponsavel(a.cpf_responsavel || '')
     setRgResponsavel(a.rg_responsavel || '')
+    setOrgaoExpedidorResponsavel(a.orgao_expedidor_responsavel || '')
+    setUfOrgaoResponsavel(a.uf_orgao_responsavel || '')
+    setTelefoneResponsavel(a.telefone_responsavel || '')
+    setWhatsappResponsavel(a.whatsapp_responsavel || '')
+    setEmailResponsavel(a.email_responsavel || '')
+    setEnderecoResponsavel(a.endereco_responsavel || '')
 
     const temMatr = Boolean(a.valor_matricula && a.valor_matricula > 0)
     setTemTaxaMatricula(temMatr)
@@ -686,6 +704,48 @@ export default function Alunos() {
       }
     }
 
+    // Responsável legal/financeiro como contratante: quando a matrícula é de
+    // menor/dependente, os dados do responsável são obrigatórios para
+    // identificar o contratante nos documentos.
+    if (menorOuDependente) {
+      if (!nomeResponsavel.trim()) {
+        toast({
+          title: 'Nome do responsável obrigatório',
+          description:
+            'Aluno menor de idade ou dependente: informe o nome completo do responsável financeiro (contratante).',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!cpfResponsavel.trim()) {
+        toast({
+          title: 'CPF do responsável obrigatório',
+          description:
+            'Aluno menor de idade ou dependente: informe o CPF do responsável financeiro (contratante).',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!enderecoResponsavel.trim()) {
+        toast({
+          title: 'Endereço do responsável obrigatório',
+          description:
+            'Aluno menor de idade ou dependente: informe o endereço completo do responsável financeiro (contratante).',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!telefoneResponsavel.trim() && !whatsappResponsavel.trim()) {
+        toast({
+          title: 'Contato do responsável obrigatório',
+          description:
+            'Informe ao menos um telefone ou WhatsApp do responsável financeiro (contratante).',
+          variant: 'destructive',
+        })
+        return
+      }
+    }
+
     setSalvando(true)
     try {
       const valMatriculaNum = temTaxaMatricula ? parseFloat(valorMatricula.replace(',', '.')) : 0
@@ -713,6 +773,22 @@ export default function Alunos() {
         nome_responsavel: menorOuDependente ? nomeResponsavel.trim() || undefined : undefined,
         cpf_responsavel: menorOuDependente ? cpfResponsavel.trim() || undefined : undefined,
         rg_responsavel: menorOuDependente ? rgResponsavel.trim() || undefined : undefined,
+        orgao_expedidor_responsavel: menorOuDependente
+          ? orgaoExpedidorResponsavel.trim() || undefined
+          : undefined,
+        uf_orgao_responsavel: menorOuDependente
+          ? ufOrgaoResponsavel.trim() || undefined
+          : undefined,
+        telefone_responsavel: menorOuDependente
+          ? telefoneResponsavel.trim() || undefined
+          : undefined,
+        whatsapp_responsavel: menorOuDependente
+          ? whatsappResponsavel.trim() || undefined
+          : undefined,
+        email_responsavel: menorOuDependente ? emailResponsavel.trim() || undefined : undefined,
+        endereco_responsavel: menorOuDependente
+          ? enderecoResponsavel.trim() || undefined
+          : undefined,
         valor_matricula:
           !isNaN(valMatriculaNum) && valMatriculaNum > 0 ? valMatriculaNum : undefined,
         meio_pagamento_matricula:
@@ -1571,12 +1647,16 @@ export default function Alunos() {
                   {menorOuDependente && (
                     <div className="pt-2 border-t border-indigo-500/20 space-y-3 animate-fade-in">
                       <p className="text-[11px] font-semibold text-indigo-300">
-                        Dados Pessoais do Responsável Legal / Financeiro:
+                        Dados Pessoais do Responsável Legal / Financeiro (CONTRATANTE) —
+                        obrigatórios:
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="space-y-1.5 sm:col-span-1">
-                          <Label htmlFor="nome-resp" className="text-xs font-medium text-slate-300">
-                            Nome do Responsável
+                          <Label
+                            htmlFor="nome-resp"
+                            className="text-xs font-semibold text-slate-300"
+                          >
+                            Nome Completo do Responsável *
                           </Label>
                           <Input
                             id="nome-resp"
@@ -1584,11 +1664,15 @@ export default function Alunos() {
                             value={nomeResponsavel}
                             onChange={(e) => setNomeResponsavel(e.target.value)}
                             className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                            required
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="cpf-resp" className="text-xs font-medium text-slate-300">
-                            CPF do Responsável
+                          <Label
+                            htmlFor="cpf-resp"
+                            className="text-xs font-semibold text-slate-300"
+                          >
+                            CPF do Responsável *
                           </Label>
                           <Input
                             id="cpf-resp"
@@ -1596,21 +1680,123 @@ export default function Alunos() {
                             value={cpfResponsavel}
                             onChange={(e) => setCpfResponsavel(formatarCpfInput(e.target.value))}
                             className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                            required
                           />
                         </div>
                         <div className="space-y-1.5">
                           <Label htmlFor="rg-resp" className="text-xs font-medium text-slate-300">
-                            RG do Responsável (Ficha)
+                            RG do Responsável
                           </Label>
                           <Input
                             id="rg-resp"
-                            placeholder="Órgão expedidor / UF"
+                            placeholder="Número do RG"
                             value={rgResponsavel}
                             onChange={(e) => setRgResponsavel(e.target.value)}
                             className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
                           />
                         </div>
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="orgao-resp"
+                            className="text-xs font-medium text-slate-300"
+                          >
+                            Órgão Expedidor
+                          </Label>
+                          <Input
+                            id="orgao-resp"
+                            placeholder="Ex.: SSP"
+                            value={orgaoExpedidorResponsavel}
+                            onChange={(e) => setOrgaoExpedidorResponsavel(e.target.value)}
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="uf-orgao-resp"
+                            className="text-xs font-medium text-slate-300"
+                          >
+                            UF do Órgão
+                          </Label>
+                          <Input
+                            id="uf-orgao-resp"
+                            placeholder="Ex.: MS"
+                            maxLength={2}
+                            value={ufOrgaoResponsavel}
+                            onChange={(e) =>
+                              setUfOrgaoResponsavel(e.target.value.toUpperCase().slice(0, 2))
+                            }
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="tel-resp"
+                            className="text-xs font-semibold text-slate-300"
+                          >
+                            Telefone do Responsável *
+                          </Label>
+                          <Input
+                            id="tel-resp"
+                            placeholder="(67) 99000-0000"
+                            value={telefoneResponsavel}
+                            onChange={(e) =>
+                              setTelefoneResponsavel(formatarTelefoneInput(e.target.value))
+                            }
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="zap-resp" className="text-xs font-medium text-slate-300">
+                            WhatsApp do Responsável
+                          </Label>
+                          <Input
+                            id="zap-resp"
+                            placeholder="(67) 99000-0000"
+                            value={whatsappResponsavel}
+                            onChange={(e) =>
+                              setWhatsappResponsavel(formatarTelefoneInput(e.target.value))
+                            }
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor="email-resp"
+                            className="text-xs font-medium text-slate-300"
+                          >
+                            E-mail do Responsável
+                          </Label>
+                          <Input
+                            id="email-resp"
+                            type="email"
+                            placeholder="responsavel@email.com"
+                            value={emailResponsavel}
+                            onChange={(e) => setEmailResponsavel(e.target.value)}
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                          />
+                        </div>
+                        <div className="space-y-1.5 sm:col-span-3">
+                          <Label
+                            htmlFor="endereco-resp"
+                            className="text-xs font-semibold text-slate-300"
+                          >
+                            Endereço Completo do Responsável *
+                          </Label>
+                          <Input
+                            id="endereco-resp"
+                            placeholder="Logradouro, número, complemento, bairro, cidade - UF, CEP"
+                            value={enderecoResponsavel}
+                            onChange={(e) => setEnderecoResponsavel(e.target.value)}
+                            className="bg-[#0B0C11] border-[#222736] text-slate-100 placeholder:text-slate-500"
+                            required
+                          />
+                        </div>
                       </div>
+                      <p className="text-[10px] text-indigo-300/80">
+                        Com responsável cadastrado, ele é o CONTRATANTE nos documentos: os dados do
+                        aluno permanecem separados, como beneficiário da matrícula.
+                      </p>
                     </div>
                   )}
                 </div>

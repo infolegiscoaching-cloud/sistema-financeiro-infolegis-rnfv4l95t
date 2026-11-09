@@ -659,6 +659,12 @@ export interface Aluno extends RecordModel {
   nome_responsavel?: string
   cpf_responsavel?: string
   rg_responsavel?: string
+  orgao_expedidor_responsavel?: string
+  uf_orgao_responsavel?: string
+  telefone_responsavel?: string
+  whatsapp_responsavel?: string
+  email_responsavel?: string
+  endereco_responsavel?: string
   // Pagamento da taxa/matrícula separado do parcelamento do curso
   valor_matricula?: number
   meio_pagamento_matricula?: MeioPagamentoAluno

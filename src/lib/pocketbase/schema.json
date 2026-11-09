@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-29T18:42:28.106Z",
+  "generatedAt": "2026-11-09T00:16:26.036Z",
   "collections": [
     {
       "name": "users",
@@ -1801,6 +1801,42 @@
         {
           "name": "data_ingresso",
           "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "orgao_expedidor_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "uf_orgao_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "whatsapp_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email_responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "endereco_responsavel",
+          "type": "text",
           "required": false,
           "system": false
         }
