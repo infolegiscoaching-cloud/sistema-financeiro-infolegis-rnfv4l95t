@@ -17,10 +17,15 @@ import {
 } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { FileText, Printer, UserCheck, CheckCircle2, AlertTriangle, Building } from 'lucide-react'
-import type { Aluno, ContaReceber } from '@/types/financeiro'
+import type { Aluno } from '@/types/financeiro'
 import type { GrupoContratante } from '@/services/cobrancasContratantes'
-import { gerarHtmlTermoBoletos, gerarHtmlContrato, gerarHtmlFicha } from '@/lib/documentosMatricula'
-import { imprimirHtml } from '@/lib/impressaoDocumento'
+import {
+  gerarHtmlTermoBoletos,
+  gerarHtmlContrato,
+  gerarHtmlFichaCadastral,
+} from '@/lib/documentosMatricula'
+import { imprimirDocumentoViaIframe } from '@/lib/impressaoDocumento'
+import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { useToast } from '@/hooks/use-toast'
 
 export interface GerarDocumentoContratanteModalProps {
@@ -37,6 +42,7 @@ export function GerarDocumentoContratanteModal({
   alunosCompletos,
 }: GerarDocumentoContratanteModalProps) {
   const { toast } = useToast()
+  const { emitente, nomenclaturasBoletos, nomenclaturasMultiBoletos } = useConfiguracoes()
 
   // Se tiver mais de um aluno vinculado, permite selecionar qual aluno é o beneficiário da emissão
   const [alunoSelecionadoId, setAlunoSelecionadoId] = useState<string>('')
@@ -51,43 +57,6 @@ export function GerarDocumentoContratanteModal({
     const idDesejado = alunoSelecionadoId || grupo.alunos[0].id
     return alunosCompletos.find((a) => a.id === idDesejado) || null
   }, [grupo, alunoSelecionadoId, alunosCompletos])
-
-  // Parcelas do aluno para o termo de boletos
-  const parcelasAluno = useMemo(() => {
-    if (!alunoAlvo) return []
-    // Se o grupo tiver cobranças associadas, podemos usar essas ou as geradas do valor do aluno
-    const cobrancasDoAluno = (grupo?.cobrancas || []).filter(
-      (c) => c.alunoId === alunoAlvo.id || (!c.alunoId && grupo?.alunos.length === 1),
-    )
-
-    if (cobrancasDoAluno.length > 0) {
-      return cobrancasDoAluno.map((c, idx) => ({
-        numero: idx + 1,
-        vencimento: c.conta.data_vencimento
-          ? new Date(c.conta.data_vencimento).toLocaleDateString('pt-BR')
-          : '—',
-        valor: Number(c.conta.valor || 0),
-        paga: c.conta.status === 'recebido',
-      }))
-    }
-
-    // Fallback calculado pelo número de parcelas
-    const num = alunoAlvo.numero_parcelas || 1
-    const vParc = Number(alunoAlvo.valor || 0) / (num || 1)
-    return Array.from({ length: num }, (_, i) => ({
-      numero: i + 1,
-      vencimento: 'A definir',
-      valor: vParc,
-      paga: false,
-    }))
-  }, [alunoAlvo, grupo])
-
-  const contasReceberDoAluno: ContaReceber[] = useMemo(() => {
-    if (!alunoAlvo || !grupo) return []
-    return grupo.cobrancas
-      .filter((c) => c.alunoId === alunoAlvo.id || (!c.alunoId && grupo.alunos.length === 1))
-      .map((c) => c.conta)
-  }, [alunoAlvo, grupo])
 
   const handleImprimir = async () => {
     if (!alunoAlvo) {
@@ -105,17 +74,37 @@ export function GerarDocumentoContratanteModal({
       let titulo = ''
 
       if (tipoDocumento === 'termo_boletos') {
-        html = gerarHtmlTermoBoletos(alunoAlvo, parcelasAluno, contasReceberDoAluno)
+        html = await gerarHtmlTermoBoletos({
+          aluno: alunoAlvo,
+          emitente,
+          nomenclaturasConfig: nomenclaturasMultiBoletos || nomenclaturasBoletos,
+        })
         titulo = `Termo_Boletos_${grupo?.nomeContratante || alunoAlvo.nome}`
       } else if (tipoDocumento === 'contrato') {
-        html = gerarHtmlContrato(alunoAlvo, parcelasAluno, contasReceberDoAluno)
+        html = await gerarHtmlContrato({
+          aluno: alunoAlvo,
+          emitente,
+        })
         titulo = `Contrato_${grupo?.nomeContratante || alunoAlvo.nome}`
       } else {
-        html = gerarHtmlFicha(alunoAlvo, parcelasAluno)
+        html = await gerarHtmlFichaCadastral({
+          aluno: alunoAlvo,
+          emitente,
+        })
         titulo = `Ficha_Cadastral_${grupo?.nomeContratante || alunoAlvo.nome}`
       }
 
-      await imprimirHtml(html, titulo)
+      imprimirDocumentoViaIframe(html, {
+        titulo: `${titulo} — Infolegis`,
+        aoErro: (erro) => {
+          console.error('Erro na impressão por iframe:', erro)
+          toast({
+            title: 'Erro na impressão',
+            description: 'Não foi possível acionar a janela de impressão.',
+            variant: 'destructive',
+          })
+        },
+      })
       toast({
         title: 'Documento gerado com sucesso',
         description: `O documento foi gerado com os dados do contratante: ${grupo?.nomeContratante}.`,
