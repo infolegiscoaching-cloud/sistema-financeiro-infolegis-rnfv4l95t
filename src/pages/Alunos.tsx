@@ -168,6 +168,10 @@ export default function Alunos() {
   const [alunoParaConfirmar, setAlunoParaConfirmar] = useState<Aluno | null>(null)
   const [confirmando, setConfirmando] = useState(false)
 
+  // Modal de Detalhes da Matrícula (Contratante atual, Beneficiário, Histórico e Ações)
+  const [modalDetalhesAberto, setModalDetalhesAberto] = useState(false)
+  const [alunoDetalhes, setAlunoDetalhes] = useState<Aluno | null>(null)
+
   // Modal de Documentos (Ficha Cadastral, Contrato, Termo de Boletos)
   const [modalDocumentosAberto, setModalDocumentosAberto] = useState(false)
   const [alunoDocumentos, setAlunoDocumentos] = useState<Aluno | null>(null)
@@ -1267,26 +1271,27 @@ export default function Alunos() {
                           </button>
                           {condicaoAtualMatricula(a) === 'menor_dependente' ? (
                             <Badge
-                              className="bg-amber-500/10 text-amber-700 border border-amber-300 text-[10px] font-semibold py-0 cursor-pointer hover:bg-amber-500/20"
+                              className="bg-amber-500/15 text-amber-700 border border-amber-400/60 text-[10px] font-semibold py-0.5 px-2 cursor-pointer hover:bg-amber-500/25 transition-colors inline-flex items-center gap-1"
                               onClick={() => {
                                 setAlunoDetalhes(a)
                                 setModalDetalhesAberto(true)
                               }}
-                              title={`Contratante: ${a.nome_responsavel || 'Responsável'}. Clique para detalhes.`}
+                              title={`Condição: Menor / Dependente. Contratante: ${a.nome_responsavel || 'Responsável'}. Clique para gerenciar.`}
                             >
-                              Resp.: {a.nome_responsavel || 'Dependente'}
+                              <ShieldCheck className="h-3 w-3 text-amber-600" />
+                              <span>Resp.: {a.nome_responsavel || 'Dependente'}</span>
                             </Badge>
                           ) : (
                             <Badge
-                              variant="outline"
-                              className="text-[10px] border-slate-200 text-slate-500 py-0 cursor-pointer hover:bg-slate-100"
+                              className="bg-emerald-500/10 text-emerald-700 border border-emerald-300 text-[10px] font-semibold py-0.5 px-2 cursor-pointer hover:bg-emerald-500/20 transition-colors inline-flex items-center gap-1"
                               onClick={() => {
                                 setAlunoDetalhes(a)
                                 setModalDetalhesAberto(true)
                               }}
-                              title="O próprio aluno é o contratante. Clique para detalhes."
+                              title="Condição: Maior / Independente. O próprio aluno é o contratante financeiro. Clique para gerenciar."
                             >
-                              Próprio aluno
+                              <UserCheck className="h-3 w-3 text-emerald-600" />
+                              <span>Próprio aluno</span>
                             </Badge>
                           )}
                         </div>
@@ -1472,16 +1477,17 @@ export default function Alunos() {
                           )}
 
                           <Button
-                            variant="ghost"
-                            size="icon"
+                            variant="outline"
+                            size="sm"
                             onClick={() => {
                               setAlunoDetalhes(a)
                               setModalDetalhesAberto(true)
                             }}
-                            className="h-7 w-7 text-slate-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded shrink-0"
-                            title="Detalhes da matrícula e condição contratante/beneficiário"
+                            className="h-7 px-2 text-[11px] font-semibold text-[#D4AF37] border-[#D4AF37]/40 bg-[#D4AF37]/5 hover:bg-[#D4AF37]/15 rounded shrink-0 gap-1"
+                            title="Ver detalhes da matrícula, contratante atual, beneficiário e histórico"
                           >
                             <Info className="h-3.5 w-3.5" />
+                            <span>Detalhes</span>
                           </Button>
                           <Button
                             variant="ghost"
