@@ -635,6 +635,28 @@ export interface AssinaturaDocumento extends RecordModel {
   }
 }
 
+/**
+ * Item do histórico de mudanças de condição aluno/responsável da matrícula.
+ * Persistido em alunos.historico_condicao (JSON), padrão historico_recebimentos.
+ */
+export interface ItemHistoricoCondicao {
+  data: string // ISO
+  de: 'menor_dependente' | 'maior_independente'
+  para: 'menor_dependente' | 'maior_independente'
+  contratante_anterior_nome?: string
+  contratante_anterior_cpf?: string
+  contratante_novo_nome?: string
+  contratante_novo_cpf?: string
+  motivo?: string
+  usuario?: string
+}
+
+export function rotuloCondicao(condicao?: string): string {
+  return condicao === 'menor_dependente'
+    ? 'Menor de idade ou dependente financeiro'
+    : 'Maior e independente'
+}
+
 export interface Aluno extends RecordModel {
   nome: string
   cpf?: string
@@ -665,6 +687,7 @@ export interface Aluno extends RecordModel {
   whatsapp_responsavel?: string
   email_responsavel?: string
   endereco_responsavel?: string
+  historico_condicao?: ItemHistoricoCondicao[]
   // Pagamento da taxa/matrícula separado do parcelamento do curso
   valor_matricula?: number
   meio_pagamento_matricula?: MeioPagamentoAluno

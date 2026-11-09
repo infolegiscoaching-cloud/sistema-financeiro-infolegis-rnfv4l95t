@@ -76,7 +76,17 @@ import type {
   MeioPagamentoAluno,
   CursoTreinamentoCatalogo,
 } from '@/types/financeiro'
-import { formatarMoeda, formatarData } from '@/types/financeiro'
+import {
+  formatarMoeda,
+  formatarData,
+  formatarDataHora,
+  type ItemHistoricoCondicao,
+} from '@/types/financeiro'
+import {
+  alterarCondicaoMatricula,
+  alunoPassouSerContratante,
+  condicaoAtualMatricula,
+} from '@/services/alunos'
 
 export interface CursoAdicionalSelecionado {
   cursoId: string

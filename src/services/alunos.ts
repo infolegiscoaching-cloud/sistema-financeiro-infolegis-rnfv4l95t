@@ -7,7 +7,9 @@ import type {
   StatusAluno,
   TipoPagamentoReceber,
   ConfiguracoesEmitente,
+  ItemHistoricoCondicao,
 } from '@/types/financeiro'
+import { rotuloCondicao } from '@/types/financeiro'
 import {
   parseNomenclaturasConfig,
   parseNomenclaturasMultiConfig,
@@ -221,6 +223,123 @@ async function sincronizarCliente(aluno: Aluno): Promise<string | undefined> {
     console.warn('Não foi possível sincronizar o aluno como cliente:', err)
     return undefined
   }
+}
+
+/**
+ * Condição atual da matrícula: 'menor_dependente' (responsável é o contratante)
+ * ou 'maior_independente' (o próprio aluno é o contratante).
+ */
+export function condicaoAtualMatricula(
+  aluno: Pick<Aluno, 'menor_ou_dependente' | 'nome_responsavel'>,
+): 'menor_dependente' | 'maior_independente' {
+  return aluno.menor_ou_dependente && (aluno.nome_responsavel || '').trim()
+    ? 'menor_dependente'
+    : 'maior_independente'
+}
+
+/**
+ * ALTERAR CONDIÇÃO DA MATRÍCULA (maior/independente <-> menor/dependente).
+ * Registra a mudança no histórico persistido (alunos.historico_condicao),
+ * preserva os dados do responsável (nunca apaga os campos dele) e devolve a
+ * matrícula atualizada. Documentos já emitidos não são alterados: apenas a
+ * próxima geração usará o contratante novo, pois a geração lê o banco na hora.
+ */
+export async function alterarCondicaoMatricula(
+  alunoId: string,
+  novaCondicao: 'menor_dependente' | 'maior_independente',
+  usuario?: string,
+): Promise<Aluno> {
+  const aluno = await pb.collection('alunos').getOne<Aluno>(alunoId, { expand: 'turma' })
+  const condicaoAnterior = condicaoAtualMatricula(aluno)
+  if (condicaoAnterior === novaCondicao) {
+    return aluno
+  }
+
+  const responsavelNome = (aluno.nome_responsavel || '').trim()
+  if (novaCondicao === 'menor_dependente' && !responsavelNome) {
+    throw new Error(
+      'Para marcar como menor/dependente, cadastre primeiro os dados do responsável financeiro (contratante) na edição da matrícula.',
+    )
+  }
+
+  const historicoAtual = Array.isArray(aluno.historico_condicao) ? aluno.historico_condicao : []
+
+  const entrada: ItemHistoricoCondicao = {
+    data: new Date().toISOString(),
+    de: condicaoAnterior,
+    para: novaCondicao,
+    contratante_anterior_nome:
+      condicaoAnterior === 'menor_dependente' ? responsavelNome : (aluno.nome || '').trim(),
+    contratante_anterior_cpf:
+      condicaoAnterior === 'menor_dependente' ? aluno.cpf_responsavel || '' : aluno.cpf || '',
+    contratante_novo_nome:
+      novaCondicao === 'menor_dependente' ? responsavelNome : (aluno.nome || '').trim(),
+    contratante_novo_cpf:
+      novaCondicao === 'menor_dependente' ? aluno.cpf_responsavel || '' : aluno.cpf || '',
+    usuario,
+  }
+
+  const atualizado = await pb.collection('alunos').update<Aluno>(
+    alunoId,
+    {
+      menor_ou_dependente: novaCondicao === 'menor_dependente',
+      historico_condicao: [...historicoAtual, entrada],
+    },
+    { expand: 'turma' },
+  )
+
+  auditService.registrar({
+    acao: 'Alteração de Condição da Matrícula',
+    area: 'Alunos & Matrículas',
+    detalhe: `Matrícula de "${aluno.nome}" alterada de ${rotuloCondicao(condicaoAnterior)} para ${rotuloCondicao(novaCondicao)}. Contratante passa a ser ${entrada.contratante_novo_nome || '—'}.`,
+  })
+
+  return atualizado
+}
+
+/**
+ * "Aluno passou a ser o contratante" (ex.: completou 18 anos).
+ * Desmarca a condição de dependente, PRESERVA todos os dados do responsável
+ * nos campos dele (nada é apagado) e registra no histórico o responsável como
+ * contratante anterior, para consulta.
+ */
+export async function alunoPassouSerContratante(alunoId: string, usuario?: string): Promise<Aluno> {
+  const aluno = await pb.collection('alunos').getOne<Aluno>(alunoId, { expand: 'turma' })
+  if (!condicaoAtualMatricula(aluno).startsWith('menor')) {
+    throw new Error('Esta matrícula já está com o aluno como contratante.')
+  }
+
+  const responsavelNome = (aluno.nome_responsavel || '').trim()
+  const historicoAtual = Array.isArray(aluno.historico_condicao) ? aluno.historico_condicao : []
+
+  const entrada: ItemHistoricoCondicao = {
+    data: new Date().toISOString(),
+    de: 'menor_dependente',
+    para: 'maior_independente',
+    contratante_anterior_nome: responsavelNome,
+    contratante_anterior_cpf: aluno.cpf_responsavel || '',
+    contratante_novo_nome: (aluno.nome || '').trim(),
+    contratante_novo_cpf: aluno.cpf || '',
+    motivo: 'Aluno passou a ser o contratante (ex.: completou 18 anos)',
+    usuario,
+  }
+
+  const atualizado = await pb.collection('alunos').update<Aluno>(
+    alunoId,
+    {
+      menor_ou_dependente: false,
+      historico_condicao: [...historicoAtual, entrada],
+    },
+    { expand: 'turma' },
+  )
+
+  auditService.registrar({
+    acao: 'Aluno passou a ser o contratante',
+    area: 'Alunos & Matrículas',
+    detalhe: `Matrícula de "${aluno.nome}": ${responsavelNome || 'responsável'} registrado como contratante anterior; aluno passa a ser o contratante.`,
+  })
+
+  return atualizado
 }
 
 // Helper para calcular datas de parcelas mês a mês a partir da data inicial
