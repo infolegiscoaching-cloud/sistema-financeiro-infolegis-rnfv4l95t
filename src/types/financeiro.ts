@@ -698,9 +698,44 @@ export interface Aluno extends RecordModel {
   documentos_gerados?: boolean
   data_documentos_gerados?: string
   documentos_lista?: string
+  doc_detalhes_gerados?: DetalheDocumentosAluno
   expand?: {
     turma?: Turma
   }
+}
+
+export type TipoDocumentoOficial = 'ficha_cadastral' | 'contrato' | 'termo_boletos'
+
+export interface ItemStatusDocumento {
+  gerado: boolean
+  data?: string
+}
+
+export interface DetalheDocumentosAluno {
+  ultima_geracao?: string
+  ficha_cadastral?: ItemStatusDocumento
+  contrato?: ItemStatusDocumento
+  termo_boletos?: ItemStatusDocumento
+}
+
+export interface RegistroGeracaoDocumentosLote extends RecordModel {
+  turma_id?: string
+  turma_nome?: string
+  turma?: string
+  total_alunos: number
+  total_documentos: number
+  total_sucesso: number
+  total_erros: number
+  tipos_documentos: TipoDocumentoOficial[]
+  detalhes: Array<{
+    aluno_id: string
+    aluno_nome: string
+    documentos_gerados: TipoDocumentoOficial[]
+    status: 'sucesso' | 'erro' | 'parcial'
+    erro?: string
+  }>
+  usuario?: string
+  status: 'concluido' | 'concluido_com_erros' | 'erro'
 }
 
 // -------------------------------------------------------------

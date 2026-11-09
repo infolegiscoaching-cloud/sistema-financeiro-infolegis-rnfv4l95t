@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-09T02:04:02.156Z",
+  "generatedAt": "2026-11-09T02:45:55.766Z",
   "collections": [
     {
       "name": "users",
@@ -1845,6 +1845,12 @@
           "type": "json",
           "required": false,
           "system": false
+        },
+        {
+          "name": "doc_detalhes_gerados",
+          "type": "json",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -3403,6 +3409,19 @@
         "CREATE INDEX idx_am_conv ON agent_messages (conversation_id)",
         "CREATE INDEX idx_am_user ON agent_messages (user)"
       ]
+    },
+    {
+      "name": "geracoes_documentos_lote",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.id != \"\"",
+        "update": "@request.auth.id != \"\"",
+        "delete": "@request.auth.id != \"\""
+      },
+      "fields": [],
+      "indexes": []
     }
   ]
 }

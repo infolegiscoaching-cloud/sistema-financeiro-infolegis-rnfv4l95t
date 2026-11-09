@@ -54,6 +54,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useRealtime } from '@/hooks/use-realtime'
 import { useAuth } from '@/contexts/AuthContext'
 import { ConfirmarDescarteDialog } from '@/components/ConfirmarDescarteDialog'
+import { GerarDocumentosLoteModal } from '@/components/GerarDocumentosLoteModal'
 import { turmasService, type TurmaInput } from '@/services/turmas'
 import { alunosService } from '@/services/alunos'
 import {
@@ -113,6 +114,10 @@ export default function Turmas() {
   const [turmaEmEdicao, setTurmaEmEdicao] = useState<Turma | null>(null)
   const [turmaParaExcluir, setTurmaParaExcluir] = useState<Turma | null>(null)
   const [salvandoTurma, setSalvandoTurma] = useState(false)
+
+  // Modal de Geração de Documentos em Lote por Turma
+  const [modalDocumentosLoteAberto, setModalDocumentosLoteAberto] = useState(false)
+  const [turmaParaDocumentosLote, setTurmaParaDocumentosLote] = useState<Turma | null>(null)
 
   // Formulário Turma
   const [nomeTurma, setNomeTurma] = useState('')
@@ -967,6 +972,19 @@ export default function Turmas() {
 
                           <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setTurmaParaDocumentosLote(t)
+                                  setModalDocumentosLoteAberto(true)
+                                }}
+                                className="h-7 px-2 text-[11px] font-semibold text-[#D4AF37] border-[#D4AF37]/40 bg-[#D4AF37]/5 hover:bg-[#D4AF37]/15 rounded shrink-0 gap-1"
+                                title="Gerar Ficha, Contrato e Termo em lote para os alunos desta turma"
+                              >
+                                <FileCheck className="h-3.5 w-3.5 text-[#D4AF37]" />
+                                <span className="hidden sm:inline">Docs em Lote</span>
+                              </Button>
                               <Link to={`/alunos?turma=${t.id}`} title="Ver alunos desta turma">
                                 <Button
                                   variant="ghost"
