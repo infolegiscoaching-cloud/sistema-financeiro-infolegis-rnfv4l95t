@@ -100,6 +100,7 @@ import {
   alunoPassouSerContratante,
   condicaoAtualMatricula,
 } from '@/services/alunos'
+import { obterStatusDocumentosAluno } from '@/services/documentosLote'
 import { useAuth } from '@/contexts/AuthContext'
 import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 
@@ -154,6 +155,7 @@ export default function Alunos() {
   const [filtroTurma, setFiltroTurma] = useState<string>(searchParams.get('turma') || 'todas')
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
   const [filtroForma, setFiltroForma] = useState<string>('todos')
+  const [somenteDocumentosPendentes, setSomenteDocumentosPendentes] = useState<boolean>(false)
 
   // Modais de CRUD
   const [modalAberto, setModalAberto] = useState(false)
@@ -321,8 +323,12 @@ export default function Alunos() {
     const total = alunos.length
     const pendentes = alunos.filter((a) => a.status === 'pendente').length
     const matriculados = alunos.filter((a) => a.status === 'matriculado').length
+    const comDocPendente = alunos.filter((a) => {
+      const st = obterStatusDocumentosAluno(a)
+      return st.temPendente
+    }).length
     const valorTotalContratado = alunos.reduce((acc, a) => acc + Number(a.valor || 0), 0)
-    return { total, pendentes, matriculados, valorTotalContratado }
+    return { total, pendentes, matriculados, comDocPendente, valorTotalContratado }
   }, [alunos])
 
   // Filtragem da tabela
@@ -336,6 +342,12 @@ export default function Alunos() {
       }
       if (filtroForma !== 'todos' && a.forma_pagamento !== filtroForma) {
         return false
+      }
+      if (somenteDocumentosPendentes) {
+        const st = obterStatusDocumentosAluno(a)
+        if (!st.temPendente) {
+          return false
+        }
       }
       if (busca.trim()) {
         const termo = busca.toLowerCase()
@@ -352,7 +364,7 @@ export default function Alunos() {
       }
       return true
     })
-  }, [alunos, filtroTurma, filtroStatus, filtroForma, busca])
+  }, [alunos, filtroTurma, filtroStatus, filtroForma, somenteDocumentosPendentes, busca])
 
   // Verificar se o formulário do aluno foi alterado
   const isAlunoDirty = useMemo(() => {
@@ -1219,6 +1231,37 @@ export default function Alunos() {
                   </SelectItem>
                 </SelectContent>
               </Select>
+
+              {/* Botão Atalho: Somente com documentos pendentes */}
+              <Button
+                type="button"
+                variant={somenteDocumentosPendentes ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setSomenteDocumentosPendentes((prev) => !prev)}
+                className={`h-9 px-3 text-xs font-semibold gap-1.5 transition-all ${
+                  somenteDocumentosPendentes
+                    ? 'bg-[#D4AF37] hover:bg-[#b8952b] text-slate-950 shadow-xs'
+                    : 'bg-white hover:bg-amber-500/10 text-slate-700 border-[#E5E9F0]'
+                }`}
+                title="Filtrar matrículas com ficha, contrato ou termo de boletos ainda pendentes de geração"
+              >
+                <FileText
+                  className={`h-3.5 w-3.5 ${somenteDocumentosPendentes ? 'text-slate-950' : 'text-[#D4AF37]'}`}
+                />
+                <span>Somente docs pendentes</span>
+                {metricas.comDocPendente > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className={`text-[10px] px-1.5 py-0 h-4 min-w-[16px] font-bold ${
+                      somenteDocumentosPendentes
+                        ? 'bg-slate-950/20 text-slate-950'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {metricas.comDocPendente}
+                  </Badge>
+                )}
+              </Button>
             </div>
           </div>
         </CardContent>

@@ -16,6 +16,7 @@ import {
   Power,
   Coins,
   FileText,
+  FileCheck,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'
@@ -1730,6 +1731,20 @@ export default function Turmas() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MODAL DE GERAÇÃO DE DOCUMENTOS EM LOTE POR TURMA */}
+      <GerarDocumentosLoteModal
+        aberto={modalDocumentosLoteAberto}
+        onOpenChange={(aberto) => {
+          setModalDocumentosLoteAberto(aberto)
+          if (!aberto) setTurmaParaDocumentosLote(null)
+        }}
+        turma={turmaParaDocumentosLote}
+        alunos={alunos}
+        onConcluido={async () => {
+          await carregarDados()
+        }}
+      />
     </div>
   )
 }

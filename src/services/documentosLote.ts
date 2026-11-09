@@ -1,17 +1,17 @@
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import type {
   Aluno,
   TipoDocumentoOficial,
   RegistroGeracaoDocumentosLote,
   DetalheDocumentosAluno,
 } from '@/types/financeiro'
+import type { DadosEmitenteFormatados } from '@/contexts/ConfiguracoesContext'
+import type { NomenclaturasConfigMap } from '@/lib/nomenclaturaBoletos'
 import {
   gerarHtmlFichaCadastral,
   gerarHtmlContrato,
   gerarHtmlTermoBoletos,
   renderizarPaginasEmPdf,
-  type DadosEmitenteFormatados,
-  type NomenclaturasConfigMap,
 } from '@/lib/documentosMatricula'
 
 export interface ProgressoGeracaoLote {
