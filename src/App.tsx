@@ -35,6 +35,7 @@ import ImportarDados from '@/pages/ImportarDados'
 import PrestacaoContas from '@/pages/PrestacaoContas'
 import GestaoOperadores from '@/pages/GestaoOperadores'
 import RelatorioTurma from '@/pages/RelatorioTurma'
+import CobrancasContratante from '@/pages/CobrancasContratante'
 import Login from '@/pages/Login'
 import Cadastro from '@/pages/Cadastro'
 import AceitarConvite from '@/pages/AceitarConvite'
@@ -87,6 +88,9 @@ const App = () => (
                   </Route>
                   <Route element={<ProtectedRoute requiredArea="renegociacoes" />}>
                     <Route path="/renegociacoes" element={<Renegociacoes />} />
+                  </Route>
+                  <Route element={<ProtectedRoute requiredArea="cobrancas-contratante" />}>
+                    <Route path="/cobrancas-contratante" element={<CobrancasContratante />} />
                   </Route>
                   <Route element={<ProtectedRoute requiredArea="relatorio-turma" />}>
                     <Route path="/relatorio-turma" element={<RelatorioTurma />} />

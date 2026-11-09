@@ -37,6 +37,7 @@ export type AreaSistemaId =
   | 'importar-dados'
   | 'gestao-operadores'
   | 'prestacao-contas'
+  | 'cobrancas-contratante'
   | 'configuracoes'
 
 export interface DefinicaoArea {
@@ -90,6 +91,14 @@ export const AREAS_SISTEMA: DefinicaoArea[] = [
     nome: 'Acordos de Renegociação',
     path: '/renegociacoes',
     descricao: 'Parcelamento de dívidas em atraso com identificador RENEG e controle de títulos.',
+    acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
+  },
+  {
+    id: 'cobrancas-contratante',
+    nome: 'Cobranças por Contratante',
+    path: '/cobrancas-contratante',
+    descricao:
+      'Visão consolidada de cobranças agrupadas por responsável financeiro e beneficiários.',
     acoesDisponiveis: ['consultar', 'cadastrar', 'editar', 'excluir'],
   },
   {

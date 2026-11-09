@@ -144,6 +144,9 @@ function obterDadosContratante(aluno: Aluno): {
   }
 }
 
+// Helper exportado para vincular ou buscar cliente PF correspondente ao aluno/contratante
+export { isDependenteMatricula, obterDadosContratante, sincronizarCliente }
+
 // Helper para vincular ou buscar cliente PF correspondente ao aluno
 async function sincronizarCliente(aluno: Aluno): Promise<string | undefined> {
   try {

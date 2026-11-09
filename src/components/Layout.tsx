@@ -120,6 +120,12 @@ const navSections: NavSectionDef[] = [
         areaId: 'contas-receber',
       },
       {
+        name: 'Cobranças por Contratante',
+        path: '/cobrancas-contratante',
+        icon: UserCheck,
+        areaId: 'cobrancas-contratante',
+      },
+      {
         name: 'Saldos e Caixa PJ/PF',
         path: '/contas',
         icon: Landmark,
