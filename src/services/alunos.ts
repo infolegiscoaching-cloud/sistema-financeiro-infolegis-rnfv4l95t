@@ -110,24 +110,58 @@ async function obterContaCaixa(): Promise<string | undefined> {
   return undefined
 }
 
+// Regra permanente: quando o aluno é menor de idade ou dependente financeiro, o RESPONSÁVEL
+// é o contratante — nome/CPF/telefone/e-mail/endereço dele devem ir para cliente, boletos,
+// termos e contas a receber; sem dependente, tudo segue com os dados do próprio aluno.
+function isDependenteMatricula(aluno: Aluno): boolean {
+  return Boolean(aluno.menor_ou_dependente) && Boolean((aluno.nome_responsavel || '').trim())
+}
+
+function obterDadosContratante(aluno: Aluno): {
+  nome: string
+  cpf: string
+  telefone: string
+  email: string
+  endereco: string
+} {
+  if (isDependenteMatricula(aluno)) {
+    return {
+      nome: (aluno.nome_responsavel || '').trim(),
+      cpf: aluno.cpf_responsavel || '',
+      telefone: aluno.telefone_responsavel || aluno.whatsapp_responsavel || '',
+      email: aluno.email_responsavel || '',
+      endereco: aluno.endereco_responsavel || '',
+    }
+  }
+  return {
+    nome: aluno.nome || '',
+    cpf: aluno.cpf || '',
+    telefone: aluno.telefone || '',
+    email: aluno.email || '',
+    endereco: aluno.endereco || '',
+  }
+}
+
 // Helper para vincular ou buscar cliente PF correspondente ao aluno
 async function sincronizarCliente(aluno: Aluno): Promise<string | undefined> {
   try {
-    const cpfLimpo = (aluno.cpf || '').replace(/\D/g, '')
+    const contratante = obterDadosContratante(aluno)
+    const cpfLimpo = (contratante.cpf || '').replace(/\D/g, '')
     // 1. Tentar localizar por CPF (campo cpf ou cpf_cnpj) se houver
     if (cpfLimpo.length === 11) {
       try {
         const achadoPorCpf = await pb
           .collection('clientes')
           .getFirstListItem(
-            `cpf ~ "${cpfLimpo}" || cpf_cnpj ~ "${cpfLimpo}" || cpf_cnpj = "${aluno.cpf?.trim()}"`,
+            `cpf ~ "${cpfLimpo}" || cpf_cnpj ~ "${cpfLimpo}" || cpf_cnpj = "${contratante.cpf?.trim()}"`,
           )
         if (achadoPorCpf) {
           // Atualiza dados faltantes se necessário
           const atualizacoes: Record<string, string> = {}
-          if (!achadoPorCpf.telefone && aluno.telefone) atualizacoes.telefone = aluno.telefone
-          if (!achadoPorCpf.email && aluno.email) atualizacoes.email = aluno.email
-          if (!achadoPorCpf.cpf && aluno.cpf) atualizacoes.cpf = aluno.cpf
+          if (!achadoPorCpf.telefone && contratante.telefone)
+            atualizacoes.telefone = contratante.telefone
+          if (!achadoPorCpf.email && contratante.email) atualizacoes.email = contratante.email
+          if (!achadoPorCpf.cpf && contratante.cpf) atualizacoes.cpf = contratante.cpf
           if (Object.keys(atualizacoes).length > 0) {
             await pb
               .collection('clientes')
@@ -142,18 +176,19 @@ async function sincronizarCliente(aluno: Aluno): Promise<string | undefined> {
     }
 
     // 2. Tentar por nome exato (ou formatado)
-    if (aluno.nome && aluno.nome.trim()) {
+    if (contratante.nome && contratante.nome.trim()) {
       try {
-        const nomeEscapado = aluno.nome.trim().replace(/"/g, '\\"')
+        const nomeEscapado = contratante.nome.trim().replace(/"/g, '\\"')
         const achadoPorNome = await pb
           .collection('clientes')
           .getFirstListItem(`nome = "${nomeEscapado}"`)
         if (achadoPorNome) {
           const atualizacoes: Record<string, string> = {}
-          if (!achadoPorNome.cpf_cnpj && aluno.cpf) atualizacoes.cpf_cnpj = aluno.cpf
-          if (!achadoPorNome.cpf && aluno.cpf) atualizacoes.cpf = aluno.cpf
-          if (!achadoPorNome.telefone && aluno.telefone) atualizacoes.telefone = aluno.telefone
-          if (!achadoPorNome.email && aluno.email) atualizacoes.email = aluno.email
+          if (!achadoPorNome.cpf_cnpj && contratante.cpf) atualizacoes.cpf_cnpj = contratante.cpf
+          if (!achadoPorNome.cpf && contratante.cpf) atualizacoes.cpf = contratante.cpf
+          if (!achadoPorNome.telefone && contratante.telefone)
+            atualizacoes.telefone = contratante.telefone
+          if (!achadoPorNome.email && contratante.email) atualizacoes.email = contratante.email
           if (Object.keys(atualizacoes).length > 0) {
             await pb
               .collection('clientes')
@@ -169,15 +204,17 @@ async function sincronizarCliente(aluno: Aluno): Promise<string | undefined> {
 
     // 3. Se não existir, cadastrar cliente PF correspondente
     const novoCliente = await pb.collection('clientes').create({
-      nome: aluno.nome.trim(),
+      nome: contratante.nome.trim(),
       tipo: 'pf',
-      cpf: aluno.cpf || '',
-      cpf_cnpj: aluno.cpf || '',
-      telefone: aluno.telefone || '',
-      whatsapp: aluno.telefone || '',
-      email: aluno.email || '',
-      endereco: aluno.endereco || '',
-      observacao: 'Cadastrado automaticamente via Matrícula de Aluno.',
+      cpf: contratante.cpf || '',
+      cpf_cnpj: contratante.cpf || '',
+      telefone: contratante.telefone || '',
+      whatsapp: contratante.telefone || '',
+      email: contratante.email || '',
+      endereco: contratante.endereco || '',
+      observacao: isDependenteMatricula(aluno)
+        ? 'Cadastrado automaticamente via Matrícula de Aluno (responsável financeiro).'
+        : 'Cadastrado automaticamente via Matrícula de Aluno.',
     })
     return novoCliente.id
   } catch (err) {
@@ -386,8 +423,9 @@ export const alunosService = {
       prefixoCurso = obterPrefixoCurso(turmaCurso)
     }
 
-    // Sincronizar cliente PF
+    // Sincronizar cliente PF (contratante = responsável quando aluno menor/dependente)
     const clienteId = await sincronizarCliente(aluno)
+    const nomeContratante = obterDadosContratante(aluno).nome || aluno.nome
 
     // Obter conta caixa destino para recebimento à vista
     const contaCaixaId = await obterContaCaixa()
@@ -410,7 +448,7 @@ export const alunosService = {
       const contaDestino = aluno.matricula_paga ? contaCaixaId || null : null
 
       await pb.collection('contas_receber').create({
-        descricao: `Taxa de Matrícula — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} (Meio: ${meioMatriculaLabel})`,
+        descricao: `Taxa de Matrícula — ${nomeContratante} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} (Meio: ${meioMatriculaLabel})`,
         setor: 'cursos_treinamentos',
         origem: turmaCurso,
         curso: turmaCurso,
@@ -439,7 +477,7 @@ export const alunosService = {
         : new Date().toISOString().slice(0, 10)
       const dataIso = `${dataVenc} 12:00:00.000Z`
 
-      const descricao = `Curso à vista — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} | Meio: ${meioLabel}`
+      const descricao = `Curso à vista — ${nomeContratante} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} | Meio: ${meioLabel}`
 
       // Gera UMA conta a receber marcada como RECEBIDA com a conta de caixa associada
       await pb.collection('contas_receber').create({
@@ -489,7 +527,7 @@ export const alunosService = {
         }
 
         const sufixoTitulo = identificadorTitulo ? ` | Título: ${identificadorTitulo}` : ''
-        const descricao = `Parcela ${parcelaNum}/${numParcelas} — ${aluno.nome} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} (Meio: ${meioLabel})${sufixoTitulo}`
+        const descricao = `Parcela ${parcelaNum}/${numParcelas} — ${nomeContratante} | Turma: ${turmaNome} | ${turmaTipoLabel}: ${turmaCurso} (Meio: ${meioLabel})${sufixoTitulo}`
 
         // Gera UMA conta a receber POR PARCELA, status 'pendente', SEM entrada no caixa imediata
         await pb.collection('contas_receber').create({

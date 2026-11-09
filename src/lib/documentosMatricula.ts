@@ -318,23 +318,23 @@ export async function gerarHtmlFichaCadastral(params: DocumentosMatriculaParams)
       <table style="width: 100%; border-collapse: collapse; border: 1.2px solid #000000; margin-top: 1px; margin-bottom: 3px; font-size: 8.5pt; line-height: 1.5; text-align: center;">
         <tr style="border-bottom: 1px solid #000000;">
           <td style="width: 58%; padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
-            <strong>Nome do Responsável:</strong> ${nomeResponsavel || aluno.nome || ''}
+            <strong>Nome do Responsável:</strong> ${nomeResponsavel || '—'}
           </td>
           <td style="width: 42%; padding: 2px 6px; text-align: center;">
-            <strong>CPF do Responsável:</strong> ${cpfResponsavel || aluno.cpf || ''}
+            <strong>CPF do Responsável:</strong> ${cpfResponsavel || '—'}
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #000000;">
           <td colspan="2" style="padding: 2px 6px; text-align: center;">
-            <strong>Endereço:</strong> ${aluno.endereco || ''}
+            <strong>Endereço:</strong> ${aluno.endereco_responsavel || '—'}
           </td>
         </tr>
         <tr>
           <td style="padding: 2px 6px; border-right: 1px solid #000000; text-align: center;">
-            <strong>Contato:</strong> ${aluno.telefone || ''}
+            <strong>Contato:</strong> ${aluno.telefone_responsavel || aluno.whatsapp_responsavel || '—'}
           </td>
           <td style="padding: 2px 6px; text-align: center;">
-            <strong>E-mail:</strong> ${aluno.email || ''}
+            <strong>E-mail:</strong> ${aluno.email_responsavel || '—'}
           </td>
         </tr>
       </table>
@@ -573,7 +573,20 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
   const logoProcessada = await getLogoInfolegisProcessadaDataUrl()
 
   const cursoNome = aluno.expand?.turma?.curso || 'Informática'
-  const endAluno = aluno.endereco || 'Sidrolândia/MS, CEP 79.170-000'
+
+  // Contratante/declarante: quando o aluno é menor/dependente, quem declara e assina é o
+  // responsável financeiro; sem dependente, o próprio aluno.
+  const contratanteIsResponsavelTermo =
+    Boolean(aluno.menor_ou_dependente) && Boolean((aluno.nome_responsavel || '').trim())
+  const nomeDeclarante = (
+    contratanteIsResponsavelTermo ? aluno.nome_responsavel || '' : aluno.nome || ''
+  ).toUpperCase()
+  const cpfDeclarante = contratanteIsResponsavelTermo
+    ? aluno.cpf_responsavel || '_________________'
+    : aluno.cpf || '_________________'
+  const endDeclarante = contratanteIsResponsavelTermo
+    ? aluno.endereco_responsavel || '—'
+    : aluno.endereco || 'Sidrolândia/MS, CEP 79.170-000'
   const endEmitenteLinha = emitente.endereco || 'Rua Mato Grosso, 199 – Porto Seguro'
   const cidadeEmitenteLinha = emitente.cidadeUf || 'Sidrolândia – MS'
   const cepEmitenteLinha = emitente.cep ? `CEP ${emitente.cep}` : 'CEP 79.170-000'
@@ -644,7 +657,7 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
 
         <!-- Texto Declaratório: alinhamento justificado, fonte Calibri 12pt, recuo especial de 1ª linha de 3cm, espaçamento antes e depois de 2pt -->
         <p style="text-align: justify; font-family: Calibri, sans-serif; font-size: 12pt; line-height: 1.45; text-indent: 3cm; margin-top: 2pt; margin-bottom: 2pt;">
-          Eu, <strong>${aluno.nome.toUpperCase()}</strong>, inscrita(o) no CPF sob nº <strong>${aluno.cpf || '_________________'}</strong>, residente e domiciliada(o) na ${endAluno}, DECLARO que recebi de <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${emitente.cnpj || '22.587.394/0001-69'}</strong>, nesta data, ${textoDeclaracaoBoletos}
+          Eu, <strong>${nomeDeclarante}</strong>, inscrita(o) no CPF sob nº <strong>${cpfDeclarante}</strong>, residente e domiciliada(o) na ${endDeclarante}, DECLARO que recebi de <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${emitente.cnpj || '22.587.394/0001-69'}</strong>, nesta data, ${textoDeclaracaoBoletos}
         </p>
 
         <!-- Tabela de Parcelas fiel ao anexo -->
@@ -694,10 +707,10 @@ export async function gerarHtmlTermoBoletos(params: DocumentosMatriculaParams): 
         <div style="text-align: center; margin-top: 54px; min-height: 70px; box-sizing: border-box;">
           <div style="border-top: 1.2px solid #000000; width: 340px; margin: 0 auto 6px auto;"></div>
           <div style="font-family: Calibri, sans-serif; font-size: 12pt; font-weight: bold; text-transform: uppercase;">
-            ${aluno.nome}
+            ${nomeDeclarante}
           </div>
           <div style="font-family: Calibri, sans-serif; font-size: 11pt; margin-top: 2px;">
-            CPF nº ${aluno.cpf || '_________________'}
+            CPF nº ${cpfDeclarante}
           </div>
         </div>
 
@@ -830,15 +843,40 @@ export async function gerarHtmlContratoAssistente(
   const endInfolegis = 'Rua Mato Grosso, nº 199, Porto Seguro, CEP 79170-000, em Sidrolândia – MS'
   const repEndereco = 'Rua Sergipe, 919 – Centro, Sidrolândia – MS, CEP 79170-000'
 
-  // Dados do Contratante (Aluno)
-  const nomeAluno = (aluno.nome || '').toUpperCase()
-  const cpfAluno = aluno.cpf || '____________________'
-  const estCivilAluno = aluno.estado_civil || dadosComplementares?.estadoCivil || '…………………………………'
-  const profAluno = aluno.profissao || dadosComplementares?.profissao || '…………………………………'
-  const nacAluno =
-    aluno.naturalidade || dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
-  const endAluno = aluno.endereco || 'Rua Sergipe, 919 – Centro, Sidrolândia – MS, CEP 79170-000'
-  const contatoAluno = aluno.telefone || '(67) 9855-4802'
+  // Dados do Contratante: quando o aluno é menor/dependente financeiro, o CONTRATANTE é o
+  // responsável financeiro (NUNCA o aluno beneficiário); sem dependente, o próprio aluno.
+  const contratanteIsResponsavel =
+    Boolean(aluno.menor_ou_dependente) && Boolean((aluno.nome_responsavel || '').trim())
+  const contratanteNome = (
+    contratanteIsResponsavel ? aluno.nome_responsavel || '' : aluno.nome || ''
+  ).toUpperCase()
+  const contratanteCpf = contratanteIsResponsavel
+    ? aluno.cpf_responsavel || '____________________'
+    : aluno.cpf || '____________________'
+  const contratanteEstCivil = contratanteIsResponsavel
+    ? '…………………………………'
+    : aluno.estado_civil || dadosComplementares?.estadoCivil || '…………………………………'
+  const contratanteProfissao = contratanteIsResponsavel
+    ? '…………………………………'
+    : aluno.profissao || dadosComplementares?.profissao || '…………………………………'
+  const contratanteNac = contratanteIsResponsavel
+    ? 'brasileira(o)'
+    : aluno.naturalidade || dadosComplementares?.naturalidade
+      ? 'brasileira'
+      : 'brasileira(o)'
+  const contratanteEndereco = contratanteIsResponsavel
+    ? aluno.endereco_responsavel || '________________________________________'
+    : aluno.endereco || 'Rua Sergipe, 919 – Centro, Sidrolândia – MS, CEP 79170-000'
+  const contratanteContato = contratanteIsResponsavel
+    ? aluno.telefone_responsavel || aluno.whatsapp_responsavel || '____________________'
+    : aluno.telefone || '(67) 9855-4802'
+  // Aluno citado separadamente como BENEFICIÁRIO quando o contratante é o responsável
+  const beneficiarioHtml = contratanteIsResponsavel
+    ? `
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>BENEFICIÁRIO DA MATRÍCULA – ${(aluno.nome || '').toUpperCase()}</strong>, inscrito(a) no CPF sob nº <strong>${aluno.cpf || '____________________'}</strong>, aluno(a) beneficiário(a) dos serviços educacionais objeto deste contrato.
+        </p>`
+    : ''
 
   const estiloPaginaBase = `
     box-sizing: border-box;
@@ -953,8 +991,10 @@ export async function gerarHtmlContratoAssistente(
         </div>
 
         <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
-          <strong>CONTRATANTE – ${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
+          <strong>CONTRATANTE – ${contratanteNome}</strong>, ${contratanteNac}, ${contratanteEstCivil}, ${contratanteProfissao}, inscrita(o) no CPF sob nº <strong>${contratanteCpf}</strong>, residente e domiciliada(o) na ${contratanteEndereco}, contato ${contratanteContato}.
         </p>
+
+        ${beneficiarioHtml}
 
         <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
           <strong>CONTRATADA - INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${cnpjInfolegis}</strong>, com sede na ${endInfolegis}, representado neste ato por seu representante legal, <strong>Sr. ${repNome}</strong>, brasileiro, casado, contador, portador da Cédula de Identidade RG nº. ${repRg}, inscrito no CPF nº. ${repCpf}, residente e domiciliado na ${repEndereco}.
@@ -1191,18 +1231,18 @@ export async function gerarHtmlContratoAssistente(
 
         <!-- Assinaturas das Partes com espaçamento próprio e confortável para cada bloco, posicionado visivelmente no encerramento -->
         <div style="margin-top: 8px; text-align: center; display: flex; flex-direction: column; gap: 10px;">
-          <!-- Bloco 1: CONTRATANTE (Aluno) com espaço confortável para assinatura -->
+          <!-- Bloco 1: CONTRATANTE (responsável financeiro quando aluno menor/dependente) -->
           <div>
             <div style="height: 40px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"></div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.2;">
-              ${nomeAluno}
+              ${contratanteNome}
             </div>
             <div style="font-size: 8.5pt; line-height: 1.2;">
-              CPF nº. ${cpfAluno}
+              CPF nº. ${contratanteCpf}
             </div>
             <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
-              CONTRATANTE
+              ${contratanteIsResponsavel ? 'CONTRATANTE (RESPONSÁVEL FINANCEIRO)' : 'CONTRATANTE'}
             </div>
           </div>
 
@@ -1316,15 +1356,40 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
     emitente.endereco || 'Rua Mato Grosso, nº 199, Porto Seguro, CEP 79170-000, em Sidrolândia – MS'
   const repEndereco = 'Rua Sergipe, 919 – Centro, Sidrolândia – MS, CEP 79170-000'
 
-  // Dados do contratante
-  const nomeAluno = aluno.nome.toUpperCase()
-  const cpfAluno = aluno.cpf || '____________________'
-  const endAluno = aluno.endereco || 'Sidrolândia – MS, CEP 79170-000'
-  const contatoAluno = aluno.telefone || '____________________'
-  const estCivilAluno = aluno.estado_civil || dadosComplementares?.estadoCivil || '…………………………………'
-  const profAluno = aluno.profissao || dadosComplementares?.profissao || '…………………………………'
-  const nacAluno =
-    aluno.naturalidade || dadosComplementares?.naturalidade ? 'brasileira' : 'brasileira(o)'
+  // Dados do Contratante: quando o aluno é menor/dependente financeiro, o CONTRATANTE é o
+  // responsável financeiro (NUNCA o aluno beneficiário); sem dependente, o próprio aluno.
+  const contratanteIsResponsavel =
+    Boolean(aluno.menor_ou_dependente) && Boolean((aluno.nome_responsavel || '').trim())
+  const contratanteNome = (
+    contratanteIsResponsavel ? aluno.nome_responsavel || '' : aluno.nome || ''
+  ).toUpperCase()
+  const contratanteCpf = contratanteIsResponsavel
+    ? aluno.cpf_responsavel || '____________________'
+    : aluno.cpf || '____________________'
+  const contratanteEstCivil = contratanteIsResponsavel
+    ? '…………………………………'
+    : aluno.estado_civil || dadosComplementares?.estadoCivil || '…………………………………'
+  const contratanteProfissao = contratanteIsResponsavel
+    ? '…………………………………'
+    : aluno.profissao || dadosComplementares?.profissao || '…………………………………'
+  const contratanteNac = contratanteIsResponsavel
+    ? 'brasileira(o)'
+    : aluno.naturalidade || dadosComplementares?.naturalidade
+      ? 'brasileira'
+      : 'brasileira(o)'
+  const contratanteEndereco = contratanteIsResponsavel
+    ? aluno.endereco_responsavel || '________________________________________'
+    : aluno.endereco || 'Sidrolândia – MS, CEP 79170-000'
+  const contratanteContato = contratanteIsResponsavel
+    ? aluno.telefone_responsavel || aluno.whatsapp_responsavel || '____________________'
+    : aluno.telefone || '____________________'
+  // Aluno citado separadamente como BENEFICIÁRIO quando o contratante é o responsável
+  const beneficiarioHtml = contratanteIsResponsavel
+    ? `
+        <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
+          <strong>BENEFICIÁRIO DA MATRÍCULA – ${(aluno.nome || '').toUpperCase()}</strong>, inscrito(a) no CPF sob nº <strong>${aluno.cpf || '____________________'}</strong>, aluno(a) beneficiário(a) dos serviços educacionais objeto deste contrato.
+        </p>`
+    : ''
 
   const estiloPaginaBase = `
     box-sizing: border-box;
@@ -1402,8 +1467,10 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
         </div>
 
         <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
-          <strong>CONTRATANTE</strong> - <strong>${nomeAluno}</strong>, ${nacAluno}, ${estCivilAluno}, ${profAluno}, inscrita(o) no CPF sob nº <strong>${cpfAluno}</strong>, residente e domiciliada(o) na ${endAluno}, contato ${contatoAluno}.
+          <strong>CONTRATANTE</strong> - <strong>${contratanteNome}</strong>, ${contratanteNac}, ${contratanteEstCivil}, ${contratanteProfissao}, inscrita(o) no CPF sob nº <strong>${contratanteCpf}</strong>, residente e domiciliada(o) na ${contratanteEndereco}, contato ${contratanteContato}.
         </p>
+
+        ${beneficiarioHtml}
 
         <p style="text-align: justify; margin-bottom: 8px; font-size: 11pt;">
           <strong>CONTRATADA</strong> - <strong>INFOLEGIS</strong>, inscrita no C.N.P.J. sob o nº. <strong>${cnpjInfolegis}</strong>, com sede na ${endEmpresa}, representado neste ato por seu representante legal, Sr. <strong>${repNome}</strong>, brasileiro, casado, contador, portador da Cédula de Identidade RG nº. ${repRg}, inscrito no CPF nº. ${repCpf}, residente e domiciliado ${repEndereco}.
@@ -1669,26 +1736,25 @@ export async function gerarHtmlContrato(params: DocumentosMatriculaParams): Prom
 
         <!-- Data Sidrolândia -->
         <div style="margin-bottom: 6px; font-size: 11pt;">
-          Sidrolândia – MS, <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de 2026.
+          Sidrolândia – MS, <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> de 2026.
         </div>
 
         <!-- Bloco de Assinaturas das Partes com espaçamento próprio e confortável para cada bloco -->
         <div style="margin-top: 8px; text-align: center; display: flex; flex-direction: column; gap: 10px;">
-          <!-- Bloco 1: CONTRATANTE (Aluno) com espaço confortável para assinatura -->
+          <!-- Bloco 1: CONTRATANTE (responsável financeiro quando aluno menor/dependente) -->
           <div>
             <div style="height: 40px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px;"></div>
             <div style="border-top: 1.2px solid #000000; width: 360px; margin: 0 auto 3px auto;"></div>
             <div style="font-weight: bold; font-size: 9.5pt; text-transform: uppercase; line-height: 1.2;">
-              ${nomeAluno}
+              ${contratanteNome}
             </div>
             <div style="font-size: 8.5pt; line-height: 1.2;">
-              CPF nº. ${cpfAluno}
+              CPF nº. ${contratanteCpf}
             </div>
             <div style="font-size: 8pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 1px;">
-              CONTRATANTE
+              ${contratanteIsResponsavel ? 'CONTRATANTE (RESPONSÁVEL FINANCEIRO)' : 'CONTRATANTE'}
             </div>
           </div>
-
           <!-- Bloco Único: CONTRATADA (INFOLEGIS — CLEITON DA SILVA FRUTUOSO com assinatura digital ampliada) -->
           <div style="display: flex; flex-direction: column; align-items: center;">
             <div style="height: 54px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 3px;">
