@@ -672,7 +672,11 @@ export default function Configuracoes() {
         nomenclaturas_boletos_cursos: JSON.stringify(payloadLimpo),
         prazo_conferencia_dias: (() => {
           const numPrazo = parseInt(prazoPendenteInput.replace(/\D/g, '') || '0', 10)
-          return isNaN(numPrazo) || numPrazo <= 0 ? 30 : numPrazo
+          return Number.isNaN(numPrazo) || numPrazo <= 0 ? 30 : numPrazo
+        })(),
+        prazo_documentos_dias: (() => {
+          const numPrazo = parseInt(prazoPendenteInput.replace(/\D/g, '') || '0', 10)
+          return Number.isNaN(numPrazo) || numPrazo <= 0 ? 30 : numPrazo
         })(),
       })
 

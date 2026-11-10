@@ -2,7 +2,11 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import type { ReactNode } from 'react'
 import type { ConfiguracoesEmitente, Setor, SetorInfo, SetorConfigRecord } from '@/types/financeiro'
 import { SETORES } from '@/types/financeiro'
-import { configuracoesService, DADOS_EMITENTE_PADRAO } from '@/services/configuracoes'
+import {
+  configuracoesService,
+  DADOS_EMITENTE_PADRAO,
+  type ConfiguracoesEmitenteInput,
+} from '@/services/configuracoes'
 import { parseNomenclaturasConfig, parseNomenclaturasMultiConfig } from '@/lib/nomenclaturaBoletos'
 import {
   setoresService,
@@ -37,21 +41,7 @@ interface ConfiguracoesContextType {
   nomenclaturasMultiBoletos: Record<string, string[]>
   valorMinimoCaixa: number
   prazoPendenteConferenciaDias: number
-  salvarEmitente: (dados: {
-    nome_fantasia: string
-    razao_social: string
-    cnpj: string
-    endereco?: string
-    telefone?: string
-    telefone2?: string
-    telefone_atendimento?: string
-    telefone_financeiro?: string
-    email?: string
-    cidade_uf?: string
-    cep?: string
-    nomenclaturas_boletos_cursos?: string
-    valor_minimo_caixa?: number | null
-  }) => Promise<ConfiguracoesEmitente>
+  salvarEmitente: (dados: ConfiguracoesEmitenteInput) => Promise<ConfiguracoesEmitente>
   // Setores e subdivisões dinâmicos com fallback
   setores: Record<string, SetorInfo>
   setoresLista: SetorInfo[]
@@ -195,23 +185,7 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     carregarSetores()
   })
 
-  const salvarEmitente = async (dados: {
-    nome_fantasia: string
-    razao_social: string
-    cnpj: string
-    endereco?: string
-    telefone?: string
-    telefone2?: string
-    telefone_atendimento?: string
-    telefone_financeiro?: string
-    email?: string
-    cidade_uf?: string
-    cep?: string
-    nomenclaturas_boletos_cursos?: string
-    valor_minimo_caixa?: number | null
-    prazo_conferencia_dias?: number | null
-    prazo_documentos_dias?: number | null
-  }) => {
+  const salvarEmitente = async (dados: ConfiguracoesEmitenteInput) => {
     const salvo = await configuracoesService.salvar(dados, rawConfig?.id)
     setRawConfig(salvo)
     return salvo

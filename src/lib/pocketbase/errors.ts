@@ -2,6 +2,47 @@ import { ClientResponseError } from 'pocketbase'
 
 export type FieldErrors = Record<string, string>
 
+export const TRADUCOES_ERROS_POCKETBASE: Array<{ match: RegExp; para: string }> = [
+  { match: /^Failed to create record\.$/i, para: 'Não foi possível criar o registro.' },
+  { match: /^Failed to update record\.$/i, para: 'Não foi possível atualizar o registro.' },
+  { match: /^Failed to delete record\.$/i, para: 'Não foi possível excluir o registro.' },
+]
+
+const TRADUCOES_CAMPOS: Record<string, string> = {
+  descricao: 'Descrição',
+  valor: 'Valor',
+  nome: 'Nome',
+  data: 'Data',
+  status: 'Status',
+  cliente: 'Cliente',
+  aluno: 'Aluno',
+  turma: 'Turma',
+  curso: 'Curso',
+  cpf: 'CPF',
+  cnpj: 'CNPJ',
+  telefone: 'Telefone',
+  email: 'E-mail',
+  endereco: 'Endereço',
+}
+
+const TRADUCOES_MENSAGENS_CAMPO: Array<{ match: RegExp; para: string }> = [
+  {
+    match: /cannot be blank|must not be empty|não pode ficar vazio/i,
+    para: 'não pode ficar em branco',
+  },
+  { match: /value must be positive|must be greater than/i, para: 'deve ser maior que zero' },
+  { match: /invalid format/i, para: 'formato inválido' },
+  { match: /already exists/i, para: 'já existe' },
+  { match: /must be a valid email/i, para: 'deve ser um e-mail válido' },
+]
+
+function traduzirMensagemCampo(msg: string): string {
+  for (const t of TRADUCOES_MENSAGENS_CAMPO) {
+    if (t.match.test(msg)) return t.para
+  }
+  return msg
+}
+
 export function extractFieldErrors(error: unknown): FieldErrors {
   if (!(error instanceof ClientResponseError)) return {}
   const data = error.response?.data
@@ -20,96 +61,67 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-export function getErrorMessage(error: unknown): string {
-  if (!(error instanceof ClientResponseError)) {
-    return error instanceof Error ? error.message : 'An unexpected error occurred.'
+function traduzirMensagemTecnica(msg: string): string {
+  for (const t of TRADUCOES_ERROS_POCKETBASE) {
+    if (t.match.test(msg)) return t.para
   }
-  const msgs = Object.values(extractFieldErrors(error))
-  return msgs.length > 0 ? msgs.join(' ') : error.message || 'An unexpected error occurred.'
+  return msg
 }
 
-const FIELD_LABELS_PT: Record<string, string> = {
-  descricao: 'Descrição',
-  valor: 'Valor',
-  nome: 'Nome',
-  data: 'Data',
-  vencimento: 'Vencimento',
-  competencia: 'Competência',
-  cliente: 'Cliente',
-  categoria: 'Categoria',
-  conta: 'Conta',
-  status: 'Status',
-  observacoes: 'Observações',
-  email: 'E-mail',
-  telefone: 'Telefone',
-  cpf_cnpj: 'CPF/CNPJ',
-  endereco: 'Endereço',
-  aluno: 'Aluno',
-  turma: 'Turma',
-  contratante: 'Contratante',
+function nomeCampoAmigavel(field: string): string {
+  return TRADUCOES_CAMPOS[field] || field.replace(/_/g, ' ')
 }
 
-function traduzirMensagemPb(message: string): string {
-  const m = message.toLowerCase()
-  if (m.includes('cannot be blank') || m.includes('required')) {
-    return 'não pode ficar em branco.'
-  }
-  if (m.includes('must be a valid') || m.includes('invalid')) {
-    return 'está em formato inválido.'
-  }
-  if (m.includes('value must be positive') || m.includes('must be > 0')) {
-    return 'deve ser maior que zero.'
-  }
-  if (m.includes('not less than') || m.includes('min')) {
-    return 'está abaixo do mínimo permitido.'
-  }
-  if (m.includes('not greater than') || m.includes('max')) {
-    return 'está acima do máximo permitido.'
-  }
-  if (m.includes('must be a date')) {
-    return 'deve ser uma data válida.'
-  }
-  if (m.includes('length must be')) {
-    return 'tem tamanho fora do permitido.'
-  }
-  return message
-}
-
-function capitalizar(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-export function formatarMensagemErroPt(error: unknown, acao: string): string {
-  const prefixo = `Não foi possível ${acao}`
+/**
+ * Formata uma mensagem de erro técnica (do PocketBase ou genérica) em português
+ * amigável, incluindo o contexto da ação realizada ("atualizar a receita").
+ */
+export function formatarMensagemErroPt(error: unknown, acao?: string): string {
+  // Erros do PocketBase (ClientResponseError)
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    const entradas = Object.entries(fieldErrors)
-    if (entradas.length > 0) {
-      const detalhes = entradas
-        .map(
-          ([field, msg]) =>
-            `${FIELD_LABELS_PT[field] ?? capitalizar(field)} ${traduzirMensagemPb(msg)}`,
-        )
+    const detalhes = Object.entries(fieldErrors).map(
+      ([field, msg]) => `${nomeCampoAmigavel(field)}: ${traduzirMensagemCampo(msg)}.`,
+    )
+
+    if (detalhes.length > 0) {
+      const prefixo = acao ? `Não foi possível ${acao}` : 'Erro ao processar a solicitação'
+      return `${prefixo}. ${detalhes.join(' ')}`
+    }
+
+    const traduzida = traduzirMensagemTecnica(error.message || '')
+    if (traduzida !== (error.message || '')) {
+      const prefixo = acao ? `Não foi possível ${acao}` : 'Erro ao processar a solicitação'
+      return `${prefixo}. ${traduzida}`
+    }
+    // Mensagem técnica sem tradução conhecida: usa o contexto da ação
+    return acao ? `Não foi possível ${acao}.` : error.message || 'Erro ao processar a solicitação.'
+  }
+
+  // Erros genéricos (Error nativo): mantém a mensagem original se já estiver em português
+  if (error instanceof Error) {
+    const traduzida = traduzirMensagemTecnica(error.message || '')
+    if (traduzida !== (error.message || '')) {
+      return traduzida
+    }
+    return error.message || 'Erro inesperado.'
+  }
+
+  return acao ? `Não foi possível ${acao}.` : 'Erro inesperado.'
+}
+
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof ClientResponseError) {
+    const msgs = Object.values(extractFieldErrors(error))
+    if (msgs.length > 0) {
+      return Object.entries(extractFieldErrors(error))
+        .map(([field, msg]) => `${nomeCampoAmigavel(field)}: ${traduzirMensagemCampo(msg)}.`)
         .join(' ')
-      return `${prefixo}. ${detalhes}`
     }
-    const raw = error.message || ''
-    if (raw.toLowerCase().includes('failed to update record')) {
-      return `${prefixo} o registro.`
-    }
-    if (raw.toLowerCase().includes('failed to create record')) {
-      return `${prefixo} o registro.`
-    }
-    return `${prefixo}. ${raw}`
+    return traduzirMensagemTecnica(error.message || '') || 'Erro inesperado.'
   }
   if (error instanceof Error) {
-    if (error.message.toLowerCase().includes('failed to update record')) {
-      return `${prefixo} o registro.`
-    }
-    if (error.message.toLowerCase().includes('failed to create record')) {
-      return `${prefixo} o registro.`
-    }
-    return error.message
+    return traduzirMensagemTecnica(error.message || '') || error.message
   }
-  return `${prefixo}.`
+  return 'Erro inesperado.'
 }
