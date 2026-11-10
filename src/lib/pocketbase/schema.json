@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-09T22:09:33.011Z",
+  "generatedAt": "2026-11-10T02:52:16.463Z",
   "collections": [
     {
       "name": "users",
@@ -3461,6 +3461,19 @@
         "create": "@request.auth.id != \"\"",
         "update": "@request.auth.id != \"\"",
         "delete": "@request.auth.id != \"\""
+      },
+      "fields": [],
+      "indexes": []
+    },
+    {
+      "name": "relatorios_conferencia",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.id != \"\"",
+        "update": "@request.auth.id != \"\"",
+        "delete": null
       },
       "fields": [],
       "indexes": []
