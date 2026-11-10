@@ -32,6 +32,7 @@ import {
   Wallet,
   Receipt,
   Search,
+  ClipboardCheck,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -207,6 +208,12 @@ const navSections: NavSectionDef[] = [
         path: '/relatorio-turma',
         icon: GraduationCap,
         areaId: 'relatorio-turma',
+      },
+      {
+        name: 'Relatório de Conferência',
+        path: '/relatorio-conferencia',
+        icon: ClipboardCheck,
+        areaId: 'relatorio-conferencia',
       },
     ],
   },

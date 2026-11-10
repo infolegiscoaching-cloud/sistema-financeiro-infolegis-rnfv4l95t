@@ -19,6 +19,8 @@ export interface ConfiguracoesEmitenteInput {
   cep?: string
   nomenclaturas_boletos_cursos?: string
   valor_minimo_caixa?: number | null
+  prazo_conferencia_dias?: number | null
+  prazo_documentos_dias?: number | null
 }
 
 export const DADOS_EMITENTE_PADRAO: ConfiguracoesEmitenteInput = {

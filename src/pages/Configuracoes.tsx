@@ -131,6 +131,7 @@ export default function Configuracoes() {
   const [telefone2, setTelefone2] = useState('')
   const [email, setEmail] = useState('')
   const [valorMinimoCaixaInput, setValorMinimoCaixaInput] = useState('0,00')
+  const [prazoPendenteInput, setPrazoPendenteInput] = useState('30')
 
   // Nomenclatura dos Boletos por Curso (armazenado como array de siglas por curso)
   const [nomenclaturas, setNomenclaturas] = useState<Record<string, string[]>>(() =>
@@ -237,6 +238,14 @@ export default function Configuracoes() {
       setEmail(rawConfig.email || '')
       const vMin =
         typeof rawConfig.valor_minimo_caixa === 'number' ? rawConfig.valor_minimo_caixa : 0
+      const prazoDias =
+        typeof rawConfig.prazo_conferencia_dias === 'number' && rawConfig.prazo_conferencia_dias > 0
+          ? rawConfig.prazo_conferencia_dias
+          : typeof rawConfig.prazo_documentos_dias === 'number' &&
+              rawConfig.prazo_documentos_dias > 0
+            ? rawConfig.prazo_documentos_dias
+            : 30
+      setPrazoPendenteInput(String(prazoDias))
       setValorMinimoCaixaInput(
         vMin > 0
           ? vMin.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -661,6 +670,10 @@ export default function Configuracoes() {
         email: email.trim(),
         valor_minimo_caixa: isNaN(numValorMinimo) || numValorMinimo <= 0 ? 0 : numValorMinimo,
         nomenclaturas_boletos_cursos: JSON.stringify(payloadLimpo),
+        prazo_conferencia_dias: (() => {
+          const numPrazo = parseInt(prazoPendenteInput.replace(/\D/g, '') || '0', 10)
+          return isNaN(numPrazo) || numPrazo <= 0 ? 30 : numPrazo
+        })(),
       })
 
       setAlterado(false)
@@ -1246,6 +1259,35 @@ export default function Configuracoes() {
                           saídas previstas) ficar abaixo deste valor, o sistema emitirá um aviso
                           automático de <strong>Caixa Baixo</strong> para o administrador. Informe{' '}
                           <strong>0,00</strong> para manter o alerta desativado.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5 bg-amber-50/50 border border-amber-200/80 rounded-lg p-3">
+                        <Label
+                          htmlFor="prazoPendente"
+                          className="text-xs font-semibold text-amber-950 flex items-center justify-between"
+                        >
+                          <span>Prazo (dias) para pendência de documentos</span>
+                          <span className="text-[10px] font-normal text-amber-800">
+                            Relatório de Conferência
+                          </span>
+                        </Label>
+                        <Input
+                          id="prazoPendente"
+                          type="number"
+                          min={1}
+                          value={prazoPendenteInput}
+                          onChange={(e) => {
+                            setPrazoPendenteInput(e.target.value)
+                            setAlterado(true)
+                          }}
+                          placeholder="30"
+                          className="text-xs font-semibold bg-white border-amber-200"
+                        />
+                        <p className="text-[11px] text-amber-900/80 leading-relaxed">
+                          Documento de matrícula (ficha cadastral, contrato ou termo de boletos) que
+                          permanecer pendente por mais dias que este prazo será destacado no{' '}
+                          <strong>Relatório de Conferência Cadastral e Contratual</strong>.
                         </p>
                       </div>
                     </div>

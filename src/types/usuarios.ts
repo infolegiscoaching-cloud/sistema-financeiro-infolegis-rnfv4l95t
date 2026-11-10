@@ -21,6 +21,7 @@ export type AreaSistemaId =
   | 'devedores'
   | 'renegociacoes'
   | 'relatorio-turma'
+  | 'relatorio-conferencia'
   | 'turmas'
   | 'alunos'
   | 'contas'
@@ -106,6 +107,14 @@ export const AREAS_SISTEMA: DefinicaoArea[] = [
     nome: 'Relat. por Turma',
     path: '/relatorio-turma',
     descricao: 'Acompanhamento do status financeiro e pagamentos por turma.',
+    acoesDisponiveis: ['consultar'],
+  },
+  {
+    id: 'relatorio-conferencia',
+    nome: 'Relat. Conferência',
+    path: '/relatorio-conferencia',
+    descricao:
+      'Conferência cadastral e contratual das matrículas: documentos gerados/pendentes e inconsistências.',
     acoesDisponiveis: ['consultar'],
   },
   {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-10T02:52:16.463Z",
+  "generatedAt": "2026-11-10T02:56:29.793Z",
   "collections": [
     {
       "name": "users",
@@ -1457,6 +1457,18 @@
         {
           "name": "telefone_financeiro",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_conferencia_dias",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_documentos_dias",
+          "type": "number",
           "required": false,
           "system": false
         }

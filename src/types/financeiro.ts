@@ -578,6 +578,8 @@ export interface ConfiguracoesEmitente extends RecordModel {
   cep?: string
   nomenclaturas_boletos_cursos?: string
   valor_minimo_caixa?: number | null
+  prazo_conferencia_dias?: number | null
+  prazo_documentos_dias?: number | null
 }
 
 // -------------------------------------------------------------

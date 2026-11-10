@@ -36,6 +36,7 @@ interface ConfiguracoesContextType {
   nomenclaturasBoletos: Record<string, string>
   nomenclaturasMultiBoletos: Record<string, string[]>
   valorMinimoCaixa: number
+  prazoPendenteConferenciaDias: number
   salvarEmitente: (dados: {
     nome_fantasia: string
     razao_social: string
@@ -208,6 +209,8 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     cep?: string
     nomenclaturas_boletos_cursos?: string
     valor_minimo_caixa?: number | null
+    prazo_conferencia_dias?: number | null
+    prazo_documentos_dias?: number | null
   }) => {
     const salvo = await configuracoesService.salvar(dados, rawConfig?.id)
     setRawConfig(salvo)
@@ -219,6 +222,14 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
     typeof rawConfig?.valor_minimo_caixa === 'number'
       ? rawConfig.valor_minimo_caixa
       : (DADOS_EMITENTE_PADRAO.valor_minimo_caixa ?? 0)
+  // Prazo (em dias) para considerar documento de matrícula pendente além do prazo no
+  // Relatório de Conferência. Padrão de 30 dias quando não configurado.
+  const prazoPendenteConferenciaDias =
+    typeof rawConfig?.prazo_conferencia_dias === 'number' && rawConfig.prazo_conferencia_dias > 0
+      ? Math.floor(rawConfig.prazo_conferencia_dias)
+      : typeof rawConfig?.prazo_documentos_dias === 'number' && rawConfig.prazo_documentos_dias > 0
+        ? Math.floor(rawConfig.prazo_documentos_dias)
+        : 30
   const nomenclaturasBoletos = parseNomenclaturasConfig(rawConfig?.nomenclaturas_boletos_cursos)
   const nomenclaturasMultiBoletos = parseNomenclaturasMultiConfig(
     rawConfig?.nomenclaturas_boletos_cursos,
@@ -325,6 +336,7 @@ export function ConfiguracoesProvider({ children }: { children: ReactNode }) {
         emitente,
         rawConfig,
         valorMinimoCaixa,
+        prazoPendenteConferenciaDias,
         nomenclaturasBoletos,
         nomenclaturasMultiBoletos,
         loading,
@@ -361,6 +373,7 @@ export function useConfiguracoes(): ConfiguracoesContextType {
       emitente: EMITENTE_FALLBACK,
       rawConfig: null,
       valorMinimoCaixa: 0,
+      prazoPendenteConferenciaDias: 30,
       nomenclaturasBoletos: parseNomenclaturasConfig(null),
       nomenclaturasMultiBoletos: parseNomenclaturasMultiConfig(null),
       loading: false,
