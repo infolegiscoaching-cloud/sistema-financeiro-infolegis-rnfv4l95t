@@ -24,6 +24,9 @@ import {
   Edit3,
   Landmark,
   Coins,
+  Layers,
+  Repeat,
+  Eye,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
@@ -87,6 +90,15 @@ import {
 import { useRealtime } from '@/hooks/use-realtime'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { contasService, obterIdContaPadraoSicredi } from '@/services/contas'
+import {
+  TIPOS_RECORRENCIA,
+  ROTULO_RECORRENCIA,
+  gerarParcelas,
+  gerarOcorrenciasRecorrentes,
+  type PeriodicidadeRecorrencia,
+} from '@/utils/geradorLancamentosPagar'
+import { ModalGrupoParcelas } from '@/components/ModalGrupoParcelas'
+import type { FormaLancamentoPagar } from '@/types/financeiro'
 import { StatusContaBadge } from '@/components/StatusContaBadge'
 import { obterStatusConta } from '@/utils/statusConta'
 import { derivarSetorContas } from '@/utils/derivacaoSetor'
@@ -162,6 +174,22 @@ export default function ContasPagar() {
   const [tipoSaida, setTipoSaida] = useState<TipoSaida>('pagamento')
   const [dataPagamento, setDataPagamento] = useState<string>('')
   const [contaId, setContaId] = useState<string>('nenhuma')
+
+  // Forma de lançamento: à vista / parcelado / recorrente
+  const [formaLancamento, setFormaLancamento] = useState<FormaLancamentoPagar>('avista')
+  const [parcelasValorTotal, setParcelasValorTotal] = useState<string>('')
+  const [parcelasQuantidade, setParcelasQuantidade] = useState<string>('')
+  const [parcelasPrimeiroVencimento, setParcelasPrimeiroVencimento] = useState<string>('')
+  const [parcelasPrimeiroDocumento, setParcelasPrimeiroDocumento] = useState<string>('')
+  const [recorrenciaValor, setRecorrenciaValor] = useState<string>('')
+  const [recorrenciaPeriodicidade, setRecorrenciaPeriodicidade] =
+    useState<PeriodicidadeRecorrencia>('mensal')
+  const [recorrenciaQuantidade, setRecorrenciaQuantidade] = useState<string>('')
+  const [recorrenciaPrimeiroVencimento, setRecorrenciaPrimeiroVencimento] = useState<string>('')
+  const [recorrenciaPrimeiroDocumento, setRecorrenciaPrimeiroDocumento] = useState<string>('')
+  const [grupoAberto, setGrupoAberto] = useState<ContaPagar | null>(null)
+  const [excluirGrupoPendente, setExcluirGrupoPendente] = useState<ContaPagar | null>(null)
+  const [excluindoGrupo, setExcluindoGrupo] = useState(false)
 
   // Ao alterar o setor no modal, sincroniza subdivisão e curso dependentes (espelho de Contas a Receber)
   const handleSetorChange = (novoSetor: Setor) => {

@@ -49,11 +49,20 @@ export interface ContaPagar extends RecordModel {
   centro_custo?: string
   forma_pagamento?: string
   observacao?: string
+  // Lançamento parcelado/recorrente (grupo de parcelas/ocorrências)
+  parcelamento_id?: string
+  parcela_numero?: number
+  parcela_total?: number
+  valor_total_parcelamento?: number
+  recorrencia_periodicidade?: string | null
   expand?: {
     fornecedor?: Fornecedor
     conta?: ContaBancaria
   }
 }
+
+/** Forma de lançamento de uma conta a pagar: única, parcelada ou recorrente. */
+export type FormaLancamentoPagar = 'avista' | 'parcelado' | 'recorrente'
 
 export type TipoCliente = 'pf' | 'pj'
 

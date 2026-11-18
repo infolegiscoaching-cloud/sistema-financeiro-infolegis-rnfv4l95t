@@ -131,6 +131,11 @@ export const contasPagarService = {
     centro_custo?: string
     forma_pagamento?: string
     observacao?: string
+    parcelamento_id?: string
+    parcela_numero?: number
+    parcela_total?: number
+    valor_total_parcelamento?: number
+    recorrencia_periodicidade?: string | null
   }): Promise<ContaPagar> {
     const payload = { ...data }
     if (!payload.setor || !payload.setor.trim()) {
@@ -174,6 +179,10 @@ export const contasPagarService = {
       centro_custo: string | null
       forma_pagamento: string | null
       observacao: string | null
+      parcela_numero?: number
+      parcela_total?: number
+      valor_total_parcelamento?: number
+      recorrencia_periodicidade?: string | null
     }>,
   ): Promise<ContaPagar> {
     // Blindagem de segurança: ao liquidar como boleto, numero_documento NUNCA deve ser o nome de conta bancária.
@@ -252,6 +261,62 @@ export const contasPagarService = {
       detalhe: `Registro de Conta a Pagar ID ${id} excluído do sistema.`,
     })
     return result
+  },
+
+  /**
+   * Cria vários lançamentos de contas a pagar de uma vez (parcelas de um
+   * parcelamento ou ocorrências de uma recorrência). Grava cada registro
+   * independentemente e registra uma única entrada de auditoria.
+   */
+  async criarEmLote(
+    registros: Array<Parameters<typeof contasPagarService.criar>[0]>,
+  ): Promise<ContaPagar[]> {
+    const criadas: ContaPagar[] = []
+    let primeira: ContaPagar | null = null
+    let total = 0
+    for (const dados of registros) {
+      const record = await contasPagarService.criar(dados)
+      if (!primeira) primeira = record
+      total += Number(record.valor || 0)
+      criadas.push(record)
+    }
+    if (primeira) {
+      auditService.registrar({
+        acao: 'Cadastro de Conta a Pagar (em grupo)',
+        area: 'Contas a Pagar',
+        detalhe: `${criadas.length} lançamentos de "${primeira.descricao}" cadastrados, total R$ ${total.toFixed(2)}.`,
+      })
+    }
+    return criadas
+  },
+
+  /** Busca todos os lançamentos irmãos de um mesmo grupo (parcelamento/recorrência). */
+  async listarPorGrupo(grupoId: string): Promise<ContaPagar[]> {
+    if (!grupoId) return []
+    return await pb.collection('contas_pagar').getFullList<ContaPagar>({
+      sort: 'parcela_numero,data_vencimento',
+      filter: `parcelamento_id = "${grupoId.replace(/"/g, '\\"')}"`,
+      expand: 'fornecedor,conta',
+      requestKey: null,
+    })
+  },
+
+  /** Exclui todos os lançamentos de um grupo (parcelamento/recorrência). */
+  async excluirGrupo(grupoId: string): Promise<number> {
+    const irmas = await contasPagarService.listarPorGrupo(grupoId)
+    let excluidas = 0
+    for (const conta of irmas) {
+      const ok = await contasPagarService.excluir(conta.id)
+      if (ok) excluidas++
+    }
+    if (excluidas > 0) {
+      auditService.registrar({
+        acao: 'Exclusão de Grupo de Contas a Pagar',
+        area: 'Contas a Pagar',
+        detalhe: `${excluidas} lançamentos do grupo ${grupoId} excluídos do sistema.`,
+      })
+    }
+    return excluidas
   },
 }
 
