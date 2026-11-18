@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T21:03:13.101Z",
+  "generatedAt": "2026-11-18T22:54:29.317Z",
   "collections": [
     {
       "name": "users",
@@ -253,18 +253,6 @@
           "selectValues": ["pj", "pf"]
         },
         {
-          "name": "grupo_id",
-          "type": "text",
-          "required": false,
-          "system": false
-        },
-        {
-          "name": "grupo_tipo",
-          "type": "text",
-          "required": false,
-          "system": false
-        },
-        {
           "name": "parcela_numero",
           "type": "number",
           "required": false,
@@ -277,14 +265,20 @@
           "system": false
         },
         {
-          "name": "valor_total_grupo",
-          "type": "number",
+          "name": "recorrencia_periodicidade",
+          "type": "text",
           "required": false,
           "system": false
         },
         {
-          "name": "recorrencia_periodicidade",
+          "name": "parcelamento_id",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_total_parcelamento",
+          "type": "number",
           "required": false,
           "system": false
         }

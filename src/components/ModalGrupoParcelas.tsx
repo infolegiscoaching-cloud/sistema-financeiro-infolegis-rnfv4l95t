@@ -87,7 +87,7 @@ export function ModalGrupoParcelas({
                 {irmas.map((irma) => (
                   <div
                     key={irma.id}
-                    className={`flex items-center justify-between px-3 py-2.5 text-xs ${
+                    className={`flex items-center justify-between gap-2 px-3 py-2.5 text-xs ${
                       irma.id === aberto.id ? 'bg-amber-400/10' : 'hover:bg-[#1a1f2e]'
                     }`}
                   >
@@ -111,7 +111,13 @@ export function ModalGrupoParcelas({
                         {irma.numero_documento ? ` · doc ${irma.numero_documento}` : ''}
                       </div>
                     </div>
-                    <StatusContaBadge conta={irma} />
+                    <div className="shrink-0">
+                      <StatusContaBadge
+                        status={irma.status}
+                        dataVencimento={irma.data_vencimento}
+                        tipo="pagar"
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
