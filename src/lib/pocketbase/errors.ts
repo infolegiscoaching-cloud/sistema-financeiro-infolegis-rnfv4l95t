@@ -20,113 +20,68 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-export function getErrorMessage(error: unknown): string {
-  if (!(error instanceof ClientResponseError)) {
-    return error instanceof Error ? error.message : 'An unexpected error occurred.'
-  }
-  const msgs = Object.values(extractFieldErrors(error))
-  return msgs.length > 0 ? msgs.join(' ') : error.message || 'An unexpected error occurred.'
-}
-
-// Traduções de erros genéricos comuns (inglês → português)
-const TRADUCOES_ERRO_GENERICO: Array<{ padrao: RegExp; substituir: string }> = [
-  {
-    padrao: /failed to (create|add|save|update|edit|delete) record/i,
-    substituir: 'Não foi possível atualizar o registro.',
-  },
-  {
-    padrao: /failed to connect|network error|fetch failed/i,
-    substituir: 'Falha de conexão com o servidor. Verifique sua internet.',
-  },
-  {
-    padrao: /unauthorized|invalid or expired token/i,
-    substituir: 'Sessão expirada. Faça login novamente.',
-  },
+const TRADUCOES_ERRO: Array<[RegExp, string]> = [
+  [/failed to (create|update|delete) record/i, 'Não foi possível salvar o registro.'],
+  [/failed to authenticate/i, 'Não foi possível autenticar. Verifique suas credenciais.'],
+  [/value must be positive/i, 'O valor deve ser positivo.'],
+  [/cannot be blank/i, 'Este campo não pode ficar em branco.'],
+  [/validation (not )?null/i, 'Valor inválido ou ausente.'],
 ]
 
-// Tradução dos nomes de campos mais comuns do sistema
-const TRADUCAO_CAMPOS: Record<string, string> = {
-  descricao: 'Descrição',
-  descricao_detalhada: 'Descrição detalhada',
-  valor: 'Valor',
-  valor_pago: 'Valor pago',
-  valor_recebido: 'Valor recebido',
-  data_vencimento: 'Data de vencimento',
-  data_pagamento: 'Data de pagamento',
-  data_recebimento: 'Data de recebimento',
-  cliente: 'Cliente',
-  fornecedor: 'Fornecedor',
-  conta: 'Conta bancária',
-  setor: 'Setor',
-  origem: 'Origem',
-  curso: 'Curso',
-  status: 'Situação',
-  tipo_pessoa: 'Tipo de conta (PJ/PF)',
-  tipo_saida: 'Tipo de saída',
-  nome: 'Nome',
-  email: 'E-mail',
-  telefone: 'Telefone',
-  cpf_cnpj: 'CPF/CNPJ',
-  observacao: 'Observação',
-  numero_documento: 'Número do documento',
-  parcelamento_id: 'Grupo de parcelamento',
-  parcela_numero: 'Número da parcela',
-  parcela_total: 'Total de parcelas',
-}
-
-function traduzirCampo(campo: string): string {
-  return TRADUCAO_CAMPOS[campo?.toLowerCase()] || campo
-}
-
-// Tradução das mensagens de validação padrão do PocketBase
-function traduzirDetalheCampo(mensagem: string): string {
-  const msg = (mensagem || '').trim()
-  const regras: Array<{ padrao: RegExp; substituir: string }> = [
-    { padrao: /cannot be blank/i, substituir: 'não pode ficar em branco' },
-    { padrao: /value must be positive/i, substituir: 'o valor deve ser maior que zero' },
-    { padrao: /must be a valid email/i, substituir: 'e-mail inválido' },
-    {
-      padrao: /value must be greater than/i,
-      substituir: 'o valor deve ser maior que o mínimo exigido',
-    },
-  ]
-  for (const regra of regras) {
-    if (regra.padrao.test(msg)) return `${regra.substituir}.`
+function traduzirMensagem(mensagem: string): string | null {
+  for (const [padrao, traducao] of TRADUCOES_ERRO) {
+    if (padrao.test(mensagem)) return traducao
   }
-  return msg.endsWith('.') ? msg : `${msg}.`
+  return null
+}
+
+const NOMES_CAMPOS_PT: Record<string, string> = {
+  descricao: 'Descrição',
+  valor: 'Valor',
+  cliente: 'Cliente',
+  aluno: 'Aluno',
+  vencimento: 'Vencimento',
+  data_vencimento: 'Data de vencimento',
+  status: 'Status',
+}
+
+export function getErrorMessage(error: unknown): string {
+  if (!(error instanceof ClientResponseError)) {
+    if (error instanceof Error) return traduzirMensagem(error.message) ?? error.message
+    return 'Ocorreu um erro inesperado.'
+  }
+  const msgs = Object.values(extractFieldErrors(error))
+  if (msgs.length > 0) {
+    return msgs.map((m) => traduzirMensagem(m) ?? m).join(' ')
+  }
+  return traduzirMensagem(error.message || '') ?? (error.message || 'Ocorreu um erro inesperado.')
 }
 
 /**
- * Converte um erro (do PocketBase ou genérico) numa mensagem clara em
- * português, com o contexto da ação realizada (ex.: "salvar a conciliação").
- * Nunca expõe a mensagem técnica em inglês ao usuário.
+ * Mensagem de erro em pt-BR para o usuário, com contexto opcional da operação
+ * (ex.: 'salvar a receita' → "Não foi possível salvar a receita.").
  */
-export function formatarMensagemErroPt(error: unknown, acao: string): string {
-  const acaoLimpa = (acao || 'executar a operação').trim()
-  const prefixo = `Não foi possível ${acaoLimpa}`
-  const detalhes: string[] = []
-
+export function formatarMensagemErroPt(error: unknown, acao?: string): string {
   if (error instanceof ClientResponseError) {
     const fieldErrors = extractFieldErrors(error)
-    for (const [campo, mensagem] of Object.entries(fieldErrors)) {
-      detalhes.push(`${traduzirCampo(campo)}: ${traduzirDetalheCampo(mensagem)}`)
+    if (Object.keys(fieldErrors).length > 0) {
+      const detalhes = Object.entries(fieldErrors).map(([campo, msg]) => {
+        const nomeCampo = NOMES_CAMPOS_PT[campo] ?? campo
+        const msgTraduzida = traduzirMensagem(msg) ?? msg
+        return `${nomeCampo}: ${msgTraduzida}`
+      })
+      return `Não foi possível ${acao ?? 'concluir a operação'}. ${detalhes.join(' ')}`
     }
-    if (detalhes.length === 0) {
-      const msgOriginal = (error.message || '').trim()
-      const traducao = TRADUCOES_ERRO_GENERICO.find((t) => t.padrao.test(msgOriginal))
-      detalhes.push(traducao ? traducao.substituir : msgOriginal)
+    const original = traduzirMensagem(error.message || '') ?? error.message
+    if (original) {
+      return `Não foi possível ${acao ?? 'concluir a operação'}: ${original}`
     }
-  } else if (error instanceof Error) {
-    const msgOriginal = (error.message || '').trim()
-    if (msgOriginal) {
-      const traducao = TRADUCOES_ERRO_GENERICO.find((t) => t.padrao.test(msgOriginal))
-      return traducao ? traducao.substituir : msgOriginal
-    }
-    return prefixo
+    return `Não foi possível ${acao ?? 'concluir a operação'}.`
   }
-
-  if (detalhes.length > 0 && detalhes.every((d) => d && d.trim())) {
-    return `${prefixo}: ${detalhes.join(' ')}`
+  if (error instanceof Error) {
+    const traduzida = traduzirMensagem(error.message)
+    if (traduzida) return traduzida
+    return error.message
   }
-  return `${prefixo}.`
+  return `Não foi possível ${acao ?? 'concluir a operação'}.`
 }

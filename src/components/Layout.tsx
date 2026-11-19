@@ -33,6 +33,8 @@ import {
   Receipt,
   Search,
   ClipboardCheck,
+  ChevronsLeft,
+  ChevronsRight,
 } from 'lucide-react'
 import { useConfiguracoes } from '@/contexts/ConfiguracoesContext'
 import { InfolegisLogo } from '@/components/InfolegisLogo'
@@ -63,6 +65,8 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
 import type { AreaSistemaId } from '@/types/usuarios'
+
+const SIDEBAR_RECOLHIDA_KEY = 'safi-sidebar-recolhida'
 
 interface NavItemDef {
   name: string
@@ -263,6 +267,27 @@ export default function Layout() {
   const { emitente } = useConfiguracoes()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
+  // Sidebar recolhida (modo compacto só com ícones) — preferência persistida
+  const [sidebarRecolhida, setSidebarRecolhida] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_RECOLHIDA_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const alternarSidebar = () => {
+    setSidebarRecolhida((prev) => {
+      const novo = !prev
+      try {
+        localStorage.setItem(SIDEBAR_RECOLHIDA_KEY, novo ? '1' : '0')
+      } catch {
+        // localStorage indisponível — segue sem persistir
+      }
+      return novo
+    })
+  }
+
   // Filtra itens de cada seção por permissão real
   const visibleSections = useMemo(() => {
     return navSections
@@ -342,36 +367,98 @@ export default function Layout() {
     <div className="min-h-screen bg-[#0B0C11] text-[#F1F3F9] flex flex-col font-sans antialiased selection:bg-[#D4AF37]/30 selection:text-[#F3E5AB]">
       <div className="flex flex-1">
         {/* SIDEBAR DESKTOP - Dark SaaS Linear / Vercel style */}
-        <aside className="hidden lg:flex lg:w-64 flex-col bg-[#0F1118] border-r border-[#222736] fixed inset-y-0 z-30 select-none">
-          {/* Logo Brand Oficial Infolegis */}
-          <div className="h-16 w-full flex items-center justify-between px-5 border-b border-[#222736] bg-[#0F1118]/80 backdrop-blur-md">
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="h-8 flex items-center">
-                <InfolegisLogo
-                  variant="sidebar"
-                  className="h-8 max-h-8 w-auto object-contain brightness-110 drop-shadow-[0_2px_8px_rgba(212,175,55,0.25)]"
-                />
-              </div>
-            </Link>
-            <span className="text-[10px] font-mono tracking-widest text-[#D4AF37]/80 uppercase px-1.5 py-0.5 rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10">
-              SAFI
-            </span>
+        <aside
+          className={cn(
+            'hidden lg:flex flex-col bg-[#0F1118] border-r border-[#222736] fixed inset-y-0 z-30 select-none transition-[width] duration-200 ease-in-out',
+            sidebarRecolhida ? 'lg:w-[68px]' : 'lg:w-64',
+          )}
+        >
+          {/* Logo Brand Oficial Infolegis + botão recolher/reabrir */}
+          <div
+            className={cn(
+              'h-16 w-full flex items-center justify-between border-b border-[#222736] bg-[#0F1118]/80 backdrop-blur-md shrink-0',
+              sidebarRecolhida ? 'px-2.5 flex-col gap-1 py-2 justify-center' : 'px-5',
+            )}
+          >
+            {sidebarRecolhida ? (
+              <>
+                <Link to="/" className="flex items-center justify-center" title="Painel Financeiro">
+                  <InfolegisLogo
+                    variant="sidebar"
+                    className="h-7 max-h-7 w-auto object-contain brightness-110 drop-shadow-[0_2px_8px_rgba(212,175,55,0.25)]"
+                  />
+                </Link>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={alternarSidebar}
+                  className="h-8 w-8 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 hover:text-[#F3E5AB]"
+                  title="Expandir menu"
+                  aria-label="Expandir menu"
+                >
+                  <ChevronsRight className="h-4 w-4" />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link to="/" className="flex items-center gap-2.5 group">
+                  <div className="h-8 flex items-center">
+                    <InfolegisLogo
+                      variant="sidebar"
+                      className="h-8 max-h-8 w-auto object-contain brightness-110 drop-shadow-[0_2px_8px_rgba(212,175,55,0.25)]"
+                    />
+                  </div>
+                </Link>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono tracking-widest text-[#D4AF37]/80 uppercase px-1.5 py-0.5 rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10">
+                    SAFI
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={alternarSidebar}
+                    className="h-8 w-8 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] hover:bg-[#D4AF37]/20 hover:text-[#F3E5AB]"
+                    title="Recolher menu"
+                    aria-label="Recolher menu"
+                  >
+                    <ChevronsLeft className="h-4 w-4" />
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Navigation Sections com 4 blocos discretos */}
-          <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto scrollbar-thin">
+          <nav
+            className={cn(
+              'flex-1 py-4 space-y-6 overflow-y-auto scrollbar-thin',
+              sidebarRecolhida ? 'px-2.5' : 'px-3',
+            )}
+          >
             {visibleSections.map((section) => (
               <div key={section.title} className="space-y-1.5">
-                <div className="px-3 pt-1 pb-1 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]/70 shadow-[0_0_6px_rgba(212,175,55,0.45)] shrink-0" />
-                    <span className="text-[10px] font-bold tracking-[0.14em] text-slate-300 uppercase truncate">
-                      {section.title}
-                    </span>
+                {sidebarRecolhida ? (
+                  // Modo compacto: divisor dourado entre blocos, apenas ícones com tooltip
+                  <div
+                    className="pt-2 px-1 flex items-center"
+                    title={section.title.charAt(0) + section.title.slice(1).toLowerCase()}
+                  >
+                    <span className="h-[1px] w-full bg-gradient-to-r from-[#D4AF37]/50 via-[#222736]/60 to-transparent" />
                   </div>
-                  <span className="h-[1px] flex-1 bg-gradient-to-r from-[#222736] via-[#222736]/60 to-transparent" />
-                </div>
-                <div className="space-y-0.5">
+                ) : (
+                  <div className="px-3 pt-1 pb-1 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]/70 shadow-[0_0_6px_rgba(212,175,55,0.45)] shrink-0" />
+                      <span className="text-[10px] font-bold tracking-[0.14em] text-slate-300 uppercase truncate">
+                        {section.title}
+                      </span>
+                    </div>
+                    <span className="h-[1px] flex-1 bg-gradient-to-r from-[#222736] via-[#222736]/60 to-transparent" />
+                  </div>
+                )}
+                <div
+                  className={cn('space-y-0.5', sidebarRecolhida && 'flex flex-col items-center')}
+                >
                   {section.items.map((item) => {
                     const Icon = item.icon
                     const isActive = location.pathname === item.path
@@ -379,8 +466,10 @@ export default function Layout() {
                       <NavLink
                         key={item.path}
                         to={item.path}
+                        title={sidebarRecolhida ? item.name : undefined}
                         className={cn(
-                          'group relative flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150',
+                          'group relative flex items-center gap-3 rounded-lg text-xs font-medium transition-all duration-150',
+                          sidebarRecolhida ? 'p-2 justify-center' : 'px-3 py-2',
                           isActive
                             ? 'bg-[#151821] text-[#F3E5AB] font-semibold border border-[#222736] shadow-sm'
                             : 'text-slate-400 hover:text-slate-100 hover:bg-[#151821]/60',
@@ -398,7 +487,7 @@ export default function Layout() {
                               : 'text-slate-500 group-hover:text-slate-300',
                           )}
                         />
-                        <span className="truncate">{item.name}</span>
+                        {!sidebarRecolhida && <span className="truncate">{item.name}</span>}
                       </NavLink>
                     )
                   })}
@@ -408,14 +497,41 @@ export default function Layout() {
           </nav>
 
           {/* User Profile Footer */}
-          <div className="p-3 border-t border-[#222736] bg-[#0B0C11]/80 backdrop-blur-sm">
-            <div className="flex items-center justify-between gap-2.5 p-2 rounded-lg bg-[#151821] border border-[#222736]">
-              <Avatar className="h-8 w-8 border border-[#D4AF37]/30 bg-[#0B0C11] text-[#D4AF37] shrink-0">
+          <div
+            className={cn(
+              'border-t border-[#222736] bg-[#0B0C11]/80 backdrop-blur-sm',
+              sidebarRecolhida ? 'p-2 flex justify-center' : 'p-3',
+            )}
+          >
+            <div
+              className={cn(
+                'p-2 rounded-lg bg-[#151821] border border-[#222736]',
+                sidebarRecolhida
+                  ? 'flex flex-col items-center gap-1.5'
+                  : 'flex items-center justify-between gap-2.5',
+              )}
+            >
+              <Avatar
+                className="h-8 w-8 border border-[#D4AF37]/30 bg-[#0B0C11] text-[#D4AF37] shrink-0"
+                title={`${userName} (${role})`}
+              >
                 <AvatarFallback className="bg-[#0B0C11] text-[#D4AF37] font-bold text-xs">
                   {userInitial}
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0 flex-1">
+              {sidebarRecolhida ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleLogout}
+                  className="h-7 w-7 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 shrink-0"
+                  title="Sair"
+                  aria-label="Sair"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </Button>
+              ) : null}
+              <div className={cn('min-w-0 flex-1', sidebarRecolhida && 'hidden')}>
                 <div className="flex items-center gap-1.5">
                   <p className="text-xs font-semibold text-slate-200 truncate">{userName}</p>
                 </div>
@@ -546,7 +662,12 @@ export default function Layout() {
         )}
 
         {/* MAIN WRAPPER (Shifted for desktop sidebar) */}
-        <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
+        <div
+          className={cn(
+            'flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ease-in-out',
+            sidebarRecolhida ? 'lg:pl-[68px]' : 'lg:pl-64',
+          )}
+        >
           {/* HEADER FIXO E MINIMALISTA */}
           <header className="sticky top-0 z-20 h-16 bg-[#0B0C11]/90 backdrop-blur-md border-b border-[#222736] px-4 sm:px-8 flex items-center justify-between">
             {/* Esquerda: Logo (mobile) / Título da tela com estética linear */}
