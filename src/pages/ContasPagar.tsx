@@ -188,7 +188,6 @@ export default function ContasPagar() {
   const [recorrenciaPrimeiroVencimento, setRecorrenciaPrimeiroVencimento] = useState<string>('')
   const [recorrenciaPrimeiroDocumento, setRecorrenciaPrimeiroDocumento] = useState<string>('')
   const [grupoAberto, setGrupoAberto] = useState<ContaPagar | null>(null)
-  const [excluirGrupoPendente, setExcluirGrupoPendente] = useState<ContaPagar | null>(null)
   const [excluindoGrupo, setExcluindoGrupo] = useState(false)
 
   // Ao alterar o setor no modal, sincroniza subdivisão e curso dependentes (espelho de Contas a Receber)
@@ -261,7 +260,16 @@ export default function ContasPagar() {
         dataVencimento !== defaultData ||
         status !== 'pendente' ||
         tipoSaida !== 'pagamento' ||
-        (dataPagamento && dataPagamento !== today),
+        (dataPagamento && dataPagamento !== today) ||
+        formaLancamento !== 'avista' ||
+        parcelasValorTotal.trim() !== '' ||
+        parcelasQuantidade.trim() !== '' ||
+        parcelasPrimeiroVencimento !== '' ||
+        parcelasPrimeiroDocumento.trim() !== '' ||
+        recorrenciaValor.trim() !== '' ||
+        recorrenciaQuantidade.trim() !== '' ||
+        recorrenciaPrimeiroVencimento !== '' ||
+        recorrenciaPrimeiroDocumento.trim() !== '',
       )
     }
 
@@ -303,6 +311,15 @@ export default function ContasPagar() {
     status,
     tipoSaida,
     dataPagamento,
+    formaLancamento,
+    parcelasValorTotal,
+    parcelasQuantidade,
+    parcelasPrimeiroVencimento,
+    parcelasPrimeiroDocumento,
+    recorrenciaValor,
+    recorrenciaQuantidade,
+    recorrenciaPrimeiroVencimento,
+    recorrenciaPrimeiroDocumento,
   ])
 
   // Verificação de alterações no modal rápido de pagamento
@@ -439,6 +456,17 @@ export default function ContasPagar() {
     setStatus('pendente')
     setTipoSaida('pagamento')
     setDataPagamento(today)
+    // Reset da forma de lançamento e dos campos de grupo (parcelado/recorrente)
+    setFormaLancamento('avista')
+    setParcelasValorTotal('')
+    setParcelasQuantidade('')
+    setParcelasPrimeiroVencimento('')
+    setParcelasPrimeiroDocumento('')
+    setRecorrenciaValor('')
+    setRecorrenciaPeriodicidade('mensal')
+    setRecorrenciaQuantidade('')
+    setRecorrenciaPrimeiroVencimento('')
+    setRecorrenciaPrimeiroDocumento('')
     setModalAberto(true)
   }
 
@@ -477,32 +505,106 @@ export default function ContasPagar() {
   // Salvar formulário (criar ou atualizar)
   const handleSalvar = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!descricao.trim() || !valor || !dataVencimento) {
+    if (!descricao.trim()) {
       toast({
         title: 'Campos incompletos',
-        description: 'Preencha descrição, valor e data de vencimento.',
+        description: 'Preencha a descrição da despesa.',
         variant: 'destructive',
       })
       return
     }
 
+    const emGrupoNovo = !itemEmEdicao && formaLancamento !== 'avista'
     const valorNum = parseFloat(valor.replace(',', '.'))
-    if (isNaN(valorNum) || valorNum <= 0) {
-      toast({
-        title: 'Valor inválido',
-        description: 'Informe um valor numérico maior que zero.',
-        variant: 'destructive',
-      })
-      return
+    const qtdParcelas = parseInt(parcelasQuantidade, 10)
+    const valorTotalParcelado = parseFloat(parcelasValorTotal.replace(',', '.'))
+    const qtdOcorrencias = parseInt(recorrenciaQuantidade, 10)
+    const valorOcorrenciaNum = parseFloat(recorrenciaValor.replace(',', '.'))
+
+    // Validações específicas do lançamento PARCELADO
+    if (!itemEmEdicao && formaLancamento === 'parcelado') {
+      if (isNaN(valorTotalParcelado) || valorTotalParcelado <= 0) {
+        toast({
+          title: 'Valor total inválido',
+          description: 'Informe o valor total do parcelamento, maior que zero.',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!Number.isInteger(qtdParcelas) || qtdParcelas < 2 || qtdParcelas > 360) {
+        toast({
+          title: 'Quantidade de parcelas inválida',
+          description: 'O parcelado exige no mínimo 2 parcelas (até 360).',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!parcelasPrimeiroVencimento) {
+        toast({
+          title: 'Vencimento obrigatório',
+          description: 'Informe o vencimento da 1ª parcela.',
+          variant: 'destructive',
+        })
+        return
+      }
     }
 
-    if (status === 'pago' && !dataPagamento) {
-      toast({
-        title: 'Data de pagamento obrigatória',
-        description: 'Ao marcar a conta como paga, informe a data em que foi pago.',
-        variant: 'destructive',
-      })
-      return
+    // Validações específicas do lançamento RECORRENTE
+    if (!itemEmEdicao && formaLancamento === 'recorrente') {
+      if (isNaN(valorOcorrenciaNum) || valorOcorrenciaNum <= 0) {
+        toast({
+          title: 'Valor inválido',
+          description: 'Informe o valor de cada ocorrência, maior que zero.',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!Number.isInteger(qtdOcorrencias) || qtdOcorrencias < 1 || qtdOcorrencias > 360) {
+        toast({
+          title: 'Quantidade de ocorrências inválida',
+          description: 'Informe um número de ocorrências entre 1 e 360.',
+          variant: 'destructive',
+        })
+        return
+      }
+      if (!recorrenciaPrimeiroVencimento) {
+        toast({
+          title: 'Vencimento obrigatório',
+          description: 'Informe o vencimento da 1ª ocorrência.',
+          variant: 'destructive',
+        })
+        return
+      }
+    }
+
+    // À vista (ou edição): validações originais de valor/vencimento/pagamento
+    if (!emGrupoNovo) {
+      if (!valor || !dataVencimento) {
+        toast({
+          title: 'Campos incompletos',
+          description: 'Preencha valor e data de vencimento.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      if (isNaN(valorNum) || valorNum <= 0) {
+        toast({
+          title: 'Valor inválido',
+          description: 'Informe um valor numérico maior que zero.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      if (status === 'pago' && !dataPagamento) {
+        toast({
+          title: 'Data de pagamento obrigatória',
+          description: 'Ao marcar a conta como paga, informe a data em que foi pago.',
+          variant: 'destructive',
+        })
+        return
+      }
     }
 
     const subsSalvar = obterSubdivisoesDoSetor(setor)
@@ -510,30 +612,103 @@ export default function ContasPagar() {
 
     setSalvando(true)
     try {
-      const payload = {
+      const payloadBase = {
         descricao: descricao.trim(),
         setor,
         origem: origemCalculada,
         curso: setor === 'cursos_treinamentos' ? curso : null,
-        valor: valorNum,
-        data_vencimento: `${dataVencimento} 12:00:00.000Z`,
-        status,
         tipo_pessoa: tipoPessoa,
         fornecedor: fornecedorId !== 'nenhum' ? fornecedorId : null,
         conta: contaId !== 'nenhuma' ? contaId : null,
-        tipo_saida: status === 'pago' ? tipoSaida : null,
+        status: emGrupoNovo ? ('pendente' as StatusConta) : status,
+        tipo_saida: !emGrupoNovo && status === 'pago' ? tipoSaida : null,
         data_pagamento:
-          status === 'pago' && dataPagamento ? `${dataPagamento} 12:00:00.000Z` : null,
+          !emGrupoNovo && status === 'pago' && dataPagamento
+            ? `${dataPagamento} 12:00:00.000Z`
+            : null,
       }
 
       if (itemEmEdicao) {
-        await contasPagarService.atualizar(itemEmEdicao.id, payload)
+        await contasPagarService.atualizar(itemEmEdicao.id, {
+          ...payloadBase,
+          valor: valorNum,
+          data_vencimento: `${dataVencimento} 12:00:00.000Z`,
+        })
         toast({
           title: 'Conta atualizada!',
           description: 'A conta a pagar foi editada com sucesso.',
         })
+      } else if (formaLancamento === 'parcelado') {
+        const parcelas = gerarParcelas({
+          valorTotal: valorTotalParcelado,
+          quantidade: qtdParcelas,
+          primeiroVencimento: parcelasPrimeiroVencimento,
+          primeiroNumeroDocumento: parcelasPrimeiroDocumento,
+        })
+        if (parcelas.length === 0) {
+          throw new Error('Não foi possível gerar as parcelas. Verifique os valores informados.')
+        }
+        await contasPagarService.criarEmLote(
+          parcelas.map((p) => ({
+            ...payloadBase,
+            valor: p.valor,
+            data_vencimento: `${p.data_vencimento} 12:00:00.000Z`,
+            numero_documento: p.numero_documento || null,
+            parcelamento_id: p.parcelamento_id,
+            parcela_numero: p.parcela_numero,
+            parcela_total: p.parcela_total,
+            valor_total_parcelamento: p.valor_total_parcelamento,
+            recorrencia_periodicidade: null,
+          })),
+        )
+        await aprenderComSalvamento(
+          descricao,
+          setor,
+          setor === 'cursos_treinamentos' ? curso : null,
+        )
+        toast({
+          title: `${parcelas.length} parcelas cadastradas!`,
+          description: `Parcelamento de ${formatarMoeda(valorTotalParcelado)} em ${parcelas.length}x criado com sucesso.`,
+        })
+      } else if (formaLancamento === 'recorrente') {
+        const ocorrencias = gerarOcorrenciasRecorrentes({
+          valorOcorrencia: valorOcorrenciaNum,
+          quantidade: qtdOcorrencias,
+          primeiroVencimento: recorrenciaPrimeiroVencimento,
+          periodicidade: recorrenciaPeriodicidade,
+          primeiroNumeroDocumento: recorrenciaPrimeiroDocumento,
+        })
+        if (ocorrencias.length === 0) {
+          throw new Error('Não foi possível gerar as ocorrências. Verifique os valores informados.')
+        }
+        await contasPagarService.criarEmLote(
+          ocorrencias.map((p) => ({
+            ...payloadBase,
+            valor: p.valor,
+            data_vencimento: `${p.data_vencimento} 12:00:00.000Z`,
+            numero_documento: p.numero_documento || null,
+            parcelamento_id: p.parcelamento_id,
+            parcela_numero: p.parcela_numero,
+            parcela_total: p.parcela_total,
+            valor_total_parcelamento: p.valor_total_parcelamento,
+            recorrencia_periodicidade: p.recorrencia_periodicidade,
+          })),
+        )
+        await aprenderComSalvamento(
+          descricao,
+          setor,
+          setor === 'cursos_treinamentos' ? curso : null,
+        )
+        toast({
+          title: `${ocorrencias.length} ocorrências cadastradas!`,
+          description: `Recorrência ${ROTULO_RECORRENCIA.get(recorrenciaPeriodicidade)?.toLowerCase() ?? recorrenciaPeriodicidade} de ${formatarMoeda(valorOcorrenciaNum)} criada com sucesso.`,
+        })
       } else {
-        await contasPagarService.criar(payload)
+        await contasPagarService.criar({
+          ...payloadBase,
+          valor: valorNum,
+          data_vencimento: `${dataVencimento} 12:00:00.000Z`,
+        })
         // Aprender com a escolha do usuário se houve correção do sugerido
         await aprenderComSalvamento(
           descricao,
@@ -780,6 +955,30 @@ export default function ContasPagar() {
         description: error?.message || 'Não foi possível excluir o registro.',
         variant: 'destructive',
       })
+    }
+  }
+
+  // Excluir o grupo inteiro de parcelas/ocorrências (parcelamento/recorrência)
+  const handleConfirmarExclusaoGrupo = async () => {
+    if (!itemParaExcluir?.parcelamento_id) return
+    setExcluindoGrupo(true)
+    try {
+      const excluidas = await contasPagarService.excluirGrupo(itemParaExcluir.parcelamento_id)
+      toast({
+        title: 'Grupo excluído!',
+        description: `${excluidas} lançamentos do grupo foram removidos do sistema.`,
+      })
+      setItemParaExcluir(null)
+      await carregarDados()
+    } catch (err: unknown) {
+      const error = err as { message?: string }
+      toast({
+        title: 'Erro ao excluir grupo',
+        description: error?.message || 'Não foi possível excluir o grupo de lançamentos.',
+        variant: 'destructive',
+      })
+    } finally {
+      setExcluindoGrupo(false)
     }
   }
 
@@ -1668,6 +1867,26 @@ export default function ContasPagar() {
                             </span>
                           </div>
                         )}
+                        {(conta.parcelamento_id || '') !== '' && (conta.parcela_total ?? 0) > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setGrupoAberto(conta)}
+                            className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-100/80 border border-amber-300 px-1.5 py-0.2 rounded hover:bg-amber-200/80 transition-colors cursor-pointer"
+                            title="Ver todas as parcelas/ocorrências do grupo"
+                          >
+                            {conta.recorrencia_periodicidade ? (
+                              <>
+                                <Repeat className="h-3 w-3" />
+                                Ocorrência {conta.parcela_numero ?? 1} de {conta.parcela_total}
+                              </>
+                            ) : (
+                              <>
+                                <Layers className="h-3 w-3" />
+                                Parcela {conta.parcela_numero ?? 1} de {conta.parcela_total}
+                              </>
+                            )}
+                          </button>
+                        )}
                         {isPago && (
                           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                             {conta.data_pagamento && (
@@ -2144,58 +2363,307 @@ export default function ContasPagar() {
                 </div>
               </div>
 
-              {/* Valor e Vencimento */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
-                    Valor (R$) *
+              {/* Forma de Lançamento — visível somente em novo lançamento */}
+              {!itemEmEdicao && (
+                <div className="space-y-1.5 p-3 rounded-lg border border-[#222736] bg-[#151821]">
+                  <Label className="text-xs font-semibold text-slate-200">
+                    Forma de Lançamento *
                   </Label>
-                  <Input
-                    id="valor"
-                    type="number"
-                    step="0.01"
-                    placeholder="0,00"
-                    value={valor}
-                    onChange={(e) => setValor(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
-                    required
-                  />
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setFormaLancamento('avista')}
+                      className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-xs font-semibold border transition-all ${
+                        formaLancamento === 'avista'
+                          ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 shadow-xs'
+                          : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      À vista
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormaLancamento('parcelado')}
+                      className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-xs font-semibold border transition-all ${
+                        formaLancamento === 'parcelado'
+                          ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 shadow-xs'
+                          : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
+                      }`}
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      Parcelado
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormaLancamento('recorrente')}
+                      className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-xs font-semibold border transition-all ${
+                        formaLancamento === 'recorrente'
+                          ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 shadow-xs'
+                          : 'bg-[#1B1F2B] text-slate-300 border-[#222736] hover:bg-[#222736]'
+                      }`}
+                    >
+                      <Repeat className="h-3.5 w-3.5" />
+                      Recorrente
+                    </button>
+                  </div>
                 </div>
+              )}
 
+              {/* Campos condicionais: Parcelado */}
+              {!itemEmEdicao && formaLancamento === 'parcelado' && (
+                <div className="p-3.5 bg-amber-400/10 border border-amber-400/30 rounded-lg space-y-3 mt-2 animate-fade-in">
+                  <p className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5 text-amber-500" />
+                    Dados do Parcelamento
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="parcelasValorTotal"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Valor total (R$) *
+                      </Label>
+                      <Input
+                        id="parcelasValorTotal"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="0,00"
+                        value={parcelasValorTotal}
+                        onChange={(e) => setParcelasValorTotal(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="parcelasQuantidade"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Quantidade de parcelas *
+                      </Label>
+                      <Input
+                        id="parcelasQuantidade"
+                        type="number"
+                        min="2"
+                        max="360"
+                        placeholder="Ex.: 6"
+                        value={parcelasQuantidade}
+                        onChange={(e) => setParcelasQuantidade(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="parcelasVencimento"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        1º vencimento *
+                      </Label>
+                      <Input
+                        id="parcelasVencimento"
+                        type="date"
+                        value={parcelasPrimeiroVencimento}
+                        onChange={(e) => setParcelasPrimeiroVencimento(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="parcelasDocumento"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        1º nº do documento (opcional)
+                      </Label>
+                      <Input
+                        id="parcelasDocumento"
+                        placeholder="Ex.: 001"
+                        value={parcelasPrimeiroDocumento}
+                        onChange={(e) => setParcelasPrimeiroDocumento(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-500">
+                    O valor total é dividido igualmente entre as parcelas (diferença de centavos
+                    ajustada na última) e os vencimentos avançam mês a mês.
+                  </p>
+                </div>
+              )}
+
+              {/* Campos condicionais: Recorrente */}
+              {!itemEmEdicao && formaLancamento === 'recorrente' && (
+                <div className="p-3.5 bg-amber-400/10 border border-amber-400/30 rounded-lg space-y-3 mt-2 animate-fade-in">
+                  <p className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Repeat className="h-3.5 w-3.5 text-amber-500" />
+                    Dados da Recorrência
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="recorrenciaValor"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Valor de cada ocorrência (R$) *
+                      </Label>
+                      <Input
+                        id="recorrenciaValor"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="0,00"
+                        value={recorrenciaValor}
+                        onChange={(e) => setRecorrenciaValor(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="recorrenciaPeriodicidade"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Periodicidade *
+                      </Label>
+                      <Select
+                        value={recorrenciaPeriodicidade}
+                        onValueChange={(val: PeriodicidadeRecorrencia) =>
+                          setRecorrenciaPeriodicidade(val)
+                        }
+                      >
+                        <SelectTrigger
+                          id="recorrenciaPeriodicidade"
+                          className="bg-white border-[#E5E9F0]"
+                        >
+                          <SelectValue placeholder="Selecione a periodicidade" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white">
+                          {TIPOS_RECORRENCIA.map((t) => (
+                            <SelectItem key={t.valor} value={t.valor} className="text-xs">
+                              {t.rotulo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="recorrenciaQuantidade"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        Quantidade de ocorrências *
+                      </Label>
+                      <Input
+                        id="recorrenciaQuantidade"
+                        type="number"
+                        min="1"
+                        max="360"
+                        placeholder="Ex.: 12"
+                        value={recorrenciaQuantidade}
+                        onChange={(e) => setRecorrenciaQuantidade(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="recorrenciaVencimento"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        1º vencimento *
+                      </Label>
+                      <Input
+                        id="recorrenciaVencimento"
+                        type="date"
+                        value={recorrenciaPrimeiroVencimento}
+                        onChange={(e) => setRecorrenciaPrimeiroVencimento(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="recorrenciaDocumento"
+                        className="text-xs font-semibold text-slate-700"
+                      >
+                        1º nº do documento (opcional)
+                      </Label>
+                      <Input
+                        id="recorrenciaDocumento"
+                        placeholder="Ex.: 001"
+                        value={recorrenciaPrimeiroDocumento}
+                        onChange={(e) => setRecorrenciaPrimeiroDocumento(e.target.value)}
+                        className="bg-white border-[#E5E9F0]"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-500">
+                    Cada ocorrência é um lançamento independente com o valor informado (3
+                    ocorrências de R$ 100 = 3 contas de R$ 100).
+                  </p>
+                </div>
+              )}
+
+              {/* Valor e Vencimento (ocultos no parcelado/recorrente) */}
+              {!itemEmEdicao && formaLancamento !== 'avista' ? null : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="valor" className="text-xs font-semibold text-slate-700">
+                      Valor (R$) *
+                    </Label>
+                    <Input
+                      id="valor"
+                      type="number"
+                      step="0.01"
+                      placeholder="0,00"
+                      value={valor}
+                      onChange={(e) => setValor(e.target.value)}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="vencimento" className="text-xs font-semibold text-slate-700">
+                      Data de Vencimento *
+                    </Label>
+                    <Input
+                      id="vencimento"
+                      type="date"
+                      value={dataVencimento}
+                      onChange={(e) => setDataVencimento(e.target.value)}
+                      className="bg-slate-50 border-[#E5E9F0]"
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Status do Pagamento (oculto no parcelado/recorrente — nasce pendente) */}
+              {!itemEmEdicao && formaLancamento !== 'avista' ? null : (
                 <div className="space-y-1.5">
-                  <Label htmlFor="vencimento" className="text-xs font-semibold text-slate-700">
-                    Data de Vencimento *
+                  <Label htmlFor="status" className="text-xs font-semibold text-slate-700">
+                    Situação da Conta
                   </Label>
-                  <Input
-                    id="vencimento"
-                    type="date"
-                    value={dataVencimento}
-                    onChange={(e) => setDataVencimento(e.target.value)}
-                    className="bg-slate-50 border-[#E5E9F0]"
-                    required
-                  />
+                  <Select value={status} onValueChange={(val: StatusConta) => setStatus(val)}>
+                    <SelectTrigger id="status" className="bg-slate-50 border-[#E5E9F0]">
+                      <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white">
+                      <SelectItem value="pendente" className="text-xs">
+                        Pendente (Em aberto)
+                      </SelectItem>
+                      <SelectItem value="pago" className="text-xs">
+                        Pago (Quitado)
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-              </div>
-
-              {/* Status do Pagamento */}
-              <div className="space-y-1.5">
-                <Label htmlFor="status" className="text-xs font-semibold text-slate-700">
-                  Situação da Conta
-                </Label>
-                <Select value={status} onValueChange={(val: StatusConta) => setStatus(val)}>
-                  <SelectTrigger id="status" className="bg-slate-50 border-[#E5E9F0]">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    <SelectItem value="pendente" className="text-xs">
-                      Pendente (Em aberto)
-                    </SelectItem>
-                    <SelectItem value="pago" className="text-xs">
-                      Pago (Quitado)
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              )}
 
               {/* Campos condicionais quando Status = Pago */}
               {status === 'pago' && (
@@ -2545,18 +3013,53 @@ export default function ContasPagar() {
                 {formatarMoeda(itemParaExcluir?.valor || 0)}
               </strong>
               ? Esta ação não pode ser desfeita.
+              {itemParaExcluir?.parcelamento_id && (itemParaExcluir?.parcela_total ?? 0) > 1
+                ? ` Esta conta faz parte de um grupo de ${itemParaExcluir.parcela_total} lançamentos — escolha excluir só esta ou o grupo inteiro.`
+                : ''}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="text-xs border-[#222736] bg-[#0B0C11] text-slate-300 hover:bg-[#1a1f2e]">
               Cancelar
             </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmarExclusao}
-              className="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold"
-            >
-              Excluir Conta
-            </AlertDialogAction>
+            {itemParaExcluir?.parcelamento_id && (itemParaExcluir?.parcela_total ?? 0) > 1 ? (
+              <>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault()
+                    handleConfirmarExclusao()
+                  }}
+                  disabled={excluindoGrupo}
+                  className="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+                >
+                  Só esta parcela
+                </AlertDialogAction>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault()
+                    handleConfirmarExclusaoGrupo()
+                  }}
+                  disabled={excluindoGrupo}
+                  className="text-xs bg-rose-700 hover:bg-rose-800 text-white font-semibold"
+                >
+                  {excluindoGrupo ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                      Excluindo grupo...
+                    </>
+                  ) : (
+                    `Grupo inteiro (${itemParaExcluir.parcela_total})`
+                  )}
+                </AlertDialogAction>
+              </>
+            ) : (
+              <AlertDialogAction
+                onClick={handleConfirmarExclusao}
+                className="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+              >
+                Excluir Conta
+              </AlertDialogAction>
+            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -2741,6 +3244,16 @@ export default function ContasPagar() {
         contasBancarias={contasBancarias}
         carregando={editandoLote}
         onConfirmar={handleConfirmarEdicaoLote}
+      />
+
+      {/* MODAL DO GRUPO DE PARCELAS / OCORRÊNCIAS */}
+      <ModalGrupoParcelas
+        aberto={grupoAberto}
+        onOpenChange={setGrupoAberto}
+        onExcluirGrupo={(conta) => {
+          setGrupoAberto(null)
+          setItemParaExcluir(conta)
+        }}
       />
 
       {/* MODAL DE RECIBO OFICIAL IMPRIMÍVEL */}
