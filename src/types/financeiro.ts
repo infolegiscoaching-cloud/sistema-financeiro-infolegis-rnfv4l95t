@@ -382,6 +382,9 @@ export interface ContaReceber extends RecordModel {
   forma_quitacao?: string | null
   observacao?: string
   acordo_renegociacao?: string
+  renegociacao_id?: string | null
+  renegociacao_papel?: 'origem' | 'parcela' | null
+  renegociacao_origem_ids?: string[] | string | null
   percentuais_parceiros?: Record<string, number>
   expand?: {
     cliente?: Cliente

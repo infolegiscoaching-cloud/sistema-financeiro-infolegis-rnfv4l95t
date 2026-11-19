@@ -50,36 +50,35 @@ export function ModalHistoricoRenegociacao({
   if (!conta) return null
 
   const eOrigem = (conta.status || '') === 'renegociada'
-  const origemJson = conta.renegociacao_origem || conta.origem_renegociacao
-  let dadosOrigem: Record<string, unknown> | null = null
-  if (origemJson) {
-    try {
-      dadosOrigem =
-        typeof origemJson === 'string'
-          ? JSON.parse(origemJson)
-          : (origemJson as Record<string, unknown>)
-    } catch {
-      dadosOrigem = null
-    }
-  }
-
-  const contasOriginaisIds: string[] = (() => {
-    if (acordo?.contas_originais_ids) {
-      try {
-        const v =
-          typeof acordo.contas_originais_ids === 'string'
-            ? JSON.parse(acordo.contas_originais_ids as string)
-            : acordo.contas_originais_ids
-        if (Array.isArray(v)) return v as string[]
-      } catch {
-        /* ignora */
-      }
-    }
-    if (dadosOrigem && Array.isArray(dadosOrigem.contas_originais_ids)) {
-      return dadosOrigem.contas_originais_ids as string[]
-    }
-    return []
-  })()
+  const origemIdsCampo = conta.renegociacao_origem_ids
+  const idsDoCampo: string[] = Array.isArray(origemIdsCampo)
+    ? (origemIdsCampo as string[])
+    : typeof origemIdsCampo === 'string' && origemIdsCampo
+      ? (() => {
+          try {
+            const v = JSON.parse(origemIdsCampo)
+            return Array.isArray(v) ? (v as string[]) : []
+          } catch {
+            return []
+          }
+        })()
+      : []
+  const contasOriginaisIds: string[] = idsDoCampo.length
+    ? idsDoCampo
+    : (() => {
+        if (acordo?.contas_originais_ids) {
+          try {
+            const v =
+              typeof acordo.contas_originais_ids === 'string'
+                ? JSON.parse(acordo.contas_originais_ids as string)
+                : acordo.contas_originais_ids
+            if (Array.isArray(v)) return v as string[]
+          } catch {
+            /* ignora */
+          }
+        }
+        return []
+      })()
 
   const parcelasGeradas: Array<Record<string, unknown>> = (() => {
     if (acordo?.parcelas_geradas) {
@@ -96,19 +95,12 @@ export function ModalHistoricoRenegociacao({
     return []
   })()
 
-  const dataAcordo =
-    acordo?.data_acordo || (dadosOrigem?.data_acordo as string | undefined) || acordo?.created || ''
-  const valorOriginal = Number(
-    acordo?.valor_total_original ?? (dadosOrigem?.valor_total_original as number) ?? 0,
-  )
-  const valorRenegociado = Number(
-    acordo?.valor_renegociado ?? (dadosOrigem?.valor_renegociado as number) ?? 0,
-  )
-  const qtdParcelas = Number(
-    acordo?.numero_parcelas ?? (dadosOrigem?.quantidade_parcelas as number) ?? 0,
-  )
-  const descricao = acordo?.observacao || (dadosOrigem?.descricao as string | undefined) || ''
-  const codigo = acordo?.codigo || (dadosOrigem?.acordo as string | undefined) || ''
+  const dataAcordo = acordo?.data_acordo || acordo?.created || ''
+  const valorOriginal = Number(acordo?.valor_total_original ?? 0)
+  const valorRenegociado = Number(acordo?.valor_renegociado ?? 0)
+  const qtdParcelas = Number(acordo?.numero_parcelas ?? 0)
+  const descricao = acordo?.observacao || ''
+  const codigo = acordo?.codigo || ''
 
   const formatarData = (iso: string) => {
     if (!iso) return '—'
@@ -136,7 +128,7 @@ export function ModalHistoricoRenegociacao({
           <div className="flex items-center justify-center py-10">
             <Loader2 className="h-6 w-6 animate-spin text-[#D4AF37]" />
           </div>
-        ) : !acordo && !dadosOrigem ? (
+        ) : !acordo ? (
           <p className="text-sm text-slate-400 py-6 text-center">
             Nenhum histórico de renegociação encontrado para esta conta.
           </p>

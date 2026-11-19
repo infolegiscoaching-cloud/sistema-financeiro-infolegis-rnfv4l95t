@@ -23,6 +23,7 @@ export interface ParcelaGeradaDetalhe {
   numero_documento: string | null
   valor: number
   data_vencimento: string | null
+  status?: string
 }
 
 export interface CriarRenegociacaoParams {
@@ -98,10 +99,10 @@ export const renegociacaoService = {
       ) {
         const dados = obterDadosContratante(alunosVinculados)
         contratante_nome = dados.nome || contratante_nome
-        contratante_cpf_cnpj = dados.cpf_cnpj || contratante_cpf_cnpj
+        contratante_cpf_cnpj = dados.cpf || contratante_cpf_cnpj
         contratante_telefone = dados.telefone || contratante_telefone
         contratante_email = dados.email || contratante_email
-        aluno_beneficiario_nome = dados.aluno_beneficiario_nome || ''
+        aluno_beneficiario_nome = alunosVinculados?.nome || ''
       }
     } catch {
       // Sem vínculo com matrícula: mantém dados do cliente vinculado
@@ -132,7 +133,8 @@ export const renegociacaoService = {
       throw new Error(formatarMensagemErroPt(err, 'criar o acordo de renegociação'))
     }
 
-    // 2. Gera as novas contas a receber
+    // 2. Gera as novas contas a receber (papel 'parcela', vinculadas ao acordo)
+    const parcelasGeradasDetalhes: ParcelaGeradaDetalhe[] = []
     try {
       for (let i = 0; i < quantidadeParcelas; i++) {
         const vencimento = adicionarMes(primeiroVencimento, i)
@@ -143,7 +145,7 @@ export const renegociacaoService = {
             : primeiroNumeroDocumento
           : null
 
-        await pb.collection('contas_receber').create({
+        const novaParcela = await pb.collection('contas_receber').create({
           descricao: descricao || `Renegociação ${codigo} — parcela ${i + 1}`,
           setor: primeira.setor,
           origem: primeira.origem || null,
@@ -159,38 +161,39 @@ export const renegociacaoService = {
           parcela_numero: i + 1,
           parcela_total: quantidadeParcelas,
           acordo_renegociacao: acordoId,
-          origem_renegociacao: JSON.stringify({
-            acordo: codigo,
-            acordo_id: acordoId,
-            contas_originais_ids: contasOrigem.map((c) => c.id),
-            valor_total_original: valorOriginalTotal,
-            valor_renegociado: valorAtualizado,
-            quantidade_parcelas: quantidadeParcelas,
-            data_acordo: new Date().toISOString(),
-            descricao: descricao || null,
-          }),
+          renegociacao_id: acordoId,
+          renegociacao_papel: 'parcela',
+          renegociacao_origem_ids: JSON.stringify(contasOrigem.map((c) => c.id)),
+        })
+
+        parcelasGeradasDetalhes.push({
+          id: novaParcela.id,
+          descricao: descricao || `Renegociação ${codigo} — parcela ${i + 1}`,
+          numero_documento: numeroDoc,
+          valor: valorParcela,
+          data_vencimento: vencimento,
+          status: 'pendente',
         })
       }
+
+      // Guarda as parcelas geradas no acordo para o histórico do lado da origem
+      // (json direto, sem JSON.stringify — PocketBase aceita array/objeto em campo json)
+      await pb.collection(COLECAO).update(acordoId, {
+        parcelas_geradas: parcelasGeradasDetalhes,
+      })
     } catch (err) {
       throw new Error(formatarMensagemErroPt(err, 'gerar as novas parcelas'))
     }
 
-    // 3. Marca as contas de origem como Renegociadas e vincula ao acordo
+    // 3. Marca as contas de origem como Renegociadas e vincula ao acordo (papel 'origem')
     try {
       for (const conta of contasOrigem) {
         await pb.collection('contas_receber').update(conta.id, {
           status: 'renegociada',
           acordo_renegociacao: acordoId,
-          renegociacao_origem: JSON.stringify({
-            acordo: codigo,
-            acordo_id: acordoId,
-            contas_originais_ids: contasOrigem.map((c) => c.id),
-            valor_total_original: valorOriginalTotal,
-            valor_renegociado: valorAtualizado,
-            quantidade_parcelas: quantidadeParcelas,
-            data_acordo: new Date().toISOString(),
-            descricao: descricao || null,
-          }),
+          renegociacao_id: acordoId,
+          renegociacao_papel: 'origem',
+          renegociacao_origem_ids: JSON.stringify(contasOrigem.map((c) => c.id)),
         })
       }
     } catch (err) {
@@ -218,16 +221,10 @@ export const renegociacaoService = {
         return null
       }
     }
-    // Sem vínculo direto: tenta pelos campos JSON de renegociação
-    if (conta.renegociacao_origem || conta.origem_renegociacao) {
-      const json = conta.renegociacao_origem || conta.origem_renegociacao
+    // Sem vínculo direto: tenta pelo campo renegociacao_id (migração 0122)
+    if (conta.renegociacao_id && typeof conta.renegociacao_id === 'string') {
       try {
-        const dados =
-          typeof json === 'string' ? (JSON.parse(json) as Record<string, unknown>) : json
-        const acordoRef = (dados as Record<string, unknown>).acordo_id as string | undefined
-        if (acordoRef) {
-          return (await pb.collection(COLECAO).getOne(acordoRef)) as AcordoRenegociacao
-        }
+        return (await pb.collection(COLECAO).getOne(conta.renegociacao_id)) as AcordoRenegociacao
       } catch {
         return null
       }

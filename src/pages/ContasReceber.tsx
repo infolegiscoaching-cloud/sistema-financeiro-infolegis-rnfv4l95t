@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import {
   ArrowUpCircle,
   Plus,
@@ -85,6 +85,9 @@ import { ConfirmarSemClienteDialog } from '@/components/ConfirmarSemClienteDialo
 import { ConfirmarExclusaoLoteDialog } from '@/components/ConfirmarExclusaoLoteDialog'
 import { ModalEdicaoLote } from '@/components/ModalEdicaoLote'
 import { ModalHistoricoCliente } from '@/components/ModalHistoricoCliente'
+import { ModalRenegociacaoReceber } from '@/components/ModalRenegociacaoReceber'
+import { ModalHistoricoRenegociacao } from '@/components/ModalHistoricoRenegociacao'
+import { renegociacaoService } from '@/services/renegociacaoReceber'
 import { formatarMensagemErroPt } from '@/lib/pocketbase/errors'
 import { ReciboModal } from '@/components/ReciboModal'
 import { ImportarExtratoSicrediModal } from '@/components/ImportarExtratoSicrediModal'
@@ -187,6 +190,17 @@ export default function ContasReceber() {
   // Histórico Geral do Cliente (Modal com suporte à edição via lápis)
   const [clienteHistorico, setClienteHistorico] = useState<Cliente | null>(null)
   const [modalHistoricoAberto, setModalHistoricoAberto] = useState(false)
+
+  // Renegociação de Contas a Receber (modal de acordo + histórico)
+  const [renegociacaoAberta, setRenegociacaoAberta] = useState(false)
+  const [processandoRenegociacao, setProcessandoRenegociacao] = useState(false)
+  const [historicoRenegociacaoAberto, setHistoricoRenegociacaoAberto] = useState(false)
+  const [contaHistoricoRenegociacao, setContaHistoricoRenegociacao] = useState<ContaReceber | null>(
+    null,
+  )
+  // Contas alvo da renegociação em aberto (seleção em lote OU linha individual)
+  const contasParaRenegociacaoRef = useRef<ContaReceber[] | null>(null)
+  const contasParaRenegociacaoAtual = contasParaRenegociacaoRef.current
 
   // Mapa de lookup de clientes por ID para acesso instantâneo e resolução de vínculos
   const clientesMap = useMemo(() => {
@@ -1557,6 +1571,62 @@ export default function ContasReceber() {
     setModalExclusaoLoteAberto(true)
   }
 
+  // AÇÃO LOTE: Renegociar contas selecionadas (ou uma única via linha)
+  const handleAbrirRenegociacao = (contasParaRenegociar?: ContaReceber[]) => {
+    const alvo =
+      contasParaRenegociar && contasParaRenegociar.length > 0
+        ? contasParaRenegociar
+        : contasSelecionadasReceber
+    if (alvo.length === 0) return
+    contasParaRenegociacaoRef.current = alvo
+    setRenegociacaoAberta(true)
+  }
+
+  const handleConfirmarRenegociacao = async (dados: {
+    valorAtualizado: number
+    quantidadeParcelas: number
+    primeiroVencimento: string
+    primeiroNumeroDocumento: string
+    descricao: string
+  }) => {
+    const contasParaRenegociar = contasParaRenegociacaoAtual || contasSelecionadasReceber
+    if (contasParaRenegociar.length === 0) return
+    contasParaRenegociacaoRef.current = null
+    setProcessandoRenegociacao(true)
+    try {
+      await renegociacaoService.criarRenegociacao({
+        contasOrigem: contasParaRenegociar,
+        ...dados,
+        usuarioNome: user?.nome || user?.name || user?.email || 'Usuário',
+      })
+      toast({
+        title: 'Renegociação criada com sucesso!',
+        description: `${contasParaRenegociar.length} ${
+          contasParaRenegociar.length === 1 ? 'conta renegociada' : 'contas renegociadas'
+        } em ${dados.quantidadeParcelas} ${
+          dados.quantidadeParcelas === 1 ? 'parcela' : 'parcelas'
+        }.`,
+      })
+      setRenegociacaoAberta(false)
+      setSelecionadasIds([])
+      contasParaRenegociacaoRef.current = null
+      await carregarReceitas()
+    } catch (err: unknown) {
+      toast({
+        title: 'Erro ao renegociar',
+        description: formatarMensagemErroPt(err as Error, 'criar a renegociação'),
+        variant: 'destructive',
+      })
+    } finally {
+      setProcessandoRenegociacao(false)
+    }
+  }
+
+  const handleAbrirHistoricoRenegociacao = (conta: ContaReceber) => {
+    setContaHistoricoRenegociacao(conta)
+    setHistoricoRenegociacaoAberto(true)
+  }
+
   const handleConfirmarExclusaoLote = async () => {
     if (contasSelecionadasReceber.length === 0) return
     setExcluindoLote(true)
@@ -2380,6 +2450,14 @@ export default function ContasReceber() {
             </Button>
             <Button
               variant="outline"
+              onClick={() => handleAbrirRenegociacao()}
+              className="bg-amber-500/90 hover:bg-amber-500 text-white border-amber-400 font-semibold text-xs h-8 px-3 gap-1.5 shadow-xs"
+            >
+              <Handshake className="h-3.5 w-3.5" />
+              Renegociar Contas
+            </Button>
+            <Button
+              variant="outline"
               onClick={handleAbrirExclusaoLote}
               className="bg-rose-600/90 hover:bg-rose-600 text-white border-rose-500 font-semibold text-xs h-8 px-3 gap-1.5 shadow-xs"
             >
@@ -2916,12 +2994,39 @@ export default function ContasReceber() {
                             </>
                           )}
 
+                          {isRenegociada && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleAbrirHistoricoRenegociacao(r)}
+                              className="h-7 w-7 text-amber-600 hover:text-amber-500 hover:bg-amber-500/10 rounded shrink-0"
+                              title="Histórico de renegociação (acordo, parcelas e originais)"
+                            >
+                              <Handshake className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          {!isRenegociada && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleAbrirRenegociacao([r])}
+                              className="h-7 w-7 text-amber-700 hover:text-amber-600 hover:bg-amber-500/10 rounded shrink-0"
+                              title="Renegociar esta receita"
+                            >
+                              <Handshake className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleEditar(r)}
-                            className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-sky-400/10 rounded shrink-0"
-                            title="Editar receita"
+                            disabled={isRenegociada}
+                            className="h-7 w-7 text-slate-500 hover:text-sky-400 hover:bg-sky-400/10 rounded shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                            title={
+                              isRenegociada
+                                ? 'Conta renegociada — não pode ser editada (histórico preservado)'
+                                : 'Editar receita'
+                            }
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
@@ -2929,8 +3034,13 @@ export default function ContasReceber() {
                             variant="ghost"
                             size="icon"
                             onClick={() => setItemParaExcluir(r)}
-                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0"
-                            title="Excluir receita"
+                            disabled={isRenegociada}
+                            className="h-7 w-7 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                            title={
+                              isRenegociada
+                                ? 'Conta renegociada — não pode ser excluída (histórico preservado)'
+                                : 'Excluir receita'
+                            }
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -4532,6 +4642,35 @@ export default function ContasReceber() {
         onEditarContaReceber={(conta) => {
           setModalHistoricoAberto(false)
           handleEditar(conta)
+        }}
+      />
+
+      {/* MODAL DE RENEGOCIAÇÃO DE CONTAS A RECEBER */}
+      <ModalRenegociacaoReceber
+        aberto={renegociacaoAberta}
+        contas={contasParaRenegociacaoAtual || contasSelecionadasReceber}
+        processando={processandoRenegociacao}
+        onFechar={() => {
+          if (!processandoRenegociacao) {
+            setRenegociacaoAberta(false)
+            contasParaRenegociacaoRef.current = null
+          }
+        }}
+        onConfirmar={handleConfirmarRenegociacao}
+      />
+
+      {/* MODAL DE HISTÓRICO DA RENEGOCIAÇÃO (consultável dos dois lados) */}
+      <ModalHistoricoRenegociacao
+        aberto={historicoRenegociacaoAberto}
+        conta={contaHistoricoRenegociacao}
+        onFechar={() => {
+          setHistoricoRenegociacaoAberto(false)
+          setContaHistoricoRenegociacao(null)
+        }}
+        onAbrirConta={(idContaOrigem) => {
+          setHistoricoRenegociacaoAberto(false)
+          const original = receitas.find((rc) => rc.id === idContaOrigem)
+          if (original) handleAbrirHistoricoRenegociacao(original)
         }}
       />
 
