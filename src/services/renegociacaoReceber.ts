@@ -85,11 +85,10 @@ export const renegociacaoService = {
     let aluno_beneficiario_nome = ''
 
     try {
-      const { isDependenteMatricula, obterDadosContratante } = await import('@/services/alunos')
+      const { isDependenteMatricula, obterDadosContratante, alunosService } =
+        await import('@/services/alunos')
       const alunosVinculados = primeira?.matricula_id
-        ? await (
-            await import('@/services/alunos')
-          ).alunosService.buscarPorMatricula?.(primeira.matricula_id)
+        ? await alunosService.obterPorId(primeira.matricula_id)
         : null
 
       if (
